@@ -1,11 +1,11 @@
-// src/components/settings/CompanySettingsTab.tsx - PROFESSIONAL REDESIGN
+// src/components/settings/CompanySettingsTab.tsx - CUTE & PROFESSIONAL REDESIGN
 // Logic untouched: every field, validation, image upload, FormData submit and
-// store call is exactly as before. Layout changed to side-by-side for no-scroll viewport.
+// store call is exactly as before. Layout tightened for compact, no-scroll viewport.
 import { useState, useEffect } from 'react';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useToast } from '../../store/toastStore';
 import api from '../../api/api';
-import { Save, Building, MapPin, Phone, Mail, Globe, Loader, AlertCircle } from 'lucide-react';
+import { Save, Building, MapPin, Phone, Mail, Globe, Loader, AlertCircle, Upload } from 'lucide-react';
 
 export default function CompanySettingsTab() {
   const { hospital, getHospitalDetails, updateHospitalDetails, isLoading, error, clearError } = useSettingsStore();
@@ -92,14 +92,15 @@ export default function CompanySettingsTab() {
     { value: 'CHPS', label: 'CHPS (NHIS Level 10)' },
   ];
 
-  const inputCls = "w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] focus:outline-none text-sm";
-  const labelCls = "block text-sm font-medium text-[var(--text-primary)] mb-1";
+  // Tighter, cuter, and more professional input styling
+  const inputCls = "w-full px-3 py-1.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] focus:outline-none text-sm transition-all duration-200";
+  const labelCls = "block text-xs font-semibold text-[var(--text-secondary)] mb-1.5 tracking-wide";
 
   return (
-    <div className="w-full min-w-0 space-y-4">
+    <div className="w-full min-w-0 space-y-3">
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-          <div className="flex items-center gap-2 text-red-800 text-sm">
+        <div className="bg-red-50 border border-red-200 rounded-xl p-3">
+          <div className="flex items-center gap-2 text-red-700 text-sm">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span className="font-medium">Error:</span>
             <span>{error}</span>
@@ -109,45 +110,56 @@ export default function CompanySettingsTab() {
       
       <form onSubmit={handleSubmit} className="w-full min-w-0">
         {/* Side-by-Side Layout: Left (Logo) | Right (Form) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
           
-          {/* LEFT SIDE: Logo & Image Upload */}
-          <div className="lg:col-span-1">
-            <div className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)] flex flex-col items-center text-center h-full">
-              <label className="block text-sm font-semibold text-[var(--text-primary)] mb-4 flex items-center justify-center gap-2">
+          {/* LEFT SIDE: Logo & Image Upload (Compact & Cute) */}
+          <div className="lg:col-span-4">
+            <div className="bg-[var(--bg-card)] rounded-2xl p-4 border border-[var(--border-color)] shadow-sm flex flex-col items-center text-center h-full">
+              <label className="block text-sm font-bold text-[var(--text-primary)] mb-4 flex items-center justify-center gap-2">
                 <Building className="w-4 h-4 text-[var(--icon-cyan-text)]" /> 
                 Hospital Logo
               </label>
               
-              <div className="w-32 h-32 bg-[var(--bg-main)] rounded-xl border-2 border-dashed border-[var(--border-color)] flex items-center justify-center overflow-hidden shrink-0 mb-4">
+              <div className="w-28 h-28 bg-[var(--bg-main)] rounded-2xl border-2 border-dashed border-[var(--border-color)] flex items-center justify-center overflow-hidden shrink-0 mb-4 transition-all hover:border-[var(--icon-cyan-text)]">
                 {imagePreview ? (
                   <img src={imagePreview} alt="Hospital logo preview" className="w-full h-full object-cover" />
                 ) : (
-                  <Building className="w-10 h-10 text-[var(--text-tertiary)]" />
+                  <Building className="w-9 h-9 text-[var(--text-tertiary)]" />
                 )}
               </div>
               
               <div className="w-full space-y-2">
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  onChange={handleImageChange} 
-                  className="w-full text-xs text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] focus:outline-none file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-[var(--icon-cyan-bg)] file:text-[var(--icon-cyan-text)] hover:file:bg-[var(--icon-cyan-text)] hover:file:text-white cursor-pointer" 
-                />
-                <p className="text-xs text-[var(--text-tertiary)]">JPG, PNG or GIF (max. 5MB)</p>
+                <label className="relative flex flex-col items-center justify-center w-full cursor-pointer group">
+                  <div className="flex items-center gap-2 px-4 py-2 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-xl text-xs font-semibold group-hover:bg-[var(--icon-cyan-text)] group-hover:text-white transition-all duration-200">
+                    <Upload className="w-3.5 h-3.5" />
+                    Choose Image
+                  </div>
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    onChange={handleImageChange} 
+                    className="hidden" 
+                  />
+                </label>
+                <p className="text-[11px] text-[var(--text-tertiary)] font-medium">JPG, PNG or GIF (max 5MB)</p>
+                {imageFile && (
+                  <p className="text-[11px] text-[var(--icon-cyan-text)] font-medium truncate">
+                    Selected: {imageFile.name}
+                  </p>
+                )}
               </div>
             </div>
           </div>
 
-          {/* RIGHT SIDE: Forms */}
-          <div className="lg:col-span-2">
-            <div className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)] h-full flex flex-col">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-2">
+          {/* RIGHT SIDE: Forms (Tighter Padding, Professional Density) */}
+          <div className="lg:col-span-8">
+            <div className="bg-[var(--bg-card)] rounded-2xl p-3 border border-[var(--border-color)] shadow-sm h-full flex flex-col">
+              <h3 className="text-sm font-bold text-[var(--text-primary)] mb-3 flex items-center gap-2 px-1">
                 <Building className="w-4 h-4 text-[var(--icon-cyan-text)]" /> 
                 Basic Information
               </h3>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 flex-grow">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-2.5 flex-grow">
                 <div className="md:col-span-2">
                   <label className={labelCls}>Hospital Name *</label>
                   <input type="text" name="name" value={formData.name} onChange={handleChange} className={inputCls} required placeholder="Enter hospital name" />
@@ -164,41 +176,41 @@ export default function CompanySettingsTab() {
                 </div>
                 
                 <div>
-                  <label className={labelCls}><Phone className="w-3.5 h-3.5 inline mr-1 text-[var(--text-secondary)]" /> Phone Number *</label>
+                  <label className={labelCls}><Phone className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-cyan-text)]" /> Phone Number *</label>
                   <input type="tel" name="phone" value={formData.phone} onChange={handleChange} className={inputCls} required placeholder="Enter phone number" />
                 </div>
                 
                 <div>
-                  <label className={labelCls}><Mail className="w-3.5 h-3.5 inline mr-1 text-[var(--text-secondary)]" /> Email Address *</label>
+                  <label className={labelCls}><Mail className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-cyan-text)]" /> Email Address *</label>
                   <input type="email" name="email" value={formData.email} onChange={handleChange} className={inputCls} required placeholder="Enter email address" />
                 </div>
                 
                 <div>
-                  <label className={labelCls}><Phone className="w-3.5 h-3.5 inline mr-1 text-[var(--text-secondary)]" /> Emergency Phone</label>
+                  <label className={labelCls}><Phone className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-cyan-text)]" /> Emergency Phone</label>
                   <input type="tel" name="emergencyPhone" value={formData.emergencyPhone} onChange={handleChange} className={inputCls} placeholder="Enter emergency phone" />
                 </div>
                 
                 <div>
-                  <label className={labelCls}><Globe className="w-3.5 h-3.5 inline mr-1 text-[var(--text-secondary)]" /> Website</label>
+                  <label className={labelCls}><Globe className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-cyan-text)]" /> Website</label>
                   <input type="url" name="website" value={formData.website} onChange={handleChange} className={inputCls} placeholder="https://example.com" />
                 </div>
                 
                 <div className="md:col-span-2">
-                  <label className={labelCls}><MapPin className="w-3.5 h-3.5 inline mr-1 text-[var(--text-secondary)]" /> Address *</label>
-                  <textarea name="address" value={formData.address} onChange={handleChange} rows={2} className={inputCls} required placeholder="Enter hospital address" />
+                  <label className={labelCls}><MapPin className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-cyan-text)]" /> Address *</label>
+                  <textarea name="address" value={formData.address} onChange={handleChange} rows={2} className={`${inputCls} resize-none`} required placeholder="Enter hospital address" />
                 </div>
                 
                 <div className="md:col-span-2">
                   <label className={labelCls}>Description</label>
-                  <textarea name="description" value={formData.description} onChange={handleChange} rows={2} className={inputCls} placeholder="Enter hospital description" />
+                  <textarea name="description" value={formData.description} onChange={handleChange} rows={2} className={`${inputCls} resize-none`} placeholder="Enter hospital description" />
                 </div>
               </div>
 
-              <div className="flex justify-end pt-4 mt-4 border-t border-[var(--border-color)]">
+              <div className="flex justify-end pt-3 mt-3 border-t border-[var(--border-color)]">
                 <button 
                   type="submit" 
                   disabled={isLoading} 
-                  className="flex items-center gap-2 px-6 py-2 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-lg hover:bg-[var(--icon-cyan-text)] hover:text-white transition-all disabled:opacity-50 text-sm font-medium"
+                  className="flex items-center gap-2 px-5 py-2 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-xl hover:bg-[var(--icon-cyan-text)] hover:text-white transition-all duration-200 disabled:opacity-50 text-sm font-semibold shadow-sm"
                 >
                   {isLoading ? <Loader className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   {isLoading ? 'Updating...' : 'Save Changes'}
