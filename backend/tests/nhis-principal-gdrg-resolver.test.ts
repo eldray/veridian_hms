@@ -6,6 +6,7 @@ import tariffData from '../src/data/gdrgTariffs.json';
 import diagnosesCatalogue from '../src/data/diagnoses.json';
 import {
   facilityLevelFromType,
+  gdrgBillsCase,
   nhisCaseType,
   resolvePrincipalGdrg,
   type ResolverLink,
@@ -38,6 +39,23 @@ const row = (code: string, isPrimary = false, origin: ResolverLink['origin'] = '
 });
 
 const OPDC06 = [tariff('OPDC06A'), tariff('OPDC06C')];
+
+describe('supporting G-DRG case eligibility', () => {
+  const inpatient = { caseType: 'ipd' as const, age: 34, facilityLevel: 3 };
+
+  it('keeps a surgical tariff ineligible from a diagnosis link but eligible from a completed procedure link', () => {
+    const surgical = tariff('ASUR03A');
+
+    expect(gdrgBillsCase(surgical, inpatient, 'diagnosis')).toBe(false);
+    expect(gdrgBillsCase(surgical, inpatient, 'procedure')).toBe(true);
+  });
+
+  it('does not allow a surgical tariff to leak onto an outpatient supporting line', () => {
+    expect(gdrgBillsCase(tariff('ASUR03A'), {
+      caseType: 'opd', age: 34, facilityLevel: 3,
+    }, 'procedure')).toBe(false);
+  });
+});
 
 describe('NHIS principal G-DRG resolver', () => {
   it('bills an outpatient malaria visit under the OPD scheme, not the diagnosis inpatient code', () => {
@@ -356,6 +374,66 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(new Set(procedureCodes).size).toBe(procedureCodes.length);
   });
 
+  it('maps J90 to the Annex C thoracostomy groups and requires the completed procedure', () => {
+    const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === 'J90');
+    expect(mapping?.status).toBe('verified');
+    expect(mapping?.gdrgCodes).toEqual(['ASUR03A', 'PSUR34C']);
+
+    const diagnosisLinks = (mapping?.gdrgCodes ?? []).map((code) => row(code, true, 'diagnosis'));
+    expect(() => resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 34,
+      facilityLevel: 2,
+      links: diagnosisLinks,
+      fallbacks: [],
+    })).toThrow(/needs a principal G-DRG/);
+
+    const adult = resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 34,
+      facilityLevel: 2,
+      links: [...diagnosisLinks, row('ASUR03A', false, 'procedure')],
+      fallbacks: [],
+    });
+    expect(adult.tariff.gdrgCode).toBe('ASUR03A');
+    expect(adult.origin).toBe('procedure');
+
+    const child = resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 8,
+      facilityLevel: 2,
+      links: [...diagnosisLinks, row('PSUR34C', false, 'procedure')],
+      fallbacks: [],
+    });
+    expect(child.tariff.gdrgCode).toBe('PSUR34C');
+    expect(child.origin).toBe('procedure');
+  });
+
+  it('maps K21.9 only to the Annex C paediatric oesophageal surgery group and requires the procedure', () => {
+    const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === 'K21.9');
+    expect(mapping?.status).toBe('verified');
+    expect(mapping?.gdrgCodes).toEqual(['PSUR14C']);
+
+    const diagnosisOnly = row('PSUR14C', true, 'diagnosis');
+    expect(() => resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 8,
+      facilityLevel: 2,
+      links: [diagnosisOnly],
+      fallbacks: [],
+    })).toThrow(/needs a principal G-DRG/);
+
+    const resolved = resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 8,
+      facilityLevel: 2,
+      links: [diagnosisOnly, row('PSUR14C', false, 'procedure')],
+      fallbacks: [],
+    });
+    expect(resolved.tariff.gdrgCode).toBe('PSUR14C');
+    expect(resolved.origin).toBe('procedure');
+  });
+
   it('keeps the Annex C-confirmed diagnosis mappings exact and marked verified', () => {
     const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     const expected: Record<string, string[]> = {
@@ -367,6 +445,8 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'K30': ['MEDI26A', 'OPDC06A', 'OPDC06C'],
       'K62.5': ['MEDI25A', 'OPDC06A', 'OPDC06C'],
       'K70.10': ['MEDI24A', 'OPDC06A', 'OPDC06C'],
+      'J90': ['ASUR03A', 'PSUR34C'],
+      'K21.9': ['PSUR14C'],
       'L23.9': ['MEDI31A', 'PAED26C', 'OPDC06A', 'OPDC06C'],
       'L30.9': ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'],
       'M25.50': ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'],

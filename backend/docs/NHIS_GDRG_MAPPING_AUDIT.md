@@ -148,3 +148,72 @@ Source: NHIA Tariffs Operation Manual v22, Annex C, adult medicine and paediatri
 A second resolver issue was identified during the audit: an Annex C diagnosis/indication link could select a surgical G-DRG even when the associated operation had not been performed. The resolver now rejects a tariff marked `isSurgical` when it arrives from a diagnosis link. It remains eligible when the tariff is linked from a completed procedure, and a performed inpatient surgical procedure outranks the primary diagnosis even when the attendance label itself is not 'surgery'. Non-surgical inpatient conservative-management tariffs remain eligible from diagnosis links.
 
 The G-DRG tariff data already contains an explicit `isSurgical` boolean for all 444 tariff rows. The database model and seed now persist this field, with a migration adding the column and backfilling all 280 surgical tariff rows, so existing databases receive the correct flags immediately. Regression tests cover both the surgical-procedure requirement and the conservative-management exception. This enforces the agreed rule: an inpatient surgical G-DRG requires an actual admission and a performed qualifying procedure.
+
+## Annex C follow-up — J90 pleural effusion
+
+A further exact-code check of the official NHIA Tariffs Operation Manual v22, Annex C, confirmed that J90 (pleural effusion) is listed as an indication under:
+- **ASUR03A** — adult thoracostomy and chest tube insertion.
+- **PSUR34C** — paediatric thoracostomy and chest tube insertion.
+
+The earlier provisional generic respiratory links (MEDI22A / PAED30C) were removed from this diagnosis mapping because J90 is explicitly listed under the thoracostomy groups in Annex C. The mapping is now marked verified and includes only the adult and paediatric tariff codes shown in the manual. This does not mean pleural effusion alone qualifies the claim for a surgical tariff: the principal-G-DRG resolver rejects surgical tariffs sourced only from a diagnosis link and requires the corresponding completed procedure-origin link. Regression coverage checks both age bands and that guard.
+
+These follow-up verifications reduce the provisional diagnosis mapping queue from 112 to **110**. The remaining provisional mappings and the legacy mappings still require individual Annex C review; catalogue completeness is not clinical validation.
+
+Source: NHIA Tariffs Operation Manual v22, Annex C, Adult Surgery ASUR03 and Paediatrics Surgery PSUR34 (official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf).
+
+## Annex C follow-up — K21.9 gastro-oesophageal reflux
+
+The Annex C paediatric surgery table explicitly lists K21.9 (gastro-oesophageal reflux) under **PSUR14C — Thoracotomy and oesophageal surgery**. The provisional generic abdominal links (MEDI26A / PAED34C) were removed from this diagnosis mapping. No adult K21.9 link is added because the checked Annex C rows do not list one.
+
+PSUR14C is a surgical tariff. As with J90, a diagnosis link alone cannot select it: the resolver requires the completed oesophageal procedure-origin link. The regression test verifies the paediatric tariff and this procedure guard.
+
+This verification reduces the remaining provisional diagnosis mapping queue to **110**. The rest of the provisional and legacy mappings remain subject to individual Annex C validation.
+
+Source: NHIA Tariffs Operation Manual v22, Annex C, Paediatrics Surgery PSUR14 (official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf).
+
+
+## Multiple-procedure reimbursement assessment — 26 November 2026
+
+The NHIA Tariffs Operation Manual v22, section 3.5 (printed pages 9–10), states:
+- Where multiple surgical procedures are conducted during one admission, the first major procedure is reimbursed at its full tariff and the second procedure at 20% of its tariff.
+- For a bilateral procedure, 120% of that procedure's tariff is payable.
+- For multiple dental procedures involving multiple teeth, the first tooth is paid in full and each additional tooth attracts 20% of its tariff.
+
+### Current application behaviour
+
+The NHIS claim-generation path currently selects one principal G-DRG and sets the claim amount to the principal tariff plus covered medicines. Supporting diagnosis, investigation and procedure rows are saved as zero-value itemised lines. There is no additional-procedure or bilateral adjustment in that calculation.
+
+The current clinical data model also does not capture the information needed to apply these rules safely:
+- Procedure records do not identify whether a procedure is the first/second *major* procedure for reimbursement.
+- Procedure records do not capture laterality or indicate that the same procedure was performed bilaterally.
+- Dental procedure lines do not capture the number of separately treated teeth.
+
+### Decision / safe next step
+
+Do **not** automatically add 20% to every second procedure or 120% to any repeated procedure. The manual's rule is conditional, and the current records cannot reliably distinguish major procedures, bilateral work, or additional teeth. Applying the percentage to every procedure would risk overclaiming.
+
+A safe implementation requires structured, auditable procedure attributes (major-procedure designation, laterality/bilateral indicator, and tooth count where relevant), validation against the exact tariff/procedure configuration, and a single shared reimbursement calculator used by claim generation, editing, finalization, batch totals and exports. The calculation must use the existing tariff amounts supplied for this installation; tariff catalogue amounts must not be changed as part of this work.
+
+This is an identified reimbursement-logic gap, not a diagnosis-mapping correction. No tariff amount or mapping was changed in this assessment.
+
+Source: NHIA Tariffs Operation Manual v22, section 3.5, printed pages 9–10 (official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf).
+
+
+## e-claims XML format compatibility check — 26 November 2026
+
+The published NHIA standardized e-claims XML methodology v8.6 (2018-08-25) specifies a document rooted at `<batch>`, with `GeneralInformation`, `BatchInformation`, `ProviderInformation`, and `Patients/PatientData/Claims/Claim` structures. It uses fields such as `ClaimIdentificationNumber`, `MemberNumber`, `ServiceType`, `TotalCost`, `TreatmentsCount`, and `MedicinesCount`.
+
+The facility's stored export sample `all(2).xml` uses a different `<claims>` root and a flatter per-claim structure (`claimid`, `memberInfo`, `serviceInfo`, `diagnoses`, `investigations`, `procedures`, and `medicines`). The current `NHISClaimXMLBuilder` and its tests are intentionally aligned with this facility sample.
+
+These are materially different formats. The public v8.6 document is dated 2018, while the facility sample is a 2026 export. It would be unsafe to replace the live format with the older public schema without confirming which format the current NHIA submission channel accepts for this facility.
+
+### Decision / next verification
+
+- Preserve the current facility XML format for now; do not change the root, element names, nesting, or date conventions based only on the older public v8.6 PDF.
+- Obtain the current accepted NHIA upload template or a recent successful/accepted export from the facility's portal.
+- Compare that accepted document with `NHISClaimXMLBuilder` and add an automated structural/schema regression test against the confirmed current format.
+- Keep CLAIM-it JSON/XML as a separate integration contract; do not mix its payload shape with the facility batch XML.
+
+Sources:
+- NHIA, *Standardized e-claims interface for health providers' Hospital Information Systems, XML Methodology v8.6*, document history and file structure (2018-08-25): https://nhis.gov.gh/files/NHIA%20Standardized%20e-claims%20interface%28XML%29%20v8.6.pdf.
+- Facility sample: `all(2).xml` in the project Library.
