@@ -1,4 +1,4 @@
-// src/pages/Notifications.tsx - REDESIGNED
+// src/pages/Notifications.tsx - REDESIGNED & RESPONSIVE 2-COLUMN
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNotificationStore } from '../store/notificationStore';
@@ -12,13 +12,12 @@ import {
   Segmented, 
   type BadgeTone,
 } from '../components/ui';
-// Assuming you have a DropdownMenu component in your UI library. If not, standard HTML details/summary can work.
 import {
   Bell, Trash2, RefreshCw, Eye, CheckCircle,
   AlertCircle, AlertTriangle, Info, Calendar, DollarSign,
   Stethoscope, Send, Users, Shield, MessageSquare, X,
   Filter, Clock, ChevronRight, Crown, Syringe, Loader, User, BellOff,
-  CheckCheck, Zap, MoreHorizontal, Check
+  CheckCheck, Zap, MoreHorizontal, Check, Activity
 } from 'lucide-react';
 
 type NotificationType = 'info' | 'success' | 'warning' | 'error' | 'appointment' | 'billing' | 'clinical' | 'system';
@@ -305,7 +304,7 @@ const NotificationDetailModal: React.FC<{
 };
 
 const SkeletonRow = () => (
-  <div className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)] animate-pulse">
+  <div className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)] animate-pulse h-full">
     <div className="flex items-start gap-3">
       <div className="w-10 h-10 bg-[var(--bg-main)] rounded-full flex-shrink-0" />
       <div className="flex-1 space-y-2">
@@ -402,7 +401,7 @@ export default function Notifications() {
   const activeFilterCount = [typeFilter, priorityFilter].filter(x => x !== 'all').length;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4 pb-10">
+    <div className="w-full px-4 sm:px-6 lg:px-8 space-y-4 pb-10">
       
       {/* 1. CLEANER HEADER */}
       <PageHeader 
@@ -515,9 +514,11 @@ export default function Notifications() {
         )}
       </Card>
 
-      {/* 4. LIST ITEMS */}
+      {/* 4. LIST ITEMS (2-Column Grid on Desktop) */}
       {isLoading && filtered.length === 0 ? (
-        <div className="space-y-2">{[1,2,3,4,5].map(i => <SkeletonRow key={i} />)}</div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {[1,2,3,4,5,6].map(i => <SkeletonRow key={i} />)}
+        </div>
       ) : filtered.length === 0 ? (
         <Card padded={false} className="py-12 px-4 border-dashed">
           <div className="flex flex-col items-center justify-center gap-3 text-center">
@@ -528,14 +529,14 @@ export default function Notifications() {
         </Card>
       ) : (
         <>
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {paginated.map(notif => {
               const tc = TYPE_CONFIG[notif.type || 'info'] || TYPE_CONFIG.info;
               const pc = PRIORITY_CONFIG[notif.priority || 'low'] || PRIORITY_CONFIG.low;
               const isUnread = !notif.isRead;
               return (
                 <div key={notif.id} onClick={() => handleClick(notif)} 
-                  className={`group relative rounded-xl border transition-all cursor-pointer flex items-start gap-4 p-4
+                  className={`group relative rounded-xl border transition-all cursor-pointer flex items-start gap-4 p-4 h-full
                     ${isUnread 
                       ? 'bg-[var(--bg-card)] border-cyan-500/30 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.1)]' 
                       : 'bg-[var(--bg-card)] border-[var(--border-color)] opacity-75 hover:opacity-100 hover:bg-[var(--bg-main)]'
@@ -556,7 +557,7 @@ export default function Notifications() {
                     <p className={`text-xs line-clamp-1 sm:line-clamp-2 mb-1.5 ${isUnread ? 'text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)]'}`}>
                       {notif.message}
                     </p>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3 mt-auto">
                       <span className="text-[10px] text-[var(--text-tertiary)] flex items-center gap-1"><Clock className="w-3 h-3" />{formatDate(notif.createdAt)}</span>
                       <Badge tone={pc.tone} size="xs">{pc.label}</Badge>
                       <Badge size="xs">{tc.label}</Badge>
