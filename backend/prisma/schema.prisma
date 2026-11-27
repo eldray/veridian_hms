@@ -3683,6 +3683,8 @@ enum AuditAction {
   reject
   submit
   print
+  view
+  export
   login
   logout
 }
