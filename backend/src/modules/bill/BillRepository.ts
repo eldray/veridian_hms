@@ -192,7 +192,8 @@ export class BillRepository extends BaseRepository<any, any, any> {
     return this.getModel().update({ where: { id }, data, include: { BillLineItem: true, Patient: true, CounterClient: true } });
   }
 
-  async delete(id: string) {
+  async delete(id: string, actorId: string) {
+    if (!actorId) throw new ValidationError('Authenticated staff identity is required for bill audit');
     return this.prisma.$transaction(async (tx) => {
       if (typeof tx.$queryRaw === 'function') {
         await tx.$queryRaw`SELECT "id" FROM "Bill" WHERE "id" = ${id} FOR UPDATE`;
@@ -221,6 +222,20 @@ export class BillRepository extends BaseRepository<any, any, any> {
         });
       }
 
+      await appendStructuredFinancialAudit(
+        tx, actorId, 'Bill', id, 'delete',
+        {
+          billNumber: bill.billNumber,
+          paymentMode: bill.paymentMode,
+          status: bill.status,
+          totalAmount: toNumber(bill.totalAmount),
+          patientPayable: toNumber(bill.patientPayable),
+          balance: toNumber(bill.balance),
+          attendanceId: bill.attendanceId,
+        },
+        undefined,
+        { source: 'bill_repository_delete' },
+      );
       const deleted = await tx.bill.delete({ where: { id } });
       if (bill.attendanceId) await this.syncAttendanceFinancials(tx, bill.attendanceId);
       return deleted;
@@ -1106,6 +1121,36 @@ export class BillRepository extends BaseRepository<any, any, any> {
       });
 
       await this.syncAttendanceFinancials(tx, attendance.id, { ...updatedBill, balance });
+
+      // Encounter-generated bills and incremental synchronizations are financial
+      // mutations too. Keep their audit evidence in this transaction so a failed
+      // audit write cannot leave an unrecorded bill/charge synchronization.
+      await appendStructuredFinancialAudit(
+        tx,
+        createdBy,
+        'Bill',
+        updatedBill.id,
+        existingBill ? 'update' : 'create',
+        existingBill ? {
+          status: existingBill.status,
+          totalAmount: toNumber(existingBill.totalAmount),
+          patientPayable: toNumber(existingBill.patientPayable),
+          paidAmount: toNumber(existingBill.paidAmount),
+          balance: toNumber(existingBill.balance),
+        } : undefined,
+        {
+          billNumber: updatedBill.billNumber,
+          attendanceId: attendance.id,
+          paymentMode,
+          status: updatedBill.status,
+          totalAmount: toNumber(updatedBill.totalAmount),
+          patientPayable: toNumber(updatedBill.patientPayable),
+          paidAmount: toNumber(updatedBill.paidAmount),
+          balance: toNumber(updatedBill.balance),
+          activeLineCount: activeLines.length,
+        },
+        { source: 'bill_repository_generate_from_encounter', synchronized: Boolean(existingBill) },
+      );
 
       return updatedBill;
     });

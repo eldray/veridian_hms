@@ -4,6 +4,7 @@ import { protect, requireRole, AuthRequest } from '../../middleware/authMiddlewa
 import { auditSensitiveAccess } from '../../middleware/audit';
 import { StockTransactionRepository } from '../stockTransaction/StockTransactionRepository';
 import { ConflictError, ValidationError } from '../../utils/errors';
+import { appendAuditLogWithinTransaction } from '../../services/auditChain';
 
 export function createImmunizationRoutes(prisma: PrismaClient): Router {
   const router = Router();
@@ -112,15 +113,23 @@ export function createImmunizationRoutes(prisma: PrismaClient): Router {
       const item = await prisma.stockItem.findUnique({ where: { id: stockItemId }, select: { id: true, category: true } });
       if (!item || item.category.toLowerCase() !== 'vaccine') return res.status(400).json({ success: false, message: 'Select a medicine item in the Vaccine category.' });
     }
-    const vaccine = await prisma.vaccine.create({ data: {
-      code: String(code).trim().toUpperCase(), name: String(name).trim(), stockItemId,
-      description: req.body.description || null,
-      diseaseTargets: Array.isArray(req.body.diseaseTargets) ? req.body.diseaseTargets : [],
-      recommendedAge: req.body.recommendedAge || null,
-      doseSchedule: req.body.doseSchedule ?? undefined,
-      defaultDoseVolume: req.body.defaultDoseVolume || null,
-      defaultRoute: req.body.defaultRoute || null
-    }});
+    const vaccine = await prisma.$transaction(async (tx) => {
+      const created = await tx.vaccine.create({ data: {
+        code: String(code).trim().toUpperCase(), name: String(name).trim(), stockItemId,
+        description: req.body.description || null,
+        diseaseTargets: Array.isArray(req.body.diseaseTargets) ? req.body.diseaseTargets : [],
+        recommendedAge: req.body.recommendedAge || null,
+        doseSchedule: req.body.doseSchedule ?? undefined,
+        defaultDoseVolume: req.body.defaultDoseVolume || null,
+        defaultRoute: req.body.defaultRoute || null
+      }});
+      await appendAuditLogWithinTransaction(tx, {
+        entityType: 'Vaccine', entityId: created.id, action: 'CREATE', performedById: req.user!.id,
+        newState: { code: created.code, name: created.name, stockItemId: created.stockItemId },
+        metadata: { source: 'immunization.vaccine.create', configurationDetailsOmitted: true }
+      });
+      return created;
+    });
     return res.status(201).json({ success: true, data: vaccine });
   });
 
@@ -132,18 +141,35 @@ export function createImmunizationRoutes(prisma: PrismaClient): Router {
       const item = await prisma.stockItem.findUnique({ where: { id: req.body.stockItemId }, select: { id: true, category: true } });
       if (!item || item.category.toLowerCase() !== 'vaccine') return res.status(400).json({ success: false, message: 'Select a medicine item in the Vaccine category.' });
     }
-    const vaccine = await prisma.vaccine.update({ where: { id: req.params.id }, data: {
-      ...(code !== undefined ? { code: String(code).trim().toUpperCase() } : {}),
-      ...(name !== undefined ? { name: String(name).trim() } : {}),
-      ...(req.body.description !== undefined ? { description: req.body.description || null } : {}),
-      ...(req.body.diseaseTargets !== undefined ? { diseaseTargets: Array.isArray(req.body.diseaseTargets) ? req.body.diseaseTargets : [] } : {}),
-      ...(req.body.recommendedAge !== undefined ? { recommendedAge: req.body.recommendedAge || null } : {}),
-      ...(req.body.doseSchedule !== undefined ? { doseSchedule: req.body.doseSchedule } : {}),
-      ...(req.body.defaultDoseVolume !== undefined ? { defaultDoseVolume: req.body.defaultDoseVolume || null } : {}),
-      ...(req.body.defaultRoute !== undefined ? { defaultRoute: req.body.defaultRoute || null } : {}),
-      ...(req.body.stockItemId !== undefined ? { stockItemId: req.body.stockItemId || null } : {}),
-      ...(req.body.isActive !== undefined ? { isActive: Boolean(req.body.isActive) } : {})
-    }});
+    const vaccine = await prisma.$transaction(async (tx) => {
+      const before = await tx.vaccine.findUnique({
+        where: { id: req.params.id },
+        select: { id: true, code: true, name: true, stockItemId: true, isActive: true }
+      });
+      const updated = await tx.vaccine.update({ where: { id: req.params.id }, data: {
+        ...(code !== undefined ? { code: String(code).trim().toUpperCase() } : {}),
+        ...(name !== undefined ? { name: String(name).trim() } : {}),
+        ...(req.body.description !== undefined ? { description: req.body.description || null } : {}),
+        ...(req.body.diseaseTargets !== undefined ? { diseaseTargets: Array.isArray(req.body.diseaseTargets) ? req.body.diseaseTargets : [] } : {}),
+        ...(req.body.recommendedAge !== undefined ? { recommendedAge: req.body.recommendedAge || null } : {}),
+        ...(req.body.doseSchedule !== undefined ? { doseSchedule: req.body.doseSchedule } : {}),
+        ...(req.body.defaultDoseVolume !== undefined ? { defaultDoseVolume: req.body.defaultDoseVolume || null } : {}),
+        ...(req.body.defaultRoute !== undefined ? { defaultRoute: req.body.defaultRoute || null } : {}),
+        ...(req.body.stockItemId !== undefined ? { stockItemId: req.body.stockItemId || null } : {}),
+        ...(req.body.isActive !== undefined ? { isActive: Boolean(req.body.isActive) } : {})
+      }});
+      await appendAuditLogWithinTransaction(tx, {
+        entityType: 'Vaccine', entityId: updated.id, action: 'UPDATE', performedById: req.user!.id,
+        previousState: before ? { code: before.code, name: before.name, stockItemId: before.stockItemId, isActive: before.isActive } : null,
+        newState: { code: updated.code, name: updated.name, stockItemId: updated.stockItemId, isActive: updated.isActive },
+        metadata: {
+          source: 'immunization.vaccine.update',
+          changedFields: Object.keys(req.body ?? {}).filter((field) => ['code', 'name', 'description', 'diseaseTargets', 'recommendedAge', 'doseSchedule', 'defaultDoseVolume', 'defaultRoute', 'stockItemId', 'isActive'].includes(field)),
+          configurationDetailsOmitted: true
+        }
+      });
+      return updated;
+    });
     return res.json({ success: true, data: vaccine });
   });
 
@@ -169,22 +195,43 @@ export function createImmunizationRoutes(prisma: PrismaClient): Router {
   });
 
   router.patch('/attendances/:id/complete', requireRole(writeRoles), async (req: AuthRequest, res: Response) => {
-    const attendance = await prisma.attendance.findUnique({
-      where: { id: req.params.id },
-      select: { id: true, attendanceType: true, status: true }
-    });
-    if (!attendance || attendance.attendanceType !== 'immunization') {
-      return res.status(404).json({ success: false, message: 'Immunization visit not found.' });
-    }
-    if (attendance.status !== 'completed') {
-      const updated = await prisma.attendance.update({
+    const actorId = req.user!.id;
+    const result = await prisma.$transaction(async (tx) => {
+      // Use the same row lock as vaccination creation so finalization and a
+      // concurrent vaccine write cannot pass each other's state checks.
+      await tx.$queryRaw`SELECT "id" FROM "Attendance" WHERE "id" = ${req.params.id} FOR UPDATE`;
+      const attendance = await tx.attendance.findUnique({
+        where: { id: req.params.id },
+        select: { id: true, attendanceType: true, status: true, finalizedAt: true, finalizedById: true }
+      });
+      if (!attendance || attendance.attendanceType !== 'immunization') return { kind: 'not_found' as const };
+      if (attendance.status === 'completed') {
+        return {
+          kind: 'unchanged' as const,
+          data: { id: attendance.id, status: attendance.status, finalizedAt: attendance.finalizedAt, finalizedById: attendance.finalizedById }
+        };
+      }
+      const finalizedAt = new Date();
+      const updated = await tx.attendance.update({
         where: { id: attendance.id },
-        data: { status: 'completed', finalizedAt: new Date(), finalizedById: req.user?.id || null },
+        data: { status: 'completed', finalizedAt, finalizedById: actorId },
         select: { id: true, status: true, finalizedAt: true, finalizedById: true }
       });
-      return res.json({ success: true, data: updated });
+      await appendAuditLogWithinTransaction(tx, {
+        entityType: 'Attendance',
+        entityId: attendance.id,
+        action: 'UPDATE',
+        performedById: actorId,
+        previousState: { status: attendance.status, finalizedAt: attendance.finalizedAt, finalizedById: attendance.finalizedById },
+        newState: { status: updated.status, finalizedAt: updated.finalizedAt, finalizedById: updated.finalizedById },
+        metadata: { source: 'immunization.attendance.complete', attendanceType: 'immunization' }
+      });
+      return { kind: 'updated' as const, data: updated };
+    });
+    if (result.kind === 'not_found') {
+      return res.status(404).json({ success: false, message: 'Immunization visit not found.' });
     }
-    return res.json({ success: true, data: attendance });
+    return res.json({ success: true, data: result.data });
   });
 
   router.get('/patients/:patientId/context', requireRole(readRoles), async (req: Request, res: Response) => {
@@ -289,7 +336,7 @@ export function createImmunizationRoutes(prisma: PrismaClient): Router {
         });
         const allocations = Array.isArray(movement.batchAllocations) ? movement.batchAllocations as Array<{ batchNumber: string; expiryDate: Date | string }> : [];
         const actualBatch = allocations[0];
-        return tx.immunizationRecord.update({
+        const result = await tx.immunizationRecord.update({
           where: { id: created.id },
           data: {
             stockTransactionId: movement.id,
@@ -297,12 +344,33 @@ export function createImmunizationRoutes(prisma: PrismaClient): Router {
           },
           include: { Vaccine: { include: { StockItem: true } }, StockTransaction: true, AdministeredBy: { select: { id: true, fullName: true } } }
         });
+        await appendAuditLogWithinTransaction(tx, {
+          entityType: 'ImmunizationRecord', entityId: created.id, action: 'CREATE', performedById: recordedBy,
+          newState: {
+            attendanceId, vaccineId, doseNumber: created.doseNumber, administeredAt: created.administeredAt,
+            stockTransactionId: movement.id,
+          },
+          metadata: {
+            source: 'immunization.record.create', stockConsumed: true,
+            clinicalNarrativeOmitted: true, administrationDetailsOmitted: true,
+          },
+        });
+        return result;
       }
 
-      return tx.immunizationRecord.findUniqueOrThrow({
+      const result = await tx.immunizationRecord.findUniqueOrThrow({
         where: { id: created.id },
         include: { Vaccine: { include: { StockItem: true } }, AdministeredBy: { select: { id: true, fullName: true } } }
       });
+      await appendAuditLogWithinTransaction(tx, {
+        entityType: 'ImmunizationRecord', entityId: created.id, action: 'CREATE', performedById: recordedBy,
+        newState: { attendanceId, vaccineId, doseNumber: created.doseNumber, administeredAt: created.administeredAt },
+        metadata: {
+          source: 'immunization.record.create', stockConsumed: false,
+          clinicalNarrativeOmitted: true, administrationDetailsOmitted: true,
+        },
+      });
+      return result;
     });
     return res.status(201).json({ success: true, data: record });
   });
@@ -424,6 +492,10 @@ export function createImmunizationRoutes(prisma: PrismaClient): Router {
     const uniqueKeys = new Set(cleanLines.map((line: any) => line.section + ':' + line.itemKey));
     if (uniqueKeys.size !== cleanLines.length) return res.status(400).json({ success: false, message: 'Duplicate items are not allowed in the same monthly return.' });
     const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.ePIMonthlyReturn.findUnique({
+        where: { periodStart_periodEnd: { periodStart: start, periodEnd: end } },
+        select: { id: true }
+      });
       const header = await tx.ePIMonthlyReturn.upsert({
         where: { periodStart_periodEnd: { periodStart: start, periodEnd: end } },
         create: { periodStart: start, periodEnd: end, facility: req.body.facility || null, notes: req.body.notes || null, createdById: req.user!.id },
@@ -431,6 +503,19 @@ export function createImmunizationRoutes(prisma: PrismaClient): Router {
       });
       await tx.ePIMonthlyReturnLine.deleteMany({ where: { monthlyReturnId: header.id } });
       if (cleanLines.length) await tx.ePIMonthlyReturnLine.createMany({ data: cleanLines.map((line: any) => ({ ...line, monthlyReturnId: header.id })) });
+      await appendAuditLogWithinTransaction(tx, {
+        entityType: 'EPIMonthlyReturn',
+        entityId: header.id,
+        action: existing ? 'UPDATE' : 'CREATE',
+        performedById: req.user!.id,
+        previousState: existing ? { periodStart: start, periodEnd: end } : null,
+        newState: {
+          periodStart: start, periodEnd: end, lineCount: cleanLines.length,
+          vaccineStockLineCount: cleanLines.filter((line: any) => line.section === 'vaccine_stock').length,
+          otherCommodityLineCount: cleanLines.filter((line: any) => line.section === 'other_commodity').length
+        },
+        metadata: { source: 'immunization.epi_monthly_return.save', freeTextNotesOmitted: true }
+      });
       return tx.ePIMonthlyReturn.findUnique({ where: { id: header.id }, include: { lines: true } });
     });
     return res.json({ success: true, data: result });
