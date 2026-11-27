@@ -13,6 +13,7 @@ import { ClaimFrame, ClaimCard, UField, ListSection, TH, ClaimFooter, Hint, fmtD
 import { payerUnitPrice, priceLabel, medicationCatalogByStockItemId } from '../../utils/pricing';
 import { EMPTY_PRESCRIPTION, PrescriptionFields, formatPrescriptionDetails, parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
 import { Download, Printer, XCircle, Plus, Search, Edit, Trash2 as TrashIcon } from 'lucide-react';
+import { reprintPremierClaimPatientPaymentReceipt } from '../../api';
 
 interface DiagnosisItem {
   id?: string;
@@ -44,6 +45,8 @@ interface MedicineItem {
   total: number;
   date: string;
   stockItemId?: string;
+  drugCode?: string;
+  medicationId?: string;
   serviceCatalogId?: string;
   prescriptionText?: string;
   dosage?: string;
@@ -51,6 +54,7 @@ interface MedicineItem {
   duration?: string;
   route?: string;
   instructions?: string;
+  quantityUnit?: string;
 }
 
 const p = (claim: any): any => claim?.patient ?? claim?.Patient ?? {};
@@ -337,7 +341,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null }: any) {
     setSearchTerm(''); setSelectedMedicine(null); setQuantity(editing?.quantity || 1);
     setMedicineDate(editing?.date || new Date().toISOString().split('T')[0]);
     const parsed = parsePrescriptionDetails(editing?.prescriptionText);
-    setPrescription(editing ? { ...parsed, dosage: editing.dosage || parsed.dosage, frequency: editing.frequency || parsed.frequency, duration: editing.duration || parsed.duration, route: editing.route || parsed.route || 'oral', instructions: editing.instructions || parsed.instructions } : { ...EMPTY_PRESCRIPTION });
+    setPrescription(editing ? { ...parsed, dosage: editing.dosage || parsed.dosage, frequency: editing.frequency || parsed.frequency, duration: editing.duration || parsed.duration, route: editing.route || parsed.route || 'oral', instructions: editing.instructions || parsed.instructions, quantityUnit: editing.quantityUnit || parsed.quantityUnit } : { ...EMPTY_PRESCRIPTION });
   }, [isOpen, editing]);
   const catalogsByStock = medicationCatalogByStockItemId(serviceCatalog);
   const filtered = (stockItems || []).filter(m => m.name?.toLowerCase().includes(searchTerm.toLowerCase()) || (m.drugCode || '').toLowerCase().includes(searchTerm.toLowerCase()) || (m.strength || '').toLowerCase().includes(searchTerm.toLowerCase()));
@@ -346,7 +350,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null }: any) {
     if (!selected) return;
     const catalog = catalogsByStock.get(selected.id);
     const unitPrice = editing?.unitPrice ?? payerUnitPrice(catalog, 'private_insurance');
-    onAdd({ id: editing?.id, billLineItemId: editing?.billLineItemId, description: selected.name, date: medicineDate, stockItemId: selected.id, serviceCatalogId: catalog?.id || editing?.serviceCatalogId, quantity, unitPrice, total: quantity * unitPrice, ...prescription, prescriptionText: formatPrescriptionDetails(prescription) || editing?.prescriptionText || '' });
+    onAdd({ id: editing?.id, billLineItemId: editing?.billLineItemId, medicationId: selected.id === editing?.stockItemId ? editing?.medicationId : undefined, description: selected.name, date: medicineDate, stockItemId: selected.id, drugCode: selected.drugCode || selected.code || editing?.drugCode, serviceCatalogId: catalog?.id || editing?.serviceCatalogId, quantity, unitPrice, total: quantity * unitPrice, ...prescription, quantityUnit: selected.unitOfMeasure || editing?.quantityUnit || prescription.quantityUnit, prescriptionText: formatPrescriptionDetails({ ...prescription, quantityUnit: selected.unitOfMeasure || editing?.quantityUnit || prescription.quantityUnit }) || editing?.prescriptionText || '' });
     setSelectedMedicine(null); setSearchTerm(''); setQuantity(1); setPrescription({ ...EMPTY_PRESCRIPTION }); onClose();
   };
   if (!isOpen) return null;
@@ -357,7 +361,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null }: any) {
         <div className="relative"><Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" /><input type="text" placeholder="Search medication by name, code or strength…" value={searchTerm} onChange={e => { setSearchTerm(e.target.value); setSelectedMedicine(null); }} className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" /></div>
         {searchTerm.trim() && <div className="max-h-40 overflow-y-auto rounded-lg border border-[var(--border-color)]"><PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />{capPickerRows(filtered).map(m => <button type="button" key={m.id} onClick={() => setSelectedMedicine(m)} className={`w-full text-left p-2 border-b border-[var(--border-color)] last:border-0 ${selected?.id === m.id ? 'bg-[var(--icon-green-bg)]' : 'hover:bg-[var(--bg-main)]'}`}><div className="text-sm font-medium text-[var(--text-primary)]">{m.name} {m.strength || ''}</div><div className="text-xs text-[var(--text-secondary)]">Code: {m.drugCode} · {priceLabel(payerUnitPrice(catalogsByStock.get(m.id), 'private_insurance'))}</div></button>)}{!filtered.length && <p className="p-3 text-xs text-[var(--text-tertiary)]">No matching medication found.</p>}</div>}
         {selected && <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-3"><div className="text-sm font-semibold text-[var(--text-primary)]">{selected.name} {selected.strength || ''}</div><div className="text-xs text-[var(--text-secondary)]">{selected.drugCode || selected.code} · {priceLabel(payerUnitPrice(catalogsByStock.get(selected.id), 'private_insurance'))}</div></div>}
-        <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium text-[var(--text-secondary)]">Quantity<input type="number" min="1" value={quantity} onChange={e => setQuantity(Math.max(1, parseInt(e.target.value) || 1))} className="mt-1 w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" /></label><label className="text-xs font-medium text-[var(--text-secondary)]">Date<input type="date" value={medicineDate} onChange={e => setMedicineDate(e.target.value)} className="mt-1 w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" /></label></div>
+        <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium text-[var(--text-secondary)]">Quantity{selected?.unitOfMeasure ? ` (${selected.unitOfMeasure})` : editing?.quantityUnit ? ` (${editing.quantityUnit})` : ''}<input type="number" min="1" value={quantity} onChange={e => setQuantity(Math.max(1, parseInt(e.target.value) || 1))} className="mt-1 w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" /></label><label className="text-xs font-medium text-[var(--text-secondary)]">Date<input type="date" value={medicineDate} onChange={e => setMedicineDate(e.target.value)} className="mt-1 w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" /></label></div>
         <PrescriptionFields value={prescription} onChange={setPrescription} strength={selected?.strength} />
       </div>
       <div className="p-4 border-t border-[var(--border-color)] flex gap-2"><button type="button" onClick={handleAdd} disabled={!selected} className="flex-1 px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg disabled:opacity-50 text-sm font-medium">{editing ? 'Save Prescription' : 'Add Prescription'}</button><button type="button" onClick={onClose} className="flex-1 px-4 py-2 border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm">Cancel</button></div>
@@ -457,6 +461,7 @@ export default function EditPrivateClaim() {
   const [tablesOpen, setTablesOpen] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCollecting, setIsCollecting] = useState(false);
+  const [printingReceiptPaymentId, setPrintingReceiptPaymentId] = useState<string | null>(null);
   const [collectionAmount, setCollectionAmount] = useState('');
   const [collectionMethod, setCollectionMethod] = useState<'cash' | 'card' | 'bank_transfer' | 'cheque'>('cash');
   const [collectionReference, setCollectionReference] = useState('');
@@ -578,18 +583,34 @@ export default function EditPrivateClaim() {
     }
 
     if (medServer.length) {
-      setMedicines(medServer.map((m: any) => ({
-        id: m.id,
-        billLineItemId: m.billLineItemId ?? null,
-        description: m.description,
-        quantity: m.quantity,
-        unitPrice: toNum(premierProvider ? (m.grossUnitPrice ?? m.unitPrice) : m.unitPrice),
-        total: toNum(premierProvider ? (m.grossLineTotal ?? m.lineTotal) : m.lineTotal),
-        date: m.serviceDate ? String(m.serviceDate).split('T')[0] : '',
-        stockItemId: m.serviceCatalog?.stockItemId,
-        serviceCatalogId: m.serviceCatalogId,
-        prescriptionText: m.prescriptionText || findAttendancePrescription(attendance, m.serviceCatalog?.stockItemId, m.serviceCatalogId, m.description),
-      })));
+      const attendanceMedicines = attendance?.medication ?? attendance?.Medication ?? [];
+      setMedicines(medServer.map((m: any) => {
+        const linkedMedication = attendanceMedicines.find((row: any) => row.id === m.medicationId);
+        const snapshot = m.prescriptionSnapshot ?? {};
+        const prescriptionText = m.prescriptionText
+          || prescriptionTextForMedication(linkedMedication)
+          || [snapshot.dosageText && 'Dose: ' + snapshot.dosageText, snapshot.frequencyText && 'Frequency: ' + snapshot.frequencyText, snapshot.durationText && 'Duration: ' + snapshot.durationText].filter(Boolean).join(' · ');
+        return {
+          id: m.id,
+          billLineItemId: m.billLineItemId ?? null,
+          medicationId: m.medicationId ?? linkedMedication?.id,
+          description: m.description,
+          quantity: m.quantity,
+          unitPrice: toNum(premierProvider ? (m.grossUnitPrice ?? m.unitPrice) : m.unitPrice),
+          total: toNum(premierProvider ? (m.grossLineTotal ?? m.lineTotal) : m.lineTotal),
+          date: m.serviceDate ? String(m.serviceDate).split('T')[0] : '',
+          stockItemId: linkedMedication?.stockItemId ?? snapshot.stockItemId ?? m.serviceCatalog?.stockItemId,
+          drugCode: m.code || linkedMedication?.StockItem?.drugCode || '',
+          serviceCatalogId: m.serviceCatalogId,
+          dosage: snapshot.dosageText ?? linkedMedication?.dosage,
+          frequency: snapshot.frequencyText ?? linkedMedication?.frequency,
+          duration: snapshot.durationText ?? linkedMedication?.duration,
+          route: snapshot.route ?? linkedMedication?.route,
+          instructions: snapshot.instructions ?? linkedMedication?.instructions,
+          quantityUnit: snapshot.quantityUnit ?? linkedMedication?.quantityUnit ?? linkedMedication?.StockItem?.unitOfMeasure ?? '',
+          prescriptionText,
+        };
+      }));
     } else if (meta.medicines?.length) {
       setMedicines(meta.medicines);
     } else {
@@ -638,7 +659,8 @@ export default function EditPrivateClaim() {
     for (const m of medicines) {
       out.push({
         itemCategory: 'medicine',
-        code: m.stockItemId || m.description,
+        medicationId: m.medicationId ?? null,
+        code: m.drugCode || m.description,
         description: m.description,
         quantity: m.quantity,
         unitPrice: m.unitPrice,
@@ -646,7 +668,7 @@ export default function EditPrivateClaim() {
         serviceDate: m.date || null,
         serviceCatalogId: m.serviceCatalogId ?? null,
         billLineItemId: m.billLineItemId ?? null,
-        prescriptionText: m.prescriptionText ?? (formatPrescriptionDetails({ dosage: m.dosage || '', frequency: m.frequency || '', duration: m.duration || '', route: m.route || 'oral', instructions: m.instructions || '' }) || null),
+        prescriptionText: m.prescriptionText ?? (formatPrescriptionDetails({ dosage: m.dosage || '', frequency: m.frequency || '', duration: m.duration || '', route: m.route || 'oral', instructions: m.instructions || '', quantityUnit: m.quantityUnit || '' }) || null),
       });
     }
     return out;
@@ -810,6 +832,27 @@ export default function EditPrivateClaim() {
           const collected = payments.reduce((sum: number, payment: any) => sum + Number(payment.amount || 0), 0);
           const outstanding = Math.max(0, due - collected);
           const deferred = Math.max(0, Number(premierCalculation?.deferredPatientBalance || 0));
+          const reprintCollectionReceipt = async (paymentId: string) => {
+            if (!id || printingReceiptPaymentId) return;
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+              toastError('Print blocked', 'Allow pop-ups for this site, then try reprinting the receipt again.');
+              return;
+            }
+            printWindow.opener = null;
+            setPrintingReceiptPaymentId(paymentId);
+            try {
+              const result = await reprintPremierClaimPatientPaymentReceipt(id, paymentId);
+              const filePath = result?.data?.filePath || result?.filePath;
+              if (!filePath) throw new Error('Receipt file is not available.');
+              printWindow.location.href = filePath;
+            } catch (error: any) {
+              printWindow.close();
+              toastError('Receipt unavailable', error?.response?.data?.message || error?.message || 'Could not reprint this payment receipt.');
+            } finally {
+              setPrintingReceiptPaymentId(null);
+            }
+          };
           const submitCollection = async (event: any) => {
             event.preventDefault();
             const amount = Math.round(Number(collectionAmount) * 100) / 100;
@@ -848,7 +891,7 @@ export default function EditPrivateClaim() {
                     <button type="submit" disabled={isCollecting || !collectionAmount} className="rounded-lg bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] px-4 py-2 text-sm font-semibold disabled:opacity-50">{isCollecting ? 'Recording…' : 'Collect & issue receipt'}</button>
                   </form>
                 ) : deferred > 0 ? <p className="text-sm text-[var(--text-secondary)]">No payment is due on this first attendance. GHS {money(deferred)} is deferred to the next Premier OPD attendance.</p> : <p className="text-sm text-[var(--icon-green-text)]">The Premier patient balance for this claim is fully settled.</p>}
-                {payments.length > 0 && <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><TH>Receipt</TH><TH>Date</TH><TH>Method</TH><TH className="text-right">Amount</TH><TH>Received by</TH></tr></thead><tbody>{payments.map((payment: any) => <tr key={payment.id} className="border-t border-[var(--border-color)]"><td className="px-3 py-2 font-medium">{payment.receiptNumber}</td><td className="px-3 py-2">{new Date(payment.transactionDate).toLocaleString()}</td><td className="px-3 py-2 capitalize">{String(payment.paymentMethod).replace('_', ' ')}</td><td className="px-3 py-2 text-right">{money(Number(payment.amount))}</td><td className="px-3 py-2">{payment.receivedBy?.fullName || payment.receivedBy?.username || '—'}</td></tr>)}</tbody></table></div>}
+                {payments.length > 0 && <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><TH>Receipt</TH><TH>Date</TH><TH>Method</TH><TH className="text-right">Amount</TH><TH>Received by</TH><TH className="text-right">Action</TH></tr></thead><tbody>{payments.map((payment: any) => <tr key={payment.id} className="border-t border-[var(--border-color)]"><td className="px-3 py-2 font-medium">{payment.receiptNumber}</td><td className="px-3 py-2">{new Date(payment.transactionDate).toLocaleString()}</td><td className="px-3 py-2 capitalize">{String(payment.paymentMethod).replace('_', ' ')}</td><td className="px-3 py-2 text-right">{money(Number(payment.amount))}</td><td className="px-3 py-2">{payment.receivedBy?.fullName || payment.receivedBy?.username || '—'}</td><td className="px-3 py-2 text-right"><button type="button" onClick={() => reprintCollectionReceipt(payment.id)} disabled={printingReceiptPaymentId !== null} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-color)] disabled:opacity-50"><Printer className="h-3.5 w-3.5" />{printingReceiptPaymentId === payment.id ? 'Opening…' : 'Reprint'}</button></td></tr>)}</tbody></table></div>}
               </div>
             </ClaimCard>
           );
@@ -884,7 +927,7 @@ export default function EditPrivateClaim() {
                   <td className="px-3 py-3 text-[var(--text-secondary)]">{med.description}</td>
                   <td className="px-3 py-3 text-[var(--text-secondary)] text-xs min-w-[220px]">{med.prescriptionText || <span className="text-[var(--text-tertiary)]">No prescription details recorded</span>}</td>
                   <td className="px-3 py-3 text-[var(--text-secondary)]">{fmtDate(med.date)}</td>
-                  <td className="px-3 py-3 text-center text-[var(--text-secondary)]">{med.quantity}</td>
+                  <td className="px-3 py-3 text-center text-[var(--text-secondary)]">{med.quantity}{med.quantityUnit ? ` ${med.quantityUnit}` : ''}</td>
                   <td className="px-3 py-3 text-right text-[var(--text-secondary)]">{money(med.unitPrice)}</td>
                   <td className="px-3 py-3 text-right text-[var(--text-primary)] font-medium">{money(med.quantity * med.unitPrice)}</td>
                   {canEditClaim && (

@@ -10,7 +10,7 @@ import NewAttendanceModal from '../components/NewAttendanceModal';
 import SendDocumentModal from '../components/SendDocumentModal';
 import MedicalReportModal from '../components/MedicalReportModal';
 import { VitalsHistory } from '../components/vitals/VitalsHistory';
-import { getPatientName } from '../utils/patient';
+import { getPatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PageHeader } from '../components/ui';
@@ -433,12 +433,17 @@ export default function AttendanceDetails() {
   const findPatient = (attendance: any) => {
     // Prisma's relation is named "Patient"; some API responses normalize it to "patient".
     // Prefer the embedded record because it now includes allergy and history details.
-    const embeddedPatient = attendance?.patient ?? attendance?.Patient;
-    if (embeddedPatient?.surname) return embeddedPatient;
-
-    // A counter ticket names a walk-in customer and has no folder at all; showing that
-    // record keeps the visit readable instead of crashing on a missing patient.
+    // If a walk-in counter client was registered later, use the linked Patient
+    // for both the current identity and folder number instead of the old counter name.
     const counterClient = attendance?.counterClient ?? attendance?.CounterClient;
+    const registeredCounterPatient = counterClient?.Patient ?? counterClient?.patient;
+    if (registeredCounterPatient?.id || registeredCounterPatient?.surname) return registeredCounterPatient;
+
+    // Normal registered attendance relation (Prisma/API casing variants).
+    const embeddedPatient = attendance?.patient ?? attendance?.Patient;
+    if (embeddedPatient?.surname || embeddedPatient?.id) return embeddedPatient;
+
+    // A genuinely unregistered counter ticket has no folder; keep its counter name.
     if (counterClient?.name) return counterClient;
 
     const pid = (typeof attendance.patientId === 'object'
@@ -664,8 +669,8 @@ export default function AttendanceDetails() {
     );
   };
 
-  const printReceiptA4 = (bill: any) => {
-    const payment = latestRecordedPayment(bill);
+  const printReceiptA4 = (bill: any, selectedPayment?: any) => {
+    const payment = selectedPayment || latestRecordedPayment(bill);
     if (!payment) {
       toastError('No payment recorded', 'A receipt can only be issued for a recorded, non-voided payment.');
       return;
@@ -683,8 +688,8 @@ export default function AttendanceDetails() {
     );
   };
 
-  const printReceipt = (bill: any) => {
-    const payment = latestRecordedPayment(bill);
+  const printReceipt = (bill: any, selectedPayment?: any) => {
+    const payment = selectedPayment || latestRecordedPayment(bill);
     if (!payment) {
       toastError('No payment recorded', 'A receipt can only be issued for a recorded, non-voided payment.');
       return;
@@ -964,7 +969,7 @@ export default function AttendanceDetails() {
     <div className="space-y-4 p-4">
       <PageHeader
         title="Attendance Details"
-        subtitle={`Record #${currentAttendance.attendanceNumber || currentAttendance.id?.slice(-8)}`}
+        subtitle={`Record #${getAttendanceNumber(currentAttendance) || currentAttendance.id?.slice(-8)}`}
         meta={`${getPatientName(currentAttendance)} · Created ${formatShortDate(currentAttendance.dateTime || currentAttendance.createdAt)}`}
         icon={Calendar}
         accent="cyan"
@@ -1361,7 +1366,7 @@ export default function AttendanceDetails() {
                         </div>
                         <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
                           <p className="text-xs text-[var(--text-secondary)] font-medium">Folder Number</p>
-                          <p className="font-bold text-[var(--text-primary)] text-sm">{patient.folderNumber || 'N/A'}</p>
+                          <p className="font-bold text-[var(--text-primary)] text-sm">{getPatientFolderNumber(currentAttendance) || getPatientFolderNumber(patient) || 'N/A'}</p>
                         </div>
                         <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
                           <p className="text-xs text-[var(--text-secondary)] font-medium">Age & Gender</p>
@@ -1946,6 +1951,49 @@ export default function AttendanceDetails() {
                           )}
                         </div>
                       </div>
+
+                      {((bill.Payment || bill.payments || []) as any[]).filter((payment: any) => !payment.isVoided).length > 0 && (
+                        <div className="mt-3 border-t border-[var(--border-color)] pt-3">
+                          <h4 className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">Payment history</h4>
+                          <div className="space-y-2">
+                            {((bill.Payment || bill.payments || []) as any[])
+                              .filter((payment: any) => !payment.isVoided)
+                              .slice()
+                              .sort((a: any, b: any) => new Date(b.transactionDate || b.paymentDate || 0).getTime() - new Date(a.transactionDate || a.paymentDate || 0).getTime())
+                              .map((payment: any) => (
+                                <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--bg-card)] px-3 py-2">
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-medium text-[var(--text-primary)]">
+                                      {formatCurrency(payment.amount)} · {(payment.paymentMethod || payment.paymentMode || 'Payment').replace(/_/g, ' ')}
+                                    </p>
+                                    <p className="text-[10px] text-[var(--text-tertiary)]">
+                                      {formatDate(payment.transactionDate || payment.paymentDate || payment.createdAt)}
+                                      {payment.reference ? ` · Ref: ${payment.reference}` : ''}
+                                    </p>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => printReceipt(bill, payment)}
+                                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--icon-green-text)] hover:bg-[var(--icon-green-bg)]"
+                                    >
+                                      <Receipt className="h-3.5 w-3.5" />
+                                      Thermal
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => printReceiptA4(bill, payment)}
+                                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-color)]"
+                                    >
+                                      <Printer className="h-3.5 w-3.5" />
+                                      A4
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                          </div>
+                        </div>
+                      )}
 
                       {/* Documents built from data this page already holds, so any role that can
                           read the bill can produce its paperwork. */}

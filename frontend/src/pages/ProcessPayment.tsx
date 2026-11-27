@@ -1,5 +1,5 @@
 // src/pages/ProcessPayment.tsx - FIXED VERSION
-import { getPatientName as getPatientName } from '../utils/patient';
+import { getPatientName as getPatientName, getPatientFolderNumber } from '../utils/patient';
 import { useState, FormEvent, useEffect, useRef } from 'react'; 
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { uuid } from '../utils/uuid';
@@ -191,7 +191,7 @@ export default function ProcessPayment() {
         if (!finalStatus.paymentId) {
           throw new Error('MoMo confirmed success, but the HMS payment reference is not available yet. Do not collect payment again; ask accounts to verify the transaction.');
         }
-        paymentResult = { payment: { id: finalStatus.paymentId } };
+        paymentResult = { payment: { id: finalStatus.paymentId, reference: finalStatus.paymentReference } };
       } else {
         paymentResult = await addPaymentToBill(bill.id, {
           amount,
@@ -223,7 +223,7 @@ export default function ProcessPayment() {
           id: recordedPayment?.id,
           amount,
           paymentMethod,
-          reference: reference || undefined,
+          reference: recordedPayment?.reference || reference || undefined,
           transactionDate: new Date().toISOString(),
           User: { fullName: user?.fullName },
         }, true);
@@ -381,8 +381,8 @@ export default function ProcessPayment() {
                 <p className="font-bold text-[var(--text-primary)] text-lg">
                   {payerName}
                 </p>
-                {patient?.folderNumber ? (
-                  <p className="text-sm text-[var(--icon-cyan-text)] mt-1">Folder: {patient.folderNumber}</p>
+                {getPatientFolderNumber(patient) ? (
+                  <p className="text-sm text-[var(--icon-cyan-text)] mt-1">Folder: {getPatientFolderNumber(patient)}</p>
                 ) : counterClient ? (
                   <p className="text-sm text-[var(--icon-cyan-text)] mt-1">Counter customer</p>
                 ) : null}
@@ -443,6 +443,14 @@ export default function ProcessPayment() {
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="text-lg font-bold text-[var(--icon-green-text)] tabular-nums">{formatCurrency(payment.amount)}</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={Printer}
+                          onClick={() => printReceipt(payment, false)}
+                        >
+                          Receipt
+                        </Button>
                         {canRefund && (
                           <Button
                             variant="ghost"
