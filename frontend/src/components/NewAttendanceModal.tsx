@@ -10,7 +10,7 @@ import { useInsuranceStore } from '../store/insuranceStore';
 import { useCorporateStore } from '../store/corporateStore';
 import { useToast } from '../store/toastStore';
 import { describeApiError } from '../utils/apiError';
-import { verifyNHISEligibility } from '../api';
+import { verifyNHISEligibility, manualVerifyNHISMembership, generateCCC } from '../api';
 import { X, Save, User, CheckCircle, CreditCard, Tag, Shield, Building, AlertCircle, Calendar, Clock, FileText, Stethoscope, Syringe } from 'lucide-react';
 import type { AttendanceType, PaymentMode, AttendanceStatus } from '../types';
 import ComplaintInput from './ComplaintInput';
@@ -46,7 +46,10 @@ export default function NewAttendanceModal({
   const [attendanceType, setAttendanceType] = useState<AttendanceType>(initialAttendanceType || 'emergency_acute');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(initialPaymentMode || 'cash');
   const [nhisCCC, setNhisCCC] = useState('');
-  const [nhisVerification, setNhisVerification] = useState<{ memberNumber: string; status: 'verified' | 'ineligible' | 'failed'; message: string } | null>(null);
+  const [nhisVerification, setNhisVerification] = useState<{ memberNumber: string; status: 'verified' | 'manual' | 'ineligible' | 'failed'; message: string } | null>(null);
+  const [nhisExpiryInput, setNhisExpiryInput] = useState('');
+  const [manualEvidenceConfirmed, setManualEvidenceConfirmed] = useState(false);
+  const [isGeneratingCcc, setIsGeneratingCcc] = useState(false);
   const [isVerifyingNhis, setIsVerifyingNhis] = useState(false);
   const [selectedCorporateAccountId, setResolvedCorporateAccountId] = useState(corporateAccountId || '');
   const [complaints, setComplaints] = useState('');
@@ -91,6 +94,7 @@ export default function NewAttendanceModal({
           setPaymentMode(patientData.paymentMode as PaymentMode);
         }
         setNhisCCC('');
+        setNhisExpiryInput(patientData.nhisExpiryDate ? String(patientData.nhisExpiryDate).slice(0, 10) : '');
         setResolvedCorporateAccountId(corporateAccountId || patientData.corporateAccountId || patientData.employer?.corporateAccountId || patientData.insuranceProviderId || '');
       }
     }
@@ -101,7 +105,8 @@ export default function NewAttendanceModal({
     if (isEditMode && attendanceData) {
       setAttendanceType(attendanceData.attendanceType || 'emergency_acute');
       setPaymentMode(attendanceData.paymentMode || 'cash');
-      setNhisCCC(attendanceData.nhisCCC || '');
+      setNhisCCC(attendanceData.nhisCCC || attendanceData.nhisCCCCode || '');
+      setNhisExpiryInput(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate ? String(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate).slice(0, 10) : '');
       setResolvedCorporateAccountId(corporateAccountId || attendanceData.corporateAccountId || attendanceData.patient?.corporateAccountId || attendanceData.patient?.employer?.corporateAccountId || '');
       setComplaints(attendanceData.complaints || '');
       setStatus(attendanceData.status || 'pending');
@@ -135,7 +140,7 @@ export default function NewAttendanceModal({
 
   const handleVerifyNhis = async () => {
     const memberNumber = String(resolvedNhisNumber || '').trim();
-    if (!memberNumber || !resolvedNhisExpiry) {
+    if (!memberNumber || !(nhisExpiryInput || resolvedNhisExpiry)) {
       error('NHIS details required', 'Enter the membership number and expiry date in the patient record first.');
       return;
     }
@@ -152,7 +157,8 @@ export default function NewAttendanceModal({
           nhisActive: true,
           nhisExpiryDate: result.data.expiryDate || current.nhisExpiryDate,
         } : current);
-        success('NHIS membership verified', 'NHIA confirmed this membership is active and eligible. You can now enter the CCC.');
+        if (result.data.expiryDate) setNhisExpiryInput(String(result.data.expiryDate).slice(0, 10));
+        success('NHIS membership verified', 'NHIA confirmed this membership is active and eligible. You can now generate or enter the CCC.');
       } else {
         setNhisCCC('');
         error('NHIS eligibility not confirmed', message);
@@ -164,6 +170,61 @@ export default function NewAttendanceModal({
       error('NHIS verification failed', message);
     } finally {
       setIsVerifyingNhis(false);
+    }
+  };
+
+  const handleManualNhisVerification = async () => {
+    const memberNumber = String(resolvedNhisNumber || '').trim();
+    const expiryDate = nhisExpiryInput || (resolvedNhisExpiry ? String(resolvedNhisExpiry).slice(0, 10) : '');
+    if (!canVerifyNhis) {
+      error('Permission required', 'Only an administrator, accounts, or records user can record a manual NHIS check.');
+      return;
+    }
+    if (!resolvedPatient?.id || !memberNumber || !expiryDate) {
+      error('Membership details required', 'A patient, membership number, and valid expiry date are required.');
+      return;
+    }
+    if (!manualEvidenceConfirmed) {
+      error('Confirmation required', 'Confirm that you have physically or digitally checked the membership evidence before recording a manual check.');
+      return;
+    }
+    setIsVerifyingNhis(true);
+    try {
+      const result = await manualVerifyNHISMembership({
+        patientId: resolvedPatient.id,
+        policyNumber: memberNumber,
+        expiryDate,
+      });
+      if (!result?.success) throw new Error(result?.message || 'Manual membership check could not be recorded.');
+      setNhisVerification({ memberNumber, status: 'manual', message: 'Manually checked by authorised staff; not an NHIA portal verification.' });
+      setPatient((current: any) => current ? { ...current, nhisActive: true, nhisExpiryDate: expiryDate } : current);
+      success('Manual membership check recorded', 'The staff member and manual-check method have been recorded in the audit trail.');
+    } catch (err: any) {
+      error('Manual check failed', describeApiError(err, 'Could not record the manual membership check.'));
+    } finally {
+      setIsVerifyingNhis(false);
+    }
+  };
+
+  const handleGenerateNhisCcc = async (attendanceId: string) => {
+    const memberNumber = String(resolvedNhisNumber || '').trim();
+    if (!attendanceId || !memberNumber) return;
+    setIsGeneratingCcc(true);
+    try {
+      const result = await generateCCC({ policyNumber: memberNumber, encounterId: attendanceId, totalAmount: 0 });
+      const code = String(result?.data?.cccCode || '').trim();
+      if (!result?.success || !/^\\d{5}$/.test(code)) {
+        throw new Error(result?.message || 'NHIA did not return a valid five-digit CCC.');
+      }
+      setNhisCCC(code);
+      await updateAttendance(attendanceId, { nhisCCC: code });
+      success('CCC generated', 'The NHIA-issued CCC has been saved to this attendance.');
+      return code;
+    } catch (err: any) {
+      error('CCC generation unavailable', describeApiError(err, 'Generate the CCC again or enter the CCC manually when available.'));
+      return null;
+    } finally {
+      setIsGeneratingCcc(false);
     }
   };
 
@@ -191,13 +252,13 @@ export default function NewAttendanceModal({
             ? 'NHIS membership is inactive. Update the patient record before using NHIS.'
             : 'NHIS membership details have not been confirmed. Verify the patient record before using NHIS.');
         }
-        if (currentNhisVerification?.status !== 'verified') {
+        if (!['verified', 'manual'].includes(String(currentNhisVerification?.status || ''))) {
           errors.push('Verify this membership with NHIA in this attendance form before creating an NHIS attendance.');
         }
         const expiryDate = new Date(`${String(expiry).slice(0, 10)}T23:59:59`);
         const isExpired = Number.isNaN(expiryDate.getTime()) || expiryDate.getTime() < Date.now();
         if (isExpired) errors.push('NHIS membership has expired or has an invalid expiry date');
-        if (nhisActive === true && !isExpired) {
+        if (nhisActive === true && !isExpired && isEditMode) {
           if (!nhisCCC.trim()) {
             errors.push('NHIS CCC code is required for an active NHIS membership');
           } else if (!/^\d{5}$/.test(nhisCCC.trim())) {
@@ -284,7 +345,7 @@ export default function NewAttendanceModal({
       dateTime: isEditMode ? attendanceData.dateTime : new Date().toISOString(),
       attendanceType,
       paymentMode,
-      ...(paymentMode === 'nhis' && { nhisCCC: nhisCCC.trim() }),
+      ...(paymentMode === 'nhis' && nhisCCC.trim() && { nhisCCC: nhisCCC.trim() }),
       ...(paymentMode === 'private_insurance' && insuranceProviderId && {
         insuranceProviderId
       }),
@@ -311,6 +372,11 @@ export default function NewAttendanceModal({
       } else {
         result = await createAttendance(attendanceDataPayload);
         success('Attendance Created', `New attendance created for ${getPatientFullName(patient)}`);
+        // CCC generation requires a persisted attendance ID. If the staff member
+        // did not enter a manual CCC, request one now and save the returned code.
+        if (paymentMode === 'nhis' && !nhisCCC.trim() && result?.id) {
+          await handleGenerateNhisCcc(result.id);
+        }
       }
 
       setShowSuccess(true);
@@ -379,7 +445,7 @@ export default function NewAttendanceModal({
   const resolvedNhisEligible = resolvedNhisDetailsComplete &&
     resolvedNhisActive === true &&
     !resolvedNhisExpired &&
-    currentNhisVerification?.status === 'verified';
+    ['verified', 'manual'].includes(String(currentNhisVerification?.status || ''));
 
   // A verification result belongs to one exact membership record; never carry it
   // across patients or when the membership number changes.
@@ -606,8 +672,12 @@ export default function NewAttendanceModal({
                 <div className="mb-2 text-xs text-[var(--text-secondary)] flex flex-wrap gap-x-3 gap-y-1">
                   <span>Member No: <strong>{resolvedNhisNumber || 'Not recorded'}</strong></span>
                   <span>Membership record: <strong>{resolvedNhisActive === true ? 'Active' : resolvedNhisActive === false ? 'Inactive' : 'Not recorded'}</strong></span>
-                  <span>NHIA verification: <strong>{currentNhisVerification?.status === 'verified' ? 'Verified' : currentNhisVerification?.status === 'ineligible' ? 'Not eligible' : currentNhisVerification?.status === 'failed' ? 'Failed' : 'Not verified'}</strong></span>
-                  <span>Expiry: <strong>{resolvedNhisExpiry ? new Date(resolvedNhisExpiry).toLocaleDateString() : 'Not recorded'}</strong></span>
+                  <span>NHIA verification: <strong>{currentNhisVerification?.status === 'verified' ? 'Verified by NHIA' : currentNhisVerification?.status === 'manual' ? 'Manually checked' : currentNhisVerification?.status === 'ineligible' ? 'Not eligible' : currentNhisVerification?.status === 'failed' ? 'Failed' : 'Not verified'}</strong></span>
+                  <span className="flex items-center gap-1">Expiry:
+                    <input type="date" value={nhisExpiryInput || (resolvedNhisExpiry ? String(resolvedNhisExpiry).slice(0, 10) : '')}
+                      onChange={(e) => { setNhisExpiryInput(e.target.value); setManualEvidenceConfirmed(false); setNhisVerification(null); }}
+                      className="rounded border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-1 text-[var(--text-primary)]" disabled={isLoading || isVerifyingNhis} />
+                  </span>
                 </div>
                 {!resolvedNhisDetailsComplete ? (
                   <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-3">
@@ -662,6 +732,16 @@ export default function NewAttendanceModal({
                       pattern="\d{5}"
                       title="NHIS CCC code must be exactly 5 digits"
                     />
+                    {isEditMode && attendanceData?.id && (
+                      <button type="button" onClick={() => handleGenerateNhisCcc(attendanceData.id)}
+                        disabled={isGeneratingCcc || isLoading}
+                        className="mt-2 inline-flex items-center rounded-lg bg-[var(--icon-green-bg)] px-3 py-2 text-xs font-semibold text-[var(--icon-green-text)] disabled:opacity-50">
+                        {isGeneratingCcc ? 'Generating CCC…' : 'Generate CCC from NHIA'}
+                      </button>
+                    )}
+                    {!isEditMode && !nhisCCC.trim() && (
+                      <p className="text-xs text-[var(--text-tertiary)] mt-1">After the attendance is saved, the system will request the CCC and fill it in automatically. If the NHIA service is unavailable, you can enter the CCC manually when editing the attendance.</p>
+                    )}
                     <p className={`text-xs mt-1 ${
                       nhisCCC.trim() && /^\d{5}$/.test(nhisCCC.trim())
                         ? 'text-[var(--icon-green-text)]'
