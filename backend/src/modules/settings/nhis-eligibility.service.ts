@@ -465,9 +465,11 @@ export const recordManualNHISVerification = async (
   policyNumber: string,
   expiryDate: string,
   checkedById: string,
+  evidenceConfirmed: boolean,
 ): Promise<{ success: boolean; message: string; data?: any }> => {
   const normalizedPolicyNumber = String(policyNumber ?? '').trim();
   const parsedExpiry = new Date(expiryDate);
+  if (!evidenceConfirmed) return { success: false, message: 'Staff confirmation of membership evidence is required' };
   if (!patientId || !normalizedPolicyNumber) {
     return { success: false, message: 'Patient and NHIS membership number are required' };
   }
@@ -484,6 +486,14 @@ export const recordManualNHISVerification = async (
   if (!patient) return { success: false, message: 'Patient record was not found' };
   if (String(patient.nhisNumber ?? '').trim() !== normalizedPolicyNumber) {
     return { success: false, message: 'The membership number does not match this patient record' };
+  }
+
+  const latestCheck = await prisma.nHISEligibilityCheck.findFirst({
+    where: { patientId, membershipId: normalizedPolicyNumber },
+    orderBy: { checkTimestamp: 'desc' },
+  });
+  if (latestCheck && ['not_found', 'expired', 'suspended', 'referred_facility_mismatch'].includes(latestCheck.status)) {
+    return { success: false, message: 'The latest NHIA result reports this membership as ineligible. A manual check cannot override that result.' };
   }
 
   await prisma.$transaction(async (tx) => {
