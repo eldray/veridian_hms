@@ -619,7 +619,7 @@ export const verifyNHISEligibility = (policyNumber: string) =>
 
 // Record a staff-attested membership check when the NHIA integration is unavailable.
 // The backend stores this distinctly from an NHIA portal verification.
-export const manualVerifyNHISMembership = (data: { patientId: string; policyNumber: string; expiryDate: string }) =>
+export const manualVerifyNHISMembership = (data: { patientId: string; policyNumber: string; expiryDate: string; evidenceConfirmed: boolean }) =>
   api.post('/settings/nhis/manual-verify-membership', data).then(r => r.data);
 
 // Bulk Verify NHIS Eligibility
