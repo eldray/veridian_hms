@@ -37,7 +37,7 @@ export default function NewAttendanceModal({
   attendanceData = null
 }: NewAttendanceModalProps) {
   const { createAttendance, updateAttendance, isLoading } = useAttendanceStore();
-  const { getPatientById } = usePatientStore();
+  const { getPatientById, fetchPatient } = usePatientStore();
   const { providers: insuranceProviders, getInsuranceProviders } = useInsuranceStore();
   const { corporateAccounts, getCorporateAccounts } = useCorporateStore();
   const { user } = useAuthStore();
@@ -83,22 +83,40 @@ export default function NewAttendanceModal({
     getCorporateAccounts({ isActive: true, limit: 100 }).catch(console.error);
   }, [getInsuranceProviders, getCorporateAccounts]);
 
-  // Initialize from patient data (for new attendance)
+  // Load the latest persisted patient record before validating payment eligibility.
+  // getPatientById only reads the in-memory list, which may be stale after an edit
+  // in Patient Registration. Always refresh from the API when opening attendance.
   useEffect(() => {
+    let active = true;
     if (!isEditMode && patientId) {
-      const patientData = getPatientById(patientId);
-      setPatient(patientData);
+      const cachedPatient = getPatientById(patientId);
+      if (cachedPatient) setPatient(cachedPatient);
 
-      if (patientData) {
-        if (patientData.paymentMode) {
-          setPaymentMode(patientData.paymentMode as PaymentMode);
-        }
-        setNhisCCC('');
-        setNhisExpiryInput(patientData.nhisExpiryDate ? String(patientData.nhisExpiryDate).slice(0, 10) : '');
-        setResolvedCorporateAccountId(corporateAccountId || patientData.corporateAccountId || patientData.employer?.corporateAccountId || patientData.insuranceProviderId || '');
-      }
+      fetchPatient(patientId)
+        .then((latestPatient) => {
+          if (!active) return;
+          setPatient(latestPatient);
+          if (latestPatient.paymentMode) {
+            setPaymentMode(latestPatient.paymentMode as PaymentMode);
+          }
+          setNhisCCC('');
+          setNhisExpiryInput(latestPatient.nhisExpiryDate ? String(latestPatient.nhisExpiryDate).slice(0, 10) : '');
+          setResolvedCorporateAccountId(
+            corporateAccountId ||
+            latestPatient.corporateAccountId ||
+            latestPatient.employer?.corporateAccountId ||
+            latestPatient.insuranceProviderId ||
+            ''
+          );
+        })
+        .catch((loadError) => {
+          if (!active) return;
+          console.error('Could not refresh patient before attendance creation:', loadError);
+          if (!cachedPatient) setPatient(null);
+        });
     }
-  }, [patientId, getPatientById, isEditMode]);
+    return () => { active = false; };
+  }, [patientId, getPatientById, fetchPatient, isEditMode, corporateAccountId]);
 
   // Initialize from attendance data (for edit mode)
   useEffect(() => {
