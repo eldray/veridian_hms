@@ -96,6 +96,7 @@ export const createSettingsRoutes = () => {
       body('patientId').notEmpty().trim().withMessage('Patient ID is required'),
       body('policyNumber').notEmpty().trim().withMessage('Policy number is required'),
       body('expiryDate').isISO8601().withMessage('A valid membership expiry date is required'),
+      body('evidenceConfirmed').equals('true').withMessage('Staff must confirm that membership evidence was checked'),
     ],
     settingsController.recordManualNHISVerification
   );
