@@ -15,7 +15,7 @@ const dispensed = (stockItemId: string, name = `Medicine ${stockItemId}`, quanti
 const rule = (stockItemId: string, extra: Record<string, any> = {}): any => ({
   stockItemId,
   isCovered: true,
-  authorizationRequired: null,
+  authorizationRequired: false,
   prescribingLevel: 'A',
   effectiveFrom: new Date('2025-03-01'),
   effectiveTo: null,
@@ -81,6 +81,15 @@ describe('the NHIS claim medicine quote', () => {
     expect(result.unclaimable).toEqual([]);
     // The quote is read against the claim's own payer, not a hard-coded NHIS id.
     expect(prisma.stockItemPayerRule.findMany.mock.calls[0][0].where.insuranceProviderId).toBe('nhis-1');
+  });
+
+  it('leaves out a covered medicine when prior-authorisation policy is unverified', async () => {
+    const { run } = quote([dispensed('s1')], [rule('s1', { authorizationRequired: null })], [catalog('s1')]);
+
+    const result = await run();
+
+    expect(result.medicines).toEqual([]);
+    expect(result.unclaimable[0].reason).toBe('has an unverified NHIS prior-authorisation requirement');
   });
 
   it('leaves out a dispensed medicine with no NHIS payer rule and says why', async () => {
