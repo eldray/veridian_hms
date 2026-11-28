@@ -581,8 +581,7 @@ ${claimsXml}
       const stockItem = med.StockItem;
       const label = med.name || stockItem?.name || 'this medicine';
       // The claim quote/generation path includes only medicines actually supplied
-      // or administered. Prescribed-only medicines remain available in the edit picker,
-      // where an authorised user may add them explicitly to a draft.
+      // or administered. Prescribed-only medicines are not billable claim quantities.
       if (!['dispensed', 'administered'].includes(med.status)) {
         unclaimable.push({
           code: stockItem?.drugCode,
@@ -2206,7 +2205,7 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       const rowQuantity = Number(row.quantity);
       const alreadyClaimedQuantity = claimedQuantityByStockItem.get(catalog.StockItem?.id ?? '') ?? 0;
       if (!Number.isInteger(rowQuantity) || rowQuantity <= 0 || alreadyClaimedQuantity + rowQuantity > suppliedQuantity) {
-        throw new ValidationError(`NHIS claim medicine "${row.description}" quantity (${row.quantity}) exceeds the prescribed quantity for this attendance (${suppliedQuantity - alreadyClaimedQuantity} remaining).`);
+        throw new ValidationError(`NHIS claim medicine "${row.description}" quantity (${row.quantity}) exceeds the dispensed quantity for this attendance (${suppliedQuantity - alreadyClaimedQuantity} remaining).`);
       }
       claimedQuantityByStockItem.set(catalog.StockItem?.id ?? '', alreadyClaimedQuantity + rowQuantity);
       // The imported NHIS list does not specify prior authorisation. A null rule is
