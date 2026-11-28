@@ -45,6 +45,7 @@ type EncounterInput = {
   dateOfBirth?: Date;
   procedureCode?: string;
   zoomTariffs?: Array<ReturnType<typeof tariff>>;
+  medications?: any[];
 };
 
 /** Runs generateNHISClaim against one encounter and returns the claim row it would write. */
@@ -64,6 +65,7 @@ function generate(input: EncounterInput) {
     dateOfBirth = new Date('1985-04-02'),
     procedureCode = 'ORTH05A',
     zoomTariffs = [],
+    medications = [],
   } = input;
 
   const attendance = {
@@ -85,7 +87,7 @@ function generate(input: EncounterInput) {
     familyPlanningServices,
     AttendanceDiagnosis: [{ id: 'dx-1', diagnosisId: 'diag-1', diagnosisType: 'primary', date: serviceDate, Diagnosis: { icdCode: 'B54', name: 'Malaria' } }],
     ServiceRendered: [],
-    Medication: [],
+    Medication: medications,
     LabTest: [],
     Scan: [],
     Procedure: [{ id: 'proc-1', serviceCatalogId: 'service-proc-1', performedAt: serviceDate, ProcedureTemplate: { procedureCode, name: procedureCode }, ServiceCatalog: { id: 'service-proc-1', code: 'PROC-' + procedureCode, nhisServiceCode: procedureCode, name: procedureCode } }],
@@ -103,6 +105,9 @@ function generate(input: EncounterInput) {
     gDRGTariff: { findMany: vi.fn(async ({ where }: any) => zoomTariffs.filter((row) => where.gdrgCode.in.includes(row.gdrgCode))) },
     attendanceDiagnosis: { findMany: vi.fn().mockResolvedValue([]) },
     admission: { findFirst: vi.fn().mockResolvedValue(otherStay) },
+    stockItemPayerRule: { findUnique: vi.fn().mockResolvedValue({ isCovered: true, authorizationRequired: false, prescribingLevel: 'A', effectiveFrom: new Date('2025-01-01'), effectiveTo: null, tariffPrice: 5, copaymentMode: 'none', copaymentAmount: null, copaymentPercentage: null }) },
+    serviceCatalog: { findUnique: vi.fn().mockResolvedValue({ pricing: [{ cashPrice: 6, nhisPrice: 5 }] }) },
+    preAuthorisationRequest: { findMany: vi.fn().mockResolvedValue([]) },
   };
   const prisma: any = { $transaction: vi.fn(async (callback: any) => callback(tx)) };
 
@@ -172,6 +177,49 @@ describe('NHIS claim generation follows the case the encounter is', () => {
     });
 
     await expect(run()).rejects.toThrow(/valid five-digit Claim Check Code/);
+    expect(tx.insuranceClaim.create).not.toHaveBeenCalled();
+  });
+
+  it('generates medicine claim lines from the quantity actually dispensed', async () => {
+    const medicine = {
+      id: 'med-1', name: 'Amoxicillin 500mg', status: 'dispensed',
+      quantity: 30, dispensedQuantity: 12, stockItemId: 'stock-1',
+      serviceCatalogId: 'catalog-1', ServiceCatalog: { id: 'catalog-1' },
+      StockItem: { id: 'stock-1', name: 'Amoxicillin 500mg', drugCode: 'DRUG-1', isNHISCovered: true },
+    };
+    const { run } = generate({
+      attendanceType: 'general_consultation',
+      encounterCategory: 'opd',
+      diagnosisTariffs: [{ tariff: tariff('OPDC06A'), isPrimary: true }],
+      medications: [medicine],
+    });
+
+    const { claim } = await run();
+    const medicineLine = lines(claim).find((item: any) => item.itemCategory === 'medicine');
+    expect(medicineLine).toMatchObject({ quantity: 12, unitPrice: 5, lineTotal: 60 });
+    expect(claim.totalClaimAmount).toBe(160);
+  });
+
+  it('refuses generation when the medicine prior-authorisation requirement is unverified', async () => {
+    const medicine = {
+      id: 'med-1', name: 'Amoxicillin 500mg', status: 'dispensed',
+      quantity: 30, dispensedQuantity: 12, stockItemId: 'stock-1',
+      serviceCatalogId: 'catalog-1', ServiceCatalog: { id: 'catalog-1' },
+      StockItem: { id: 'stock-1', name: 'Amoxicillin 500mg', drugCode: 'DRUG-1', isNHISCovered: true },
+    };
+    const { tx, run } = generate({
+      attendanceType: 'general_consultation',
+      encounterCategory: 'opd',
+      diagnosisTariffs: [{ tariff: tariff('OPDC06A'), isPrimary: true }],
+      medications: [medicine],
+    });
+    tx.stockItemPayerRule.findUnique.mockResolvedValueOnce({
+      isCovered: true, authorizationRequired: null, prescribingLevel: 'A',
+      effectiveFrom: new Date('2025-01-01'), effectiveTo: null, tariffPrice: 5,
+      copaymentMode: 'none', copaymentAmount: null, copaymentPercentage: null,
+    });
+
+    await expect(run()).rejects.toThrow(/prior-authorisation requirement is unverified/i);
     expect(tx.insuranceClaim.create).not.toHaveBeenCalled();
   });
 
