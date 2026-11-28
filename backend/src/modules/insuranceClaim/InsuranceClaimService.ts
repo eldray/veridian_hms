@@ -848,7 +848,7 @@ ${claimsXml}
     const gdrgRow = claim.items.find((item) => item.itemCategory === 'gdrg');
     const gdrgCode = gdrgRow?.code || claim.principalGDRG;
     if (!gdrgRow || !gdrgCode) return null;
-    const policyDate = new Date(claim.Attendance?.dateTime ?? claim.Attendance?.Admission?.admissionDate ?? claim.createdAt);
+    const policyDate = new Date(claim.Attendance?.Admission?.admissionDate ?? claim.Attendance?.dateTime ?? claim.createdAt);
     if (Number.isNaN(policyDate.getTime())) return null;
     const tariff = await this.prisma.gDRGTariff.findFirst({
       where: {
