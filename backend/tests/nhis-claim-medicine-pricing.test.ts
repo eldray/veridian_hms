@@ -121,7 +121,7 @@ describe('NHIS claim medicine pricing', () => {
     const { service, tx } = setupDraft({ authorizationRequired: false }, 12);
 
     await expect(service.replaceClaimItems('claim-1', draftLines(), 'user-1'))
-      .rejects.toThrow(/exceeds the prescribed quantity.*12 remaining/i);
+      .rejects.toThrow(/exceeds the dispensed quantity.*12 remaining/i);
     expect(tx.insuranceClaimItem.createMany).not.toHaveBeenCalled();
   });
 
