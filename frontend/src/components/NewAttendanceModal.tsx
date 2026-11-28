@@ -194,6 +194,7 @@ export default function NewAttendanceModal({
         patientId: resolvedPatient.id,
         policyNumber: memberNumber,
         expiryDate,
+        evidenceConfirmed: true,
       });
       if (!result?.success) throw new Error(result?.message || 'Manual membership check could not be recorded.');
       setNhisVerification({ memberNumber, status: 'manual', message: 'Manually checked by authorised staff; not an NHIA portal verification.' });
