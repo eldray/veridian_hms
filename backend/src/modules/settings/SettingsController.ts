@@ -202,6 +202,24 @@ export const verifyNHISEligibility = async (req: AuthRequest, res: Response) => 
   }
 };
 
+export const recordManualNHISVerification = async (req: AuthRequest, res: Response) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json(createErrorResponse('Validation failed', errors.array() as any[], 400));
+    }
+    if (!req.user?.userId) return res.status(401).json({ success: false, message: 'Authentication is required to record NHIS verification' });
+    const { patientId, policyNumber, expiryDate } = req.body;
+    const result = await nhisEligibilityService.recordManualNHISVerification(
+      patientId, policyNumber, expiryDate, req.user.userId,
+    );
+    return res.status(result.success ? 200 : 400).json(result);
+  } catch (error: any) {
+    console.error('Manual NHIS verification error:', error);
+    return res.status(500).json({ success: false, message: 'Server error recording manual NHIS verification' });
+  }
+};
+
 export const bulkVerifyNHISEligibility = async (req: AuthRequest, res: Response) => {
   try {
     const errors = validationResult(req);
