@@ -420,12 +420,18 @@ export const generateCCC = async (
       };
     }
 
-    // ✅ ALIGNED: Attendance has nhisCCCCode, nhisCCCGeneratedAt, nhisCCCValidUntil
+    const cccCode = String(result.data.cccCode ?? '').trim();
+    if (!/^\\d{5}$/.test(cccCode)) {
+      return { success: false, message: 'NHIA returned an invalid CCC. Expected exactly five digits.', data: null };
+    }
+
+    // Persist the same NHIA-issued code in both fields consumed by attendance
+    // and claims, so the workflow cannot show a code that claim generation misses.
     await prisma.attendance.update({
       where: { id: encounterId },
       data: {
-        nhisCCC: result.data.cccCode,
-        nhisCCCCode: result.data.cccCode,
+        nhisCCC: cccCode,
+        nhisCCCCode: cccCode,
         nhisCCCGeneratedAt: new Date(),
         nhisCCCValidUntil: result.data.validUntil
           ? new Date(result.data.validUntil)
