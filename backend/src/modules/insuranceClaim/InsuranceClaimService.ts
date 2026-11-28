@@ -215,7 +215,8 @@ export class InsuranceClaimService extends BaseService {
     return this.prisma.$transaction(async (tx) => {
       const claims = await tx.insuranceClaim.findMany({ where: { id: { in: claimIds } }, include: { InsuranceProvider: true, Attendance: { select: { dateTime: true } }, items: { select: { id: true } } } });
       if (claims.length !== claimIds.length) throw new Error('One or more claims not found');
-      if (!targetType && claims.length > 0) targetType = claims[0].InsuranceProvider?.type;
+      const claimInsuranceType = (claim: any) => claim.corporateAccountId ? 'corporate' : claim.InsuranceProvider?.type;
+      if (!targetType && claims.length > 0) targetType = claimInsuranceType(claims[0]);
       if (!targetType) throw new Error('Insurance type must be specified or determinable');
 
       const firstServiceDate = claims[0].Attendance.dateTime;
@@ -227,7 +228,7 @@ export class InsuranceClaimService extends BaseService {
       for (const c of claims) {
         if (c.status !== 'finalized') throw new Error(`Claim ${c.claimNumber} is not finalized`);
         if (!c.items?.length) throw new ValidationError(`Claim ${c.claimNumber} has no itemized lines and cannot be batched. Repair the draft claim or resolve it through the claims audit workflow.`);
-        if (c.InsuranceProvider?.type !== targetType) throw new Error(`Claim ${c.claimNumber} type mismatch`);
+        if (claimInsuranceType(c) !== targetType) throw new Error(`Claim ${c.claimNumber} type mismatch`);
         if (c.batchId) throw new Error(`Claim ${c.claimNumber} already batched`);
         if (c.insuranceProviderId !== providerId) throw new Error('A claim batch cannot contain multiple insurance providers');
         if ((c.corporateAccountId ?? null) !== corporateAccountId) throw new Error('A claim batch cannot contain multiple corporate accounts');
@@ -285,7 +286,8 @@ export class InsuranceClaimService extends BaseService {
       for (const c of claims) {
         if (c.status !== 'finalized') throw new Error(`Claim ${c.claimNumber} is not finalized`);
         if (!c.items?.length) throw new ValidationError(`Claim ${c.claimNumber} has no itemized lines and cannot be added to a batch. Repair the draft claim or resolve it through the claims audit workflow.`);
-        if (c.InsuranceProvider?.type !== existing.insuranceType) {
+        const claimType = c.corporateAccountId ? 'corporate' : c.InsuranceProvider?.type;
+        if (claimType !== existing.insuranceType) {
           throw new Error(`Claim ${c.claimNumber} insurance type does not match this batch`);
         }
         if (c.insuranceProviderId !== existing.insuranceProviderId) {
