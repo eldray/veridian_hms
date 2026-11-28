@@ -28,3 +28,6 @@ npx ts-node src/scripts/seedData.ts --force
 
 psql -h localhost -p 5432 -U postgres -d veridian_hms
 "C:\Program Files\PostgreSQL\16\bin\psql.exe" -h localhost -p 5432 -U postgres -d veridian_hms
+
+export ADMIN_PASSWORD='P@ssword1'
+npm run seed:core

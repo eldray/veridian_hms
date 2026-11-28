@@ -11,7 +11,7 @@
     "isNHISCovered": true
   },
   {
-    "name": "Typhoid fever",
+    "name": "Enteric Fever/Typhoid fever",
     "icdCode": "A01.0",
     "description": "Systemic infection caused by Salmonella typhi",
     "tariffCode": "DIAG-A010",
