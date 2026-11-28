@@ -211,7 +211,7 @@ export const recordManualNHISVerification = async (req: AuthRequest, res: Respon
     if (!req.user?.userId) return res.status(401).json({ success: false, message: 'Authentication is required to record NHIS verification' });
     const { patientId, policyNumber, expiryDate } = req.body;
     const result = await nhisEligibilityService.recordManualNHISVerification(
-      patientId, policyNumber, expiryDate, req.user.userId,
+      patientId, policyNumber, expiryDate, req.user.userId, req.body.evidenceConfirmed === true,
     );
     return res.status(result.success ? 200 : 400).json(result);
   } catch (error: any) {
