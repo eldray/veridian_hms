@@ -528,7 +528,7 @@ ${claimsXml}
             Medication: {
               orderBy: { prescribedAt: 'asc' },
               select: {
-                id: true, name: true, status: true, quantity: true, dispensedQuantity: true, dosage: true, frequency: true,
+                id: true, name: true, status: true, quantity: true, dispensedQuantity: true, dosage: true, frequency: true, duration: true,
                 prescribedAt: true, dispensedAt: true, stockItemId: true, serviceCatalogId: true,
                 StockItem: { select: { id: true, drugCode: true, isNHISCovered: true, name: true, unitOfMeasure: true } },
               },
