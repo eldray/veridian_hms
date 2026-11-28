@@ -206,12 +206,13 @@ export default function NewAttendanceModal({
     }
   };
 
-  const handleGenerateNhisCcc = async (attendanceId: string) => {
+  const handleGenerateNhisCcc = async (attendanceId: string, knownTotalAmount?: number) => {
     const memberNumber = String(resolvedNhisNumber || '').trim();
     if (!attendanceId || !memberNumber) return;
     setIsGeneratingCcc(true);
     try {
-      const result = await generateCCC({ policyNumber: memberNumber, encounterId: attendanceId, totalAmount: 0 });
+      const totalAmount = Number(knownTotalAmount ?? attendanceData?.Bill?.totalAmount ?? attendanceData?.bill?.totalAmount ?? attendanceData?.totalAmount ?? 0);
+      const result = await generateCCC({ policyNumber: memberNumber, encounterId: attendanceId, totalAmount });
       const code = String(result?.data?.cccCode || '').trim();
       if (!result?.success || !/^\\d{5}$/.test(code)) {
         throw new Error(result?.message || 'NHIA did not return a valid five-digit CCC.');
@@ -375,7 +376,7 @@ export default function NewAttendanceModal({
         // CCC generation requires a persisted attendance ID. If the staff member
         // did not enter a manual CCC, request one now and save the returned code.
         if (paymentMode === 'nhis' && !nhisCCC.trim() && result?.id) {
-          await handleGenerateNhisCcc(result.id);
+          await handleGenerateNhisCcc(result.id, result?.Bill?.totalAmount ?? result?.bill?.totalAmount ?? result?.totalAmount ?? 0);
         }
       }
 
@@ -733,7 +734,7 @@ export default function NewAttendanceModal({
                       title="NHIS CCC code must be exactly 5 digits"
                     />
                     {isEditMode && attendanceData?.id && (
-                      <button type="button" onClick={() => handleGenerateNhisCcc(attendanceData.id)}
+                      <button type="button" onClick={() => handleGenerateNhisCcc(attendanceData.id, attendanceData?.Bill?.totalAmount ?? attendanceData?.bill?.totalAmount ?? attendanceData?.totalAmount ?? 0)}
                         disabled={isGeneratingCcc || isLoading}
                         className="mt-2 inline-flex items-center rounded-lg bg-[var(--icon-green-bg)] px-3 py-2 text-xs font-semibold text-[var(--icon-green-text)] disabled:opacity-50">
                         {isGeneratingCcc ? 'Generating CCC…' : 'Generate CCC from NHIA'}
