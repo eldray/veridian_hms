@@ -1042,10 +1042,13 @@ ${claimsXml}
             `NHIS claim cannot include ${med.name ?? stockItem.name}: its prescribing level is missing or invalid. Configure the medicine payer rule before claim generation.`,
           );
         }
-        // Only an explicit "authorisation required" demands a matching pre-authorisation. The NHIS
-        // medicine list the facility prices from carries no authorisation column, so a rule imported
-        // from it leaves the flag null — that means "not stated", not "unknown, refuse the claim".
-        // Reading null as a refusal would bar every covered medicine from every NHIS claim.
+        // The source NHIS medicine list does not state prior-authorisation requirements.
+        // A null payer-rule value is therefore unverified, not permission to claim.
+        if (typeof payerRule.authorizationRequired !== 'boolean') {
+          throw new ValidationError(
+            `NHIS claim cannot include ${med.name ?? stockItem.name}: its prior-authorisation requirement is unverified. Confirm the payer rule before claim generation.`,
+          );
+        }
         if (payerRule.authorizationRequired === true) {
           const approvals = await tx.preAuthorisationRequest.findMany({
             where: {
@@ -1062,7 +1065,7 @@ ${claimsXml}
             approvedServicesCoverPrescription(approval.approvedServices, {
               stockItemId: stockItem.id,
               serviceCatalogId: med.serviceCatalogId ?? '',
-            }, Number(med.quantity ?? 1)),
+            }, nhisClaimMedicineQuantity(med)),
           );
           if (!matchingApproval?.authNumber) {
             throw new ValidationError(
