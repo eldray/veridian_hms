@@ -27,6 +27,10 @@ import { calculateNHISMedicineAllocation, isPayerCovered, resolveMedicationUnitP
 import { appendAuditLogWithinTransaction } from '../../services/auditChain';
 
 const toNumber = (val: any): number => val ? parseFloat(val.toString()) : 0;
+
+/** NHIS may claim only medicine actually dispensed/administered, not the full prescribed quantity. */
+export const nhisClaimMedicineQuantity = (medication: { dispensedQuantity?: unknown; quantity?: unknown }): number =>
+  Number(medication.dispensedQuantity ?? medication.quantity ?? 1);
 const safeArrayJoin = (arr: any, sep: string = ','): string => Array.isArray(arr) ? arr.join(sep) : (arr || '');
 const escapeXml = (value: unknown): string => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&apos;');
 const safeMap = (arr: any[] | undefined, mapper: (item: any) => any): any[] => (arr || []).map(mapper).filter(Boolean);
@@ -215,7 +219,8 @@ export class InsuranceClaimService extends BaseService {
     return this.prisma.$transaction(async (tx) => {
       const claims = await tx.insuranceClaim.findMany({ where: { id: { in: claimIds } }, include: { InsuranceProvider: true, Attendance: { select: { dateTime: true } }, items: { select: { id: true } } } });
       if (claims.length !== claimIds.length) throw new Error('One or more claims not found');
-      if (!targetType && claims.length > 0) targetType = claims[0].InsuranceProvider?.type;
+      const claimInsuranceType = (claim: any) => claim.corporateAccountId ? 'corporate' : claim.InsuranceProvider?.type;
+      if (!targetType && claims.length > 0) targetType = claimInsuranceType(claims[0]);
       if (!targetType) throw new Error('Insurance type must be specified or determinable');
 
       const firstServiceDate = claims[0].Attendance.dateTime;
@@ -227,7 +232,7 @@ export class InsuranceClaimService extends BaseService {
       for (const c of claims) {
         if (c.status !== 'finalized') throw new Error(`Claim ${c.claimNumber} is not finalized`);
         if (!c.items?.length) throw new ValidationError(`Claim ${c.claimNumber} has no itemized lines and cannot be batched. Repair the draft claim or resolve it through the claims audit workflow.`);
-        if (c.InsuranceProvider?.type !== targetType) throw new Error(`Claim ${c.claimNumber} type mismatch`);
+        if (claimInsuranceType(c) !== targetType) throw new Error(`Claim ${c.claimNumber} type mismatch`);
         if (c.batchId) throw new Error(`Claim ${c.claimNumber} already batched`);
         if (c.insuranceProviderId !== providerId) throw new Error('A claim batch cannot contain multiple insurance providers');
         if ((c.corporateAccountId ?? null) !== corporateAccountId) throw new Error('A claim batch cannot contain multiple corporate accounts');
@@ -285,7 +290,8 @@ export class InsuranceClaimService extends BaseService {
       for (const c of claims) {
         if (c.status !== 'finalized') throw new Error(`Claim ${c.claimNumber} is not finalized`);
         if (!c.items?.length) throw new ValidationError(`Claim ${c.claimNumber} has no itemized lines and cannot be added to a batch. Repair the draft claim or resolve it through the claims audit workflow.`);
-        if (c.InsuranceProvider?.type !== existing.insuranceType) {
+        const claimType = c.corporateAccountId ? 'corporate' : c.InsuranceProvider?.type;
+        if (claimType !== existing.insuranceType) {
           throw new Error(`Claim ${c.claimNumber} insurance type does not match this batch`);
         }
         if (c.insuranceProviderId !== existing.insuranceProviderId) {
@@ -522,7 +528,7 @@ ${claimsXml}
             Medication: {
               orderBy: { prescribedAt: 'asc' },
               select: {
-                id: true, name: true, status: true, quantity: true, dosage: true, frequency: true, duration: true,
+                id: true, name: true, status: true, quantity: true, dispensedQuantity: true, dosage: true, frequency: true, duration: true,
                 prescribedAt: true, dispensedAt: true, stockItemId: true, serviceCatalogId: true,
                 StockItem: { select: { id: true, drugCode: true, isNHISCovered: true, name: true, unitOfMeasure: true } },
               },
@@ -575,8 +581,7 @@ ${claimsXml}
       const stockItem = med.StockItem;
       const label = med.name || stockItem?.name || 'this medicine';
       // The claim quote/generation path includes only medicines actually supplied
-      // or administered. Prescribed-only medicines remain available in the edit picker,
-      // where an authorised user may add them explicitly to a draft.
+      // or administered. Prescribed-only medicines are not billable claim quantities.
       if (!['dispensed', 'administered'].includes(med.status)) {
         unclaimable.push({
           code: stockItem?.drugCode,
@@ -602,6 +607,10 @@ ${claimsXml}
       }
       if (rule.isCovered !== true) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'is on the NHIS list but marked not covered' });
+        continue;
+      }
+      if (typeof rule.authorizationRequired !== 'boolean') {
+        unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has an unverified NHIS prior-authorisation requirement' });
         continue;
       }
       if (!validPrescribingLevels.includes(String(rule.prescribingLevel ?? '').trim().toUpperCase())) {
@@ -641,7 +650,7 @@ ${claimsXml}
         });
         continue;
       }
-      const quantity = Number(med.quantity ?? 1);
+      const quantity = nhisClaimMedicineQuantity(med);
       if (!Number.isFinite(quantity) || quantity <= 0) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no dispensed quantity to claim' });
         continue;
@@ -839,7 +848,7 @@ ${claimsXml}
     const gdrgRow = claim.items.find((item) => item.itemCategory === 'gdrg');
     const gdrgCode = gdrgRow?.code || claim.principalGDRG;
     if (!gdrgRow || !gdrgCode) return null;
-    const policyDate = new Date(claim.Attendance?.dateTime ?? claim.Attendance?.Admission?.admissionDate ?? claim.createdAt);
+    const policyDate = new Date(claim.Attendance?.Admission?.admissionDate ?? claim.Attendance?.dateTime ?? claim.createdAt);
     if (Number.isNaN(policyDate.getTime())) return null;
     const tariff = await this.prisma.gDRGTariff.findFirst({
       where: {
@@ -1033,10 +1042,13 @@ ${claimsXml}
             `NHIS claim cannot include ${med.name ?? stockItem.name}: its prescribing level is missing or invalid. Configure the medicine payer rule before claim generation.`,
           );
         }
-        // Only an explicit "authorisation required" demands a matching pre-authorisation. The NHIS
-        // medicine list the facility prices from carries no authorisation column, so a rule imported
-        // from it leaves the flag null — that means "not stated", not "unknown, refuse the claim".
-        // Reading null as a refusal would bar every covered medicine from every NHIS claim.
+        // The source NHIS medicine list does not state prior-authorisation requirements.
+        // A null payer-rule value is therefore unverified, not permission to claim.
+        if (typeof payerRule.authorizationRequired !== 'boolean') {
+          throw new ValidationError(
+            `NHIS claim cannot include ${med.name ?? stockItem.name}: its prior-authorisation requirement is unverified. Confirm the payer rule before claim generation.`,
+          );
+        }
         if (payerRule.authorizationRequired === true) {
           const approvals = await tx.preAuthorisationRequest.findMany({
             where: {
@@ -1053,7 +1065,7 @@ ${claimsXml}
             approvedServicesCoverPrescription(approval.approvedServices, {
               stockItemId: stockItem.id,
               serviceCatalogId: med.serviceCatalogId ?? '',
-            }, Number(med.quantity ?? 1)),
+            }, nhisClaimMedicineQuantity(med)),
           );
           if (!matchingApproval?.authNumber) {
             throw new ValidationError(
@@ -1112,7 +1124,7 @@ ${claimsXml}
             `NHIS claim cannot price ${med.name ?? stockItem.name}: ${error instanceof Error ? error.message : 'the medicine payer policy is invalid'}`,
           );
         }
-        const quantity = Number(med.quantity ?? 1);
+        const quantity = nhisClaimMedicineQuantity(med);
         if (!Number.isFinite(quantity) || quantity <= 0) {
           throw new ValidationError(`NHIS claim cannot price ${med.name ?? stockItem.name}: supplied quantity is missing or invalid.`);
         }
@@ -2185,22 +2197,25 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
         );
       };
       const matchingSuppliedMedicines = suppliedMedicines.filter((med: any) =>
-        ['prescribed', 'dispensed', 'administered'].includes(String(med.status)) && matchesDispensedStockItem(med)
+        ['dispensed', 'administered'].includes(String(med.status)) && matchesDispensedStockItem(med)
       );
       if (!matchingSuppliedMedicines.length) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" does not match an active prescription for this attendance. Select a medicine prescribed for this attendance before saving the claim.`);
       }
-      // Quantity is editable, but cannot exceed the quantity prescribed on this attendance.
+      // A claim may include only quantities actually dispensed/administered and billed.
       // Track totals across rows too, so duplicate lines cannot inflate the claim.
-      const suppliedQuantity = matchingSuppliedMedicines.reduce((sum: number, med: any) => sum + Number(med.quantity ?? 0), 0);
+      const suppliedQuantity = matchingSuppliedMedicines.reduce((sum: number, med: any) => sum + nhisClaimMedicineQuantity(med), 0);
       const rowQuantity = Number(row.quantity);
       const alreadyClaimedQuantity = claimedQuantityByStockItem.get(catalog.StockItem?.id ?? '') ?? 0;
       if (!Number.isInteger(rowQuantity) || rowQuantity <= 0 || alreadyClaimedQuantity + rowQuantity > suppliedQuantity) {
-        throw new ValidationError(`NHIS claim medicine "${row.description}" quantity (${row.quantity}) exceeds the prescribed quantity for this attendance (${suppliedQuantity - alreadyClaimedQuantity} remaining).`);
+        throw new ValidationError(`NHIS claim medicine "${row.description}" quantity (${row.quantity}) exceeds the dispensed quantity for this attendance (${suppliedQuantity - alreadyClaimedQuantity} remaining).`);
       }
       claimedQuantityByStockItem.set(catalog.StockItem?.id ?? '', alreadyClaimedQuantity + rowQuantity);
-      // A null authorizationRequired is the imported NHIS list not stating the flag, so only an
-      // explicit true demands a pre-authorisation.
+      // The imported NHIS list does not specify prior authorisation. A null rule is
+      // unverified, not permission to claim; the facility must explicitly record yes or no.
+      if (typeof rule.authorizationRequired !== 'boolean') {
+        throw new ValidationError(`NHIS claim medicine "${row.description}" has an unverified prior-authorisation requirement. Confirm the payer rule before saving the claim.`);
+      }
       if (rule.authorizationRequired === true) {
         // A stock item may have more than one dispensed row/service-catalog link.
         // Accept authorisation for the canonical stock item or any exact catalog

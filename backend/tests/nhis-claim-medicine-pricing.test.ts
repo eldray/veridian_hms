@@ -10,7 +10,7 @@ import { InsuranceClaimService } from '../src/modules/insuranceClaim/InsuranceCl
 describe('NHIS claim medicine pricing', () => {
   const policyDate = new Date('2026-10-24T10:00:00.000Z');
 
-  function setupDraft(opts: { authorizationRequired: boolean | null } = { authorizationRequired: null }) {
+  function setupDraft(opts: { authorizationRequired: boolean | null } = { authorizationRequired: null }, dispensedQuantity = 30) {
     const claim = {
       id: 'claim-1',
       billId: null,
@@ -31,6 +31,7 @@ describe('NHIS claim medicine pricing', () => {
           status: 'dispensed',
           dispensedAt: policyDate,
           quantity: 30,
+          dispensedQuantity,
           serviceCatalogId: 'service-1',
           StockItem: { id: 'stock-1', drugCode: 'NHIS-MED-1', name: 'Amoxicillin 500mg' },
           ServiceCatalog: { id: 'service-1', code: 'NHIS-MED-1' },
@@ -96,8 +97,16 @@ describe('NHIS claim medicine pricing', () => {
     { itemCategory: 'medicine', code: 'NHIS-MED-1', description: 'Amoxicillin 500mg capsules', quantity: 30 },
   ];
 
-  it('prices a covered medicine whose payer rule does not state an authorisation requirement', async () => {
+  it('refuses to claim a covered medicine while its prior-authorisation requirement is unverified', async () => {
     const { service, tx } = setupDraft({ authorizationRequired: null });
+
+    await expect(service.replaceClaimItems('claim-1', draftLines(), 'user-1'))
+      .rejects.toThrow(/unverified prior-authorisation requirement/i);
+    expect(tx.insuranceClaimItem.createMany).not.toHaveBeenCalled();
+  });
+
+  it('prices a covered medicine when the payer rule explicitly confirms prior authorisation is not required', async () => {
+    const { service, tx } = setupDraft({ authorizationRequired: false });
 
     await service.replaceClaimItems('claim-1', draftLines(), 'user-1');
 
@@ -106,6 +115,14 @@ describe('NHIS claim medicine pricing', () => {
     expect(medicine.unitPrice).toBe(5);
     expect(medicine.lineTotal).toBe(150);
     expect(tx.insuranceClaim.update.mock.calls[0][0].data.totalClaimAmount).toBe(178.7);
+  });
+
+  it('does not allow an NHIS claim line to exceed the quantity actually dispensed', async () => {
+    const { service, tx } = setupDraft({ authorizationRequired: false }, 12);
+
+    await expect(service.replaceClaimItems('claim-1', draftLines(), 'user-1'))
+      .rejects.toThrow(/exceeds the dispensed quantity.*12 remaining/i);
+    expect(tx.insuranceClaimItem.createMany).not.toHaveBeenCalled();
   });
 
   it('still refuses a medicine whose payer rule explicitly requires prior authorisation', async () => {
