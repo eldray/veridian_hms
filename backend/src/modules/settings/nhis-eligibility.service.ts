@@ -420,11 +420,18 @@ export const generateCCC = async (
       };
     }
 
-    // ✅ ALIGNED: Attendance has nhisCCCCode, nhisCCCGeneratedAt, nhisCCCValidUntil
+    const cccCode = String(result.data.cccCode ?? '').trim();
+    if (!/^\\d{5}$/.test(cccCode)) {
+      return { success: false, message: 'NHIA returned an invalid CCC. Expected exactly five digits.', data: null };
+    }
+
+    // Persist the same NHIA-issued code in both fields consumed by attendance
+    // and claims, so the workflow cannot show a code that claim generation misses.
     await prisma.attendance.update({
       where: { id: encounterId },
       data: {
-        nhisCCCCode: result.data.cccCode,
+        nhisCCC: cccCode,
+        nhisCCCCode: cccCode,
         nhisCCCGeneratedAt: new Date(),
         nhisCCCValidUntil: result.data.validUntil
           ? new Date(result.data.validUntil)
@@ -454,6 +461,76 @@ export const generateCCC = async (
 /**
  * Bulk eligibility verification for multiple patients
  */
+/**
+ * Record an authorised staff member's manual NHIS membership check when the
+ * NHIA integration is unavailable. This is explicitly audited as "manual";
+ * it must never be presented as an NHIA portal verification.
+ */
+export const recordManualNHISVerification = async (
+  patientId: string,
+  policyNumber: string,
+  expiryDate: string,
+  checkedById: string,
+  evidenceConfirmed: boolean,
+): Promise<{ success: boolean; message: string; data?: any }> => {
+  const normalizedPolicyNumber = String(policyNumber ?? '').trim();
+  const parsedExpiry = new Date(expiryDate);
+  if (!evidenceConfirmed) return { success: false, message: 'Staff confirmation of membership evidence is required' };
+  if (!patientId || !normalizedPolicyNumber) {
+    return { success: false, message: 'Patient and NHIS membership number are required' };
+  }
+  if (Number.isNaN(parsedExpiry.getTime())) {
+    return { success: false, message: 'A valid membership expiry date is required' };
+  }
+  const expiryEnd = new Date(parsedExpiry);
+  expiryEnd.setHours(23, 59, 59, 999);
+  if (expiryEnd < new Date()) {
+    return { success: false, message: 'The membership expiry date has passed' };
+  }
+
+  const patient = await prisma.patient.findUnique({ where: { id: patientId } });
+  if (!patient) return { success: false, message: 'Patient record was not found' };
+  if (String(patient.nhisNumber ?? '').trim() !== normalizedPolicyNumber) {
+    return { success: false, message: 'The membership number does not match this patient record' };
+  }
+
+  const latestCheck = await prisma.nHISEligibilityCheck.findFirst({
+    where: { patientId, membershipId: normalizedPolicyNumber },
+    orderBy: { checkTimestamp: 'desc' },
+  });
+  if (latestCheck && ['not_found', 'expired', 'suspended', 'referred_facility_mismatch'].includes(latestCheck.status)) {
+    return { success: false, message: 'The latest NHIA result reports this membership as ineligible. A manual check cannot override that result.' };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.patient.update({
+      where: { id: patientId },
+      data: { nhisExpiryDate: parsedExpiry, nhisActive: true, updatedAt: new Date() },
+    });
+    await tx.nHISEligibilityCheck.create({
+      data: {
+        patientId,
+        membershipId: normalizedPolicyNumber,
+        checkMethod: 'manual',
+        status: 'active',
+        membershipExpiry: parsedExpiry,
+        rawResponse: {
+          source: 'manual_staff_attestation',
+          integrationUnavailable: true,
+          note: 'Manually checked against the physical/digital NHIS membership evidence; not an NHIA API verification.',
+        },
+        checkedById,
+      },
+    });
+  });
+
+  return {
+    success: true,
+    message: 'Membership manually recorded. This is not an NHIA portal verification.',
+    data: { policyNumber: normalizedPolicyNumber, isActive: true, expiryDate: parsedExpiry, checkMethod: 'manual' },
+  };
+};
+
 export const bulkVerifyNHISEligibility = async (
   policyNumbers: string[],
   checkedById: string
