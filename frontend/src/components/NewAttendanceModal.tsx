@@ -715,7 +715,7 @@ export default function NewAttendanceModal({
                         </span>
                       )}
                     </div>
-                    {currentNhisVerification?.status === 'verified' && resolvedNhisActive === true && !resolvedNhisExpired ? (
+                    {['verified', 'manual'].includes(String(currentNhisVerification?.status || '')) && resolvedNhisActive === true && !resolvedNhisExpired ? (
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                       NHIS CCC Code *
@@ -726,7 +726,7 @@ export default function NewAttendanceModal({
                       onChange={(e) => setNhisCCC(e.target.value.replace(/\D/g, '').slice(0, 5))}
                       placeholder="Enter 5-digit CCC code"
                       className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm"
-                      required
+                      required={isEditMode}
                       disabled={isLoading}
                       inputMode="numeric"
                       pattern="\d{5}"
