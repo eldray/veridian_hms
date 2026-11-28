@@ -213,7 +213,7 @@ describe('NHIS claim generation follows the case the encounter is', () => {
       diagnosisTariffs: [{ tariff: tariff('OPDC06A'), isPrimary: true }],
       medications: [medicine],
     });
-    tx.stockItemPayerRule.findUnique.mockResolvedValueOnce({
+    tx.stockItemPayerRule.findUnique.mockResolvedValue({
       isCovered: true, authorizationRequired: null, prescribingLevel: 'A',
       effectiveFrom: new Date('2025-01-01'), effectiveTo: null, tariffPrice: 5,
       copaymentMode: 'none', copaymentAmount: null, copaymentPercentage: null,
