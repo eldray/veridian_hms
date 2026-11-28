@@ -610,6 +610,10 @@ ${claimsXml}
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'is on the NHIS list but marked not covered' });
         continue;
       }
+      if (typeof rule.authorizationRequired !== 'boolean') {
+        unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has an unverified NHIS prior-authorisation requirement' });
+        continue;
+      }
       if (!validPrescribingLevels.includes(String(rule.prescribingLevel ?? '').trim().toUpperCase())) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no valid NHIS prescribing level configured' });
         continue;
@@ -1026,7 +1030,7 @@ ${claimsXml}
             copaymentPercentage: true,
           },
         });
-        if (!payerRule || payerRule.isCovered !== true ||
+        if (!payerRule || payerRule.isCovered !== true || typeof payerRule.authorizationRequired !== 'boolean' ||
             (payerRule.effectiveFrom && payerRule.effectiveFrom > claimValidationDate) ||
             (payerRule.effectiveTo && payerRule.effectiveTo < claimValidationDate)) {
           throw new ValidationError(
@@ -2205,8 +2209,11 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" quantity (${row.quantity}) exceeds the prescribed quantity for this attendance (${suppliedQuantity - alreadyClaimedQuantity} remaining).`);
       }
       claimedQuantityByStockItem.set(catalog.StockItem?.id ?? '', alreadyClaimedQuantity + rowQuantity);
-      // A null authorizationRequired is the imported NHIS list not stating the flag, so only an
-      // explicit true demands a pre-authorisation.
+      // The imported NHIS list does not specify prior authorisation. A null rule is
+      // unverified, not permission to claim; the facility must explicitly record yes or no.
+      if (typeof rule.authorizationRequired !== 'boolean') {
+        throw new ValidationError(`NHIS claim medicine "${row.description}" has an unverified prior-authorisation requirement. Confirm the payer rule before saving the claim.`);
+      }
       if (rule.authorizationRequired === true) {
         // A stock item may have more than one dispensed row/service-catalog link.
         // Accept authorisation for the canonical stock item or any exact catalog
