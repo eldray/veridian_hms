@@ -96,8 +96,16 @@ describe('NHIS claim medicine pricing', () => {
     { itemCategory: 'medicine', code: 'NHIS-MED-1', description: 'Amoxicillin 500mg capsules', quantity: 30 },
   ];
 
-  it('prices a covered medicine whose payer rule does not state an authorisation requirement', async () => {
+  it('refuses to claim a covered medicine while its prior-authorisation requirement is unverified', async () => {
     const { service, tx } = setupDraft({ authorizationRequired: null });
+
+    await expect(service.replaceClaimItems('claim-1', draftLines(), 'user-1'))
+      .rejects.toThrow(/unverified prior-authorisation requirement/i);
+    expect(tx.insuranceClaimItem.createMany).not.toHaveBeenCalled();
+  });
+
+  it('prices a covered medicine when the payer rule explicitly confirms prior authorisation is not required', async () => {
+    const { service, tx } = setupDraft({ authorizationRequired: false });
 
     await service.replaceClaimItems('claim-1', draftLines(), 'user-1');
 
