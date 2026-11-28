@@ -528,7 +528,7 @@ ${claimsXml}
             Medication: {
               orderBy: { prescribedAt: 'asc' },
               select: {
-                id: true, name: true, status: true, quantity: true, dosage: true, frequency: true, duration: true,
+                id: true, name: true, status: true, quantity: true, dispensedQuantity: true, dosage: true, frequency: true,
                 prescribedAt: true, dispensedAt: true, stockItemId: true, serviceCatalogId: true,
                 StockItem: { select: { id: true, drugCode: true, isNHISCovered: true, name: true, unitOfMeasure: true } },
               },
@@ -1122,7 +1122,7 @@ ${claimsXml}
             `NHIS claim cannot price ${med.name ?? stockItem.name}: ${error instanceof Error ? error.message : 'the medicine payer policy is invalid'}`,
           );
         }
-        const quantity = Number(med.quantity ?? 1);
+        const quantity = nhisClaimMedicineQuantity(med);
         if (!Number.isFinite(quantity) || quantity <= 0) {
           throw new ValidationError(`NHIS claim cannot price ${med.name ?? stockItem.name}: supplied quantity is missing or invalid.`);
         }
@@ -2195,14 +2195,14 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
         );
       };
       const matchingSuppliedMedicines = suppliedMedicines.filter((med: any) =>
-        ['prescribed', 'dispensed', 'administered'].includes(String(med.status)) && matchesDispensedStockItem(med)
+        ['dispensed', 'administered'].includes(String(med.status)) && matchesDispensedStockItem(med)
       );
       if (!matchingSuppliedMedicines.length) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" does not match an active prescription for this attendance. Select a medicine prescribed for this attendance before saving the claim.`);
       }
-      // Quantity is editable, but cannot exceed the quantity prescribed on this attendance.
+      // A claim may include only quantities actually dispensed/administered and billed.
       // Track totals across rows too, so duplicate lines cannot inflate the claim.
-      const suppliedQuantity = matchingSuppliedMedicines.reduce((sum: number, med: any) => sum + Number(med.quantity ?? 0), 0);
+      const suppliedQuantity = matchingSuppliedMedicines.reduce((sum: number, med: any) => sum + nhisClaimMedicineQuantity(med), 0);
       const rowQuantity = Number(row.quantity);
       const alreadyClaimedQuantity = claimedQuantityByStockItem.get(catalog.StockItem?.id ?? '') ?? 0;
       if (!Number.isInteger(rowQuantity) || rowQuantity <= 0 || alreadyClaimedQuantity + rowQuantity > suppliedQuantity) {
