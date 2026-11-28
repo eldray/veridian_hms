@@ -150,7 +150,8 @@ export default function NewAttendanceModal({
       const result = await verifyNHISEligibility(memberNumber);
       const eligible = result?.success === true && result?.data?.isActive === true && result?.data?.isEligible === true;
       const message = result?.message || (eligible ? 'Membership verified with NHIA.' : 'NHIA did not confirm active eligibility.');
-      setNhisVerification({ memberNumber, status: eligible ? 'verified' : 'ineligible', message });
+      const integrationUnavailable = /not configured|api error|access token|credentials|connection|timeout|network/i.test(message);
+      setNhisVerification({ memberNumber, status: eligible ? 'verified' : integrationUnavailable ? 'failed' : 'ineligible', message });
       if (eligible) {
         setPatient((current: any) => current ? {
           ...current,
@@ -176,6 +177,10 @@ export default function NewAttendanceModal({
   const handleManualNhisVerification = async () => {
     const memberNumber = String(resolvedNhisNumber || '').trim();
     const expiryDate = nhisExpiryInput || (resolvedNhisExpiry ? String(resolvedNhisExpiry).slice(0, 10) : '');
+    if (currentNhisVerification?.status !== 'failed') {
+      error('NHIA check required', 'Attempt NHIA verification first. Manual fallback is only available when the integration cannot complete the check.');
+      return;
+    }
     if (!canVerifyNhis) {
       error('Permission required', 'Only an administrator, accounts, or records user can record a manual NHIS check.');
       return;
