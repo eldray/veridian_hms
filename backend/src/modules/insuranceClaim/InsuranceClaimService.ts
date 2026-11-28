@@ -1029,7 +1029,7 @@ ${claimsXml}
             copaymentPercentage: true,
           },
         });
-        if (!payerRule || payerRule.isCovered !== true || typeof payerRule.authorizationRequired !== 'boolean' ||
+        if (!payerRule || payerRule.isCovered !== true ||
             (payerRule.effectiveFrom && payerRule.effectiveFrom > claimValidationDate) ||
             (payerRule.effectiveTo && payerRule.effectiveTo < claimValidationDate)) {
           throw new ValidationError(
