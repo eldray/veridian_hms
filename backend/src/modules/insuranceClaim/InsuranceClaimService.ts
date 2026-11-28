@@ -27,6 +27,10 @@ import { calculateNHISMedicineAllocation, isPayerCovered, resolveMedicationUnitP
 import { appendAuditLogWithinTransaction } from '../../services/auditChain';
 
 const toNumber = (val: any): number => val ? parseFloat(val.toString()) : 0;
+
+/** NHIS may claim only medicine actually dispensed/administered, not the full prescribed quantity. */
+export const nhisClaimMedicineQuantity = (medication: { dispensedQuantity?: unknown; quantity?: unknown }): number =>
+  Number(medication.dispensedQuantity ?? medication.quantity ?? 1);
 const safeArrayJoin = (arr: any, sep: string = ','): string => Array.isArray(arr) ? arr.join(sep) : (arr || '');
 const escapeXml = (value: unknown): string => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&apos;');
 const safeMap = (arr: any[] | undefined, mapper: (item: any) => any): any[] => (arr || []).map(mapper).filter(Boolean);
@@ -643,7 +647,7 @@ ${claimsXml}
         });
         continue;
       }
-      const quantity = Number(med.quantity ?? 1);
+      const quantity = nhisClaimMedicineQuantity(med);
       if (!Number.isFinite(quantity) || quantity <= 0) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no dispensed quantity to claim' });
         continue;
