@@ -90,6 +90,17 @@ export const createSettingsRoutes = () => {
   );
 
   router.post(
+    '/nhis/manual-verify-membership',
+    requireRole(['admin', 'accounts', 'records']),
+    [
+      body('patientId').notEmpty().trim().withMessage('Patient ID is required'),
+      body('policyNumber').notEmpty().trim().withMessage('Policy number is required'),
+      body('expiryDate').isISO8601().withMessage('A valid membership expiry date is required'),
+    ],
+    settingsController.recordManualNHISVerification
+  );
+
+  router.post(
     '/nhis/bulk-verify-eligibility',
     requireRole(['admin', 'accounts', 'records']),
     [
