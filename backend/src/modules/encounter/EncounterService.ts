@@ -123,9 +123,11 @@ export class EncounterService extends BaseService {
           throw new ValidationError('NHIS membership has not been verified as active with NHIA for this membership number. Verify the patient membership before creating an NHIS attendance.');
         }
 
+        // The encounter may be created after eligibility is confirmed and before
+        // the NHIA CCC is requested. Claims remain blocked until a valid CCC is saved.
         nhisCCC = String(data.nhisCCC ?? '').trim();
-        if (!/^\d{5}$/.test(nhisCCC)) {
-          throw new ValidationError('A valid 5-digit NHIS CCC number is required for an eligible NHIS attendance');
+        if (nhisCCC && !/^\d{5}$/.test(nhisCCC)) {
+          throw new ValidationError('A manually entered NHIS CCC must be exactly 5 digits');
         }
       }
       // Validate and reserve the bed inside the same transaction as encounter creation.
