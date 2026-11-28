@@ -246,7 +246,7 @@ export default function NewAttendanceModal({
         resolvedPatient?.insuranceDetails?.insuranceNumber ||
         ''
       ).trim();
-      const expiry = resolvedPatient?.nhisExpiryDate || resolvedPatient?.insuranceDetails?.endDate;
+      const expiry = nhisExpiryInput || resolvedPatient?.nhisExpiryDate || resolvedPatient?.insuranceDetails?.endDate;
       const hasMembershipDetails = Boolean(memberNumber && expiry);
 
       // Establish membership details and eligibility before requesting the visit-specific CCC.
@@ -441,10 +441,11 @@ export default function NewAttendanceModal({
   const resolvedNhisNumber = resolvedPatient?.nhisNumber || resolvedPatient?.insuranceDetails?.memberId || resolvedPatient?.insuranceDetails?.insuranceNumber || '';
   const resolvedNhisActive = resolvedPatient?.nhisActive ?? resolvedPatient?.insuranceDetails?.isActive;
   const resolvedNhisExpiry = resolvedPatient?.nhisExpiryDate || resolvedPatient?.insuranceDetails?.endDate;
-  const resolvedNhisExpiryDate = resolvedNhisExpiry
-    ? new Date(`${String(resolvedNhisExpiry).slice(0, 10)}T23:59:59`)
+  const effectiveNhisExpiry = nhisExpiryInput || resolvedNhisExpiry;
+  const resolvedNhisExpiryDate = effectiveNhisExpiry
+    ? new Date(`${String(effectiveNhisExpiry).slice(0, 10)}T23:59:59`)
     : null;
-  const resolvedNhisDetailsComplete = Boolean(resolvedNhisNumber && resolvedNhisExpiry);
+  const resolvedNhisDetailsComplete = Boolean(resolvedNhisNumber && effectiveNhisExpiry);
   const currentNhisVerification = nhisVerification?.memberNumber === String(resolvedNhisNumber || '').trim() ? nhisVerification : null;
   const resolvedNhisExpired = !resolvedNhisExpiryDate ||
     Number.isNaN(resolvedNhisExpiryDate.getTime()) ||
