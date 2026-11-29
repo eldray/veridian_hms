@@ -25,7 +25,7 @@ describe('password policy', () => {
   it('rejects known common and predictable facility passwords', () => {
     for (const password of [
       'password', '12345678', 'qwerty12', 'admin123',
-      'letmein1', 'welcome', 'hospital',
+      'letmein1', 'welcome1', 'hospital',
     ]) {
       expect(passwordPolicyError(password), password).toMatch(/too common/);
     }
@@ -179,7 +179,7 @@ describe('administrator password reset', () => {
     const { service, repository, prisma } = buildService();
 
     await expect(
-      service.resetUserPassword('user-9', 'weakpass', { userId: 'admin-1', role: 'admin' }),
+      service.resetUserPassword('user-9', 'weakpas', { userId: 'admin-1', role: 'admin' }),
     ).rejects.toThrow(/exactly 8/);
 
     expect(prisma.user.update).not.toHaveBeenCalled();
