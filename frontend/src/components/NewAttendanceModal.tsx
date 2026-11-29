@@ -6,6 +6,7 @@ import { useAttendanceStore } from '../store/attendanceStore';
 import { usePatientStore } from '../store/patientStore';
 import { useInsuranceStore } from '../store/insuranceStore';
 import { useCorporateStore } from '../store/corporateStore';
+import { useAuthStore } from '../store/authStore';
 import { useToast } from '../store/toastStore';
 import { describeApiError } from '../utils/apiError';
 import { verifyNHISEligibility, manualVerifyNHISMembership, generateCCC } from '../api';
@@ -39,6 +40,7 @@ export default function NewAttendanceModal({
   const { providers: insuranceProviders, getInsuranceProviders } = useInsuranceStore();
   const { corporateAccounts, getCorporateAccounts } = useCorporateStore();
   const { success, error } = useToast();
+  const { user } = useAuthStore();
 
   const [attendanceType, setAttendanceType] = useState<AttendanceType>(initialAttendanceType || 'emergency_acute');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(initialPaymentMode || 'cash');
