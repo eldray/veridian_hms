@@ -334,53 +334,46 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative bg-[var(--bg-card)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-[var(--border-color)]">
+        <div className="relative bg-[var(--bg-card)] rounded-xl shadow-xl max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col border border-[var(--border-color)]">
 
           {/* Header */}
-          <div className="bg-[var(--bg-main)] px-5 py-3 border-b border-[var(--border-color)] flex items-center justify-between flex-shrink-0">
-            <h2 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[var(--icon-cyan-text)]" />
-              Enter Results: {getScanDisplayName(scan)}
-            </h2>
-            <button onClick={onClose} className="p-1 hover:bg-[var(--bg-card)] rounded-lg">
-              <X className="w-4 h-4 text-[var(--text-secondary)]" />
-            </button>
+          <div className="px-5 py-4 border-b border-[var(--border-color)] bg-[var(--bg-card)] flex items-start justify-between gap-4 flex-shrink-0">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] flex items-center justify-center flex-shrink-0"><FileText className="w-5 h-5" /></div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Radiology report</p>
+                <h2 className="font-bold text-base text-[var(--text-primary)] leading-snug">{getScanDisplayName(scan)}</h2>
+                <p className="text-xs text-[var(--text-secondary)] mt-1">Record the study findings, conclusion and any supporting images.</p>
+              </div>
+            </div>
+            <button onClick={onClose} aria-label="Close result entry" className="p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-main)] flex-shrink-0"><X className="w-4 h-4" /></button>
           </div>
 
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4" style={{ scrollbarWidth: 'thin' }}>
 
             {/* Scan meta strip */}
-            <div className="bg-[var(--bg-main)] rounded-lg border border-[var(--border-color)] px-4 py-2.5 flex flex-wrap gap-x-6 gap-y-1 text-xs">
-              <div>
-                <span className="text-[var(--text-tertiary)]">Modality: </span>
-                <span className="text-[var(--text-primary)] font-medium">{humanScanModality(scan)}</span>
-              </div>
-              <div>
-                <span className="text-[var(--text-tertiary)]">Body Part: </span>
-                <span className="text-[var(--text-primary)] font-medium">{scan?.bodyPart || '—'}</span>
-              </div>
-              <div>
-                <span className="text-[var(--text-tertiary)]">Requested: </span>
-                <span className="text-[var(--text-primary)] font-medium">
-                  {scan?.requestedAt ? new Date(scan.requestedAt).toLocaleDateString() : '—'}
-                </span>
-              </div>
-              <div>
-                <span className="text-[var(--text-tertiary)]">Priority: </span>
-                <span className="text-[var(--text-primary)] font-medium">{scan?.priority || 'routine'}</span>
-              </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { label: 'Modality', value: humanScanModality(scan) },
+                { label: 'Body part', value: scan?.bodyPart || '—' },
+                { label: 'Requested', value: scan?.requestedAt ? new Date(scan.requestedAt).toLocaleDateString() : '—' },
+                { label: 'Priority', value: String(scan?.priority || 'routine').toUpperCase() },
+              ].map(item => (
+                <div key={item.label} className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">{item.label}</p>
+                  <p className="mt-1 text-xs font-semibold text-[var(--text-primary)]">{item.value}</p>
+                </div>
+              ))}
             </div>
 
             {/* Image upload */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-2">
-                Images
-              </label>
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-[var(--border-color)] rounded-lg p-3 text-center cursor-pointer hover:border-[var(--icon-cyan-text)] transition-colors"
-              >
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <div><h3 className="text-sm font-semibold text-[var(--text-primary)]">Study images</h3><p className="text-[11px] text-[var(--text-secondary)]">Attach up to 10 supporting images (20 MB each).</p></div>
+                <span className="text-[10px] font-medium text-[var(--text-tertiary)]">{existingImageUrls.length + imagePreviews.length}/10 attached</span>
+              </div>
+              <div onClick={() => fileInputRef.current?.click()} className="border border-dashed border-[var(--border-color)] rounded-xl p-4 text-center cursor-pointer bg-[var(--bg-main)] hover:border-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)]/30 transition-colors">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -389,8 +382,8 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
                   onChange={handleImageSelect}
                   className="hidden"
                 />
-                <Upload className="w-5 h-5 text-[var(--text-tertiary)] mx-auto mb-1" />
-                <p className="text-xs text-[var(--text-secondary)]">Click to upload (max 10)</p>
+                <div className="w-9 h-9 rounded-full bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] flex items-center justify-center mx-auto mb-2"><Upload className="w-4 h-4" /></div>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">Add study images</p><p className="text-[10px] text-[var(--text-tertiary)] mt-1">Choose image files from this device</p>
               </div>
 
               {(existingImageUrls.length + imagePreviews.length) > 0 && (
@@ -415,25 +408,24 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
 
             {/* ── TEMPLATE-DRIVEN FIELDS ────────────────────────────────── */}
             {hasTemplate ? (
-              <div className="border border-[var(--border-color)] rounded-lg overflow-hidden">
-                <div className="bg-[var(--bg-main)] px-4 py-2 border-b border-[var(--border-color)]">
-                  <span className="text-xs font-semibold text-[var(--text-primary)] uppercase tracking-wider">
-                    Scan Findings
-                  </span>
+              <div className="border border-[var(--border-color)] rounded-xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">Examination findings</h3>
+                  <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">Complete the fields relevant to this imaging study.</p>
                 </div>
-                <div className="p-4 space-y-3">
+                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {template.map((field) => {
                     const isWide = field.fieldType === 'textarea';
                     return (
                       <div
                         key={field.fieldName}
-                        className={isWide ? '' : 'grid grid-cols-1 sm:grid-cols-[180px_1fr] sm:items-center gap-2'}
+                        className={isWide ? 'sm:col-span-2' : 'min-w-0'}
                       >
                         {field.fieldType === 'checkbox' ? (
                           renderInput(field)
                         ) : (
                           <>
-                            <label className="text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1">
+                            <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1.5">
                               {field.label}
                               {field.referenceRange && (
                                 <span className="text-[10px] text-[var(--text-tertiary)] font-normal">
@@ -441,9 +433,7 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
                                 </span>
                               )}
                             </label>
-                            <div className={isWide ? 'mt-1' : ''}>
-                              {renderInput(field)}
-                            </div>
+                            <div>{renderInput(field)}</div>
                           </>
                         )}
                       </div>
@@ -527,10 +517,9 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
             {/* 🔧 FIXED: This block is skipped when the template already declares
                 an `impression` field, avoiding the duplicate input you saw. */}
             {!templateHasImpression && (
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-2">
-                  Impression / Conclusion
-                </label>
+              <div className="rounded-xl border border-[var(--icon-indigo-text)]/30 bg-[var(--icon-indigo-bg)]/40 p-4">
+                <label className="block text-sm font-semibold text-[var(--icon-indigo-text)] mb-1.5">Impression / Conclusion</label>
+                <p className="text-[11px] text-[var(--text-secondary)] mb-2">Summarise the key interpretation of the findings.</p>
                 <textarea
                   value={impression}
                   onChange={(e) => setImpression(e.target.value)}
@@ -544,9 +533,7 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
             {/* ── STANDALONE NOTES — only when template doesn't carry a notes field ─── */}
             {!templateHasNotes && (
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-2">
-                  Additional Notes
-                </label>
+                <label className="block text-sm font-semibold text-[var(--text-primary)] mb-1.5">Additional notes</label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -559,17 +546,17 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="flex gap-3 px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--bg-main)] flex-shrink-0">
+          <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--bg-card)] flex-shrink-0 sticky bottom-0">
             <button
               onClick={onClose}
-              className="flex-1 px-4 py-2 border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-card)] transition-colors text-sm text-[var(--text-primary)]"
+              className="px-4 py-2 border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-main)] transition-colors text-sm text-[var(--text-primary)]"
             >
               Cancel
             </button>
             <button
               onClick={handleSubmit}
               disabled={saving || uploading}
-              className="flex-1 px-4 py-2 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-lg hover:opacity-90 transition-all text-sm font-medium disabled:opacity-50"
+              className="min-w-36 px-5 py-2 bg-[var(--icon-cyan-text)] text-white rounded-lg hover:opacity-90 transition-all text-sm font-semibold disabled:opacity-50"
             >
               {saving || uploading ? 'Saving…' : 'Save Results'}
             </button>
