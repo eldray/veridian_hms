@@ -2,7 +2,6 @@
 import { getPatientName } from '../utils/patient';
 import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useAttendanceStore } from '../store/attendanceStore';
 import { usePatientStore } from '../store/patientStore';
 import { useAuthStore } from '../store/authStore';
@@ -46,7 +45,6 @@ export default function NewAttendanceModal({
   const [attendanceType, setAttendanceType] = useState<AttendanceType>(initialAttendanceType || 'emergency_acute');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(initialPaymentMode || 'cash');
   const [nhisCCC, setNhisCCC] = useState('');
-  const [nhisExpiryInput, setNhisExpiryInput] = useState('');
   const [isGeneratingCcc, setIsGeneratingCcc] = useState(false);
   const [selectedCorporateAccountId, setResolvedCorporateAccountId] = useState(corporateAccountId || '');
   const [complaints, setComplaints] = useState('');
@@ -97,7 +95,6 @@ export default function NewAttendanceModal({
             setPaymentMode(latestPatient.paymentMode as PaymentMode);
           }
           setNhisCCC('');
-          setNhisExpiryInput(latestPatient.nhisExpiryDate ? String(latestPatient.nhisExpiryDate).slice(0, 10) : '');
           setResolvedCorporateAccountId(
             corporateAccountId ||
             latestPatient.corporateAccountId ||
@@ -121,7 +118,6 @@ export default function NewAttendanceModal({
       setAttendanceType(attendanceData.attendanceType || 'emergency_acute');
       setPaymentMode(attendanceData.paymentMode || 'cash');
       setNhisCCC(attendanceData.nhisCCC || attendanceData.nhisCCCCode || '');
-      setNhisExpiryInput(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate ? String(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate).slice(0, 10) : '');
       setResolvedCorporateAccountId(corporateAccountId || attendanceData.corporateAccountId || attendanceData.patient?.corporateAccountId || attendanceData.patient?.employer?.corporateAccountId || '');
       setComplaints(attendanceData.complaints || '');
       setStatus(attendanceData.status || 'pending');
@@ -366,7 +362,7 @@ export default function NewAttendanceModal({
   const resolvedNhisNumber = resolvedPatient?.nhisNumber || resolvedPatient?.insuranceDetails?.memberId || resolvedPatient?.insuranceDetails?.insuranceNumber || '';
   const resolvedNhisActive = resolvedPatient?.nhisActive ?? resolvedPatient?.insuranceDetails?.isActive;
   const resolvedNhisExpiry = resolvedPatient?.nhisExpiryDate || resolvedPatient?.insuranceDetails?.endDate;
-  const effectiveNhisExpiry = nhisExpiryInput || resolvedNhisExpiry;
+  const effectiveNhisExpiry = resolvedNhisExpiry;
   const resolvedNhisExpiryDate = effectiveNhisExpiry
     ? new Date(`${String(effectiveNhisExpiry).slice(0, 10)}T23:59:59`)
     : null;
