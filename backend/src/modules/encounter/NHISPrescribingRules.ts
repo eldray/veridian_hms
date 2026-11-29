@@ -38,11 +38,11 @@ export function validateNHISPrescribingLevel(context: NHISPrescribingContext): v
     );
   }
 
-  const { facilityType, prescriber } = context;
-  // Administrators and super administrators have full clinical workflow access
-  // in this HMS, including NHIS prescription entry. Their account is the
-  // recorded operator/prescriber; they are not forced to impersonate another
-  // clinician or require a separate attendance assignment.
+  const { prescriber } = context;
+  // NHIS prescribing levels are claims rules, not clinical-order locks. A facility
+  // may need to use a clinically appropriate medicine outside its NHIS level.
+  // Keep the prescription in the medical record and surface the mismatch during
+  // claims review instead of preventing treatment/documentation.
   const isAdministrator = ['admin', 'super_admin'].includes(prescriber.role);
   const hasProfessionalCredential = Boolean(prescriber.licenseNumber?.trim());
   if (!isAdministrator && (!['doctor', 'midwife', 'nurse'].includes(prescriber.role) || !hasProfessionalCredential)) {
@@ -56,63 +56,6 @@ export function validateNHISPrescribingLevel(context: NHISPrescribingContext): v
     );
   }
 
-  const isHigherHospital = ['Primary', 'Secondary', 'Tertiary'].includes(facilityType);
-  const isSecondaryOrTertiary = ['Secondary', 'Tertiary'].includes(facilityType);
-
-  if (!isAdministrator && level === 'M' && prescriber.role !== 'midwife') {
-    throw new ValidationError(
-      'This medicine is marked M (Midwifery) on the NHIS medicines list and must be prescribed by a midwife for NHIS.',
-    );
-  }
-
-  if (level === 'A' && facilityType !== 'CHPS') {
-    throw new ValidationError(
-      'This medicine is restricted to NHIS level A facilities (CHPS).',
-    );
-  }
-
-  if (level === 'B1' && (facilityType !== 'Health_Center' || context.hasDoctorAtFacility !== false)) {
-    throw new ValidationError(
-      'This medicine requires a Health Centre without a doctor (NHIS level B1). Verify the facility type and active doctor roster.',
-    );
-  }
-
-  if (level === 'B2' && facilityType === 'Health_Center' && context.hasDoctorAtFacility !== true) {
-    throw new ValidationError(
-      'This medicine requires a Health Centre with a doctor (NHIS level B2); the facility has no active doctor configured.',
-    );
-  }
-
-  if (level === 'B2' && facilityType !== 'Health_Center') {
-    throw new ValidationError(
-      'This medicine is restricted to NHIS level B2 Health Centres.',
-    );
-  }
-
-  if (level === 'C' && !isHigherHospital) {
-    throw new ValidationError(
-      'This medicine is restricted to NHIS level C facilities (Primary, Secondary or Tertiary hospitals).',
-    );
-  }
-
-  if (level === 'D' && !isSecondaryOrTertiary) {
-    throw new ValidationError(
-      'This medicine is restricted to NHIS level D facilities (Secondary or Tertiary hospitals).',
-    );
-  }
-
-  if (!isAdministrator && level === 'SM') {
-    const isQualifiedSpecialist =
-      ['doctor', 'nurse'].includes(prescriber.role) &&
-      Boolean(prescriber.licenseNumber?.trim()) &&
-      Boolean(prescriber.specialization?.trim());
-    if (!isQualifiedSpecialist) {
-      throw new ValidationError(
-        'This NHIS specialist medicine requires a licensed clinician with a recorded specialization.',
-      );
-    }
-  }
-
   if (!['A', 'M', 'B1', 'B2', 'C', 'D', 'SM'].includes(level)) {
     throw new ValidationError(
       `Invalid NHIS prescribing level "${level}". Verify the NHIS medicine reference before prescribing.`,
@@ -120,6 +63,38 @@ export function validateNHISPrescribingLevel(context: NHISPrescribingContext): v
   }
 }
 
+/** Returns an NHIS claims-review warning without blocking the clinical prescription. */
+export function getNHISPrescribingLevelWarning(context: NHISPrescribingContext): string | null {
+  const level = String(context.level ?? '').trim().toUpperCase();
+  if (!['A', 'M', 'B1', 'B2', 'C', 'D', 'SM'].includes(level)) {
+    return 'NHIS prescribing level is missing or invalid; verify the medicine reference before deciding claim eligibility.';
+  }
+
+  const { facilityType, prescriber, hasDoctorAtFacility } = context;
+  if (level === 'M' && prescriber.role !== 'midwife') {
+    return 'NHIS prescribing level M is reserved for midwifery. The clinical prescription is retained, but NHIS claim eligibility requires review.';
+  }
+  if (level === 'SM' && !['admin', 'super_admin'].includes(prescriber.role) &&
+      (!['doctor', 'nurse'].includes(prescriber.role) || !prescriber.licenseNumber?.trim() || !prescriber.specialization?.trim())) {
+    return 'NHIS prescribing level SM requires a licensed clinician with a recorded specialization. The clinical prescription is retained, but NHIS claim eligibility requires review.';
+  }
+  if (level === 'A' && facilityType !== 'CHPS') {
+    return 'NHIS prescribing level A is restricted to CHPS facilities. This clinical prescription is retained; review its NHIS claim eligibility.';
+  }
+  if (level === 'B1' && (facilityType !== 'Health_Center' || hasDoctorAtFacility !== false)) {
+    return 'NHIS prescribing level B1 is for a Health Centre without a doctor. This clinical prescription is retained; review its NHIS claim eligibility.';
+  }
+  if (level === 'B2' && (facilityType !== 'Health_Center' || hasDoctorAtFacility !== true)) {
+    return 'NHIS prescribing level B2 is for a Health Centre with a doctor. This clinical prescription is retained; review its NHIS claim eligibility.';
+  }
+  if (level === 'C' && !['Primary', 'Secondary', 'Tertiary'].includes(facilityType)) {
+    return 'NHIS prescribing level C is for Primary, Secondary or Tertiary hospitals. This clinical prescription is retained; review its NHIS claim eligibility.';
+  }
+  if (level === 'D' && !['Secondary', 'Tertiary'].includes(facilityType)) {
+    return 'NHIS prescribing level D is for Secondary or Tertiary hospitals. This clinical prescription is retained; review its NHIS claim eligibility.';
+  }
+  return null;
+}
 
 export type NHISPrescriberAccount = NHISPrescriber & {
   id: string;
