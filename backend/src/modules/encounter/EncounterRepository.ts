@@ -3870,7 +3870,6 @@ async addProcedure(encounterId: string, data: any, userId: string) {
 
     const processedItems = activeAttendances.map((attendance: any) => {
       const identity = this.displayIdentity(attendance);
-      const hasVitalsToday = (attendance.Vitals?.length || 0) > 0;
       const hasMedicalNotesToday = Boolean(
         attendance.medicalNotes || attendance.assessment || attendance.treatmentPlan ||
         attendance.historyPresentingComplaint || attendance.physicalExamination
