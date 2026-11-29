@@ -277,12 +277,11 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
-                className="w-full px-3 py-2.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-sm"
                 required
                 minLength={8}
                 maxLength={8}
                 autoComplete="new-password"
-                className="w-full pr-11 px-3 py-2.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-sm"
+                className="w-full pr-11 pl-3 py-2.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-sm"
               />
               <button type="button" onClick={() => setShowPasswords(v => !v)} className="absolute inset-y-0 right-2 flex items-center px-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]" aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'} title={showPasswords ? 'Hide passwords' : 'Show passwords'}>
                 {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
