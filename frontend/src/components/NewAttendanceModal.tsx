@@ -628,6 +628,13 @@ export default function NewAttendanceModal({
                       {isGeneratingCcc ? 'Generating CCC…' : 'Generate CCC from NHIA'}
                     </button>
                   )}
+                  {!isEditMode && (
+                    <button type="submit"
+                      disabled={isGeneratingCcc || isLoading}
+                      className="mt-2 inline-flex items-center rounded-lg bg-[var(--icon-green-bg)] px-3 py-2 text-xs font-semibold text-[var(--icon-green-text)] disabled:opacity-50">
+                      {isLoading || isGeneratingCcc ? 'Saving attendance…' : 'Create Attendance & Generate CCC'}
+                    </button>
+                  )}
                   <p className="text-xs mt-1 text-[var(--text-secondary)]">
                     {nhisCCC.trim() ? (nhisCCC.trim().length === 5 ? 'CCC format is valid' : 'CCC must be exactly five digits') : 'A 5-digit CCC is required.'}
                   </p>
