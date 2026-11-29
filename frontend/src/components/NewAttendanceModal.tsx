@@ -123,7 +123,9 @@ export default function NewAttendanceModal({
     if (isEditMode && attendanceData) {
       setAttendanceType(attendanceData.attendanceType || 'emergency_acute');
       setPaymentMode(attendanceData.paymentMode || 'cash');
-      setNhisCCC(String(attendanceData.nhisCCC ?? attendanceData.nhisCCCCode ?? ''));
+      // Older CCC generation paths may populate nhisCCCCode while nhisCCC is an empty string.
+      // Use the first non-empty value, not nullish coalescing (which treats '' as present).
+      setNhisCCC(String(attendanceData.nhisCCC || attendanceData.nhisCCCCode || '').trim());
       setNhisExpiryInput(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate ? String(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate).slice(0, 10) : '');
       setResolvedCorporateAccountId(corporateAccountId || attendanceData.corporateAccountId || attendanceData.patient?.corporateAccountId || attendanceData.patient?.employer?.corporateAccountId || '');
       setComplaints(attendanceData.complaints || '');
@@ -139,8 +141,9 @@ export default function NewAttendanceModal({
         getAttendance(attendanceData.id)
           .then((freshAttendance: any) => {
             if (!active) return;
-            const persistedCCC = freshAttendance?.nhisCCC ?? freshAttendance?.nhisCCCCode ?? '';
-            setNhisCCC(String(persistedCCC));
+            // Prefer whichever persisted CCC column actually contains a value.
+            const persistedCCC = String(freshAttendance?.nhisCCC || freshAttendance?.nhisCCCCode || '').trim();
+            setNhisCCC(persistedCCC);
           })
           .catch((loadError: any) => {
             // Keep the selected-row value visible if the detail refresh fails.
