@@ -160,8 +160,8 @@ export default function Login() {
 
   const handleCompleteReset = async (e: FormEvent) => {
     e.preventDefault();
-    if (!resetCode.trim() || newResetPassword.length < 12) {
-      toastError('Check your details', 'Enter the one-time code and a password of at least 12 characters.');
+    if (!resetCode.trim() || newResetPassword.length !== 8) {
+      toastError('Check your details', 'Enter the one-time code and a password of exactly 8 characters.');
       return;
     }
     if (newResetPassword !== confirmResetPassword) {
@@ -713,8 +713,8 @@ export default function Login() {
                     <form onSubmit={handleCompleteReset} className="form-stack" aria-busy={resetLoading}>
                       <div className="info-strip"><Info style={{ width: 15, height: 15, flexShrink: 0 }} /><p style={{ margin: 0, fontSize: 12, lineHeight: 1.5 }}>An administrator must verify you and approve your request. Enter the one-time code they give you.</p></div>
                       <div className="field-group"><label className="field-label" htmlFor={`${uid}-code`}>One-time reset code</label><input id={`${uid}-code`} value={resetCode} onChange={e => setResetCode(e.target.value)} required autoComplete="one-time-code" className="field-input" placeholder="Enter code" /></div>
-                      <div className="field-group"><label className="field-label" htmlFor={`${uid}-new-password`}>New password</label><input id={`${uid}-new-password`} type="password" value={newResetPassword} onChange={e => setNewResetPassword(e.target.value)} required minLength={12} autoComplete="new-password" className="field-input" placeholder="At least 12 characters" /></div>
-                      <div className="field-group"><label className="field-label" htmlFor={`${uid}-confirm-password`}>Confirm new password</label><input id={`${uid}-confirm-password`} type="password" value={confirmResetPassword} onChange={e => setConfirmResetPassword(e.target.value)} required minLength={12} autoComplete="new-password" className="field-input" placeholder="Enter password again" /></div>
+                      <div className="field-group"><label className="field-label" htmlFor={`${uid}-new-password`}>New password</label><input id={`${uid}-new-password`} type="password" value={newResetPassword} onChange={e => setNewResetPassword(e.target.value)} required minLength={8} maxLength={8} autoComplete="new-password" className="field-input" placeholder="Exactly 8 characters" /></div>
+                      <div className="field-group"><label className="field-label" htmlFor={`${uid}-confirm-password`}>Confirm new password</label><input id={`${uid}-confirm-password`} type="password" value={confirmResetPassword} onChange={e => setConfirmResetPassword(e.target.value)} required minLength={8} maxLength={8} autoComplete="new-password" className="field-input" placeholder="Enter password again" /></div>
                       <button type="submit" disabled={resetLoading} className="btn-primary">{resetLoading ? 'Updating password…' : 'Set new password'}</button>
                     </form>
                   ) : (
