@@ -157,7 +157,7 @@ export class ServiceCatalogService extends BaseService {
     const rule = await this.prisma.stockItemPayerRule.findUnique({
       where: { stockItemId_insuranceProviderId: { stockItemId: service.stockItemId, insuranceProviderId: payer.id } },
     });
-    return { serviceCatalogId: service.id, serviceName: service.name, stockItemId: service.stockItemId, payer, configured: !!rule && rule.isCovered != null && rule.authorizationRequired != null && !!rule.prescribingLevel, rule };
+    return { serviceCatalogId: service.id, serviceName: service.name, stockItemId: service.stockItemId, payer, configured: !!rule && rule.isCovered != null && !!rule.prescribingLevel, rule };
   }
 
   async updateNHISMedicinePolicy(serviceCatalogId: string, input: any) {
@@ -179,7 +179,7 @@ export class ServiceCatalogService extends BaseService {
 
     const validLevels = ['A', 'M', 'B1', 'B2', 'C', 'D', 'SM'];
     if (typeof input.isCovered !== 'boolean') throw new ValidationError('Choose whether this medicine is covered by NHIS.');
-    if (typeof input.authorizationRequired !== 'boolean') throw new ValidationError('Configure whether NHIS prior authorization is required.');
+    const authorizationRequired = input.authorizationRequired === true;
     if (!validLevels.includes(input.prescribingLevel)) throw new ValidationError('Select a valid NHIS prescribing level.');
     if (input.copaymentMode !== 'none') {
       throw new ValidationError('NHIA does not permit co-payments for covered NHIS medicines. Select No co-payment.');
@@ -216,7 +216,7 @@ export class ServiceCatalogService extends BaseService {
         stockItemId: service.stockItemId,
         insuranceProviderId: payer.id,
         isCovered: input.isCovered,
-        authorizationRequired: input.authorizationRequired,
+        authorizationRequired,
         prescribingLevel: input.prescribingLevel,
         copaymentMode: input.copaymentMode,
         copaymentAmount: amount,
@@ -230,7 +230,7 @@ export class ServiceCatalogService extends BaseService {
       },
       update: {
         isCovered: input.isCovered,
-        authorizationRequired: input.authorizationRequired,
+        authorizationRequired,
         prescribingLevel: input.prescribingLevel,
         copaymentMode: input.copaymentMode,
         copaymentAmount: amount,
