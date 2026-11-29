@@ -23,8 +23,8 @@ import {
   Scan, RefreshCw, AlertCircle, Plus, Clock,
   CheckCircle, Activity, X, Edit, Trash2,
   Printer, Image as ImageIcon, MessageSquare,
-  Play, FileText, AlertTriangle, Info,
-  ChevronDown, ChevronRight, Stethoscope, Sparkles,
+  Play, FileText, AlertTriangle,
+  ChevronDown, ChevronRight,
   Maximize2,
 } from 'lucide-react';
 import {
