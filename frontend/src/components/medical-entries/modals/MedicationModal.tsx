@@ -545,30 +545,6 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
             )}
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
-                Route
-              </label>
-              <select
-                value={route}
-                onChange={e => setRoute(e.target.value)}
-                className={inputCls}
-                disabled={!canEdit}
-              >
-                <option value="oral">Oral</option>
-                <option value="intravenous">Intravenous (IV)</option>
-                <option value="intramuscular">Intramuscular (IM)</option>
-                <option value="subcutaneous">Subcutaneous (SC)</option>
-                <option value="topical">Topical</option>
-                <option value="inhalation">Inhalation</option>
-                <option value="rectal">Rectal</option>
-                <option value="sublingual">Sublingual</option>
-                <option value="nasal">Nasal</option>
-                <option value="ophthalmic">Ophthalmic (eye)</option>
-                <option value="otic">Otic (ear)</option>
-                <option value="vaginal">Vaginal</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
                 Days
               </label>
               <div className="relative">
@@ -628,6 +604,30 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
                 )}
               </div>
               <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">Search or choose 1–30, 60 or 90 days.</p>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
+                Route
+              </label>
+              <select
+                value={route}
+                onChange={e => setRoute(e.target.value)}
+                className={inputCls}
+                disabled={!canEdit}
+              >
+                <option value="oral">Oral</option>
+                <option value="intravenous">Intravenous (IV)</option>
+                <option value="intramuscular">Intramuscular (IM)</option>
+                <option value="subcutaneous">Subcutaneous (SC)</option>
+                <option value="topical">Topical</option>
+                <option value="inhalation">Inhalation</option>
+                <option value="rectal">Rectal</option>
+                <option value="sublingual">Sublingual</option>
+                <option value="nasal">Nasal</option>
+                <option value="ophthalmic">Ophthalmic (eye)</option>
+                <option value="otic">Otic (ear)</option>
+                <option value="vaginal">Vaginal</option>
+              </select>
             </div>
             <div className="sm:col-span-2 lg:col-span-4">
               <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
