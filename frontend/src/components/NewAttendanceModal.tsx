@@ -23,6 +23,7 @@ interface NewAttendanceModalProps {
   onClose: () => void;
   isEditMode?: boolean;
   attendanceData?: any;
+  refreshAttendanceOnEdit?: boolean;
 }
 
 export default function NewAttendanceModal({
@@ -33,7 +34,8 @@ export default function NewAttendanceModal({
   onSuccess,
   onClose,
   isEditMode = false,
-  attendanceData = null
+  attendanceData = null,
+  refreshAttendanceOnEdit = true
 }: NewAttendanceModalProps) {
   const { createAttendance, updateAttendance, getAttendance, isLoading } = useAttendanceStore();
   const { getPatientById, fetchPatient } = usePatientStore();
@@ -143,7 +145,7 @@ export default function NewAttendanceModal({
         setPatient(patientData);
       }
 
-      if (attendanceData.id) {
+      if (refreshAttendanceOnEdit && attendanceData.id) {
         getAttendance(attendanceData.id)
           .then((freshAttendance: any) => {
             if (!active) return;
@@ -157,7 +159,7 @@ export default function NewAttendanceModal({
       }
     }
     return () => { active = false; };
-  }, [isEditMode, attendanceData, patientId, getPatientById, getAttendance]);
+  }, [isEditMode, attendanceData, patientId, getPatientById, getAttendance, refreshAttendanceOnEdit]);
 
   // Populate membership/account information when the payment mode changes.
   useEffect(() => {
