@@ -1,6 +1,13 @@
 // Password rules for newly chosen passwords. Existing accounts keep working;
 // every newly created or changed password must contain exactly eight characters.
 const COMMON_PASSWORDS = new Set([
+  'password',
+  '12345678',
+  'qwerty12',
+  'admin123',
+  'letmein1',
+  'welcome',
+  'hospital',
   'password1234',
   'password12345',
   '123456789012',
