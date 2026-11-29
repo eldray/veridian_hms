@@ -873,7 +873,7 @@ function NHISForm({
   const [verification, setVerification] = useState<{ memberNumber: string; status: 'verified' | 'manual' | 'ineligible' | 'failed'; message: string } | null>(null);
   const [checking, setChecking] = useState(false);
   const [manualEvidenceConfirmed, setManualEvidenceConfirmed] = useState(false);
-  const allowed = ['admin', 'super_admin', 'accounts', 'records', 'nurse', 'midwife'].includes(String(user?.role || '').toLowerCase());
+  const allowed = ['admin', 'administrator', 'super_admin', 'super administrator', 'accounts', 'records', 'nurse', 'midwife'].includes(String(user?.role || '').toLowerCase().replace(/[ -]+/g, '_'));
   const currentVerification = verification?.memberNumber === String(safeInsurance.insuranceNumber || '').trim() ? verification : null;
   const checkNHIS = async () => {
     const memberNumber = String(safeInsurance.insuranceNumber || '').trim();
