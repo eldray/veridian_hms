@@ -90,7 +90,6 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
   const [duration, setDuration] = useState('');
   const [route, setRoute] = useState('oral');
   const [instructions, setInstructions] = useState('');
-  const [quantity, setQuantity] = useState('1');
   const [prnIndication, setPrnIndication] = useState('');
   const [prnMaxDosesPerDay, setPrnMaxDosesPerDay] = useState('');
   const [prnMinimumIntervalHours, setPrnMinimumIntervalHours] = useState('');
@@ -118,7 +117,6 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
     setDuration('');
     setRoute('oral');
     setInstructions('');
-    setQuantity('1');
     setPrnIndication('');
     setPrnMaxDosesPerDay('');
     setPrnMinimumIntervalHours('');
@@ -207,7 +205,6 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
     setShowDurationOptions(false);
     setRoute('oral');
     setInstructions('');
-    setQuantity('1');
     setPrnIndication('');
     setPrnMaxDosesPerDay('');
     setPrnMinimumIntervalHours('');
@@ -219,7 +216,6 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
     if (!selectedMed) { error('No medication', 'Please select a medication.'); return; }
     if (!selectedServiceCatalog) { error('No pricing', 'This medication has no pricing configured.'); return; }
     if (!dosage.trim()) { error('Missing dosage', 'Please enter the dosage.'); return; }
-    if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1 || Number(quantity) > 10000) { error('Invalid quantity', 'Enter a whole stock quantity between 1 and 10000.'); return; }
     if (!frequency) { error('Missing frequency', 'Please select a frequency.'); return; }
     if (!duration) { error('Missing days', 'Please select the prescription duration.'); return; }
     if (frequency === 'prn' && !prnIndication.trim()) { error('Missing PRN indication', 'Enter the reason this medicine may be given as needed.'); return; }
@@ -238,7 +234,6 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
         duration: duration.trim(),
         route,
         instructions: instructions.trim() || undefined,
-        quantity: Number(quantity),
         prnIndication: frequency === 'prn' ? prnIndication.trim() : undefined,
         prnMaxDosesPerDay: frequency === 'prn' && prnMaxDosesPerDay ? Number(prnMaxDosesPerDay) : undefined,
         prnMinimumIntervalHours: frequency === 'prn' && prnMinimumIntervalHours ? Number(prnMinimumIntervalHours) : undefined,
@@ -471,7 +466,15 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
           )}
 
           {/* Prescription details */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-bold text-[var(--text-primary)]">Prescription details</h3>
+                <p className="mt-0.5 text-[11px] text-[var(--text-tertiary)]">Specify how the medicine should be taken. Pharmacy records the quantity during dispensing.</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-[var(--icon-green-bg)] px-2.5 py-1 text-[10px] font-semibold text-[var(--icon-green-text)]">Clinical order</span>
+            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
                 Dosage
@@ -514,27 +517,6 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
               </select>
             </div>
 
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
-                Quantity to dispense
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  min="1"
-                  max="10000"
-                  step="1"
-                  value={quantity}
-                  onChange={e => setQuantity(e.target.value)}
-                  className={inputCls}
-                  disabled={!canEdit}
-                />
-                <span className="min-w-24 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm text-[var(--text-secondary)] flex items-center justify-center">
-                  {selectedMed?.unitOfMeasure || 'unit'}
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">Stock quantity, separate from the dose taken each time.</p>
-            </div>
             {frequency === 'prn' && (
               <div className="md:col-span-2">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
@@ -647,7 +629,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
               </div>
               <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">Search or choose 1–30, 60 or 90 days.</p>
             </div>
-            <div className="sm:col-span-2 lg:col-span-4">
+            <div className="sm:col-span-2 lg:col-span-3">
               <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
                 Instructions <span className="normal-case font-normal">(optional)</span>
               </label>
@@ -661,6 +643,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
               />
             </div>
           </div>
+          </section>
         </div>
 
         {/* Footer */}
