@@ -614,23 +614,54 @@ export default function NewAttendanceModal({
                     value={nhisCCC}
                     onChange={(e) => setNhisCCC(e.target.value.replace(/\D/g, '').slice(0, 5))}
                     placeholder="Enter 5-digit CCC code"
-                    className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm"
+                    className={`w-full px-2 py-1.5 text-[var(--text-primary)] bg-[var(--bg-card)] border rounded-md focus:ring-1 transition-all text-sm ${
+                      nhisCCC.trim().length === 5
+                        ? 'border-[var(--icon-green-text)] focus:ring-[var(--icon-green-text)]'
+                        : nhisCCC.trim().length > 0
+                          ? 'border-[var(--icon-red-text)] focus:ring-[var(--icon-red-text)]'
+                          : 'border-[var(--border-color)] focus:ring-[var(--icon-cyan-text)]'
+                    }`}
                     required={isEditMode}
-                    disabled={isLoading}
+                    disabled={isLoading || isGeneratingCcc}
                     inputMode="numeric"
                     pattern="\d{5}"
+                    maxLength={5}
                     title="NHIS CCC code must be exactly 5 digits"
                   />
-                  {isEditMode && attendanceData?.id && (
-                    <button type="button" onClick={() => handleGenerateNhisCcc(attendanceData.id, attendanceData?.Bill?.totalAmount ?? attendanceData?.bill?.totalAmount ?? attendanceData?.totalAmount ?? 0)}
-                      disabled={isGeneratingCcc || isLoading}
-                      className="mt-2 inline-flex items-center rounded-lg bg-[var(--icon-green-bg)] px-3 py-2 text-xs font-semibold text-[var(--icon-green-text)] disabled:opacity-50">
-                      {isGeneratingCcc ? 'Generating CCC…' : 'Generate CCC from NHIA'}
-                    </button>
-                  )}
-                  <p className="text-xs mt-1 text-[var(--text-secondary)]">
-                    {nhisCCC.trim() ? (nhisCCC.trim().length === 5 ? 'CCC format is valid' : 'CCC must be exactly five digits') : 'A 5-digit CCC is required.'}
-                  </p>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <p className={`text-[11px] leading-4 ${
+                      nhisCCC.trim().length === 5
+                        ? 'text-[var(--icon-green-text)]'
+                        : nhisCCC.trim().length > 0
+                          ? 'text-[var(--icon-red-text)]'
+                          : 'text-[var(--text-secondary)]'
+                    }`}>
+                      {nhisCCC.trim().length === 5
+                        ? '✓ CCC format is valid'
+                        : nhisCCC.trim().length > 0
+                          ? 'CCC must be exactly 5 digits'
+                          : 'Enter a 5-digit CCC or generate one from NHIA'}
+                    </p>
+                    {isEditMode && attendanceData?.id ? (
+                      <button
+                        type="button"
+                        onClick={() => handleGenerateNhisCcc(attendanceData.id, attendanceData?.Bill?.totalAmount ?? attendanceData?.bill?.totalAmount ?? attendanceData?.totalAmount ?? 0)}
+                        disabled={isGeneratingCcc || isLoading}
+                        className="shrink-0 inline-flex items-center rounded-md bg-[var(--icon-green-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--icon-green-text)] disabled:opacity-50"
+                      >
+                        {isGeneratingCcc ? 'Generating…' : 'Generate CCC'}
+                      </button>
+                    ) : !isEditMode && !nhisCCC.trim() ? (
+                      <button
+                        type="submit"
+                        disabled={isLoading || isGeneratingCcc}
+                        className="shrink-0 inline-flex items-center rounded-md bg-[var(--icon-green-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--icon-green-text)] disabled:opacity-50"
+                        title="Save this attendance first, then request its attendance-specific CCC from NHIA"
+                      >
+                        {isLoading ? 'Saving…' : 'Create & Generate CCC'}
+                      </button>
+                    ) : null}
+                  </div>
                 </>
               </div>
             )}
