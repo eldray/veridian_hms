@@ -746,6 +746,7 @@ export default function DispensePatient() {
                   const prescriberName =
                     med.prescribedBy?.fullName ||
                     med.prescriber?.fullName ||
+                    med.User_Medication_prescribedByIdToUser?.fullName ||
                     med.prescribedByName ||
                     '—';
                   const prescribedAtRaw =
@@ -807,16 +808,12 @@ export default function DispensePatient() {
                           )}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                           <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
                             <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Stock available</p>
                             <p className={`mt-1 text-sm font-bold ${noStock ? 'text-[var(--icon-red-text)]' : lowStock ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--icon-green-text)]'}`}>
                               {avail} <span className="text-[10px] font-medium text-[var(--text-tertiary)]">{unit}</span>
                             </p>
-                          </div>
-                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
-                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Unit cost</p>
-                            <p className="mt-1 text-sm font-bold text-[var(--text-primary)]">GHS {unitCost.toFixed(2)}</p>
                           </div>
                           <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
                             <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Prescribed by</p>
@@ -967,6 +964,7 @@ export default function DispensePatient() {
                     const total = unitCost * qty;
                     const dispenserName =
                       med.dispensedBy?.fullName ||
+                      med.User_Medication_dispensedByIdToUser?.fullName ||
                       med.dispensedByName ||
                       '—';
 
