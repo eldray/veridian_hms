@@ -19,17 +19,6 @@ import type { BadgeTone } from '../components/ui';
 type StockItem = ReturnType<typeof useStockStore.getState>['stockItems'][number];
 const titleCase = (s: any) => String(s ?? '').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (x) => x.toUpperCase()).trim();
 const fmtDate = (d?: string | null) => d ? new Date(d).toLocaleDateString() : '—';
-const getPatientPrices = (item: StockItem) => {
-  const catalog = ((item as any).ServiceCatalog || []).find((entry: any) => entry?.pricing?.length);
-  const pricing = catalog?.pricing?.[0];
-  const format = (value: unknown) => value === null || value === undefined || value === '' ? '—' : `₵${Number(value).toFixed(2)}`;
-  return {
-    cash: format(pricing?.cashPrice),
-    nhis: format(pricing?.nhisPrice),
-    insurance: format(pricing?.insurancePrice),
-    corporate: format(pricing?.corporatePrice),
-  };
-};
 const currentMonthHistoryRange = () => { const now = new Date(); const year = now.getFullYear(); const month = String(now.getMonth() + 1).padStart(2, '0'); const day = String(now.getDate()).padStart(2, '0'); return { startDate: `${year}-${month}-01`, endDate: `${year}-${month}-${day}` }; };
 
 export default function StockManagement() {
@@ -205,7 +194,7 @@ export default function StockManagement() {
   const gridRows = rows;
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 p-4">
       <PageHeader title="Stock Management" subtitle="Track inventory and manage stock levels" icon={Warehouse} accent="blue" onBack={goBack}
         actions={<>
           <LinkButton to="/dashboard/invoices" icon={FileText}>Invoices</LinkButton>
@@ -282,20 +271,10 @@ export default function StockManagement() {
                   <div className="h-2 rounded-full bg-[var(--bg-main)] overflow-hidden"><div className={cn('h-full rounded-full', low ? 'bg-[var(--icon-yellow-text)]' : 'bg-[var(--icon-cyan-text)]')} style={{ width: `${Math.min(100, inv.hospitalTotal === 0 ? 0 : Math.max(8, (inv.hospitalTotal / Math.max(inv.hospitalTotal, item.reorderLevel * 2)) * 100))}%` }} /></div>
                   <div className="flex justify-between text-[11px] text-[var(--text-tertiary)] mt-1"><span>This dept: {inv.currentDepartment === null ? '—' : inv.currentDepartment}</span><span>Reorder at {item.reorderLevel}</span></div>
                 </div>
-                {(() => { const prices = getPatientPrices(item); return <div className="mb-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] mb-2">Selling prices</p>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-                    <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Cash</p><p className="font-semibold text-[var(--text-primary)]">{prices.cash}</p></div>
-                    <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">NHIS</p><p className="font-semibold text-[var(--text-primary)]">{prices.nhis}</p></div>
-                    <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Private</p><p className="font-semibold text-[var(--text-primary)]">{prices.insurance}</p></div>
-                    <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Corporate</p><p className="font-semibold text-[var(--text-primary)]">{prices.corporate}</p></div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 text-center text-xs mt-2">
-                    <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Cost</p><p className="font-semibold text-[var(--text-primary)]">₵{(item.costPrice || 0).toFixed(2)}</p></div>
-                    <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Supplier</p><p className="font-semibold text-[var(--text-primary)] truncate px-1">{item.supplier || '—'}</p></div>
-                    <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Expiry</p><p className="font-semibold text-[var(--text-primary)]">{fmtDate(item.expiryDate)}</p></div>
-                  </div>
-                </div>; })()}
+                <div className="grid grid-cols-2 gap-2 text-center text-xs mb-3">
+                  <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Supplier</p><p className="font-semibold text-[var(--text-primary)] truncate px-1">{item.supplier || '—'}</p></div>
+                  <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Expiry</p><p className="font-semibold text-[var(--text-primary)]">{fmtDate(item.expiryDate)}</p></div>
+                </div>
                 {hasRole(['admin', 'super_admin']) && inv.departments.length > 0 && (
                   <details className="mb-3 text-xs"><summary className="cursor-pointer text-[var(--icon-cyan-text)]">By location</summary>{inv.departments.map(d => (<div key={d.id} className="flex justify-between gap-2 mt-1"><span className="text-[var(--text-secondary)]">{d.name}</span><span className="text-[var(--text-primary)]">{d.quantity} {item.unitOfMeasure}</span></div>))}</details>
                 )}
@@ -316,7 +295,7 @@ export default function StockManagement() {
         <div className={TABLE_SHELL}><div className="overflow-x-auto"><table className="w-full text-sm"><thead className={TH_ROW}><tr>
           <th className={cn(TH, 'min-w-[280px] w-[320px]')}>Item</th><th className={TH}>Code</th><th className={TH}>Category</th><th className={TH}>Strength</th><th className={cn(TH, 'text-center')}>Unit</th>
           <th className={cn(TH, 'text-right')}>This Dept</th><th className={cn(TH, 'text-right')}>Hospital Total</th><th className={cn(TH, 'text-right')}>Reorder</th>
-          <th className={cn(TH, 'text-right')}>Cost</th><th className={cn(TH, 'text-right')}>Cash</th><th className={cn(TH, 'text-right')}>NHIS</th><th className={cn(TH, 'text-right')}>Private</th><th className={cn(TH, 'text-right')}>Corporate</th><th className={cn(TH, 'text-center')}>Status</th><th className={TH}>Batch</th><th className={TH}>Expiry</th><th className={cn(TH, 'text-center')}>Actions</th>
+          <th className={cn(TH, 'text-center')}>Status</th><th className={TH}>Batch</th><th className={TH}>Expiry</th><th className={cn(TH, 'text-center')}>Actions</th>
         </tr></thead><tbody>
           {rows.map(({ item, inv, status, low }) => (
             <tr key={item.id} className={cn(TR, low && 'bg-[var(--icon-yellow-bg)]')}>
@@ -328,11 +307,6 @@ export default function StockManagement() {
               <td className={cn(TD, 'text-right font-semibold')}>{inv.currentDepartment === null ? '—' : inv.currentDepartment}</td>
               <td className={cn(TD, 'text-right font-bold text-[var(--icon-cyan-text)]')}>{inv.hospitalTotal}</td>
               <td className={cn(TD, 'text-right')}>{item.reorderLevel}</td>
-              <td className={cn(TD, 'text-right font-medium')}>₵{(item.costPrice || 0).toFixed(2)}</td>
-              <td className={cn(TD, 'text-right')}>{getPatientPrices(item).cash}</td>
-              <td className={cn(TD, 'text-right')}>{getPatientPrices(item).nhis}</td>
-              <td className={cn(TD, 'text-right')}>{getPatientPrices(item).insurance}</td>
-              <td className={cn(TD, 'text-right')}>{getPatientPrices(item).corporate}</td>
               <td className={cn(TD, 'text-center')}><Badge tone={status.tone} dot size="sm">{status.label}</Badge></td>
               <td className={TD_MONO}>{item.batchNumber || '—'}</td>
               <td className={TD}>{fmtDate(item.expiryDate)}</td>
