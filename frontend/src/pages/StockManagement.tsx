@@ -295,7 +295,7 @@ export default function StockManagement() {
         <div className={TABLE_SHELL}><div className="overflow-x-auto"><table className="w-full text-sm"><thead className={TH_ROW}><tr>
           <th className={cn(TH, 'min-w-[280px] w-[320px]')}>Item</th><th className={TH}>Code</th><th className={TH}>Category</th><th className={TH}>Strength</th><th className={cn(TH, 'text-center')}>Unit</th>
           <th className={cn(TH, 'text-right')}>This Dept</th><th className={cn(TH, 'text-right')}>Hospital Total</th><th className={cn(TH, 'text-right')}>Reorder</th>
-          <th className={cn(TH, 'text-center')}>Status</th><th className={TH}>Batch</th><th className={TH}>Expiry</th><th className={cn(TH, 'text-center')}>Actions</th>
+          <th className={cn(TH, 'text-center')}>Status</th><th className={TH}>Supplier</th><th className={TH}>Nearest Expiry</th><th className={cn(TH, 'text-center')}>Actions</th>
         </tr></thead><tbody>
           {rows.map(({ item, inv, status, low }) => (
             <tr key={item.id} className={cn(TR, low && 'bg-[var(--icon-yellow-bg)]')}>
@@ -308,7 +308,7 @@ export default function StockManagement() {
               <td className={cn(TD, 'text-right font-bold text-[var(--icon-cyan-text)]')}>{inv.hospitalTotal}</td>
               <td className={cn(TD, 'text-right')}>{item.reorderLevel}</td>
               <td className={cn(TD, 'text-center')}><Badge tone={status.tone} dot size="sm">{status.label}</Badge></td>
-              <td className={TD_MONO}>{item.batchNumber || '—'}</td>
+              <td className={TD}>{item.supplier || '—'}</td>
               <td className={TD}>{fmtDate(item.expiryDate)}</td>
               
               
