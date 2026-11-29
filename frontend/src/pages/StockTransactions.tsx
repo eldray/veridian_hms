@@ -63,13 +63,15 @@ export default function StockTransactions() {
     (users || []).forEach((u: any) => { if (u?.id) m.set(String(u.id), (u.fullName || u.name || '').trim()); });
     return m;
   }, [users]);
-  const getDepartmentDisplay = (t: any) => {
+  const getDepartmentColumns = (t: any) => {
     const departmentName = t.Department?.name || t.department?.name || t.departmentName || '';
-    if (!departmentName) return '—';
-    if (t.transactionType === 'purchase' || t.transactionType === 'transfer_in') return `Receiving: ${departmentName}`;
-    if (['sale', 'requisition', 'write_off', 'transfer_out'].includes(t.transactionType)) return `Issuing: ${departmentName}`;
-    if (t.transactionType === 'adjustment') return `${t.adjustmentDirection === 'decrease' ? 'Issuing' : 'Receiving'}: ${departmentName}`;
-    return departmentName;
+    const issuingDepartment = t.transactionType === 'requisition'
+      ? (t.Requisition?.supplyingDepartment?.name || departmentName)
+      : (['sale', 'write_off', 'transfer_out'].includes(t.transactionType) || (t.transactionType === 'adjustment' && t.adjustmentDirection === 'decrease') ? departmentName : '');
+    const receivingDepartment = t.transactionType === 'requisition'
+      ? (t.Requisition?.departments?.name || '')
+      : (['purchase', 'transfer_in'].includes(t.transactionType) || (t.transactionType === 'adjustment' && t.adjustmentDirection !== 'decrease') ? departmentName : '');
+    return { issuingDepartment: issuingDepartment || '—', receivingDepartment: receivingDepartment || '—' };
   };
 
   const getPerformer = (t: any) => {
@@ -123,14 +125,15 @@ export default function StockTransactions() {
   const exportToCSV = async () => {
     setExporting(true);
     try {
-      const headers = ['Date & Time', 'Item', 'Movement', 'Quantity', 'Unit', 'Department', 'Reference', 'Balance After', 'Performed By'];
+      const headers = ['Date & Time', 'Item', 'Movement', 'Quantity', 'Unit', 'Issuing Department', 'Receiving Department', 'Reference', 'Balance After', 'Performed By'];
       const csvData = filteredTransactions.map((t: any) => [
         new Date(t.transactionDate).toLocaleString(),
         t.StockItem?.name || getStockItemName(t.stockItemId),
         t.transactionType,
         t.transactionType === 'adjustment' ? `${t.adjustmentDirection === 'decrease' ? '-' : '+'}${Math.abs(Number(t.quantity) || 0)}` : ['purchase', 'transfer_in'].includes(t.transactionType) ? `+${Math.abs(Number(t.quantity) || 0)}` : `-${Math.abs(Number(t.quantity) || 0)}`,
         t.StockItem?.unitOfMeasure || 'unit',
-        getDepartmentDisplay(t),
+        getDepartmentColumns(t).issuingDepartment,
+        getDepartmentColumns(t).receivingDepartment,
         t.Invoice?.invoiceNumber || t.Requisition?.requisitionNumber || t.referenceDisplay || t.reference || 'N/A',
         t.balanceAfter,
         getPerformer(t),
@@ -274,7 +277,8 @@ export default function StockTransactions() {
                   <th className={TH}>Movement</th>
                   <th className={cn(TH, 'text-right')}>Quantity</th>
                   <th className={TH}>Unit</th>
-                  <th className={TH}>Department</th>
+                  <th className={TH}>Issuing Department</th>
+                  <th className={TH}>Receiving Department</th>
                   <th className={TH}>Reference</th>
                   <th className={cn(TH, 'text-right')}>Balance After</th>
                   <th className={TH}>Performed By</th>
@@ -298,7 +302,8 @@ export default function StockTransactions() {
                         </span>
                       </td>
                       <td className={TD}><span className="text-xs text-[var(--text-tertiary)]">{unit}</span></td>
-                      <td className={cn(TD, 'whitespace-nowrap text-xs text-[var(--text-secondary)]')}>{getDepartmentDisplay(transaction)}</td>
+                      <td className={cn(TD, 'whitespace-nowrap text-xs text-[var(--text-secondary)]')}>{getDepartmentColumns(transaction).issuingDepartment}</td>
+                      <td className={cn(TD, 'whitespace-nowrap text-xs text-[var(--text-secondary)]')}>{getDepartmentColumns(transaction).receivingDepartment}</td>
                       <td className={cn(TD_MONO, 'text-[var(--text-secondary)] whitespace-nowrap')}>{transaction.Invoice?.invoiceNumber || transaction.Requisition?.requisitionNumber || transaction.referenceDisplay || transaction.reference || '—'}</td>
                       <td className={cn(TD, 'text-right')}><span className="text-sm font-medium text-[var(--text-primary)] whitespace-nowrap">{transaction.balanceAfter}</span></td>
                       <td className={TD}><div className="flex items-center gap-1"><User className="w-3 h-3 text-[var(--text-tertiary)] shrink-0" /><span className="text-sm text-[var(--text-secondary)]">{titleCase(getPerformer(transaction))}</span></div></td>
