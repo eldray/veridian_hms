@@ -266,8 +266,13 @@ export default function NewAttendanceModal({
       return;
     }
 
-    if (!isEditMode && (!patientId || !patient)) {
-      error('Patient Not Found', 'Patient not found');
+    if (!isEditMode && (!patientId || !resolvedPatient)) {
+      error(
+        'Patient Not Ready',
+        !patientId
+          ? 'A patient must be selected before creating an attendance.'
+          : 'The patient record is still loading or could not be refreshed. Please wait a moment and try again.'
+      );
       return;
     }
 
@@ -311,7 +316,7 @@ export default function NewAttendanceModal({
         success('Attendance Updated', 'Attendance record has been successfully updated');
       } else {
         result = await createAttendance(attendanceDataPayload);
-        success('Attendance Created', `New attendance created for ${getPatientFullName(patient)}`);
+        success('Attendance Created', `New attendance created for ${getPatientFullName(resolvedPatient)}`);
         // CCC generation requires a persisted attendance ID. If the staff member
         // did not enter a manual CCC, request one now and save the returned code.
         if (paymentMode === 'nhis' && !nhisCCC.trim() && result?.id) {
