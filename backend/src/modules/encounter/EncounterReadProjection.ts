@@ -26,7 +26,6 @@ const CLINICAL_FIELDS = [
   'providerId',
   'finalizedAt',
   'finalizedById',
-  'nhisCCC',
 ] as const;
 
 export function projectEncounterForRole<T extends object>(record: T, role?: string): T {
