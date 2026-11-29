@@ -8,6 +8,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { X, Stethoscope, FileText, History, Clock, ClipboardList, ScanLine } from 'lucide-react';
 import ComplaintInput from '../ComplaintInput';
 import ODQInput from './ODQInput';
+// Existing records store these keys; changing the derivation would orphan past entries.
+import { systemKey } from './ClinicalEntryDisplay';
 
 export interface ClinicalAssessmentValue {
   complaints: string;
@@ -18,26 +20,36 @@ export interface ClinicalAssessmentValue {
   physicalExamStructured: Record<string, string>;
 }
 
+export type AssessmentField = 'complaints' | 'history' | 'odq' | 'systems' | 'examination' | 'structuredExam';
+
+const FIELD_TITLES: Record<AssessmentField, string> = {
+  complaints: 'Presenting complaint',
+  history: 'History of presenting complaint',
+  odq: 'Onset · Duration · Quality',
+  systems: 'Review of systems',
+  examination: 'Physical examination',
+  structuredExam: 'Examination by system',
+};
+
 interface ClinicalAssessmentModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (next: ClinicalAssessmentValue) => void;
   value: ClinicalAssessmentValue;
   readOnly?: boolean;
+  /** The single field this pop-up edits. */
+  field: AssessmentField;
 }
 
-const REVIEW_SYSTEMS = [
+export const REVIEW_SYSTEMS = [
   'General', 'Cardiovascular', 'Respiratory', 'Gastrointestinal', 'Genitourinary',
   'Neurological', 'Musculoskeletal', 'Skin', 'ENT/Eyes', 'Endocrine', 'Psychiatric', 'Other',
 ];
 
-const EXAMINATION_SYSTEMS = [
+export const EXAMINATION_SYSTEMS = [
   'General appearance', 'Cardiovascular', 'Respiratory', 'Abdomen', 'Neurological',
   'Musculoskeletal', 'Skin', 'ENT/Eyes', 'Other',
 ];
-
-// Existing records store these keys; changing the derivation would orphan past entries.
-const systemKey = (system: string) => system.toLowerCase().replace(/[^a-z]+/g, '_');
 
 const inputCls =
   'w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-xs ' +
@@ -104,14 +116,13 @@ export const ClinicalAssessmentModal: React.FC<ClinicalAssessmentModalProps> = (
   onSave,
   value,
   readOnly = false,
+  field,
 }) => {
   const [draft, setDraft] = useState<ClinicalAssessmentValue>(value);
-  const [activeTab, setActiveTab] = useState<'history' | 'systems' | 'examination'>('history');
 
   useEffect(() => {
     if (isOpen) {
       setDraft(value);
-      setActiveTab('history');
     }
     // The draft seeds once per open; later value changes are the draft itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -156,107 +167,87 @@ export const ClinicalAssessmentModal: React.FC<ClinicalAssessmentModalProps> = (
             </div>
             <div>
               <h2 id="clinical-assessment-title" className="text-sm font-bold text-[var(--text-primary)]">
-                Clinical assessment
+                {FIELD_TITLES[field]}
               </h2>
-              <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">
-                Presenting complaints, history, review of systems, examination and ODQ
-              </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close"
+          <button type="button" onClick={handleClose} aria-label="Close"
             className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-color)] transition-colors">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-4" style={{ scrollbarWidth: 'thin' }}>
+        <div className={`flex-1 overflow-y-auto p-5 space-y-4 ${field === 'complaints' || field === 'odq' ? 'min-h-[360px]' : ''}`} style={{ scrollbarWidth: 'thin' }}>
           {readOnly && (
             <p className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
               This clinical record is signed and finalized, so the assessment is read-only.
             </p>
           )}
 
-          <div className="mb-4 flex flex-wrap gap-2 border-b border-[var(--border-color)] pb-3" role="tablist" aria-label="Clinical assessment sections">
-            {([
-              { key: 'history', label: 'History', hint: 'Complaints, history and ODQ' },
-              { key: 'systems', label: 'Systems Review', hint: 'Review of systems' },
-              { key: 'examination', label: 'Examination', hint: 'Physical examination findings' },
-            ] as const).map((tab) => (
-              <button key={tab.key} type="button" role="tab" aria-selected={activeTab === tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`rounded-lg border px-3 py-2 text-left transition-colors ${activeTab === tab.key
-                  ? 'border-[var(--icon-cyan-text)] bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]'
-                  : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
-                <span className="block text-xs font-semibold">{tab.label}</span>
-                <span className="mt-0.5 block text-[10px] opacity-75">{tab.hint}</span>
-              </button>
-            ))}
-          </div>
-          {activeTab === 'history' && <div className="space-y-4">
-          <div>
-            <SectionLabel icon={<FileText className="w-3 h-3" />}>Presented complaints</SectionLabel>
-            <ComplaintInput
-              value={draft.complaints}
-              onChange={(complaints) => setDraft((prev) => ({ ...prev, complaints }))}
-              placeholder="Search or type complaints…"
-              disabled={readOnly}
-            />
-          </div>
-
-          <div>
-            <SectionLabel icon={<History className="w-3 h-3" />}>History of presenting complaint</SectionLabel>
+          {field === 'complaints' && (
+            <div>
+              <SectionLabel icon={<FileText className="w-3 h-3" />}>Presented complaints</SectionLabel>
+              <ComplaintInput
+                value={draft.complaints}
+                onChange={(complaints) => setDraft((prev) => ({ ...prev, complaints }))}
+                placeholder="Search or type complaints…"
+                disabled={readOnly}
+              />
+            </div>
+          )}
+          {field === 'history' && (
             <textarea
+              aria-label={FIELD_TITLES.history}
               value={draft.history}
-              rows={4}
+              rows={10}
+              autoFocus
               disabled={readOnly}
               placeholder="History of presenting complaint…"
               onChange={(e) => setDraft((prev) => ({ ...prev, history: e.target.value }))}
               className={inputCls}
             />
-          </div>
-
-          <div>
-            <SectionLabel icon={<Clock className="w-3 h-3" />}>ODQ (Onset · Duration · Quality)</SectionLabel>
+          )}
+          {field === 'odq' && (
             <ODQInput
               value={draft.odq}
               onChange={(odq) => setDraft((prev) => ({ ...prev, odq }))}
               disabled={readOnly}
             />
-          </div>
-          </div>}
-          {activeTab === 'systems' && <div className="space-y-4">
-          <SystemGrid
-            title="Structured review of systems"
-            icon={<ClipboardList className="w-3 h-3" />}
-            systems={REVIEW_SYSTEMS}
-            values={draft.reviewOfSystems}
-            placeholder="Not assessed / symptoms and findings"
-            disabled={readOnly}
-            onChange={(reviewOfSystems) => setDraft((prev) => ({ ...prev, reviewOfSystems }))}
-          />
-          </div>}
-          {activeTab === 'examination' && <div className="space-y-4">
-          <div>
-            <SectionLabel icon={<ScanLine className="w-3 h-3" />}>Physical examination</SectionLabel>
+          )}
+          {field === 'systems' && (
+            <SystemGrid
+              title="Structured review of systems"
+              icon={<ClipboardList className="w-3 h-3" />}
+              systems={REVIEW_SYSTEMS}
+              values={draft.reviewOfSystems}
+              placeholder="Not assessed / symptoms and findings"
+              disabled={readOnly}
+              onChange={(reviewOfSystems) => setDraft((prev) => ({ ...prev, reviewOfSystems }))}
+            />
+          )}
+          {field === 'examination' && (
             <textarea
+              aria-label={FIELD_TITLES.examination}
               value={draft.examination}
-              rows={4}
+              rows={10}
+              autoFocus
               disabled={readOnly}
               placeholder="Physical examination findings…"
               onChange={(e) => setDraft((prev) => ({ ...prev, examination: e.target.value }))}
               className={inputCls}
             />
-          </div>
-          <SystemGrid
-            title="Structured physical examination"
-            icon={<Stethoscope className="w-3 h-3" />}
-            systems={EXAMINATION_SYSTEMS}
-            values={draft.physicalExamStructured}
-            placeholder="Not examined / findings"
-            disabled={readOnly}
-            onChange={(physicalExamStructured) => setDraft((prev) => ({ ...prev, physicalExamStructured }))}
-          />
-          </div>}
+          )}
+          {field === 'structuredExam' && (
+            <SystemGrid
+              title="Structured physical examination"
+              icon={<Stethoscope className="w-3 h-3" />}
+              systems={EXAMINATION_SYSTEMS}
+              values={draft.physicalExamStructured}
+              placeholder="Not examined / findings"
+              disabled={readOnly}
+              onChange={(physicalExamStructured) => setDraft((prev) => ({ ...prev, physicalExamStructured }))}
+            />
+          )}
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-[var(--border-color)] bg-[var(--bg-main)] px-5 py-4 flex-shrink-0">

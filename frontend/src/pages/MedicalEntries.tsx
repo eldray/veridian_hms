@@ -33,9 +33,13 @@ import { ConsumableUsesPanel } from '../components/medical-entries/ConsumableUse
 import { MedicalEntryEditModal, type MedicalEntryEditType } from '../components/medical-entries/MedicalEntryEditModal';
 import {
 ClinicalAssessmentModal,
-ClinicalAssessmentSummary,
+REVIEW_SYSTEMS,
+EXAMINATION_SYSTEMS,
+type AssessmentField,
 type ClinicalAssessmentValue,
 } from '../components/medical-entries/ClinicalAssessmentModal';
+import { EntryBlock, NarrativeText, ComplaintList, OdqDetails, SystemFindings } from '../components/medical-entries/ClinicalEntryDisplay';
+import { ScanReportCard } from '../components/medical-entries/ScanReportCard';
 import { useAdmissionStore } from '../store/admissionStore';
 import HIVTestingPanel from '../components/hivTesting/HIVTestingPanel';
 import {
@@ -52,7 +56,18 @@ entity?._id || entity?.id;
 
 // Define Tabs
 type ModalType = 'diagnosis' | 'lab' | 'procedure' | 'medication' | 'scan' | 'consumable' | null;
-type EntryTab = 'clinical' | 'orders' | 'vitals' | 'hiv-testing';
+type EntrySection = 'history' | 'examination' | 'assessment' | 'medications' | 'laboratory' | 'scans' | 'procedures'
+| 'consumables' | 'safety' | 'vitals' | 'hiv-testing';
+const ENTRY_SECTIONS: EntrySection[] = ['history', 'examination', 'assessment', 'medications', 'laboratory', 'scans',
+'procedures', 'consumables', 'safety', 'vitals', 'hiv-testing'];
+// Which section fixes each item that is still blocking the signature.
+const sectionForGap = (gap: string): EntrySection => {
+if (gap.startsWith('vitals')) return 'vitals';
+if (gap.includes('examination') || gap.includes('review of systems')) return 'examination';
+if (gap.includes('allergy') || gap.includes('outcome')) return 'safety';
+if (gap.includes('clinical assessment') || gap.includes('treatment plan')) return 'assessment';
+return 'history';
+};
 
 // ─── Reusable section card ───────────────────────────────────────────────────
 const SectionCard: React.FC<{
@@ -678,17 +693,16 @@ const [savingGeneralInfo, setSavingGeneralInfo] = useState(false);
 const [treatmentNotes, setTreatmentNotes] = useState<{ author: string; date: string; text: string }[]>([]);
 const [physicianNotes, setPhysicianNotes] = useState<{ author: string; date: string; text: string }[]>([]);
 const [modalType, setModalType] = useState<ModalType>(null);
-const [medicationSectionTab, setMedicationSectionTab] = useState<'medications' | 'consumables'>('medications');
-const [activeTab, setActiveTab] = useState<EntryTab>(() => {
-const hash = window.location.hash.replace('#', '');
-if (hash === 'orders') return 'orders';
-if (hash === 'vitals') return 'vitals';
-return 'clinical';
+const [activeSection, setActiveSection] = useState<EntrySection>(() => {
+const hash = window.location.hash.replace('#', '') as EntrySection | 'orders' | 'clinical';
+if (hash === 'orders') return 'medications';
+return ENTRY_SECTIONS.includes(hash as EntrySection) ? hash as EntrySection : 'history';
 });
-const selectTab = (tab: EntryTab) => {
-setActiveTab(tab);
-window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${tab}`);
+const selectSection = (section: EntrySection) => {
+setActiveSection(section);
+window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${section}`);
 };
+const [assessmentField, setAssessmentField] = useState<AssessmentField>('complaints');
 const [assessmentOpen, setAssessmentOpen] = useState(false);
 const [assessmentDirty, setAssessmentDirty] = useState(false);
 const [assessmentSaveStatus, setAssessmentSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -804,8 +818,11 @@ if (!requestedEntry || !selectedAttendanceId) return;
 const openable: ModalType[] = ['diagnosis', 'lab', 'procedure', 'medication', 'scan', 'consumable'];
 if (openable.includes(requestedEntry as ModalType)) {
 setModalType(requestedEntry as ModalType);
-if (requestedEntry === 'diagnosis') selectTab('clinical');
-else selectTab('orders');
+const sectionForEntry: Record<string, EntrySection> = {
+diagnosis: 'assessment', lab: 'laboratory', medication: 'medications', scan: 'scans',
+procedure: 'procedures', consumable: 'consumables',
+};
+selectSection(sectionForEntry[requestedEntry]);
 }
 const remaining = new URLSearchParams(searchParams);
 remaining.delete('entry');
@@ -901,6 +918,7 @@ const clinicalNotes = {
 historyPresentingComplaint: hpc || null,
 onsetDurationQuality: odq || null,
 physicalExamination: physicalExam || null,
+assessment: assessment || null,
 reviewOfSystems,
 physicalExamStructured,
 assessmentDraftAudit: {
@@ -916,6 +934,7 @@ onsetDurationQuality: odq,
 reviewOfSystems,
 physicalExamination: physicalExam,
 physicalExamStructured,
+assessment,
 clinicalNotes,
 updatedById: user?.id,
 });
@@ -932,7 +951,7 @@ toastError('Clinical draft autosave failed', (error as any)?.response?.data?.mes
 }
 }, 900);
 return () => { cancelled = true; window.clearTimeout(timer); };
-}, [assessmentDirty, assessmentSignature, selectedAttendanceId, canAddEntries, isClinicalFinalized, hpc, odq, physicalExam, reviewOfSystems, physicalExamStructured, presentedComplaints, user?.id, user?.fullName, user?.username, updateAttendance, toastError]);
+}, [assessmentDirty, assessmentSignature, assessment, selectedAttendanceId, canAddEntries, isClinicalFinalized, hpc, odq, physicalExam, reviewOfSystems, physicalExamStructured, presentedComplaints, user?.id, user?.fullName, user?.username, updateAttendance, toastError]);
 
 const linkedAdmission = (currentAttendance as any)?.Admission || (currentAttendance as any)?.admission || null;
 const isActiveInpatient = currentAttendance?.encounterCategory === 'ipd'
@@ -974,6 +993,37 @@ if (!hasStructuredNotes(physicalExamStructured)) finalizeGaps.push('structured p
 if (allergyReviewStatus === 'not_reviewed') finalizeGaps.push('allergy review');
 if (allergyReviewStatus === 'no_known_allergies' && recordedAllergies.length > 0) finalizeGaps.push('allergy reconciliation with the recorded allergies');
 if (allergyReviewStatus === 'allergies_present' && !allergyReviewNotes.trim() && recordedAllergies.length === 0) finalizeGaps.push('allergy details / reaction');
+const openLabCount = labTestsList.filter((item: any) => ['requested', 'in_progress'].includes(item.status)).length;
+const openMedCount = medicationsList.filter((item: any) => item.status === 'prescribed').length;
+const openProcedureCount = proceduresList.filter((item: any) => ['scheduled', 'in_progress'].includes(item.status)).length;
+const gapSections = new Set(finalizeGaps.map(sectionForGap));
+const canSeeHiv = hasRole(['admin', 'doctor', 'nurse', 'midwife']);
+const entryMenu: { key: EntrySection; label: string; icon: React.ReactNode; open?: number }[] = [
+{ key: 'history', label: 'Complaint & history', icon: <History className="w-3.5 h-3.5" /> },
+{ key: 'examination', label: 'Review & examination', icon: <Stethoscope className="w-3.5 h-3.5" /> },
+{ key: 'assessment', label: 'Assessment & diagnosis', icon: <FileText className="w-3.5 h-3.5" /> },
+{ key: 'medications', label: 'Medications', icon: <Pill className="w-3.5 h-3.5" />, open: openMedCount },
+{ key: 'laboratory', label: 'Laboratory', icon: <FlaskConical className="w-3.5 h-3.5" />, open: openLabCount },
+{ key: 'scans', label: 'Scans', icon: <Scan className="w-3.5 h-3.5" />, open: requestedScans.length },
+{ key: 'procedures', label: 'Procedures', icon: <Scissors className="w-3.5 h-3.5" />, open: openProcedureCount },
+{ key: 'consumables', label: 'Consumables', icon: <Package className="w-3.5 h-3.5" /> },
+{ key: 'safety', label: 'Safety & outcome', icon: <Shield className="w-3.5 h-3.5" /> },
+{ key: 'vitals', label: 'Vitals history', icon: <Activity className="w-3.5 h-3.5" /> },
+...(canSeeHiv ? [{ key: 'hiv-testing' as EntrySection, label: 'HIV counselling / HTS', icon: <Shield className="w-3.5 h-3.5" /> }] : []),
+];
+const activeSectionLabel = entryMenu.find(item => item.key === activeSection)?.label || '';
+const editLocked = !canAddEntries || isClinicalFinalized;
+const openAssessmentEditor = (field: AssessmentField) => {
+setAssessmentField(field);
+setAssessmentOpen(true);
+};
+const recordedSystems = (values: Record<string, string>) =>
+Object.values(values).filter(value => String(value || '').trim()).length;
+const draftStatusText = isClinicalFinalized ? 'Signed clinical record — read-only'
+: assessmentSaveStatus === 'saving' ? 'Saving draft…'
+: assessmentSaveStatus === 'saved' ? 'Draft saved'
+: assessmentSaveStatus === 'error' ? 'Autosave failed — edit to retry'
+: assessmentDirty ? 'Unsaved changes' : '';
 const handleClearSelection = async () => {
 if (treatmentNoteDraft.trim() && !(await confirmDialog({ title: 'Discard progress note?', message: 'The progress note you are typing has not been saved. Leave this patient record and discard it?', confirmText: 'Discard', type: 'warning' }))) return;
 setSelectedPatientId(''); setSelectedAttendanceId('');
@@ -983,7 +1033,6 @@ setAllergyReviewStatus('not_reviewed'); setAllergyReviewNotes(''); setClinicalOu
 setTreatmentPlan(''); setTreatmentPlanEntries([]); setTreatmentNoteDraft(''); setFollowUpDate('');
 setReferringFacility(''); setReferralDirection('from');
 setTreatmentNotes([]); setPhysicianNotes([]);
-setPhysicianNoteText('');
 };
 const handleSaveGeneralInfo = async () => {
 if (!selectedAttendanceId || !canAddEntries || isClinicalFinalized) return;
@@ -1536,7 +1585,7 @@ if (mode === 'private_insurance') return 'PRIVATE INS.';
 return 'CASH';
 })();
 return (
-<div className="space-y-4">
+<div className="space-y-3">
 {/* Bed/Ward Selection Modal */}
 <BedWardSelectionModal
 isOpen={showBedWardModal}
@@ -1803,139 +1852,69 @@ style={{ boxShadow: 'var(--shadow-sm)' }}>
 </div>
 </div>
 )}
-{/* ── TWO-COLUMN LAYOUT ────────────────────────────────────────── */}
-<div className="flex gap-4 items-start">
-{/* LEFT — Main content */}
-<div className="flex-1 min-w-0 space-y-4">
-{/* TAB BAR */}
-<div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
-<div className="flex items-center border-b border-[var(--border-color)] px-1">
-<div className="flex overflow-x-auto">
-{[
-{ key: 'clinical' as EntryTab, label: 'Clinical', icon: <Stethoscope className="w-3.5 h-3.5" />, count: diagnosesList.length },
-{ key: 'orders' as EntryTab, label: 'Orders', icon: <ClipboardList className="w-3.5 h-3.5" />, count: openOrderCount },
-{ key: 'vitals' as EntryTab, label: 'Vitals History', icon: <Activity className="w-3.5 h-3.5" />, count: allVitals.length },
-...(hasRole(['admin', 'doctor', 'nurse', 'midwife']) ? [{ key: 'hiv-testing' as EntryTab, label: 'HIV Counselling / HTS', icon: <Shield className="w-3.5 h-3.5" />, count: 0 }] : []),
-].map(tab => {
-const isActive = activeTab === tab.key;
+{/* ── ENTRIES PANEL + NOTES ───────────────────────────────────── */}
+<div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-start">
+<div className="flex-1 min-w-0 flex flex-col overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] lg:h-[calc(100vh-180px)] lg:min-h-[480px]">
+<div className="flex flex-col md:flex-row flex-1 min-h-0">
+<nav aria-label="Entry sections" className="flex md:flex-col gap-0.5 overflow-auto md:w-48 flex-shrink-0 border-b md:border-b-0 md:border-r border-[var(--border-color)] bg-[var(--bg-main)] p-1.5">
+{entryMenu.map(item => {
+const isActive = activeSection === item.key;
 return (
-<button key={tab.key} onClick={() => selectTab(tab.key)}
-className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border-b-2 whitespace-nowrap transition-all ${isActive
-? 'border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)]'
-: 'border-transparent text-[var(--text-secondary)] hover:text-[var(--icon-cyan-text)]'
-}`}>
-{tab.icon}{tab.label}
-{tab.count > 0 && (
-<span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[var(--bg-main)] text-[var(--text-tertiary)]">{tab.count}</span>
-)}
+<button key={item.key} type="button" onClick={() => selectSection(item.key)} aria-current={isActive ? 'page' : undefined}
+className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-normal rounded-md px-2.5 py-2 text-left text-xs font-semibold ${isActive ? 'bg-[var(--icon-cyan-text)] text-[var(--icon-cyan-on-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)]'}`}>
+{item.icon}
+<span className="flex-1">{item.label}</span>
+{item.open ? <span title="Open orders" className="rounded-full bg-[var(--bg-card)] px-1.5 text-[10px] font-bold text-[var(--text-primary)]">{item.open}</span> : null}
+{canAddEntries && !isClinicalFinalized && gapSections.has(item.key) ? <span title="Needed to sign" className="h-2 w-2 rounded-full bg-[var(--icon-yellow-text)]" /> : null}
 </button>
 );
 })}
+</nav>
+<div className="flex-1 min-w-0 flex flex-col">
+<div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] px-3 py-2">
+<h2 className="text-sm font-bold text-[var(--text-primary)]">{activeSectionLabel}</h2>
+<span className="text-[10px] text-[var(--text-secondary)]">Responsible clinician: <strong>{user?.fullName || user?.username || 'Not assigned'}</strong></span>
 </div>
+<div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+{activeSection === 'history' && (
+<>
+<EntryBlock title="Presenting complaint" recorded={Boolean(presentedComplaints.trim())} disabled={editLocked} onEdit={() => openAssessmentEditor('complaints')}>
+<ComplaintList value={presentedComplaints} />
+</EntryBlock>
+<EntryBlock title="History of presenting complaint" recorded={Boolean(hpc.trim())} disabled={editLocked} onEdit={() => openAssessmentEditor('history')}>
+<NarrativeText text={hpc} />
+</EntryBlock>
+<EntryBlock title="Onset · Duration · Quality" recorded={Boolean(odq.trim())} disabled={editLocked} onEdit={() => openAssessmentEditor('odq')}>
+<OdqDetails value={odq} />
+</EntryBlock>
+</>
+)}
+{activeSection === 'examination' && (
+<>
+<EntryBlock title="Review of systems" recorded={recordedSystems(reviewOfSystems) > 0} disabled={editLocked} onEdit={() => openAssessmentEditor('systems')}
+note={recordedSystems(reviewOfSystems) ? `${recordedSystems(reviewOfSystems)} recorded` : undefined}>
+<SystemFindings systems={REVIEW_SYSTEMS} values={reviewOfSystems} />
+</EntryBlock>
+<EntryBlock title="Physical examination" recorded={Boolean(physicalExam.trim())} disabled={editLocked} onEdit={() => openAssessmentEditor('examination')}>
+<NarrativeText text={physicalExam} />
+</EntryBlock>
+<EntryBlock title="Examination by system" recorded={recordedSystems(physicalExamStructured) > 0} disabled={editLocked} onEdit={() => openAssessmentEditor('structuredExam')}
+note={recordedSystems(physicalExamStructured) ? `${recordedSystems(physicalExamStructured)} recorded` : undefined}>
+<SystemFindings systems={EXAMINATION_SYSTEMS} values={physicalExamStructured} />
+</EntryBlock>
+</>
+)}
+{activeSection === 'assessment' && (
+<>
+<div>
+<label htmlFor="clinical-assessment-text" className="mb-1 block text-xs font-semibold text-[var(--text-primary)]">Clinical assessment <span className="font-normal text-[var(--text-secondary)]">(required to sign)</span></label>
+<textarea id="clinical-assessment-text" rows={4} value={assessment} disabled={editLocked}
+onChange={e => { setAssessment(e.target.value); setAssessmentDirty(true); setAssessmentSaveStatus('idle'); }}
+placeholder="Your clinical impression for this visit…"
+className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)] disabled:opacity-60" />
 </div>
-</div>
-
-            {/* ── CLINICAL TAB ── */}
-            {activeTab === 'clinical' && (
-                <div className="space-y-4">
-                    {/* The assessment and the safety/outcome review are two halves of one consultation
-                        record, so they sit beside each other instead of pushing each other down. */}
-                    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-                        <div className="min-w-0 space-y-4">
-                            {/* Group 1: clinical history and examination */}
-                            <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
-                                <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
-                                    <div className="flex items-center gap-2">
-                                        <History className="w-4 h-4 text-[var(--icon-cyan-text)]" />
-                                        <div>
-                                            <h3 className="text-xs font-bold text-[var(--text-primary)]">History & Examination</h3>
-                                            <p className="text-[10px] text-[var(--text-tertiary)]">Presenting complaints, history, review of systems, examination and ODQ</p>
-                                        </div>
-                                    </div>
-                                    <span className="text-[10px] text-[var(--text-tertiary)]">1 · Clinical assessment</span>
-                                </div>
-                                <div className="p-3 space-y-3">
-                                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-secondary)]">
-                                        <span>Responsible clinician: <span className="font-semibold text-[var(--text-primary)]">{user?.fullName || user?.username || 'Not assigned'}</span></span>
-                                        <span className={assessmentSaveStatus === 'error' ? 'font-semibold text-[var(--icon-red-text)]' : 'text-[var(--text-tertiary)]'}>
-                                            {isClinicalFinalized ? 'Signed clinical record — read-only' : assessmentSaveStatus === 'saving' ? 'Saving draft…' : assessmentSaveStatus === 'saved' ? 'Draft saved' : assessmentSaveStatus === 'error' ? 'Autosave failed — edit to retry' : 'Draft not yet changed'}
-                                        </span>
-                                    </div>
-                                    <ClinicalAssessmentSummary
-                                        value={assessmentValue}
-                                        onEdit={() => setAssessmentOpen(true)}
-                                        editDisabled={!canAddEntries || isClinicalFinalized}
-                                    />
-                                </div>
-                            </section>
-                        </div>
-                        {/* Group 2: allergy safety and outcome */}
-                        <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
-                            <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
-                                <AlertTriangle className="w-4 h-4 text-[var(--icon-yellow-text)]" />
-                                <div>
-                                    <h3 className="text-xs font-bold text-[var(--text-primary)]">Safety Review & Visit Outcome</h3>
-                                    <p className="text-[10px] text-[var(--text-tertiary)]">Confirm allergy status and record the patient's condition at the end of the visit</p>
-                                </div>
-                            </div>
-                            <div className="p-3 space-y-3">
-                                <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-3.5 space-y-3">
-                                    <div className="flex items-center gap-2"><AlertTriangle className="w-3.5 h-3.5 text-[var(--icon-yellow-text)]" /><h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">Allergy Review</h3></div>
-                                    <select value={allergyReviewStatus} onChange={e => setAllergyReviewStatus(e.target.value as typeof allergyReviewStatus)} disabled={!canAddEntries || isClinicalFinalized}
-                                        className="w-full px-3 py-2 text-xs bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)]">
-                                        <option value="not_reviewed">Not reviewed</option><option value="no_known_allergies">No known allergies (confirmed)</option><option value="allergies_present">Allergies present / recorded</option>
-                                    </select>
-                                    {(() => { const existingAllergies = (selectedPatient as any)?.allergies || (currentAttendance as any)?.Patient?.allergies || [];
-                                        return Array.isArray(existingAllergies) && existingAllergies.length > 0
-                                            ? <p className="text-[10px] text-[var(--icon-yellow-text)]">Existing patient allergies: {existingAllergies.map((a: any) => [a.allergen, a.reaction, a.severity].filter(Boolean).join(' — ')).join('; ')}</p>
-                                            : <p className="text-[10px] text-[var(--text-tertiary)]">No patient allergy entries are currently recorded.</p>; })()}
-                                    <textarea value={allergyReviewNotes} onChange={e => setAllergyReviewNotes(e.target.value)} rows={2} disabled={!canAddEntries || isClinicalFinalized}
-                                        placeholder="Allergy/reaction details or review notes…" className="w-full px-3 py-2 text-xs bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)]" />
-                                </div>
-                                <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-3.5">
-                                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-2">Clinical Condition at End of Visit</label>
-                                    <select value={clinicalOutcome} onChange={e => setClinicalOutcome(e.target.value as typeof clinicalOutcome)} disabled={!canAddEntries || isClinicalFinalized}
-                                        className="w-full px-3 py-2 text-xs bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)]">
-                                        <option value="">Not recorded</option><option value="improved">Improved</option><option value="stable">Stable</option><option value="unchanged">Unchanged</option><option value="deteriorated">Deteriorated</option><option value="deceased">Deceased</option><option value="unknown">Unknown / unable to assess</option>
-                                    </select>
-                                </div>
-                                {/* Save clinical */}
-                                {canAddEntries && (
-                                    <div className="space-y-2">
-                                        {!isClinicalFinalized && finalizeGaps.length > 0 && (
-                                            <p className="rounded-lg border border-[var(--icon-yellow-text)] bg-[var(--icon-yellow-bg)] px-3 py-2 text-[10px] leading-relaxed text-[var(--icon-yellow-text)]">
-                                                <span className="font-bold uppercase tracking-wider">Still needed to sign</span> — {finalizeGaps.join(', ')}
-                                            </p>
-                                        )}
-                                        <div className="flex justify-end gap-2">
-                                            <button type="button" onClick={handleFinalizeClinical}
-                                                disabled={Boolean((currentAttendance as any)?.finalizedAt)}
-                                                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold border border-[var(--icon-green-text)] text-[var(--icon-green-text)] hover:bg-[var(--icon-green-bg)] disabled:opacity-50">
-                                                <CheckCircle className="w-3.5 h-3.5" /> {(currentAttendance as any)?.finalizedAt ? 'Finalized' : 'Finalize & Sign'}
-                                            </button>
-                                            {currentAttendance?.encounterCategory === 'opd' &&
-                                                currentAttendance?.status === 'pending' && isClinicalFinalized && (
-                                                    <button type="button" onClick={handleCompleteAttendance}
-                                                        className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] hover:opacity-85 transition-colors">
-                                                        <CheckCircle className="w-3.5 h-3.5" /> Complete Attendance
-                                                    </button>
-                                                )}
-                                            <button
-                                                onClick={handleSaveClinical} disabled={isClinicalFinalized}
-                                                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50
-                      bg-[var(--icon-cyan-text)] text-[var(--icon-cyan-on-text)] hover:opacity-90 transition-all"
-                                            >
-                                                <CheckCircle className="w-3.5 h-3.5" /> Save Clinical Info
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </section>
-                    </div>
-
-                    {/* ── DIAGNOSIS ─────────────────────────────────────────── */}
-                    <SectionCard
+<SectionCard
+ maxH="max-h-none"
                         icon={<Stethoscope className="w-4 h-4 text-[var(--icon-cyan-text)]" />}
                         title="Diagnosis (ICD-10)"
                         count={diagnosesList.length}
@@ -1970,107 +1949,14 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                 </Table>
                             )}
                     </SectionCard>
-
-                    {/* ── GENERAL INFO ──────────────────────────────────────── */}
-                    <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
-                        <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
-                            <Calendar className="w-4 h-4 text-[var(--icon-cyan-text)]" />
-                            <span className="text-xs font-semibold text-[var(--text-primary)]">General Information</span>
-                        </div>
-                        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                            {[
-                                {
-                                    label: 'Follow-up Date',
-                                    content: (
-                                        <input type="datetime-local" value={followUpDate} onChange={e => setFollowUpDate(e.target.value)}
-                                            disabled={!canAddEntries || isClinicalFinalized}
-                                            className="w-full px-3 py-1.5 text-xs bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)]" />
-                                    ),
-                                },
-                                {
-                                    label: 'Referral',
-                                    content: (() => {
-                                        const attendanceReferral = (currentAttendance as any)?.referral;
-                                        const referralRecord = Array.isArray(attendanceReferral)
-                                            ? attendanceReferral.find((item: any) => item?.referralType === 'outgoing' || item?.referralType === 'incoming') || attendanceReferral[0]
-                                            : attendanceReferral;
-                                        const isOutgoing = referralRecord?.referralType === 'outgoing'
-                                            || (!referralRecord && referralDirection === 'to');
-                                        const facility = isOutgoing
-                                            ? referralRecord?.referredToFacility || (referralDirection === 'to' ? referringFacility : '')
-                                            : referralRecord?.referredFromFacility || referringFacility;
-                                        return (
-                                            <div className="min-h-[34px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-xs text-[var(--text-primary)]">
-                                                {facility?.trim()
-                                                    ? <span><span className="font-semibold">{isOutgoing ? 'Referred to' : 'Referred from'}:</span> {facility}</span>
-                                                    : <span className="text-[var(--text-tertiary)]">No referral data</span>}
-                                            </div>
-                                        );
-                                    })(),
-                                },
-                                {
-                                    label: 'Admission Status',
-                                    content: (
-                                        <div className="px-3 py-1.5 text-xs bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg">
-                                            {currentAttendance?.Admission ? (
-                                                <span className="text-[var(--text-primary)]">
-                                                    Admitted ({currentAttendance.Admission.admissionNumber})
-                                                    {currentAttendance.admissionType && (
-                                                        <span className="ml-1 text-[var(--text-tertiary)]">
-                                                            - {currentAttendance.admissionType === 'detention_observation' ? 'Observation' : currentAttendance.admissionType}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                            ) : (
-                                                <span className="text-[var(--text-secondary)]">Not Admitted</span>
-                                            )}
-                                        </div>
-                                    ),
-                                },
-                                {
-                                    label: 'Last Modified By',
-                                    content: <div className="px-3 py-1.5 text-xs bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] truncate">{currentAttendance?.updatedBy?.fullName || currentAttendance?.createdBy?.fullName || user?.fullName || '—'} · {new Date(currentAttendance?.updatedAt || currentAttendance?.createdAt).toLocaleString()}</div>,
-                                },
-                            ].map(f => (
-                                <div key={f.label}>
-                                    <p className="text-[10px] font-semibold text-[var(--text-tertiary)] uppercase tracking-wide mb-1.5">{f.label}</p>
-                                    {f.content}
-                                </div>
-                            ))}
-                        </div>
-                        <div className="flex justify-end border-t border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-2.5">
-                            <button type="button" onClick={handleSaveGeneralInfo} disabled={!canAddEntries || isClinicalFinalized || savingGeneralInfo}
-                                className="rounded-lg bg-[var(--icon-cyan-text)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
-                                {savingGeneralInfo ? 'Saving…' : 'Save follow-up & referral'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* ── ORDERS TAB ── */}
-            {activeTab === 'orders' && (
-                <div className="space-y-4">
-                    {/* Medication and consumable tabs live in the section header, above their content. */}
-                    <section className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
-                        <div className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
-                            <button type="button" onClick={() => setMedicationSectionTab('medications')}
-                                className={`shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-xs font-semibold transition-colors ${medicationSectionTab === 'medications' ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)]'}`}>
-                                Prescribed Medications <span className="ml-1 inline-block opacity-75">({medicationsList.length})</span>
-                            </button>
-                            <button type="button" onClick={() => setMedicationSectionTab('consumables')}
-                                className={`shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-xs font-semibold transition-colors ${medicationSectionTab === 'consumables' ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)]'}`}>
-                                Consumables Issued <span className="ml-1 inline-block opacity-75">({consumableUses.length})</span>
-                            </button>
-                        </div>
-                        <div className="p-3">
-
-                    {/* ── MEDICATIONS: prescription beside the dispensed record ── */}
-                    {medicationSectionTab === 'medications' && (
-                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                            <SectionCard
+</>
+)}
+{activeSection === 'medications' && (
+<>
+<SectionCard
+ maxH="max-h-none"
                                 icon={<Pill className="w-4 h-4 text-[var(--icon-green-text)]" />}
-                                title="Prescribed Medications"
+                                title="Medications"
                                 count={medicationsList.length}
                                 countColor="bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]"
                                 action={canAddEntries && <AddBtn onClick={() => setModalType('medication')} label="Prescribe" />}
@@ -2108,7 +1994,9 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                         </div>
                                     )}
                             </SectionCard>
-                            <SectionCard
+{dispensedMeds.length > 0 && (
+<SectionCard
+ maxH="max-h-none"
                                 icon={<CheckCircle className="w-4 h-4 text-[var(--icon-cyan-text)]" />}
                                 title="Dispensed History"
                                 count={dispensedMeds.length}
@@ -2147,37 +2035,18 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                         </Table>
                                     )}
                             </SectionCard>
-                        </div>
-                    )}
-
-                    {/* Consumables are stock issued against the visit: recording one deducts stock
-                        immediately, with no prescription/dispense step. */}
-                    {medicationSectionTab === 'consumables' && (
-                        <SectionCard
-                            icon={<Package className="w-4 h-4 text-[var(--icon-cyan-text)]" />}
-                            title="Consumables Issued"
-                            count={consumableUses.length}
-                            maxH="max-h-96"
-                            action={canAddEntries && <AddBtn onClick={() => { setEditingConsumable(null); setModalType('consumable'); }} label="Add consumable" />}
-                        >
-                            <ConsumableUsesPanel uses={consumableUses}
-                                onEdit={canAddEntries ? use => { setEditingConsumable(use); setModalType('consumable'); } : undefined}
-                                onDelete={canAddEntries ? deleteConsumableUse : undefined} />
-                        </SectionCard>
-                    )}
-
-                        </div>
-                    </section>
-
-                    {/* ── LABS: the request beside the results that came back ── */}
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                        <SectionCard
+)}
+</>
+)}
+{activeSection === 'laboratory' && (
+<>
+<SectionCard
+ maxH="max-h-none"
                             icon={<FlaskConical className="w-4 h-4 text-[var(--icon-purple-text)]" />}
-                            title="Investigations Requested"
+                            title="Lab orders"
                             count={labTestsList.length}
                             countColor="bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)]"
                             action={canAddEntries && <AddBtn onClick={() => setModalType('lab')} label="Request" />}
-                            maxH="max-h-80"
                         >
                             {labTestsList.length === 0
                                 ? <EmptyState icon={<FlaskConical className="w-9 h-9" />} label="No lab tests requested" />
@@ -2204,12 +2073,13 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                     </Table>
                                 )}
                         </SectionCard>
-                        <SectionCard
+{labTestsList.some((t: any) => t.status === 'completed') && (
+<SectionCard
+ maxH="max-h-none"
                             icon={<CheckCircle className="w-4 h-4 text-[var(--icon-green-text)]" />}
-                            title="Investigation Results"
+                            title="Lab results"
                             count={labTestsList.filter((t: any) => t.status === 'completed').length}
                             countColor="bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]"
-                            maxH="max-h-80"
                         >
                             {labTestsList.filter((t: any) => t.status === 'completed').length === 0
                                 ? <EmptyState icon={<FlaskConical className="w-9 h-9" />} label="No results available yet" />
@@ -2263,11 +2133,13 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                     </Table>
                                 )}
                         </SectionCard>
-                    </div>
-
-                    {/* ── SCANS: the request beside the radiology report ───── */}
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                        <SectionCard
+)}
+</>
+)}
+{activeSection === 'scans' && (
+<>
+<SectionCard
+ maxH="max-h-none"
                             icon={<Scan className="w-4 h-4 text-[var(--icon-purple-text)]" />}
                             title="Scans Requested"
                             count={scansList.length}
@@ -2303,48 +2175,18 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                     </Table>
                                 )}
                         </SectionCard>
-                        <SectionCard
-                            icon={<CheckCircle className="w-4 h-4 text-[var(--icon-green-text)]" />}
-                            title="Scan Results"
-                            count={completedScans.length}
-                            countColor="bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]"
-                            maxH="max-h-80"
-                        >
-                            {completedScans.length === 0
-                                ? <EmptyState icon={<Microscope className="w-9 h-9" />} label="No scan results yet" />
-                                : (
-                                    <Table heads={['Study', 'Findings', 'Impression', '']}
-                                        colWidths={['24%', '40%', '32%', '4%']}>
-                                        {completedScans.map((scan: any) => (
-                                            <tr key={scan.id} className="hover:bg-[var(--bg-main)] transition-colors align-top">
-                                                <TdPrimary>
-                                                    {getScanDisplayName(scan)}
-                                                    <p className="text-[10px] font-normal text-[var(--text-tertiary)] mt-0.5">
-                                                        {humanScanModality(scan)}
-                                                    </p>
-                                                    {scan.bodyPart && <p className="text-[10px] font-normal text-[var(--text-tertiary)] mt-0.5">{scan.bodyPart}</p>}
-                                                    {scan.description && <p className="text-[10px] font-normal text-[var(--text-tertiary)] mt-0.5 whitespace-pre-wrap">{scan.description}</p>}
-                                                    <p className="text-[10px] font-normal text-[var(--text-tertiary)] mt-1">
-                                                        {scan.completedAt ? new Date(scan.completedAt).toLocaleString() : '—'}
-                                                        {scan.User_Scan_performedByIdToUser?.fullName && ` · Reported by ${scan.User_Scan_performedByIdToUser.fullName}`}
-                                                        {scan.User_Scan_createdByIdToUser?.fullName && ` · Requested by ${scan.User_Scan_createdByIdToUser.fullName}`}
-                                                    </p>
-                                                </TdPrimary>
-                                                <Td className="whitespace-pre-wrap">{scan.findings || scan.result || '—'}</Td>
-                                                <Td className="whitespace-pre-wrap">{scan.impression || '—'}</Td>
-                                                <Td className="px-1">
-                                                    {canAddEntries && <span className="text-[10px] text-[var(--text-tertiary)]" title="Completed reports are locked. Use the documented clinical correction workflow.">Locked</span>}
-                                                </Td>
-                                            </tr>
-                                        ))}
-                                    </Table>
-                                )}
-                        </SectionCard>
-                    </div>
-
-                    {/* ── PROCEDURES ────────────────────────────────────────── */}
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                        <SectionCard
+{completedScans.length > 0 && (
+<div className="space-y-2">
+<h3 className="text-xs font-bold text-[var(--text-primary)]">Scan results ({completedScans.length})</h3>
+{completedScans.map((scan: any) => <ScanReportCard key={scan.id} scan={scan} />)}
+</div>
+)}
+</>
+)}
+{activeSection === 'procedures' && (
+<>
+<SectionCard
+ maxH="max-h-none"
                             icon={<Scissors className="w-4 h-4 text-[var(--icon-orange-text)]" />}
                             title="Procedures & Scheduling"
                             count={proceduresList.length}
@@ -2371,12 +2213,13 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                     </Table>
                                 )}
                         </SectionCard>
-                        <SectionCard
+{proceduresList.some((p: any) => p.status === 'completed') && (
+<SectionCard
+ maxH="max-h-none"
                             icon={<CheckCircle className="w-4 h-4 text-[var(--icon-green-text)]" />}
                             title="Procedure Results"
                             count={proceduresList.filter((p: any) => p.status === 'completed').length}
                             countColor="bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]"
-                            maxH="max-h-80"
                         >
                             {proceduresList.filter((p: any) => p.status === 'completed').length === 0
                                 ? <EmptyState icon={<Scissors className="w-9 h-9" />} label="No completed procedures yet" />
@@ -2409,19 +2252,50 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                     </Table>
                                 )}
                         </SectionCard>
-                    </div>
-                </div>
-            )}
-
-            {/* ── CONFIDENTIAL HIV COUNSELLING / HTS TAB ── */}
-            {activeTab === 'hiv-testing' && hasRole(['admin', 'doctor', 'nurse', 'midwife']) && selectedPatientId && (
-                <HIVTestingPanel patientId={selectedPatientId} attendanceId={selectedAttendanceId || undefined} />
-            )}
-
-            {/* ── VITALS TAB ── */}
-            {activeTab === 'vitals' && (
-                <div className="p-4">
-                    <SectionCard icon={<Activity className="w-4 h-4 text-[var(--icon-purple-text)]" />} title="Vitals History" count={allVitals.length} maxH="max-h-[600px]">
+)}
+</>
+)}
+{activeSection === 'consumables' && (
+<SectionCard
+ maxH="max-h-none"
+                            icon={<Package className="w-4 h-4 text-[var(--icon-cyan-text)]" />}
+                            title="Consumables Issued"
+                            count={consumableUses.length}
+                            action={canAddEntries && <AddBtn onClick={() => { setEditingConsumable(null); setModalType('consumable'); }} label="Add consumable" />}
+                        >
+                            <ConsumableUsesPanel uses={consumableUses}
+                                onEdit={canAddEntries ? use => { setEditingConsumable(use); setModalType('consumable'); } : undefined}
+                                onDelete={canAddEntries ? deleteConsumableUse : undefined} />
+                        </SectionCard>
+)}
+{activeSection === 'safety' && (
+<div className="space-y-3">
+<fieldset disabled={editLocked} className="rounded-lg border border-[var(--border-color)] p-3 space-y-2">
+<legend className="px-1 text-xs font-semibold text-[var(--text-primary)]">Allergy review</legend>
+<div className="flex flex-wrap gap-1.5">
+{([['not_reviewed', 'Not reviewed'], ['no_known_allergies', 'No known allergies (confirmed)'], ['allergies_present', 'Allergies present / recorded']] as const).map(([value, label]) => (
+<button key={value} type="button" aria-pressed={allergyReviewStatus === value} onClick={() => setAllergyReviewStatus(value)}
+className={`rounded-md border px-3 py-1.5 text-xs font-semibold disabled:opacity-60 ${allergyReviewStatus === value ? 'border-[var(--icon-cyan-text)] bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'border-[var(--border-color)] text-[var(--text-secondary)]'}`}>{label}</button>
+))}
+</div>
+<textarea value={allergyReviewNotes} onChange={e => setAllergyReviewNotes(e.target.value)} rows={2}
+placeholder="Allergy/reaction details or review notes…" className="w-full px-3 py-2 text-xs bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)]" />
+</fieldset>
+<fieldset disabled={editLocked} className="rounded-lg border border-[var(--border-color)] p-3">
+<legend className="px-1 text-xs font-semibold text-[var(--text-primary)]">Clinical condition at end of visit</legend>
+<div className="flex flex-wrap gap-1.5">
+{([['improved', 'Improved'], ['stable', 'Stable'], ['unchanged', 'Unchanged'], ['deteriorated', 'Deteriorated'], ['deceased', 'Deceased'], ['unknown', 'Unknown / unable to assess']] as const).map(([value, label]) => (
+<button key={value} type="button" aria-pressed={clinicalOutcome === value} onClick={() => setClinicalOutcome(clinicalOutcome === value ? '' : value)}
+className={`rounded-md border px-3 py-1.5 text-xs font-semibold disabled:opacity-60 ${clinicalOutcome === value ? 'border-[var(--icon-cyan-text)] bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'border-[var(--border-color)] text-[var(--text-secondary)]'}`}>{label}</button>
+))}
+</div>
+</fieldset>
+<p className="text-[11px] text-[var(--text-secondary)]">Choose an option, then use Save in the bar below.</p>
+</div>
+)}
+{activeSection === 'vitals' && (
+<SectionCard
+ maxH="max-h-none" icon={<Activity className="w-4 h-4 text-[var(--icon-purple-text)]" />} title="Vitals History" count={allVitals.length}>
                         {allVitals.length === 0
                             ? <EmptyState icon={<Activity className="w-8 h-8" />} label="No vitals recorded for this visit" />
                             : (
@@ -2444,16 +2318,50 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                 </Table>
                             )}
                     </SectionCard>
-                </div>
-            )}
-        </div>
+)}
+{activeSection === 'hiv-testing' && canSeeHiv && selectedPatientId && (
+<HIVTestingPanel patientId={selectedPatientId} attendanceId={selectedAttendanceId || undefined} />
+)}
+</div>
+</div>
+</div>
+{/* Visit details stay pinned to the bottom of the entries panel. */}
+<div className="flex flex-shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+<label className="flex items-center gap-1.5">Follow-up
+<input type="datetime-local" value={followUpDate} onChange={e => setFollowUpDate(e.target.value)} disabled={editLocked}
+className="rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-1 text-xs text-[var(--text-primary)]" />
+</label>
+<span>{(() => {
+const attendanceReferral = (currentAttendance as any)?.referral;
+                                        const referralRecord = Array.isArray(attendanceReferral)
+                                            ? attendanceReferral.find((item: any) => item?.referralType === 'outgoing' || item?.referralType === 'incoming') || attendanceReferral[0]
+                                            : attendanceReferral;
+                                        const isOutgoing = referralRecord?.referralType === 'outgoing'
+                                            || (!referralRecord && referralDirection === 'to');
+                                        const facility = isOutgoing
+                                            ? referralRecord?.referredToFacility || (referralDirection === 'to' ? referringFacility : '')
+                                            : referralRecord?.referredFromFacility || referringFacility;
+return facility?.trim()
+? <><strong>{isOutgoing ? 'Referred to' : 'Referred from'}:</strong> {facility}</>
+: <>Referral: <strong>None</strong></>;
+})()}</span>
+<span>Admission: <strong>{currentAttendance?.Admission
+? `Admitted (${currentAttendance.Admission.admissionNumber})${currentAttendance.admissionType ? ` - ${currentAttendance.admissionType === 'detention_observation' ? 'Observation' : currentAttendance.admissionType}` : ''}`
+: 'Not admitted'}</strong></span>
+<span className="ml-auto min-w-0 truncate">Last modified: {currentAttendance?.updatedBy?.fullName || currentAttendance?.createdBy?.fullName || user?.fullName || '—'} · {new Date(currentAttendance?.updatedAt || currentAttendance?.createdAt).toLocaleString()}</span>
+<button type="button" onClick={handleSaveGeneralInfo} disabled={editLocked || savingGeneralInfo}
+className="rounded-md border border-[var(--icon-cyan-text)] bg-[var(--bg-card)] px-3 py-1.5 text-[11px] font-semibold text-[var(--icon-cyan-text)] disabled:opacity-50">
+{savingGeneralInfo ? 'Saving…' : 'Save follow-up & referral'}
+</button>
+</div>
+</div>
 
-        {/* RIGHT SIDEBAR */}
-        <div className="w-72 xl:w-80 flex-shrink-0 sticky top-20">
+{/* RIGHT SIDEBAR */}
+        <div className="w-full lg:w-72 xl:w-80 flex-shrink-0 h-[480px] lg:h-[calc(100vh-180px)] lg:min-h-[480px]">
             <div
                 className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden flex flex-col"
                 style={{
-                    height: 'calc(100vh - 100px)',
+                    height: '100%',
                     boxShadow: 'var(--shadow-sm)',
                 }}
             >
@@ -2492,6 +2400,37 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
             </div>
         </div>
     </div>
+{/* ── SAVE / SIGN BAR ─────────────────────────────────────────── */}
+{canAddEntries && (
+<div className="flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] py-1.5 pl-3 pr-3 lg:pr-20 flex-wrap lg:flex-nowrap"
+style={{ boxShadow: 'var(--shadow-md)' }}>
+{!isClinicalFinalized && finalizeGaps.length > 0 && (
+<div className="flex min-w-0 flex-1 basis-full lg:basis-0 items-center gap-1 overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
+<span className="shrink-0 text-xs font-bold text-[var(--text-primary)]">{finalizeGaps.length} left to sign:</span>
+{finalizeGaps.map(gap => (
+<button key={gap} type="button" onClick={() => selectSection(sectionForGap(gap))}
+className="shrink-0 whitespace-nowrap rounded-full border border-[var(--icon-yellow-text)] bg-[var(--icon-yellow-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--icon-yellow-text)]">{gap}</button>
+))}
+</div>
+)}
+<span role="status" className={`ml-auto text-[11px] ${assessmentSaveStatus === 'error' ? 'font-semibold text-[var(--icon-red-text)]' : 'text-[var(--text-secondary)]'}`}>{draftStatusText}</span>
+<button type="button" onClick={handleSaveClinical} disabled={isClinicalFinalized}
+className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-cyan-text)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-cyan-on-text)] hover:opacity-90 disabled:opacity-50">
+<CheckCircle className="w-3.5 h-3.5" /> Save Clinical Info
+</button>
+<button type="button" onClick={handleFinalizeClinical} disabled={isClinicalFinalized}
+className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-green-text)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-green-text)] hover:bg-[var(--icon-green-bg)] disabled:opacity-50">
+<CheckCircle className="w-3.5 h-3.5" /> {isClinicalFinalized ? 'Finalized' : 'Finalize & Sign'}
+</button>
+{currentAttendance?.encounterCategory === 'opd' && currentAttendance?.status === 'pending' && isClinicalFinalized && (
+<button type="button" onClick={handleCompleteAttendance}
+className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-green-text)] hover:opacity-85">
+<CheckCircle className="w-3.5 h-3.5" /> Complete Attendance
+</button>
+)}
+</div>
+)}
+
     </>
     ) : selectedPatientId && !selectedAttendanceId ? (
         <div className="flex flex-col items-center justify-center gap-3 py-16 bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)]">
@@ -2546,6 +2485,7 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
         value={assessmentValue}
         readOnly={!canAddEntries || isClinicalFinalized}
         onSave={saveAssessment}
+        field={assessmentField}
     />
     {/* ── MODALS ─────────────────────────────────────────────────────────── */}
     {editingNote && <div className="fixed inset-0 z-[60] flex items-center justify-center p-4"><div className="absolute inset-0 bg-black/50" onClick={() => !savingNote && setEditingNote(null)} /><div className="relative w-full max-w-lg rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-xl"><div className="flex items-center justify-between p-4 border-b border-[var(--border-color)]"><h3 className="text-sm font-bold text-[var(--text-primary)]">{editingNote?.type === 'plan' ? 'Edit Treatment Plan Entry' : 'Edit Clinical Note'}</h3><button disabled={savingNote} onClick={() => setEditingNote(null)} className="text-[var(--text-tertiary)]"><XCircle className="w-4 h-4" /></button></div><div className="p-4"><textarea value={editingNoteText} onChange={e => setEditingNoteText(e.target.value)} rows={6} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)]" /></div><div className="flex gap-2 p-4 border-t border-[var(--border-color)]"><button disabled={savingNote || !editingNoteText.trim()} onClick={handleSaveNoteEdit} className="flex-1 rounded-lg bg-[var(--icon-cyan-text)] text-[var(--icon-cyan-on-text)] py-2 text-sm font-semibold disabled:opacity-50">{savingNote ? 'Saving…' : editingNote?.type === 'plan' ? 'Save plan entry' : 'Save note'}</button><button disabled={savingNote} onClick={() => setEditingNote(null)} className="px-4 rounded-lg border border-[var(--border-color)] text-sm">Cancel</button></div></div></div>}
