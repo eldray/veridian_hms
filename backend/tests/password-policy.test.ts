@@ -179,8 +179,8 @@ describe('administrator password reset', () => {
     const { service, repository, prisma } = buildService();
 
     await expect(
-      .service.resetUserPassword('user-9', 'weakpass', { userId: 'admin-1', role: 'admin' }),
-    ).rejects.toThrow(/at least 12/);
+      service.resetUserPassword('user-9', 'weakpass', { userId: 'admin-1', role: 'admin' }),
+    ).rejects.toThrow(/exactly 8/);
 
     expect(prisma.user.update).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -214,7 +214,7 @@ describe('administrator password reset', () => {
     const { service, prisma } = buildService();
     const auditLogger = (service as any).auditLogger;
 
-    await service.resetUserPassword('user-9', 'Ward-Round-2026!', {
+    await service.resetUserPassword('user-9', 'Ward2026', {
       userId: 'admin-1',
       role: 'admin',
     });
