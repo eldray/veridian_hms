@@ -79,6 +79,8 @@ describe('the NHIS claim medicine quote', () => {
       prescription: '1 tablet BD x 5 days',
     });
     expect(result.unclaimable).toEqual([]);
+    expect(result.reviewWarnings).toHaveLength(1);
+    expect(result.reviewWarnings[0].reason).toMatch(/restricted to CHPS/i);
     // The quote is read against the claim's own payer, not a hard-coded NHIS id.
     expect(prisma.stockItemPayerRule.findMany.mock.calls[0][0].where.insuranceProviderId).toBe('nhis-1');
   });
@@ -169,6 +171,22 @@ describe('the NHIS claim medicine quote', () => {
     expect(result.medicines[0]).toMatchObject({ unitPrice: 5, lineTotal: 10 });
   });
 
+
+  it('keeps a covered dispensed medicine available to the claim form when its NHIS level does not match the facility', async () => {
+    const { run } = quote([dispensed('s1')], [rule('s1', { prescribingLevel: 'D' })], [catalog('s1')]);
+
+    const result = await run();
+
+    expect(result.medicines).toHaveLength(1);
+    expect(result.reviewWarnings).toHaveLength(1);
+    expect(result.reviewWarnings[0]).toMatchObject({
+      code: 'CODE-s1',
+      prescribingLevel: 'D',
+      resolution: 'Pending claims review',
+    });
+    expect(result.reviewWarnings[0].reason).toMatch(/Secondary or Tertiary hospitals/i);
+  });
+
   it('refuses a rule whose prescribing level is missing, because the save would refuse it too', async () => {
     const { run } = quote([dispensed('s1')], [rule('s1', { prescribingLevel: null })], [catalog('s1')]);
 
@@ -220,6 +238,6 @@ describe('the NHIS claim medicine quote', () => {
 
     const result = await run();
 
-    expect(result).toEqual({ serviceDate: null, medicines: [], unclaimable: [] });
+    expect(result).toEqual({ serviceDate: null, medicines: [], unclaimable: [], reviewWarnings: [] });
   });
 });
