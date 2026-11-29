@@ -43,7 +43,7 @@ export class StockTransactionService extends BaseService {
     if (data.transactionType === 'adjustment' && !String(data.notes || '').trim()) {
       throw new ValidationError('A reason is required for every stock adjustment');
     }
-    if (!isAdmin && !data.departmentId) throw new ValidationError('Assign this user to a department before recording stock movements');
+    if (!data.departmentId && !data.wardId) throw new ValidationError(isAdmin ? 'Select a receiving or issuing department before recording this stock movement' : 'Assign this user to a department before recording stock movements');
     if (data.departmentId && data.wardId) throw new ValidationError('Select either a department or a ward, not both');
     if (data.wardId && !isAdmin) {
       // Authorization is enforced by the controller; the service also rejects direct ward writes unless explicitly authorized.

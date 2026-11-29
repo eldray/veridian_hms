@@ -401,7 +401,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         },
         AttendanceDiagnosis: { include: { Diagnosis: true }, orderBy: { date: 'desc' } },
         Vitals: { orderBy: { recordedAt: 'desc' }, take: 5 },
-        Medication: { include: { StockItem: { select: { id: true, name: true, currentStock: true } } } },
+        Medication: { include: { StockItem: { select: { id: true, name: true, currentStock: true, unitOfMeasure: true } }, User_Medication_prescribedByIdToUser: { select: { id: true, fullName: true } }, User_Medication_dispensedByIdToUser: { select: { id: true, fullName: true } } } },
         LabTest: { include: { LabTestTemplate: true, ServiceCatalog: { select: { id: true, name: true, code: true } } }, orderBy: { requestedAt: 'desc' } },
         Procedure: { include: { ProcedureTemplate: true, ServiceCatalog: { select: { id: true, name: true, code: true } } } },
         Scan: { include: { ScanTemplate: true, ServiceCatalog: { select: { id: true, name: true, code: true } } } },
