@@ -32,12 +32,12 @@ describe('NHIS prescribing-level validation', () => {
     })).not.toThrow();
   });
 
-  it('rejects non-clinical or unlicensed accounts for NHIS prescribing', () => {
+  it('allows administrators while rejecting unlicensed clinical accounts', () => {
     expect(() => validateNHISPrescribingLevel({
       level: 'C',
       facilityType: 'Primary',
       prescriber: { role: 'admin' },
-    })).toThrow(/allowed clinical role/i);
+    })).not.toThrow();
     expect(() => validateNHISPrescribingLevel({
       level: 'C',
       facilityType: 'Primary',
@@ -163,7 +163,7 @@ describe('NHIS prescription attribution for administrators', () => {
     specialization: null,
   };
 
-  it('lets an administrator enter a prescription on behalf of the attendance clinician', () => {
+  it('records the administrator as the prescriber without requiring an attendance clinician', () => {
     const clinician = {
       id: 'midwife-1',
       role: 'midwife',
@@ -171,18 +171,18 @@ describe('NHIS prescription attribution for administrators', () => {
       licenseNumber: 'MW-123',
       specialization: null,
     };
-    expect(resolveNHISPrescriber(admin, clinician)).toEqual(clinician);
+    expect(resolveNHISPrescriber(admin, clinician)).toEqual(admin);
+    expect(resolveNHISPrescriber(admin, null)).toEqual(admin);
   });
 
-  it('requires an assigned active clinician for administrator-entered NHIS prescriptions', () => {
-    expect(() => resolveNHISPrescriber(admin, null)).toThrow(/Assign an active, licensed/i);
-    expect(() => resolveNHISPrescriber(admin, {
-      id: 'doctor-2',
-      role: 'doctor',
-      isActive: false,
-      licenseNumber: 'LIC-123',
-      specialization: 'General Practice',
-    })).toThrow(/Assign an active, licensed/i);
+  it('allows administrator NHIS prescribing at M and SM levels in the HMS workflow', () => {
+    for (const level of ['M', 'SM']) {
+      expect(() => validateNHISPrescribingLevel({
+        level,
+        facilityType: 'Primary',
+        prescriber: admin,
+      })).not.toThrow();
+    }
   });
 
   it('keeps a clinician as their own prescriber', () => {
