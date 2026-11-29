@@ -1,6 +1,6 @@
 // src/components/NewAttendanceModal.tsx - FIXED VERSION
 import { getPatientName } from '../utils/patient';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useAttendanceStore } from '../store/attendanceStore';
 import { usePatientStore } from '../store/patientStore';
@@ -115,12 +115,20 @@ export default function NewAttendanceModal({
     return () => { active = false; };
   }, [patientId, getPatientById, fetchPatient, isEditMode, corporateAccountId]);
 
+  // Keep edit initialization and its detail refresh to one request per modal open.
+  // The parent page replaces currentAttendance with a fresh object after getAttendance;
+  // depending on the whole object here caused this effect to run again, refetch forever,
+  // and eventually trip the API rate limiter.
+  const initializedEditAttendanceId = useRef<string | null>(null);
+
   // Initialize edit mode from the selected row, then refresh the full persisted
   // attendance. The attendance register can supply a lightweight row without the
   // CCC; the detail endpoint returns the stored visit-level CCC.
   useEffect(() => {
     let active = true;
     if (isEditMode && attendanceData) {
+      if (initializedEditAttendanceId.current === String(attendanceData.id || '')) return;
+      initializedEditAttendanceId.current = String(attendanceData.id || '');
       setAttendanceType(attendanceData.attendanceType || 'emergency_acute');
       setPaymentMode(attendanceData.paymentMode || 'cash');
       setNhisCCC(String(attendanceData.nhisCCC || '').trim());
