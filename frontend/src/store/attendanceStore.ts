@@ -187,7 +187,7 @@ interface AttendanceState {
     prnMinimumIntervalHours?: number;
   }) => Promise<void>;
   updateMedicationStatus: (attendanceId: string, medicationId: string, data: any) => Promise<void>;
-  dispenseMedication: (attendanceId: string, medicationId: string, data: { quantity: number; batchNumber?: string; expiryDate?: string }) => Promise<any>;
+  dispenseMedication: (attendanceId: string, medicationId: string, data: { quantity: number; batchNumber?: string; expiryDate?: string; issuingDepartmentId?: string }) => Promise<any>;
   removeMedication: (attendanceId: string, medicationId: string) => Promise<void>;
   
   // Scan operations
