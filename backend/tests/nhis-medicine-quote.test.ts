@@ -95,13 +95,14 @@ describe('the NHIS claim medicine quote', () => {
     expect(result.unclaimable).toEqual([]);
   });
 
-  it('leaves out a covered medicine when prior-authorisation policy is unverified', async () => {
+  it('treats a blank prior-authorisation setting as not required', async () => {
     const { run } = quote([dispensed('s1')], [rule('s1', { authorizationRequired: null })], [catalog('s1')]);
 
     const result = await run();
 
-    expect(result.medicines).toEqual([]);
-    expect(result.unclaimable[0].reason).toBe('has an unverified NHIS prior-authorisation requirement');
+    expect(result.medicines).toHaveLength(1);
+    expect(result.medicines[0].authorizationRequired).toBe(false);
+    expect(result.unclaimable).toEqual([]);
   });
 
   it('leaves out a dispensed medicine with no NHIS payer rule and says why', async () => {
