@@ -10,7 +10,7 @@ import { useAuthStore } from '../store/authStore';
 import { useToast } from '../store/toastStore';
 import { describeApiError } from '../utils/apiError';
 import { verifyNHISEligibility, manualVerifyNHISMembership, generateCCC } from '../api';
-import { X, Save, User, CheckCircle, CreditCard, Tag, Shield, Building, AlertCircle, Calendar, Clock, FileText, Stethoscope, Syringe } from 'lucide-react';
+import { X, Save, User, CheckCircle, CreditCard, Tag, Shield, Building, AlertCircle, Calendar, Clock, FileText, Stethoscope, Syringe, Mars, Venus, FolderOpen, Phone, ClipboardList } from 'lucide-react';
 import type { AttendanceType, PaymentMode, AttendanceStatus } from '../types';
 import ComplaintInput from './ComplaintInput';
 
@@ -70,8 +70,16 @@ export default function NewAttendanceModal({
     );
   };
 
-  // ✅ HELPER: Resolve patient from state OR attendanceData fallback
-  const resolvedPatient = patient || (isEditMode ? attendanceData : null);
+  // Resolve demographics from the nested patient relation first, then the attendance
+  // snapshot and patient cache. Attendance records commonly expose Patient.patient
+  // rather than flattening gender/dateOfBirth onto the attendance object.
+  const resolvedPatient = isEditMode
+    ? {
+        ...(attendanceData?.Patient || attendanceData?.patient || {}),
+        ...(attendanceData || {}),
+        ...(patient || {}),
+      }
+    : patient;
 
   const getPatientFullName = getPatientName;
   useEffect(() => { if (initialAttendanceType) setAttendanceType(initialAttendanceType); }, [initialAttendanceType]);
@@ -141,7 +149,7 @@ export default function NewAttendanceModal({
 
       const pid = attendanceData.patientId || patientId;
       if (pid) {
-        const patientData = getPatientById(pid);
+        const patientData = getPatientById(pid) || attendanceData.Patient || attendanceData.patient || attendanceData;
         setPatient(patientData);
       }
 
@@ -443,6 +451,25 @@ export default function NewAttendanceModal({
     resolvedNhisExpiryDate.getTime() < Date.now();
   const resolvedNhisEligible = resolvedNhisDetailsComplete && resolvedNhisActive === true && !resolvedNhisExpired;
 
+  const patientAgeLabel = (() => {
+    const statedAge = Number(resolvedPatient?.age);
+    if (Number.isFinite(statedAge) && statedAge > 0) return `${statedAge} years`;
+    const dob = resolvedPatient?.dateOfBirth || resolvedPatient?.dob;
+    if (!dob) return 'Not recorded';
+    const birthDate = new Date(dob);
+    if (Number.isNaN(birthDate.getTime())) return 'Not recorded';
+    const today = new Date();
+    let years = today.getFullYear() - birthDate.getFullYear();
+    if (today.getMonth() < birthDate.getMonth() ||
+      (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) years--;
+    return years >= 0 ? `${years} years` : 'Not recorded';
+  })();
+  const patientSex = String(resolvedPatient?.gender || resolvedPatient?.sex || '').toLowerCase();
+  const patientSexLabel = patientSex === 'male' ? 'Male' : patientSex === 'female' ? 'Female' : patientSex ? patientSex[0].toUpperCase() + patientSex.slice(1) : 'Not recorded';
+  const PatientSexIcon = patientSex === 'female' ? Venus : Mars;
+  const patientFolder = resolvedPatient?.folderNumber || resolvedPatient?.folderNo || attendanceData?.patient?.folderNumber || attendanceData?.Patient?.folderNumber || 'Not recorded';
+  const patientPhone = resolvedPatient?.contact || resolvedPatient?.phone || resolvedPatient?.phoneNumber || 'Not recorded';
+
   const selectedCorporateAccount = corporateAccounts.find((a: any) => a.id === selectedCorporateAccountId);
 
   const currentInsuranceProvider = paymentMode === 'private_insurance'
@@ -490,80 +517,101 @@ export default function NewAttendanceModal({
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
       <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-[var(--border-color)] shadow-xl">
 
-        {/* Header */}
-        <div className="sticky top-0 bg-[var(--bg-card)] border-b border-[var(--border-color)] px-4 py-3 flex items-center justify-between z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-[var(--icon-cyan-bg)] rounded-lg flex items-center justify-center">
-              {isEditMode ? <Save className="w-4 h-4 text-[var(--icon-cyan-text)]" /> : <User className="w-4 h-4 text-[var(--icon-cyan-text)]" />}
+        {/* Modal header */}
+        <div className="sticky top-0 z-20 border-b border-[var(--border-color)] bg-[var(--bg-card)]/95 backdrop-blur">
+          <div className="flex items-center justify-between gap-3 px-5 py-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]">
+                {isEditMode ? <ClipboardList className="h-5 w-5" /> : <User className="h-5 w-5" />}
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-bold text-[var(--text-primary)]">
+                  {isEditMode ? 'Edit Attendance' : 'Create New Attendance'}
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  {isEditMode ? 'Review and update this visit record' : 'Register a new patient visit'}
+                  {isEditMode && attendanceData?.attendanceNumber ? ` · ${attendanceData.attendanceNumber}` : ''}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)]">
-                {isEditMode ? 'Edit Attendance' : 'Create New Attendance'}
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                {resolvedPatient ? getPatientFullName(resolvedPatient) : 'Loading...'} • {resolvedPatient?.folderNumber}
-                {isEditMode && attendanceData?.attendanceNumber && ` • ${attendanceData.attendanceNumber}`}
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isLoading}
+              aria-label="Close attendance form"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] transition hover:bg-[var(--bg-main)] hover:text-[var(--text-primary)] disabled:opacity-50"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            disabled={isLoading}
-            className="p-1.5 hover:bg-[var(--bg-main)] rounded-lg transition-colors disabled:opacity-50"
-          >
-            <X className="w-4 h-4 text-[var(--text-secondary)]" />
-          </button>
         </div>
 
         {/* Content */}
         <div className="p-4 space-y-4">
 
-          {/* Patient Info Card */}
-          <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-[var(--icon-cyan-bg)] rounded-lg flex items-center justify-center">
-                <User className="w-4 h-4 text-[var(--icon-cyan-text)]" />
+          {/* Patient identity and demographics */}
+          <section className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm">
+            <div className="flex items-center gap-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]/70 px-4 py-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]">
+                <User className="h-5 w-5" />
               </div>
-              <div className="flex-1">
-                <p className="font-semibold text-sm text-[var(--text-primary)]">
-                  {resolvedPatient ? getPatientFullName(resolvedPatient) : 'Loading...'}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+                  {resolvedPatient ? getPatientFullName(resolvedPatient) : 'Loading patient…'}
                 </p>
-                <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                  <span>{resolvedPatient?.folderNumber}</span>
-                  <span>•</span>
-                  <span className="capitalize">{resolvedPatient?.gender || 'N/A'}</span>
-                  <span>•</span>
-                  <span>{resolvedPatient?.age || 'N/A'} years</span>
-                </div>
-                {resolvedPatient?.paymentMode && (
-                  <div className="mt-2 text-xs">
-                    <span className="text-[var(--text-secondary)]">Default Payment: </span>
-                    <span className="font-medium text-[var(--text-primary)] capitalize">{resolvedPatient.paymentMode}</span>
-                  </div>
-                )}
-                {paymentMode === 'private_insurance' && currentInsuranceProvider && (
-                  <div className="mt-2 p-2 bg-[var(--icon-purple-bg)] rounded-lg border border-[var(--icon-purple-text)]">
-                    <p className="text-xs font-medium text-[var(--icon-purple-text)]">
-                      Insurance: {currentInsuranceProvider.name}
-                    </p>
-                    <p className="text-xs text-[var(--icon-purple-text)] opacity-80">
-                      {/\bpremier\s+health\b/i.test(String(currentInsuranceProvider.name || ''))
-                        ? 'Benefit caps • '
-                        : currentInsuranceProvider.coveragePercentage !== '—'
-                          ? `Coverage: ${currentInsuranceProvider.coveragePercentage}% • `
-                          : ''}
-                      {currentInsuranceProvider.isActive ? 'Active' : 'Inactive'}
-                    </p>
-                  </div>
-                )}
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">Patient details</p>
               </div>
-              {isEditMode && attendanceData?.dateTime && (
-                <div className="text-xs text-[var(--text-tertiary)]">
-                  <span>Created: {new Date(attendanceData.dateTime).toLocaleDateString()}</span>
-                </div>
+              {resolvedPatient?.paymentMode && (
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-1 text-[10px] font-semibold capitalize text-[var(--text-secondary)]">
+                  <CreditCard className="h-3 w-3" />
+                  Default: {String(resolvedPatient.paymentMode).replace('_', ' ')}
+                </span>
               )}
             </div>
-          </div>
+            <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
+              <div className="flex min-w-0 items-start gap-2">
+                <div className="mt-0.5 text-[var(--icon-cyan-text)]"><FolderOpen className="h-4 w-4" /></div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Folder number</p>
+                  <p className="mt-0.5 truncate text-xs font-semibold text-[var(--text-primary)]">{patientFolder}</p>
+                </div>
+              </div>
+              <div className="flex min-w-0 items-start gap-2">
+                <div className="mt-0.5 text-[var(--icon-purple-text)]"><PatientSexIcon className="h-4 w-4" /></div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Sex</p>
+                  <p className="mt-0.5 truncate text-xs font-semibold text-[var(--text-primary)]">{patientSexLabel}</p>
+                </div>
+              </div>
+              <div className="flex min-w-0 items-start gap-2">
+                <div className="mt-0.5 text-[var(--icon-green-text)]"><Calendar className="h-4 w-4" /></div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Age</p>
+                  <p className="mt-0.5 truncate text-xs font-semibold text-[var(--text-primary)]">{patientAgeLabel}</p>
+                </div>
+              </div>
+              <div className="flex min-w-0 items-start gap-2">
+                <div className="mt-0.5 text-[var(--icon-blue-text)]"><Phone className="h-4 w-4" /></div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Phone</p>
+                  <p className="mt-0.5 truncate text-xs font-semibold text-[var(--text-primary)]">{patientPhone}</p>
+                </div>
+              </div>
+            </div>
+            {paymentMode === 'private_insurance' && currentInsuranceProvider && (
+              <div className="mx-4 mb-4 rounded-lg border border-[var(--icon-purple-text)]/25 bg-[var(--icon-purple-bg)] px-3 py-2">
+                <p className="text-xs font-semibold text-[var(--icon-purple-text)]">Insurance: {currentInsuranceProvider.name}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--icon-purple-text)]">
+                  {/\bpremier\s+health\b/i.test(String(currentInsuranceProvider.name || ''))
+                    ? 'Benefit caps'
+                    : currentInsuranceProvider.coveragePercentage !== '—'
+                      ? `Coverage: ${currentInsuranceProvider.coveragePercentage}%`
+                      : ''}
+                  {currentInsuranceProvider.isActive ? ' · Active' : ' · Inactive'}
+                </p>
+              </div>
+            )}
+          </section>
 
           {/* Validation Errors */}
           {validationErrors.length > 0 && (
