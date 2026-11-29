@@ -2729,30 +2729,6 @@ export const getRequisitionTransactions = (filters?: any) =>
 // REQUISITIONS
 // ──────────────────────────────────────────────
 
-const getStockTransfersPage = (filters?: { page?: number; limit?: number; status?: string }) =>
-  api.get('/stock-transfers', { params: filters }).then(r => handleResponse<any>(r.data));
-
-export const getStockTransfers = async (filters?: { page?: number; limit?: number; status?: string }) => {
-  if (!wantsMoreThanOnePage(filters)) return getStockTransfersPage(filters);
-  return fetchAllPages<any>(getStockTransfersPage, filters, { maxItems: Number(filters!.limit), concurrency: 2 });
-};
-
-export const getStockTransfer = (id: string) =>
-  api.get(`/stock-transfers/${id}`).then(r => r.data?.data ?? r.data);
-
-export const createStockTransfer = (data: any) =>
-  api.post('/stock-transfers', data).then(r => r.data?.data ?? r.data);
-
-export const approveStockTransfer = (id: string) =>
-  api.patch(`/stock-transfers/${id}/approve`).then(r => r.data?.data ?? r.data);
-
-export const dispatchStockTransfer = (id: string) =>
-  api.patch(`/stock-transfers/${id}/dispatch`).then(r => r.data?.data ?? r.data);
-
-export const receiveStockTransfer = (id: string) =>
-  api.patch(`/stock-transfers/${id}/receive`).then(r => r.data?.data ?? r.data);
-
-
 // ============================================
 // REQUISITION TYPES (aligned with backend)
 // ============================================
