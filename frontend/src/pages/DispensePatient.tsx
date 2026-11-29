@@ -743,7 +743,6 @@ export default function DispensePatient() {
                   );
                   const isDispensed = med.status === 'dispensed' || med.status === 'administered';
                   const unit = stock?.unitOfMeasure || 'units';
-
                   const prescriberName =
                     med.prescribedBy?.fullName ||
                     med.prescriber?.fullName ||
@@ -751,245 +750,138 @@ export default function DispensePatient() {
                     '—';
                   const prescribedAtRaw =
                     med.prescribedAt || med.createdAt || attendance?.dateTime;
-
+                  const status = isDispensed ? 'dispensed' : med.dispensingStartedAt ? 'in_progress' : 'prescribed';
                   return (
-                    <div
+                    <article
                       key={med.id}
-                      className="px-4 py-3 hover:bg-[var(--bg-main)] transition-colors"
+                      className="p-4 sm:p-5 hover:bg-[var(--bg-main)]/60 transition-colors"
                     >
-                      {/* ═══ Desktop grid of columns ═══ */}
-                      <div className="hidden lg:grid lg:grid-cols-[2fr_1.1fr_0.6fr_1.2fr_0.9fr_1fr_0.9fr_0.9fr_0.8fr_auto] gap-3 items-center">
-                        {/* 1. Medication */}
-                        <Col label="Medication">
-                          <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                            {med.name}
-                          </p>
-                        </Col>
+                      <div className="flex flex-col gap-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-start gap-3">
+                            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--icon-purple-bg)]">
+                              <Pill className="h-5 w-5 text-[var(--icon-purple-text)]" />
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="text-sm sm:text-base font-bold leading-snug text-[var(--text-primary)]">
+                                {med.name}
+                              </h3>
+                              <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+                                Prescription
+                                {med.instructions ? ' · Additional instructions below' : ''}
+                              </p>
+                            </div>
+                          </div>
+                          <StatusBadge status={status} />
+                        </div>
 
-                        {/* 2. Dosage / Frequency */}
-                        <Col label="Dosage · Freq">
-                          <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                            {[med.dosage, med.frequency].filter(Boolean).join(' · ') || 'As directed'}
-                          </p>
-                          {med.duration && (
-                            <p className="text-[10px] text-[var(--text-tertiary)] truncate">
-                              {med.duration}
+                        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3 sm:p-4">
+                          <div className="mb-2 flex items-center gap-2">
+                            <FileText className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">
+                              Prescription details
                             </p>
+                          </div>
+                          <div className="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-4">
+                            {[
+                              { label: 'Dosage', value: med.dosage },
+                              { label: 'Frequency', value: med.frequency },
+                              { label: 'Duration', value: med.duration },
+                              { label: 'Route', value: med.route },
+                            ].map((detail) => (
+                              <div key={detail.label} className="min-w-0">
+                                <p className="text-[10px] font-medium text-[var(--text-tertiary)]">{detail.label}</p>
+                                <p className="mt-0.5 break-words text-xs font-semibold text-[var(--text-primary)]">
+                                  {detail.value || '—'}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                          {med.instructions && (
+                            <div className="mt-3 border-t border-[var(--border-color)] pt-3">
+                              <p className="text-[10px] font-semibold text-[var(--text-tertiary)]">Instructions</p>
+                              <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[var(--text-secondary)]">
+                                {med.instructions}
+                              </p>
+                            </div>
                           )}
-                        </Col>
+                        </div>
 
-                        {/* 3. Qty */}
-                        <Col label={isDispensed ? 'Dispensed Qty' : 'Dispense Qty'}>
-                          <p className="text-sm font-bold text-[var(--text-primary)]">{isDispensed ? dispensedQty : 'Enter when dispensing'}</p>
-                        </Col>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
+                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Stock available</p>
+                            <p className={`mt-1 text-sm font-bold ${noStock ? 'text-[var(--icon-red-text)]' : lowStock ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--icon-green-text)]'}`}>
+                              {avail} <span className="text-[10px] font-medium text-[var(--text-tertiary)]">{unit}</span>
+                            </p>
+                          </div>
+                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
+                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Unit cost</p>
+                            <p className="mt-1 text-sm font-bold text-[var(--text-primary)]">GHS {unitCost.toFixed(2)}</p>
+                          </div>
+                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
+                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Prescribed by</p>
+                            <p className="mt-1 truncate text-xs font-semibold text-[var(--text-primary)]">{prescriberName}</p>
+                          </div>
+                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
+                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Prescribed on</p>
+                            <p className="mt-1 text-xs font-semibold text-[var(--text-primary)]">{formatDate(prescribedAtRaw)}</p>
+                            <p className="text-[10px] text-[var(--text-tertiary)]">{formatTime(prescribedAtRaw)}</p>
+                          </div>
+                        </div>
 
-                        {/* 4. Stock */}
-                        <Col label="In Stock">
-                          {noStock && !isDispensed ? (
-                            <Badge tone="red"><AlertCircle className="w-3 h-3" /> Out of stock</Badge>
-                          ) : lowStock && !isDispensed ? (
-                            <Badge tone="yellow"><AlertCircle className="w-3 h-3" /> Low: {avail} / {needed}</Badge>
-                          ) : (
-                            <Badge tone="green"><CheckCircle className="w-3 h-3" /> {avail} {unit}</Badge>
-                          )}
-                        </Col>
+                        {isDispensed && (
+                          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--icon-green-bg)] px-3 py-2.5">
+                            <span className="text-xs font-semibold text-[var(--icon-green-text)]">Dispensed successfully</span>
+                            <span className="text-xs font-bold text-[var(--icon-green-text)]">
+                              {dispensedQty} dispensed · GHS {(unitCost * dispensedQty).toFixed(2)}
+                            </span>
+                          </div>
+                        )}
 
-                        {/* 5. Unit Cost */}
-                        <Col label="Unit Cost">
-                          <p className="text-xs font-semibold text-[var(--text-primary)]">
-                            GHS {unitCost.toFixed(2)}
-                          </p>
-                        </Col>
-
-                        {/* 6. Total */}
-                        <Col label={isDispensed ? 'Dispensed Total' : 'Total'}>
-                          <p className="text-xs font-bold text-[var(--icon-green-text)]">
-                            {isDispensed ? `GHS ${(unitCost * dispensedQty).toFixed(2)}` : '—'}
-                          </p>
-                        </Col>
-
-                        {/* 7. Prescriber */}
-                        <Col label="Prescribed By">
-                          <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                            {prescriberName}
-                          </p>
-                        </Col>
-
-                        {/* 8. Date & Time */}
-                        <Col label="Prescribed On">
-                          <p className="text-[11px] text-[var(--text-secondary)]">
-                            {formatDate(prescribedAtRaw)}
-                          </p>
-                          <p className="text-[10px] text-[var(--text-tertiary)] flex items-center gap-1">
-                            <Clock className="w-2.5 h-2.5" />
-                            {formatTime(prescribedAtRaw)}
-                          </p>
-                        </Col>
-
-                        {/* 9. Status */}
-                        <Col label="Status">
-                          {isDispensed
-                            ? <StatusBadge status="dispensed" />
-                            : noStock
-                            ? <Badge tone="red">Blocked</Badge>
-                            : <StatusBadge status={med.dispensingStartedAt ? 'in_progress' : 'prescribed'} />}
-                        </Col>
-
-                        {/* 10. Actions */}
-                        <Col label="Action">
-                          <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] pt-3">
+                          <div className="flex items-center gap-2">
+                            {!isDispensed && noStock && (
+                              <Badge tone="red"><AlertCircle className="h-3 w-3" /> Out of stock</Badge>
+                            )}
+                            {!isDispensed && lowStock && (
+                              <Badge tone="yellow">Low stock · {avail} {unit}</Badge>
+                            )}
+                            {!isDispensed && hasStock && (
+                              <Badge tone="green"><CheckCircle className="h-3 w-3" /> Available</Badge>
+                            )}
+                          </div>
+                          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                             <Button
                               size="sm"
-                              variant="ghost"
-                              iconOnly
+                              variant="secondary"
                               icon={Printer}
-                              aria-label="Print this prescription"
+                              className="flex-1 sm:flex-none"
                               disabled={printingId === med.id}
                               onClick={() => handlePrint(med)}
-                            />
-
-                            {!isDispensed && (
+                            >
+                              Print
+                            </Button>
+                            {!isDispensed && canDispense && (
                               <Button
                                 size="sm"
                                 variant="soft"
                                 accent="green"
                                 icon={Zap}
+                                className="flex-1 sm:flex-none"
                                 loading={dispensingId === med.id}
-                                disabled={!canDispense || !hasStock || dispensingId === med.id}
+                                disabled={!hasStock || dispensingId === med.id}
                                 onClick={() => handleDispenseClick(med)}
                               >
-                                {med.dispensingStartedAt ? 'Continue' : 'Dispense'}
+                                {med.dispensingStartedAt ? 'Continue dispensing' : 'Dispense medicine'}
                               </Button>
                             )}
-                            {canDispense && !isDispensed && lowStock && (
-                              <Button
-                                size="sm"
-                                variant="soft"
-                                accent="yellow"
-                                icon={Zap}
-                                disabled={dispensingId === med.id}
-                                onClick={() => handleDispenseClick(med)}
-                              >
-                                Partial
-                              </Button>
-                            )}
-                            {!isDispensed && noStock && (
-                              <Badge tone="red" size="sm">Out of stock · Dispense disabled</Badge>
-                            )}
-                            {isDispensed && (
-                              <span className="text-[10px] text-[var(--icon-green-text)] font-semibold px-2">✓ Done</span>
-                            )}
-                            {!canDispense && !isDispensed && (
-                              <span className="text-[10px] text-[var(--text-tertiary)] px-2">Read only</span>
+                            {!isDispensed && !canDispense && (
+                              <span className="text-xs text-[var(--text-tertiary)]">Dispensing unavailable for this visit</span>
                             )}
                           </div>
-                        </Col>
-                      </div>
-
-                      {/* ═══ Mobile / tablet: 2-col grid per attribute ═══ */}
-                      <div className="lg:hidden space-y-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-[var(--text-primary)]">{med.name}</p>
-                            <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">
-                              {[med.dosage, med.frequency, med.duration].filter(Boolean).join(' · ') || 'As directed'}
-                            </p>
-                          </div>
-                          <StatusBadge status={isDispensed ? 'dispensed' : med.dispensingStartedAt ? 'in_progress' : 'prescribed'} />
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          <Col label={isDispensed ? 'Dispensed Qty' : 'Dispense Qty'}>
-                            <p className="text-sm font-bold text-[var(--text-primary)]">{isDispensed ? dispensedQty : 'Enter when dispensing'}</p>
-                          </Col>
-                          <Col label="In Stock">
-                            <p className={`text-sm font-bold ${
-                              noStock ? 'text-[var(--icon-red-text)]'
-                              : lowStock ? 'text-[var(--icon-yellow-text)]'
-                              : 'text-[var(--icon-green-text)]'
-                            }`}>{avail} <span className="text-[10px] font-normal text-[var(--text-tertiary)]">{unit}</span></p>
-                          </Col>
-                          <Col label="Unit Cost">
-                            <p className="text-xs font-semibold text-[var(--text-primary)]">
-                              GHS {unitCost.toFixed(2)}
-                            </p>
-                          </Col>
-                          <Col label={isDispensed ? 'Dispensed Total' : 'Total'}>
-                            <p className="text-xs font-bold text-[var(--icon-green-text)]">
-                              {isDispensed ? `GHS ${(unitCost * dispensedQty).toFixed(2)}` : '—'}
-                            </p>
-                          </Col>
-                          <Col label="Prescribed By">
-                            <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                              {prescriberName}
-                            </p>
-                          </Col>
-                          <Col label="Prescribed On">
-                            <p className="text-[11px] text-[var(--text-secondary)]">
-                              {formatDate(prescribedAtRaw)}
-                            </p>
-                            <p className="text-[10px] text-[var(--text-tertiary)]">
-                              {formatTime(prescribedAtRaw)}
-                            </p>
-                          </Col>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            icon={Printer}
-                            disabled={printingId === med.id}
-                            onClick={() => handlePrint(med)}
-                          >
-                            Print
-                          </Button>
-
-                          {!isDispensed && (
-                            <Button
-                              size="sm"
-                              variant="soft"
-                              accent="green"
-                              className="flex-1"
-                              icon={Zap}
-                              loading={dispensingId === med.id}
-                              disabled={!canDispense || !hasStock || dispensingId === med.id}
-                              onClick={() => handleDispenseClick(med)}
-                            >
-                              {med.dispensingStartedAt ? 'Continue' : 'Dispense'}
-                            </Button>
-                          )}
-                          {canDispense && !isDispensed && lowStock && (
-                            <Button
-                              size="sm"
-                              variant="soft"
-                              accent="yellow"
-                              className="flex-1"
-                              icon={Zap}
-                              disabled={dispensingId === med.id}
-                              onClick={() => handleDispenseClick(med)}
-                            >
-                              Partial ({avail})
-                            </Button>
-                          )}
-                          {!isDispensed && noStock && (
-                            <span className="flex-1 text-center text-xs font-semibold text-[var(--icon-red-text)] px-3 py-2 rounded-lg bg-[var(--icon-red-bg)]">
-                              Out of stock · Dispense disabled
-                            </span>
-                          )}
-                          {isDispensed && (
-                            <span className="flex-1 text-center text-xs font-semibold text-[var(--icon-green-text)] px-3 py-2 rounded-lg bg-[var(--icon-green-bg)]">
-                              ✓ Dispensed
-                            </span>
-                          )}
-                          {!canDispense && !isDispensed && (
-                            <span className="flex-1 text-center text-xs text-[var(--text-tertiary)] px-3 py-2">
-                              Read only
-                            </span>
-                          )}
                         </div>
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
               </div>
