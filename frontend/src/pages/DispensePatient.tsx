@@ -729,6 +729,11 @@ export default function DispensePatient() {
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-color)]">
+                <div className="overflow-x-auto border-b border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
+                  <div className="grid min-w-[920px] grid-cols-[1.5fr_2fr_0.75fr_0.75fr_1.1fr_1fr_0.8fr_1.2fr] gap-3 text-[9px] font-bold uppercase tracking-wide text-[var(--text-tertiary)]">
+                    <span>Medication</span><span>Prescription details</span><span>Quantity</span><span>Stock</span><span>Prescribed by</span><span>Prescribed on</span><span>Status</span><span className="text-right">Actions</span>
+                  </div>
+                </div>
                 {prescribedMeds.map((med: any) => {
                   const stock = getStockFor(med);
                   const avail = getDepartmentAvailable(stock);
