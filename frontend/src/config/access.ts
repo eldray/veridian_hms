@@ -109,7 +109,7 @@ export const PAGES: PageDef[] = [
   { key: 'stock_management', paths: ['/dashboard/stock'], roles: ['pharmacist'], label: 'Stock', icon: Warehouse, group: 'Pharmacy' },
   { key: 'stock_transactions', paths: ['/dashboard/transactions'], roles: ['pharmacist', 'accounts'], label: 'Stock Transactions', icon: FileText, group: 'Pharmacy' },
   { key: 'stock_reports', paths: ['/dashboard/stock/reports'], roles: ['pharmacist', 'accounts', 'admin', 'super_admin'], label: 'Stock Reports', icon: BarChart3, group: 'Pharmacy' },
-  { key: 'requisitions', paths: ['/dashboard/requisitions', '/dashboard/requisitions/create'], patterns: ['/dashboard/requisitions/:id'], roles: EVERYONE, navRoles: EVERYONE, label: 'Requisitions', icon: ClipboardList, group: 'Pharmacy' },
+  { key: 'requisitions', paths: ['/dashboard/requisitions', '/dashboard/requisitions/create', '/dashboard/stock/transfers'], patterns: ['/dashboard/requisitions/:id'], roles: EVERYONE, navRoles: EVERYONE, label: 'Requisitions', icon: ClipboardList, group: 'Pharmacy' },
 
   // ── Revenue ────────────────────────────────────────────────────────────────
   { key: 'invoices', paths: ['/dashboard/invoices', '/dashboard/invoices/create'], patterns: ['/dashboard/invoices/:id'], roles: ['pharmacist', 'records'], label: 'Purchase Invoices', icon: FileText, group: 'Pharmacy' },
