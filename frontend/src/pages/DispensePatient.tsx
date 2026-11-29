@@ -899,215 +899,147 @@ export default function DispensePatient() {
           >
 
             {dispensedHistory.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 gap-2">
-                <div className="opacity-20"><History className="w-10 h-10" /></div>
-                <p className="text-xs text-[var(--text-tertiary)]">
-                  Nothing dispensed for this visit yet
-                </p>
-                {pendingDispenseCount > 0 && (
-                  <p className="text-[10px] text-[var(--text-tertiary)]">
-                    {pendingDispenseCount} item{pendingDispenseCount > 1 ? 's' : ''} waiting above
+              <div className="flex flex-col items-center justify-center gap-3 px-5 py-14 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--icon-green-bg)]">
+                  <History className="h-7 w-7 text-[var(--icon-green-text)]" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">No medicines dispensed yet</p>
+                  <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+                    Dispensed prescriptions for this visit will appear here.
                   </p>
+                </div>
+                {pendingDispenseCount > 0 && (
+                  <Badge tone="purple">{pendingDispenseCount} awaiting dispensing</Badge>
                 )}
               </div>
             ) : (
               <>
-                <div className="divide-y divide-[var(--border-color)]">
+                {/* Desktop: fixed, aligned columns with one shared header */}
+                <div className="hidden xl:block">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[1120px] table-fixed border-collapse">
+                      <colgroup>
+                        <col className="w-[23%]" />
+                        <col className="w-[16%]" />
+                        <col className="w-[11%]" />
+                        <col className="w-[10%]" />
+                        <col className="w-[11%]" />
+                        <col className="w-[13%]" />
+                        <col className="w-[9%]" />
+                        <col className="w-[7%]" />
+                      </colgroup>
+                      <thead>
+                        <tr className="border-y border-[var(--border-color)] bg-[var(--bg-main)] text-left">
+                          {['Medication', 'Prescription', 'Dispensed qty', 'Unit cost', 'Line total', 'Dispensed by', 'Date & time', 'Actions'].map((label, index) => (
+                            <th key={label} className={cn(
+                              'px-3 py-3 text-[9px] font-bold uppercase tracking-[0.09em] text-[var(--text-tertiary)]',
+                              index === 7 && 'text-right',
+                            )}>{label}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-color)]">
+                        {dispensedHistory.map((med: any) => {
+                          const qty = toNum(med.dispensedQuantity, toNum(med.quantity, 1));
+                          const unitCost = toNum(med.dispensedUnitCost);
+                          const total = unitCost * qty;
+                          const dispenserName = med.dispensedBy?.fullName ||
+                            med.User_Medication_dispensedByIdToUser?.fullName ||
+                            med.dispensedByName || '—';
+                          return (
+                            <tr key={med.id} className="align-middle transition-colors hover:bg-[var(--bg-main)]/70">
+                              <td className="px-3 py-3">
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--icon-green-bg)]">
+                                    <CheckCircle className="h-4 w-4 text-[var(--icon-green-text)]" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-semibold text-[var(--text-primary)]" title={med.name}>{med.name}</p>
+                                    {med.batchNumber && <p className="mt-0.5 truncate text-[10px] text-[var(--text-tertiary)]">Batch: {med.batchNumber}</p>}
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-3 py-3">
+                                <p className="truncate text-[11px] font-medium text-[var(--text-primary)]">{[med.dosage, med.frequency].filter(Boolean).join(' · ') || 'As directed'}</p>
+                                <p className="mt-0.5 truncate text-[10px] text-[var(--text-tertiary)]">{[med.duration, med.route].filter(Boolean).join(' · ') || '—'}</p>
+                              </td>
+                              <td className="px-3 py-3">
+                                <span className="inline-flex min-w-10 items-center justify-center rounded-lg border border-[var(--icon-green-text)]/20 bg-[var(--icon-green-bg)] px-2.5 py-1 text-sm font-bold tabular-nums text-[var(--icon-green-text)]">{qty}</span>
+                                <span className="ml-1.5 text-[10px] text-[var(--text-tertiary)]">{med.StockItem?.unitOfMeasure || ''}</span>
+                              </td>
+                              <td className="px-3 py-3 text-xs font-medium tabular-nums text-[var(--text-secondary)]">GHS {unitCost.toFixed(2)}</td>
+                              <td className="px-3 py-3 text-xs font-bold tabular-nums text-[var(--text-primary)]">GHS {total.toFixed(2)}</td>
+                              <td className="px-3 py-3">
+                                <span className="block truncate text-[11px] text-[var(--text-secondary)]" title={dispenserName}>{dispenserName}</span>
+                              </td>
+                              <td className="px-3 py-3">
+                                <p className="text-[11px] text-[var(--text-primary)]">{formatDate(med.dispensedAt)}</p>
+                                <p className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{formatTime(med.dispensedAt)}</p>
+                              </td>
+                              <td className="px-3 py-3">
+                                <div className="flex justify-end">
+                                  <Button size="sm" variant="ghost" iconOnly icon={Printer}
+                                    aria-label="Re-print dispensing receipt"
+                                    disabled={printingId === med.id}
+                                    onClick={() => handlePrint(med)} />
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Tablet and mobile: readable stacked rows, no squeezed columns */}
+                <div className="divide-y divide-[var(--border-color)] xl:hidden">
                   {dispensedHistory.map((med: any) => {
                     const qty = toNum(med.dispensedQuantity, toNum(med.quantity, 1));
-                    const prescribedQty = toNum(med.quantity, qty);
-                    const remainingQty = Math.max(0, prescribedQty - qty);
                     const unitCost = toNum(med.dispensedUnitCost);
                     const total = unitCost * qty;
-                    const dispenserName =
-                      med.dispensedBy?.fullName ||
+                    const dispenserName = med.dispensedBy?.fullName ||
                       med.User_Medication_dispensedByIdToUser?.fullName ||
-                      med.dispensedByName ||
-                      '—';
-
+                      med.dispensedByName || '—';
                     return (
-                      <div
-                        key={med.id}
-                        className="relative px-4 py-3 hover:bg-[var(--bg-main)] transition-colors group"
-                      >
-                        {/* Left accent bar */}
-                        <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-[var(--icon-green-text)] opacity-60" />
-
-                        {/* ═══ Desktop grid of columns ═══ */}
-                        <div className="hidden lg:grid lg:grid-cols-[2fr_1.1fr_0.6fr_0.9fr_1fr_1.2fr_1fr_0.9fr_auto] gap-3 items-center">
-                          {/* 1. Medication */}
-                          <Col label="Medication">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div className="w-5 h-5 rounded-full bg-[var(--icon-green-bg)] flex items-center justify-center flex-shrink-0">
-                                <CheckCircle className="w-3 h-3 text-[var(--icon-green-text)]" />
-                              </div>
-                              <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                                {med.name}
-                              </p>
-                            </div>
-                          </Col>
-
-                          {/* 2. Dosage / Frequency */}
-                          <Col label="Dosage · Freq">
-                            <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                              {[med.dosage, med.frequency].filter(Boolean).join(' · ') || 'As directed'}
-                            </p>
-                            {med.duration && (
-                              <p className="text-[10px] text-[var(--text-tertiary)] truncate">
-                                {med.duration}
-                              </p>
-                            )}
-                          </Col>
-
-                          {/* 3. Qty */}
-                          <Col label="Dispensed / Prescribed">
-                            <p className="text-sm font-bold text-[var(--text-primary)]">{qty} / {prescribedQty}</p>
-                            {remainingQty > 0 && <p className="text-[10px] text-[var(--icon-yellow-text)]">{remainingQty} remaining</p>}
-                          </Col>
-
-                          {/* 4. Unit Cost */}
-                          <Col label="Unit Cost">
-                            <p className="text-xs font-semibold text-[var(--text-primary)]">
-                              GHS {unitCost.toFixed(2)}
-                            </p>
-                          </Col>
-
-                          {/* 5. Total */}
-                          <Col label="Total">
-                            <p className="text-xs font-bold text-[var(--icon-green-text)]">
-                              GHS {total.toFixed(2)}
-                            </p>
-                          </Col>
-
-                          {/* 6. Dispensed By */}
-                          <Col label="Dispensed By">
-                            <p className="text-[11px] text-[var(--text-secondary)] truncate flex items-center gap-1">
-                              <User className="w-3 h-3 flex-shrink-0" />
-                              {dispenserName}
-                            </p>
-                          </Col>
-
-                          {/* 7. Date & Time */}
-                          <Col label="Dispensed On">
-                            <p className="text-[11px] text-[var(--text-secondary)]">
-                              {formatDate(med.dispensedAt)}
-                            </p>
-                            <p className="text-[10px] text-[var(--text-tertiary)] flex items-center gap-1">
-                              <Clock className="w-2.5 h-2.5" />
-                              {formatTime(med.dispensedAt)}
-                            </p>
-                          </Col>
-
-                          {/* 8. Batch */}
-                          <Col label="Batch">
-                            {med.batchNumber ? (
-                              <span className="text-[10px] font-mono text-[var(--text-tertiary)] bg-[var(--bg-main)] px-1.5 py-0.5 rounded border border-[var(--border-color)] inline-block truncate max-w-full">
-                                {med.batchNumber}
-                              </span>
-                            ) : (
-                              <span className="text-[10px] text-[var(--text-tertiary)]">—</span>
-                            )}
-                          </Col>
-
-                          {/* 9. Action */}
-                          <Col label="Action">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              iconOnly
-                              icon={Printer}
-                              aria-label="Re-print dispensing receipt"
-                              disabled={printingId === med.id}
-                              onClick={() => handlePrint(med)}
-                            />
-                          </Col>
+                      <article key={med.id} className="space-y-3 p-4 transition-colors hover:bg-[var(--bg-main)]/50">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--icon-green-bg)]">
+                            <CheckCircle className="h-4 w-4 text-[var(--icon-green-text)]" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{med.name}</p>
+                            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ') || 'As directed'}</p>
+                          </div>
+                          <StatusBadge status="dispensed" />
                         </div>
-
-                        {/* ═══ Mobile / tablet: 2-col grid ═══ */}
-                        <div className="lg:hidden space-y-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-[var(--icon-green-bg)] flex items-center justify-center flex-shrink-0">
-                              <CheckCircle className="w-3.5 h-3.5 text-[var(--icon-green-text)]" />
-                            </div>
-                            <p className="text-sm font-semibold text-[var(--text-primary)] flex-1 truncate">
-                              {med.name}
-                            </p>
-                            <StatusBadge status="dispensed" />
-                          </div>
-
-                          <p className="text-[11px] text-[var(--text-tertiary)]">
-                            {[med.dosage, med.frequency, med.duration].filter(Boolean).join(' · ') || 'As directed'}
-                          </p>
-
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                            <Col label="Dispensed / Prescribed">
-                              <p className="text-sm font-bold text-[var(--text-primary)]">{qty} / {prescribedQty}</p>
-                              {remainingQty > 0 && <p className="text-[10px] text-[var(--icon-yellow-text)]">{remainingQty} remaining</p>}
-                            </Col>
-                            <Col label="Unit Cost">
-                              <p className="text-xs font-semibold text-[var(--text-primary)]">
-                                GHS {unitCost.toFixed(2)}
-                              </p>
-                            </Col>
-                            <Col label="Total">
-                              <p className="text-xs font-bold text-[var(--icon-green-text)]">
-                                GHS {total.toFixed(2)}
-                              </p>
-                            </Col>
-                            <Col label="Dispensed By">
-                              <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                                {dispenserName}
-                              </p>
-                            </Col>
-                            <Col label="Dispensed On">
-                              <p className="text-[11px] text-[var(--text-secondary)]">
-                                {formatDate(med.dispensedAt)}
-                              </p>
-                              <p className="text-[10px] text-[var(--text-tertiary)]">
-                                {formatTime(med.dispensedAt)}
-                              </p>
-                            </Col>
-                            <Col label="Batch">
-                              {med.batchNumber ? (
-                                <span className="text-[10px] font-mono text-[var(--text-tertiary)] bg-[var(--bg-main)] px-1.5 py-0.5 rounded border border-[var(--border-color)] inline-block">
-                                  {med.batchNumber}
-                                </span>
-                              ) : (
-                                <span className="text-[10px] text-[var(--text-tertiary)]">—</span>
-                              )}
-                            </Col>
-                          </div>
-
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            icon={Printer}
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3 sm:grid-cols-4">
+                          <Col label="Quantity"><p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">{qty}</p></Col>
+                          <Col label="Unit cost"><p className="text-xs font-medium tabular-nums text-[var(--text-primary)]">GHS {unitCost.toFixed(2)}</p></Col>
+                          <Col label="Line total"><p className="text-xs font-bold tabular-nums text-[var(--icon-green-text)]">GHS {total.toFixed(2)}</p></Col>
+                          <Col label="Batch"><p className="truncate text-xs text-[var(--text-primary)]">{med.batchNumber || '—'}</p></Col>
+                          <Col label="Dispensed by"><p className="truncate text-xs text-[var(--text-primary)]">{dispenserName}</p></Col>
+                          <Col label="Dispensed on"><p className="text-xs text-[var(--text-primary)]">{formatDate(med.dispensedAt)}</p><p className="text-[10px] text-[var(--text-tertiary)]">{formatTime(med.dispensedAt)}</p></Col>
+                        </div>
+                        <div className="flex justify-end">
+                          <Button size="sm" variant="secondary" icon={Printer}
                             disabled={printingId === med.id}
-                            onClick={() => handlePrint(med)}
-                          >
-                            Re-print
-                          </Button>
+                            onClick={() => handlePrint(med)}>Re-print receipt</Button>
                         </div>
-                      </div>
+                      </article>
                     );
                   })}
                 </div>
 
-                {/* Receipt-style total footer */}
-                <div className="flex items-center justify-between px-4 py-3 border-t border-[var(--border-color)] bg-[var(--bg-main)]">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
-                    <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                      {dispensedHistory.length} item{dispensedHistory.length > 1 ? 's' : ''} dispensed
-                    </span>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-3">
+                  <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                    <FileText className="h-4 w-4 text-[var(--text-tertiary)]" />
+                    <span><strong className="text-[var(--text-primary)]">{dispensedHistory.length}</strong> medicine{dispensedHistory.length === 1 ? '' : 's'} dispensed</span>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider font-semibold">
-                      Total
-                    </p>
-                    <p className="text-base font-bold text-[var(--icon-green-text)] leading-tight">
-                      GHS {dispensedTotal.toFixed(2)}
-                    </p>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">Visit medication total</p>
+                    <p className="text-lg font-bold tabular-nums text-[var(--icon-green-text)]">GHS {dispensedTotal.toFixed(2)}</p>
                   </div>
                 </div>
               </>
