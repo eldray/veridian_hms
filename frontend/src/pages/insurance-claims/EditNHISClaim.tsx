@@ -77,6 +77,7 @@ interface MedicineItem {
   medicationId?: string;
   serviceCatalogId?: string;
   sourceStatus?: string;
+  authorizationRequired?: boolean;
   /** The NHIS-covered amount per unit, set by the payer rule when the claim saves. */
   unitPrice?: number | null;
   lineTotal?: number | null;
@@ -1071,6 +1072,7 @@ export default function EditNHISClaim() {
             unitPrice: q.unitPrice,
             lineTotal: q.lineTotal,
             sourceStatus: q.sourceStatus,
+            authorizationRequired: q.authorizationRequired === true,
           })));
           return;
         }
@@ -1973,6 +1975,9 @@ export default function EditNHISClaim() {
                   <td className="px-3 py-3 text-[var(--text-primary)]">
                     {m.description}
                     {m.prescription && <div className="text-[10px] italic text-[var(--text-tertiary)] mt-0.5">Rx: {m.prescription}</div>}
+                    {(m.authorizationRequired || nhisQuotes.some(q => q.medicationId === m.medicationId && q.authorizationRequired === true)) && (
+                      <div className="mt-1 text-[10px] font-medium text-[var(--icon-yellow-text)]">NHIA prior authorisation required — confirm the approval is recorded for this medicine before submitting the claim.</div>
+                    )}
                     {nhisQuotes.length > 0 && !claimableCodes.has(String(m.code)) && (
                       <div className="text-[10px] text-[var(--icon-red-text)] mt-0.5">Not on this visit&apos;s NHIS medicine list — remove the line or the save refuses it.</div>
                     )}
