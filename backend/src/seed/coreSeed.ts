@@ -1171,17 +1171,30 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
             nhisReferenceByDrugCode.set(canonicalDrugCode, canonicalItem);
           }
 
-          // Only the current NHIS Medicines List supplies NHIS medicine tariffs.
-          // Private and corporate medication billing use the hospital cash selling price.
+          // The official NHIS unit tariff is the NHIS payer price.
+          // Facility selling prices for NHIS-listed medicines are seeded at 1.5x
+          // that tariff for Cash, Private Insurance and Corporate payers.
+          // Local-only medicines retain their supplied sellingPrice; if absent,
+          // use cost + 50% as the initial facility selling price.
           const unit = Number(item.unitPrice ?? 0);
+          const insuranceTariff = Number(item.insurancePrice ?? 0);
           const sell = Number(item.sellingPrice ?? 0);
-          const isNhiaTariff = file === 'nhismedicines.json' && item.isNHISCovered !== false && unit > 0;
-          const cashPrice = sell > 0 ? sell : Math.round(unit * 1.2 * 100) / 100;
+          const isNhiaSource = file === 'nhismedicines.json' && item.isNHISCovered !== false;
+          const nhisTariff = isNhiaSource && Number.isFinite(unit) && unit > 0
+            ? unit
+            : isNhiaSource && Number.isFinite(insuranceTariff) && insuranceTariff > 0
+              ? insuranceTariff
+              : 0;
+          const calculatedSellingPrice = Math.round((nhisTariff > 0
+            ? nhisTariff * 1.5
+            : sell > 0
+              ? sell
+              : Number(item.costPrice ?? item.unitPrice ?? 0) * 1.5) * 100) / 100;
           stockPriceMap.set(canonicalDrugCode, {
-            cashPrice,
-            insurancePrice: cashPrice,
-            corporatePrice: cashPrice,
-            nhisPrice: isNhiaTariff ? unit : 0,
+            cashPrice: calculatedSellingPrice,
+            insurancePrice: calculatedSellingPrice,
+            corporatePrice: calculatedSellingPrice,
+            nhisPrice: nhisTariff,
           });
           totalStockProcessed++;
 
@@ -1257,7 +1270,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
         // A row can opt out with "isNHISCovered": false - used for formulations that are stocked here
         // but no longer appear on the current NHIS list, so they must bill as cash, never as a claim.
         const covered = reference.isNHISCovered !== false;
-        const rawTariff = Number(reference.insurancePrice ?? reference.unitPrice ?? 0);
+        const rawTariff = Number(reference.unitPrice ?? reference.insurancePrice ?? 0);
         const tariffPrice = covered && Number.isFinite(rawTariff) && rawTariff > 0 ? rawTariff : null;
         // Missing/blank means Not Required; only explicit true requires NHIA authorisation.
         const suppliedAuth = reference.nhisRequiresAuth === true;
@@ -1543,9 +1556,10 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
     }
 
     for (const [drugCode, stockItem] of stockItemMap) {
-      // An explicit entry in servicePricing.json wins; otherwise use the item's own prices from its JSON file.
-      // Last resort (no prices at all): cost + 20%. All of these are placeholders until real price lists are loaded.
-      const costBased = Math.round(Number(stockItem.costPrice ?? 0) * 1.2 * 100) / 100;
+      // Explicit facility pricing overrides remain respected for cash selling prices.
+      // NHIS tariffs are always sourced from the NHIS reference list; absent local prices
+      // use the 1.5x cost fallback established in the stock pricing map.
+      const costBased = Math.round(Number(stockItem.costPrice ?? 0) * 1.5 * 100) / 100;
       const referencePricing = stockPriceMap.get(drugCode) || {
         cashPrice: costBased, nhisPrice: 0, insurancePrice: costBased, corporatePrice: costBased,
       };
