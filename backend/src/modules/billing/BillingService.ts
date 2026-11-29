@@ -375,8 +375,8 @@ export class BillingService extends BaseService {
         const configuredNHISTariff = resolveConfiguredNHISTariff(rule?.tariffPrice, currentPrice.nhisPrice);
         const inEffectiveWindow = !!rule && (!rule.effectiveFrom || rule.effectiveFrom <= serviceDate) && (!rule.effectiveTo || rule.effectiveTo >= serviceDate);
         const validPrescribingLevels = ['A', 'M', 'B1', 'B2', 'C', 'D', 'SM'];
-        // Billing must fail closed just like prescribing and claims: an NHIS rule is not
-        // claim-ready until coverage, prescribing level and authorisation requirement are explicit.
+        // Billing checks coverage, prescribing level and tariff. Prior authorisation is
+        // evaluated later in the NHIS claims workflow.
         const policyConfigured = !!rule &&
           rule.isCovered === true &&
           validPrescribingLevels.includes(String(rule.prescribingLevel ?? '').trim().toUpperCase()) &&
