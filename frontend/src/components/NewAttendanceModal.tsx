@@ -1,6 +1,6 @@
 // src/components/NewAttendanceModal.tsx - FIXED VERSION
 import { getPatientName } from '../utils/patient';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useAttendanceStore } from '../store/attendanceStore';
 import { usePatientStore } from '../store/patientStore';
@@ -23,6 +23,7 @@ interface NewAttendanceModalProps {
   onClose: () => void;
   isEditMode?: boolean;
   attendanceData?: any;
+  refreshAttendanceOnEdit?: boolean;
 }
 
 export default function NewAttendanceModal({
@@ -33,7 +34,8 @@ export default function NewAttendanceModal({
   onSuccess,
   onClose,
   isEditMode = false,
-  attendanceData = null
+  attendanceData = null,
+  refreshAttendanceOnEdit = true
 }: NewAttendanceModalProps) {
   const { createAttendance, updateAttendance, getAttendance, isLoading } = useAttendanceStore();
   const { getPatientById, fetchPatient } = usePatientStore();
@@ -115,17 +117,23 @@ export default function NewAttendanceModal({
     return () => { active = false; };
   }, [patientId, getPatientById, fetchPatient, isEditMode, corporateAccountId]);
 
+  // Keep edit initialization and its detail refresh to one request per modal open.
+  // The parent page replaces currentAttendance with a fresh object after getAttendance;
+  // depending on the whole object here caused this effect to run again, refetch forever,
+  // and eventually trip the API rate limiter.
+  const initializedEditAttendanceId = useRef<string | null>(null);
+
   // Initialize edit mode from the selected row, then refresh the full persisted
   // attendance. The attendance register can supply a lightweight row without the
   // CCC; the detail endpoint returns the stored visit-level CCC.
   useEffect(() => {
     let active = true;
     if (isEditMode && attendanceData) {
+      if (initializedEditAttendanceId.current === String(attendanceData.id || '')) return;
+      initializedEditAttendanceId.current = String(attendanceData.id || '');
       setAttendanceType(attendanceData.attendanceType || 'emergency_acute');
       setPaymentMode(attendanceData.paymentMode || 'cash');
-      // Older CCC generation paths may populate nhisCCCCode while nhisCCC is an empty string.
-      // Use the first non-empty value, not nullish coalescing (which treats '' as present).
-      setNhisCCC(String(attendanceData.nhisCCC || attendanceData.nhisCCCCode || '').trim());
+      setNhisCCC(String(attendanceData.nhisCCC || '').trim());
       setNhisExpiryInput(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate ? String(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate).slice(0, 10) : '');
       setResolvedCorporateAccountId(corporateAccountId || attendanceData.corporateAccountId || attendanceData.patient?.corporateAccountId || attendanceData.patient?.employer?.corporateAccountId || '');
       setComplaints(attendanceData.complaints || '');
@@ -137,12 +145,11 @@ export default function NewAttendanceModal({
         setPatient(patientData);
       }
 
-      if (attendanceData.id) {
+      if (refreshAttendanceOnEdit && attendanceData.id) {
         getAttendance(attendanceData.id)
           .then((freshAttendance: any) => {
             if (!active) return;
-            // Prefer whichever persisted CCC column actually contains a value.
-            const persistedCCC = String(freshAttendance?.nhisCCC || freshAttendance?.nhisCCCCode || '').trim();
+            const persistedCCC = String(freshAttendance?.nhisCCC || '').trim();
             setNhisCCC(persistedCCC);
           })
           .catch((loadError: any) => {
@@ -152,7 +159,7 @@ export default function NewAttendanceModal({
       }
     }
     return () => { active = false; };
-  }, [isEditMode, attendanceData, patientId, getPatientById, getAttendance]);
+  }, [isEditMode, attendanceData, patientId, getPatientById, getAttendance, refreshAttendanceOnEdit]);
 
   // Populate membership/account information when the payment mode changes.
   useEffect(() => {

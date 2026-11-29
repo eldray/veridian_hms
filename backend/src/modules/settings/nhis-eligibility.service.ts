@@ -348,7 +348,7 @@ export const verifyNHISEligibility = async (
 
 /**
  * Generate CCC (Claim Control Code) for an encounter.
- * Updates Attendance.nhisCCCCode, nhisCCCGeneratedAt, nhisCCCValidUntil on success.
+ * Updates the single canonical Attendance.nhisCCC field and its validity metadata.
  */
 export const generateCCC = async (
   policyNumber: string,
@@ -425,13 +425,11 @@ export const generateCCC = async (
       return { success: false, message: 'NHIA returned an invalid CCC. Expected exactly five digits.', data: null };
     }
 
-    // Persist the same NHIA-issued code in both fields consumed by attendance
-    // and claims, so the workflow cannot show a code that claim generation misses.
+    // Persist one canonical CCC value. Attendance, claims, and exports all read this field.
     await prisma.attendance.update({
       where: { id: encounterId },
       data: {
         nhisCCC: cccCode,
-        nhisCCCCode: cccCode,
         nhisCCCGeneratedAt: new Date(),
         nhisCCCValidUntil: result.data.validUntil
           ? new Date(result.data.validUntil)

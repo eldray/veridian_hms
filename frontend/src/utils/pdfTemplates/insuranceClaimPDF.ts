@@ -38,7 +38,7 @@ export const generateInsuranceClaimHTML = (claim: any, patient: any, hospital: a
 
   // The member number is the insurer's number; a hospital folder number must never stand in for it.
   const memberNo = String(patient?.insurancePolicyNumber || patient?.nhisNumber || '').trim();
-  const ccc = String(att.nhisCCC || '').trim();
+  const ccc = String(att.nhisCCC || att.nhisCCCCode || '').trim();
   const facilityCode = h.nhisFacilityCode;
   const principalGDRG = String(claim?.principalGDRG || claim?.gdrgCodes?.[0] || '').trim();
 

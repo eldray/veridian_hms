@@ -563,8 +563,7 @@ model Attendance {
   paymentMode         PaymentMode
   nhisCCC             String?
 
-  // NHIS Edge Cases
-  nhisCCCCode        String?
+  // Single canonical NHIA Claim Control Code for this attendance.
   nhisCCCGeneratedAt DateTime?
   nhisCCCValidUntil  DateTime?
 
@@ -672,7 +671,6 @@ model Attendance {
   postnatalRecords         PostnatalRecord[]
   proformaInvoices         ProformaInvoice[]
 
-  @@index([nhisCCCCode])
   @@index([patientId, dateTime])
   @@index([counterClientId])
   @@index([insuranceProviderId])

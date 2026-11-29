@@ -950,7 +950,6 @@ export interface Attendance {
     nhisCCC?: string | null;
     nhisEligibilityCheckId?: string | null;
     referralId?: string | null;
-    nhisCCCCode?: string | null;
     nhisCCCGeneratedAt?: string | null;
     nhisCCCValidUntil?: string | null;
     complaints: string;

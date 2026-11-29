@@ -17,11 +17,11 @@ describe('NHIS demo attendance identity', () => {
     expect(nhisCCCFor('ATT-000124')).not.toBe(nhisCCCFor('ATT-000123'));
   });
 
-  it('populates both CCC fields and their validity metadata on NHIS demo attendances', () => {
+  it('populates the single canonical CCC field and its validity metadata on NHIS demo attendances', () => {
     const visitDate = new Date('2026-10-12T09:30:00.000Z');
     const fields = nhisSeedCCCFields('ATT-000123', visitDate);
     expect(fields.nhisCCC).toBe('10123');
-    expect(fields.nhisCCCCode).toBe('10123');
+    expect('nhisCCCCode' in fields).toBe(false);
     expect(fields.nhisCCCGeneratedAt).toEqual(visitDate);
     expect(fields.nhisCCCValidUntil).toEqual(new Date('2026-11-11T09:30:00.000Z'));
   });
