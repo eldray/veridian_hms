@@ -1355,13 +1355,11 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         hasDoctorAtFacility,
       });
 
-      // Unknown authorisation metadata is not permission. Require an explicit payer-rule
-      // decision before an NHIS prescription can proceed; only explicit false means no pre-auth.
-      if (payerRule.authorizationRequired == null) {
-        throw new ValidationError(
-          'The NHIS authorisation requirement for this medicine is not configured. Confirm whether prior authorisation is required in the medicine payer rule before prescribing.',
-        );
-      }
+      // Missing prior-authorisation metadata must not block clinically necessary
+      // treatment or prevent the medicine from being recorded in the medical record.
+      // It remains unverified for NHIS claims: the claims workflow flags the medicine
+      // as unclaimable until the payer rule is explicitly set to Yes or No.
+      // Only an explicit true triggers the prior-authorisation approval check below.
 
       if (payerRule.authorizationRequired === true) {
         const approvedRequests = await this.prisma.preAuthorisationRequest.findMany({
