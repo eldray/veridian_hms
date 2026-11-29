@@ -86,12 +86,12 @@ export const updateNHISSettings = async (nhisData: {
   if (nhisData.nhisApiCccEndpoint !== undefined) updateData.nhisApiCccEndpoint = nhisData.nhisApiCccEndpoint;
   if (nhisData.nhisApiActive !== undefined) updateData.nhisApiActive = nhisData.nhisApiActive;
 
-  if (nhisData.nhisFacilityCode) updateData.nhisFacilityCode = nhisData.nhisFacilityCode;
-  if (nhisData.nhisFacilityType) updateData.nhisFacilityType = nhisData.nhisFacilityType;
-  if (nhisData.nhisAccreditationNumber) updateData.nhisAccreditationNumber = nhisData.nhisAccreditationNumber;
-  if (nhisData.nhisContactPerson) updateData.nhisContactPerson = nhisData.nhisContactPerson;
-  if (nhisData.nhisContactPhone) updateData.nhisContactPhone = nhisData.nhisContactPhone;
-  if (nhisData.nhisContactEmail) updateData.nhisContactEmail = nhisData.nhisContactEmail;
+  if (nhisData.nhisFacilityCode !== undefined) updateData.nhisFacilityCode = nhisData.nhisFacilityCode;
+  if (nhisData.nhisFacilityType !== undefined) updateData.nhisFacilityType = nhisData.nhisFacilityType;
+  if (nhisData.nhisAccreditationNumber !== undefined) updateData.nhisAccreditationNumber = nhisData.nhisAccreditationNumber;
+  if (nhisData.nhisContactPerson !== undefined) updateData.nhisContactPerson = nhisData.nhisContactPerson;
+  if (nhisData.nhisContactPhone !== undefined) updateData.nhisContactPhone = nhisData.nhisContactPhone;
+  if (nhisData.nhisContactEmail !== undefined) updateData.nhisContactEmail = nhisData.nhisContactEmail;
 
   return prisma.hospital.update({ where: { id: hospital.id }, data: updateData });
 };
