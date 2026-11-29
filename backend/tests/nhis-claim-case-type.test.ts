@@ -200,7 +200,7 @@ describe('NHIS claim generation follows the case the encounter is', () => {
     expect(claim.totalClaimAmount).toBe(160);
   });
 
-  it('refuses generation when the medicine prior-authorisation requirement is unverified', async () => {
+  it('generates a medicine claim when prior authorisation is blank (Not Required)', async () => {
     const medicine = {
       id: 'med-1', name: 'Amoxicillin 500mg', status: 'dispensed',
       quantity: 30, dispensedQuantity: 12, stockItemId: 'stock-1',
@@ -219,8 +219,8 @@ describe('NHIS claim generation follows the case the encounter is', () => {
       copaymentMode: 'none', copaymentAmount: null, copaymentPercentage: null,
     });
 
-    await expect(run()).rejects.toThrow(/prior-authorisation requirement is unverified/i);
-    expect(tx.insuranceClaim.create).not.toHaveBeenCalled();
+    const { claim } = await run();
+    expect(lines(claim).some((item: any) => item.itemCategory === 'medicine')).toBe(true);
   });
 
   it('bills a day-case dressing under its ZOOM code, not the theatre code it also links', async () => {
