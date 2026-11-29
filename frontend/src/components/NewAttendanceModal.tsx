@@ -185,7 +185,7 @@ export default function NewAttendanceModal({
         resolvedPatient?.insuranceDetails?.insuranceNumber ||
         ''
       ).trim();
-      const expiry = nhisExpiryInput || resolvedPatient?.nhisExpiryDate || resolvedPatient?.insuranceDetails?.endDate;
+      const expiry = resolvedNhisExpiry || resolvedPatient?.nhisExpiryDate || resolvedPatient?.insuranceDetails?.endDate;
       const hasMembershipDetails = Boolean(memberNumber && expiry);
 
       // Establish membership details and eligibility before requesting the visit-specific CCC.
@@ -604,7 +604,7 @@ export default function NewAttendanceModal({
                 </p>
               )}
 
-            {/* Verify membership details and active status before requesting the attendance CCC. */}
+            {/* Attendance modal is CCC-only; membership verification is performed in Patient Registration → Payment Mode. */}
             {paymentMode === 'nhis' && (
               <div className={`rounded-lg p-3 border ${
                 resolvedNhisEligible
@@ -618,11 +618,7 @@ export default function NewAttendanceModal({
                 <div className="mb-2 text-xs text-[var(--text-secondary)] flex flex-wrap gap-x-3 gap-y-1">
                   <span>NHIS No: <strong>{resolvedNhisNumber || 'Not recorded'}</strong></span>
                   <span>Local record: <strong>{resolvedNhisActive === true ? 'Active' : resolvedNhisActive === false ? 'Inactive' : 'Not recorded'}</strong></span>
-                  <span className="flex items-center gap-1">Expiry:
-                    <input type="date" value={nhisExpiryInput || (resolvedNhisExpiry ? String(resolvedNhisExpiry).slice(0, 10) : '')}
-                      onChange={(e) => { setNhisExpiryInput(e.target.value); setManualEvidenceConfirmed(false); setNhisVerification(null); }}
-                      className="rounded border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-1 text-[var(--text-primary)]" disabled={isLoading} />
-                  </span>
+                  <span>Expiry: <strong>{effectiveNhisExpiry || 'Not recorded'}</strong></span>
                 </div>
                 {!resolvedNhisNumber ? (
                   <p className="text-xs text-[var(--text-secondary)]">NHIS membership details must be recorded and checked in Patient Registration → Payment Mode before creating this attendance.</p>
