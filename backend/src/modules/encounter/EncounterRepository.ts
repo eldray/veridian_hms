@@ -8,7 +8,6 @@ import { getCounterService } from '../../services/CounterService';
 import { MarService } from '../nursing/NursingService';
 import { NotFoundError, ConflictError, ValidationError, UnauthorizedError } from '../../utils/errors';
 import { resolveNHISPrescriber, validateNHISPrescribingLevel, type NHISPrescriberAccount } from './NHISPrescribingRules';
-import { approvedServicesCoverPrescription } from './NHISPreAuthorisation';
 import { decreaseDepartmentStockBalance, increaseDepartmentStockBalance } from '../stockItem/StockItemRepository';
 import { releaseBedForAttendance } from '../bed/bedOccupancy';
 import { appendStockMovementAudit } from '../stockTransaction/stockMovementAudit';
@@ -1297,7 +1296,6 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         select: {
           isCovered: true,
           prescribingLevel: true,
-          authorizationRequired: true,
           effectiveFrom: true,
           effectiveTo: true,
         },
@@ -1355,41 +1353,6 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         hasDoctorAtFacility,
       });
 
-      // Unknown authorisation metadata is not permission. Require an explicit payer-rule
-      // decision before an NHIS prescription can proceed; only explicit false means no pre-auth.
-      if (payerRule.authorizationRequired == null) {
-        throw new ValidationError(
-          'The NHIS authorisation requirement for this medicine is not configured. Confirm whether prior authorisation is required in the medicine payer rule before prescribing.',
-        );
-      }
-
-      if (payerRule.authorizationRequired === true) {
-        const approvedRequests = await this.prisma.preAuthorisationRequest.findMany({
-          where: {
-            attendanceId: encounterId,
-            patientId: encounter.patientId as string,
-            insuranceProviderId: payer.id,
-            status: { in: ['approved', 'partially_approved'] },
-            authNumber: { not: null },
-            authExpiry: { gt: now },
-          },
-          select: { approvedServices: true },
-        });
-
-        const hasMatchingApproval = approvedRequests.some((request) =>
-          approvedServicesCoverPrescription(request.approvedServices, {
-            stockItemId: stockItem.id,
-            serviceCatalogId: data.serviceCatalogId,
-          }, quantity),
-        );
-
-        if (!hasMatchingApproval) {
-          throw new ValidationError(
-            'This NHIS medicine requires prior authorisation. No current approval explicitly covering this medicine or medication service was found for this attendance.',
-          );
-        }
-      }
-      // authorizationRequired === null remains unknown; it is never coerced to false.
     }
 
     if (!data.serviceCatalogId) throw new ValidationError('A medication service is required');

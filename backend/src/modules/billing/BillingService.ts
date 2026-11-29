@@ -5,7 +5,6 @@ import { BillingRepository } from './BillingRepository';
 import { CreateBillDTO, AddPaymentDTO, UpdateBillStatusDTO, BillFilters, RefundPaymentDTO } from './BillingTypes';
 import { getCounterService } from '../../services/CounterService';
 import { calculateNHISMedicineAllocation, isPayerCovered, resolveConfiguredNHISTariff } from '../../utils/pricing';
-import { approvedServicesCoverPrescription } from '../encounter/NHISPreAuthorisation';
 import { computeLineTax, loadTaxConfiguration, mergeTaxBreakdowns, type TaxBreakdown } from '../../utils/tax';
 
 type CollectionPatient = { surname: string; otherNames: string; folderNumber: string } | null;
@@ -376,38 +375,17 @@ export class BillingService extends BaseService {
         const configuredNHISTariff = resolveConfiguredNHISTariff(rule?.tariffPrice, currentPrice.nhisPrice);
         const inEffectiveWindow = !!rule && (!rule.effectiveFrom || rule.effectiveFrom <= serviceDate) && (!rule.effectiveTo || rule.effectiveTo >= serviceDate);
         const validPrescribingLevels = ['A', 'M', 'B1', 'B2', 'C', 'D', 'SM'];
-        // Billing must fail closed just like prescribing and claims: an NHIS rule is not
-        // claim-ready until coverage, prescribing level and authorisation requirement are explicit.
+        // Billing checks coverage, prescribing level and tariff. Prior authorisation is
+        // evaluated later in the NHIS claims workflow.
         const policyConfigured = !!rule &&
           rule.isCovered === true &&
-          rule.authorizationRequired != null &&
           validPrescribingLevels.includes(String(rule.prescribingLevel ?? '').trim().toUpperCase()) &&
           configuredNHISTariff !== null;
 
-        // Do not allocate a medicine to NHIS when its rule requires pre-authorisation
-        // but no current approval explicitly covers this stock item/service and quantity.
-        let hasRequiredAuthorization = rule?.authorizationRequired !== true;
-        if (rule?.authorizationRequired === true && data.insuranceProviderId) {
-          const approvals = await this.prisma.preAuthorisationRequest.findMany({
-            where: {
-              attendanceId: attendance.id,
-              patientId: data.patientId,
-              insuranceProviderId: data.insuranceProviderId,
-              status: { in: ['approved', 'partially_approved'] },
-              authNumber: { not: null },
-              authExpiry: { gt: serviceDate },
-            },
-            select: { authNumber: true, approvedServices: true },
-          });
-          hasRequiredAuthorization = approvals.some((approval) =>
-            Boolean(approval.authNumber) && approvedServicesCoverPrescription(approval.approvedServices, {
-              stockItemId: service.stockItemId!,
-              serviceCatalogId: item.serviceId,
-            }, Number(item.quantity)),
-          );
-        }
 
-        const covered = policyConfigured && inEffectiveWindow && hasRequiredAuthorization;
+
+        // Prior authorisation is validated in the NHIS claim workflow, not when creating a bill.
+        const covered = policyConfigured && inEffectiveWindow;
         const allocation = calculateNHISMedicineAllocation({
           cashPrice,
           nhisTariff: configuredNHISTariff ?? 0,

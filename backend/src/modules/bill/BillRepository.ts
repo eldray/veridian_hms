@@ -6,7 +6,6 @@ import { getCounterService } from '../../services/CounterService';
 import { appendPaymentFinancialAudit, appendRefundFinancialAudit, appendStructuredFinancialAudit } from './financialAudit';
 import { roundMoney, refundableAmount, billStatusAfterRefund, isValidRefundAmount } from '../../utils/refunds';
 import { calculateNHISMedicineAllocation, isPayerCovered, resolveConfiguredNHISTariff, resolveMedicationUnitPrice, resolveUnitPrice } from '../../utils/pricing';
-import { approvedServicesCoverPrescription } from '../encounter/NHISPreAuthorisation';
 import { computeLineTax, loadTaxConfiguration, mergeTaxBreakdowns, type TaxBreakdown } from '../../utils/tax';
 
 // ✅ Helper to safely convert Prisma Decimal objects to JS numbers for math
@@ -888,37 +887,15 @@ export class BillRepository extends BaseRepository<any, any, any> {
           const validPrescribingLevels = ['A', 'M', 'B1', 'B2', 'C', 'D', 'SM'];
           const policyConfigured = !!rule &&
             rule.isCovered === true &&
-            rule.authorizationRequired != null &&
             validPrescribingLevels.includes(String(rule.prescribingLevel ?? '').trim().toUpperCase()) &&
             tariff !== null;
 
-          let hasRequiredAuthorization = rule?.authorizationRequired !== true;
-          // Pre-authorisation is a claim against a registered patient's policy, so a counter
-          // ticket (no patientId) can never satisfy an auth-required rule.
-          if (rule?.authorizationRequired === true && attendance.insuranceProviderId && attendance.patientId) {
-            const approvals = await tx.preAuthorisationRequest.findMany({
-              where: {
-                attendanceId: attendance.id,
-                patientId: attendance.patientId,
-                insuranceProviderId: attendance.insuranceProviderId,
-                status: { in: ['approved', 'partially_approved'] },
-                authNumber: { not: null },
-                authExpiry: { gt: serviceDate },
-              },
-              select: { authNumber: true, approvedServices: true },
-            });
-            hasRequiredAuthorization = approvals.some((approval: any) =>
-              Boolean(approval.authNumber) && approvedServicesCoverPrescription(approval.approvedServices, {
-                stockItemId: catalog.stockItemId,
-                serviceCatalogId: catalog.id,
-              }, quantity),
-            );
-          }
+          // Prior authorisation is checked in NHIS claims review, not at clinical entry or billing.
 
           const allocation = calculateNHISMedicineAllocation({
             cashPrice,
             nhisTariff: tariff ?? 0,
-            covered: policyConfigured && inEffectiveWindow && hasRequiredAuthorization,
+            covered: policyConfigured && inEffectiveWindow,
             copaymentMode: rule?.copaymentMode,
             copaymentAmount: rule?.copaymentAmount == null ? null : Number(rule.copaymentAmount),
             copaymentPercentage: rule?.copaymentPercentage ?? null,
