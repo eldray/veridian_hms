@@ -85,6 +85,16 @@ describe('the NHIS claim medicine quote', () => {
     expect(prisma.stockItemPayerRule.findMany.mock.calls[0][0].where.insuranceProviderId).toBe('nhis-1');
   });
 
+  it('keeps a medicine claimable when its payer rule requires prior authorisation and marks it for claims review', async () => {
+    const { run } = quote([dispensed('s1')], [rule('s1', { authorizationRequired: true })], [catalog('s1')]);
+
+    const result = await run();
+
+    expect(result.medicines).toHaveLength(1);
+    expect(result.medicines[0].authorizationRequired).toBe(true);
+    expect(result.unclaimable).toEqual([]);
+  });
+
   it('leaves out a covered medicine when prior-authorisation policy is unverified', async () => {
     const { run } = quote([dispensed('s1')], [rule('s1', { authorizationRequired: null })], [catalog('s1')]);
 
