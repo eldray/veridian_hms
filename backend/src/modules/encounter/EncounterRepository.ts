@@ -7,7 +7,7 @@ import {
 import { getCounterService } from '../../services/CounterService';
 import { MarService } from '../nursing/NursingService';
 import { NotFoundError, ConflictError, ValidationError, UnauthorizedError } from '../../utils/errors';
-import { validateNHISPrescribingLevel } from './NHISPrescribingRules';
+import { resolveNHISPrescriber, validateNHISPrescribingLevel, type NHISPrescriberAccount } from './NHISPrescribingRules';
 import { approvedServicesCoverPrescription } from './NHISPreAuthorisation';
 import { decreaseDepartmentStockBalance, increaseDepartmentStockBalance } from '../stockItem/StockItemRepository';
 import { releaseBedForAttendance } from '../bed/bedOccupancy';
@@ -1251,6 +1251,8 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     const stockItem = await this.prisma.stockItem.findUnique({ where: { id: data.stockItemId } });
     if (!stockItem) throw new NotFoundError('Stock item', data.stockItemId);
 
+    let prescribingUserId = actorId;
+
     // Apply payer-specific coverage and prescribing-level rules only to NHIS
     // encounters. Cash and private-insurance prescriptions remain unaffected.
     if (encounter.paymentMode === 'nhis') {
@@ -1332,7 +1334,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       // Administrators retain full workflow access. For NHIS, however, the
       // attendance's assigned clinician is the accountable prescriber; the
       // administrator remains the actor in the audit trail.
-      let assignedClinician = null;
+      let assignedClinician: NHISPrescriberAccount | null = null;
       if (actor.role === 'admin' || actor.role === 'super_admin') {
         if (!encounter.providerId) {
           throw new ValidationError(
@@ -1345,7 +1347,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         });
       }
       const prescriber = resolveNHISPrescriber(actor, assignedClinician);
-      const prescribingUserId = prescriber.id;
+      prescribingUserId = prescriber.id;
 
       let hasDoctorAtFacility: boolean | undefined;
       if (hospital.nhisFacilityType === 'Health_Center' &&
