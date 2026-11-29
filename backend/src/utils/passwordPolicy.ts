@@ -6,7 +6,7 @@ const COMMON_PASSWORDS = new Set([
   'qwerty12',
   'admin123',
   'letmein1',
-  'welcome',
+  'welcome1',
   'hospital',
   'password1234',
   'password12345',
