@@ -625,7 +625,7 @@ export default function NewAttendanceModal({
                   </span>
                 </div>
                 {!resolvedNhisNumber ? (
-                  <p className="text-xs text-[var(--text-secondary)]">NHIS membership details must be recorded in Patient Registration → Payment Mode before creating this attendance.</p>
+                  <p className="text-xs text-[var(--text-secondary)]">NHIS membership details must be recorded and checked in Patient Registration → Payment Mode before creating this attendance.</p>
                 ) : (
                   <div className="space-y-2">
                     <p className="text-xs text-[var(--text-secondary)]">Membership: {resolvedNhisActive === true && !resolvedNhisExpired ? 'Active' : resolvedNhisExpired ? 'Expired' : resolvedNhisActive === false ? 'Inactive' : 'Not confirmed'} · Expiry: {effectiveNhisExpiry || 'Not recorded'}</p>
@@ -655,63 +655,8 @@ export default function NewAttendanceModal({
                     <p className="text-xs mt-1 text-[var(--text-secondary)]">{nhisCCC.trim() ? (nhisCCC.trim().length === 5 ? 'CCC format is valid' : 'CCC must be exactly five digits') : 'CCC is required for an NHIS attendance'}</p>
                   </div>
                 )}
-                    {resolvedNhisActive === true && !resolvedNhisExpired ? (
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                      NHIS CCC Code *
-                    </label>
-                    <input
-                      type="text"
-                      value={nhisCCC}
-                      onChange={(e) => setNhisCCC(e.target.value.replace(/\D/g, '').slice(0, 5))}
-                      placeholder="Enter 5-digit CCC code"
-                      className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm"
-                      required={isEditMode}
-                      disabled={isLoading}
-                      inputMode="numeric"
-                      pattern="\d{5}"
-                      title="NHIS CCC code must be exactly 5 digits"
-                    />
-                    {isEditMode && attendanceData?.id && (
-                      <button type="button" onClick={() => handleGenerateNhisCcc(attendanceData.id, attendanceData?.Bill?.totalAmount ?? attendanceData?.bill?.totalAmount ?? attendanceData?.totalAmount ?? 0)}
-                        disabled={isGeneratingCcc || isLoading}
-                        className="mt-2 inline-flex items-center rounded-lg bg-[var(--icon-green-bg)] px-3 py-2 text-xs font-semibold text-[var(--icon-green-text)] disabled:opacity-50">
-                        {isGeneratingCcc ? 'Generating CCC…' : 'Generate CCC from NHIA'}
-                      </button>
-                    )}
-                    {!isEditMode && !nhisCCC.trim() && (
-                      <p className="text-xs text-[var(--text-tertiary)] mt-1">After the attendance is saved, the system will request the CCC and fill it in automatically. If the NHIA service is unavailable, you can enter the CCC manually when editing the attendance.</p>
-                    )}
-                    <p className={`text-xs mt-1 ${
-                      nhisCCC.trim() && /^\d{5}$/.test(nhisCCC.trim())
-                        ? 'text-[var(--icon-green-text)]'
-                        : 'text-[var(--icon-yellow-text)]'
-                    }`}>
-                      {nhisCCC.trim()
-                        ? nhisCCC.trim().length === 5
-                          ? 'Valid NHIS CCC code format'
-                          : 'CCC code must be exactly 5 digits'
-                        : 'Required for an active NHIS membership'
-                      }
-                    </p>
-                  </div>
-                    ) : (
-                      <p className="text-xs font-medium text-[var(--icon-red-text)]">
-                        {resolvedNhisActive === false
-                          ? 'The patient record is marked inactive. Recheck the membership status.'
-                          : !effectiveNhisExpiry
-                            ? 'Enter the membership expiry date before creating the attendance.'
-                            : resolvedNhisExpired
-                              ? 'Membership expiry date has passed or is invalid.'
-                            : 'Membership status must be checked in Patient Registration → Payment Mode.'}
-                      </p>
-                    )}
-                  </div>
-                )}
               </div>
             )}
-            </div>
-
             {/* Attendance Type */}
             <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
               <h3 className="text-sm font-bold text-[var(--text-primary)] mb-2">Attendance Type</h3>
