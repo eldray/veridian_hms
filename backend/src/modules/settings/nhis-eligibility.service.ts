@@ -421,7 +421,7 @@ export const generateCCC = async (
     }
 
     const cccCode = String(result.data.cccCode ?? '').trim();
-    if (!/^\\d{5}$/.test(cccCode)) {
+    if (!/^\d{5}$/.test(cccCode)) {
       return { success: false, message: 'NHIA returned an invalid CCC. Expected exactly five digits.', data: null };
     }
 
