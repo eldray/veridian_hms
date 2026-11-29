@@ -55,7 +55,6 @@ export const nhisSeedCCCFields = (attendanceNumber: string | number, visitDate: 
   const code = nhisCCCFor(attendanceNumber);
   return {
     nhisCCC: code,
-    nhisCCCCode: code,
     nhisCCCGeneratedAt: visitDate,
     nhisCCCValidUntil: addDays(visitDate, 30),
   };
