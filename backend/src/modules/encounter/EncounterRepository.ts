@@ -1332,22 +1332,12 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         throw new UnauthorizedError('Your account is inactive. Please sign in again.');
       }
 
-      // Administrators retain full workflow access. For NHIS, however, the
-      // attendance's assigned clinician is the accountable prescriber; the
-      // administrator remains the actor in the audit trail.
-      let assignedClinician: NHISPrescriberAccount | null = null;
-      if (actor.role === 'admin' || actor.role === 'super_admin') {
-        if (!encounter.providerId) {
-          throw new ValidationError(
-            'Assign an active, licensed doctor, midwife or nurse to this attendance before an administrator enters an NHIS prescription.',
-          );
-        }
-        assignedClinician = await this.prisma.user.findUnique({
-          where: { id: encounter.providerId },
-          select: { id: true, role: true, licenseNumber: true, specialization: true, isActive: true },
-        });
-      }
-      const prescriber = resolveNHISPrescriber(actor, assignedClinician);
+      // The active administrator account is permitted to perform and be
+      // recorded as the NHIS prescriber in this HMS; no clinician assignment
+      // is required for administrator workflow access.
+      const prescriber = resolveNHISPrescriber(actor, null);
+      prescribingUserId = prescriber.id;
+
       prescribingUserId = prescriber.id;
 
       let hasDoctorAtFacility: boolean | undefined;

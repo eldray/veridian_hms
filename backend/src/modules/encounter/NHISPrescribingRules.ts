@@ -39,13 +39,18 @@ export function validateNHISPrescribingLevel(context: NHISPrescribingContext): v
   }
 
   const { facilityType, prescriber } = context;
+  // Administrators and super administrators have full clinical workflow access
+  // in this HMS, including NHIS prescription entry. Their account is the
+  // recorded operator/prescriber; they are not forced to impersonate another
+  // clinician or require a separate attendance assignment.
+  const isAdministrator = ['admin', 'super_admin'].includes(prescriber.role);
   const hasProfessionalCredential = Boolean(prescriber.licenseNumber?.trim());
-  if (!['doctor', 'midwife', 'nurse'].includes(prescriber.role) || !hasProfessionalCredential) {
+  if (!isAdministrator && (!['doctor', 'midwife', 'nurse'].includes(prescriber.role) || !hasProfessionalCredential)) {
     throw new ValidationError(
       'NHIS prescriptions must be entered by an active clinician account with an allowed clinical role and a recorded professional licence.',
     );
   }
-  if (prescriber.role === 'nurse' && !prescriber.specialization?.trim()) {
+  if (!isAdministrator && prescriber.role === 'nurse' && !prescriber.specialization?.trim()) {
     throw new ValidationError(
       'NHIS prescribing by a nurse requires a recorded nursing specialization.',
     );
@@ -54,7 +59,7 @@ export function validateNHISPrescribingLevel(context: NHISPrescribingContext): v
   const isHigherHospital = ['Primary', 'Secondary', 'Tertiary'].includes(facilityType);
   const isSecondaryOrTertiary = ['Secondary', 'Tertiary'].includes(facilityType);
 
-  if (level === 'M' && prescriber.role !== 'midwife') {
+  if (!isAdministrator && level === 'M' && prescriber.role !== 'midwife') {
     throw new ValidationError(
       'This medicine is marked M (Midwifery) on the NHIS medicines list and must be prescribed by a midwife for NHIS.',
     );
@@ -96,7 +101,7 @@ export function validateNHISPrescribingLevel(context: NHISPrescribingContext): v
     );
   }
 
-  if (level === 'SM') {
+  if (!isAdministrator && level === 'SM') {
     const isQualifiedSpecialist =
       ['doctor', 'nurse'].includes(prescriber.role) &&
       Boolean(prescriber.licenseNumber?.trim()) &&
@@ -122,27 +127,15 @@ export type NHISPrescriberAccount = NHISPrescriber & {
 };
 
 /**
- * Administrators may operate the prescription workflow, but the clinical
- * prescriber recorded on an NHIS prescription must remain the clinician
- * assigned to the attendance. This keeps operator access separate from
- * professional prescribing accountability.
+ * The administrator's own active account is the prescriber when they perform
+ * the workflow. No separate attendance clinician assignment is required.
  */
 export function resolveNHISPrescriber(
   actor: NHISPrescriberAccount,
-  assignedClinician: NHISPrescriberAccount | null,
+  _assignedClinician: NHISPrescriberAccount | null,
 ): NHISPrescriberAccount {
   if (!actor.isActive) {
     throw new ValidationError('Your account is inactive. Please sign in again.');
   }
-
-  if (actor.role === 'admin' || actor.role === 'super_admin') {
-    if (!assignedClinician || !assignedClinician.isActive) {
-      throw new ValidationError(
-        'Assign an active, licensed doctor, midwife or nurse to this attendance before an administrator enters an NHIS prescription.',
-      );
-    }
-    return assignedClinician;
-  }
-
   return actor;
 }
