@@ -63,9 +63,13 @@ const ScanResultDisplay: React.FC<{
   onEdit: () => void;
   canEdit: boolean;
 }> = ({ scan, printing, onPrint, onSend, onEdit, canEdit }) => {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const imageCount = scan.imageUrls?.length || 0;
+  const imageUrls: string[] = Array.isArray(scan.imageUrls) ? scan.imageUrls : [];
+  const imageCount = imageUrls.length;
+  const findings = typeof scan.findings === 'string' ? scan.findings : '';
+  const impression = typeof scan.impression === 'string' ? scan.impression : '';
+  const notes = typeof scan.notes === 'string' ? scan.notes : (typeof scan.result === 'string' ? scan.result : '');
 
   useEffect(() => {
     if (!previewImage) return;
@@ -81,162 +85,99 @@ const ScanResultDisplay: React.FC<{
     };
   }, [previewImage]);
 
+  const ReportSection: React.FC<{ title: string; children: React.ReactNode; tone?: 'default' | 'accent' }> =
+    ({ title, children, tone = 'default' }) => (
+      <section className={`rounded-xl border p-4 min-w-0 ${
+        tone === 'accent'
+          ? 'border-[var(--icon-indigo-text)]/25 bg-[var(--icon-indigo-bg)]'
+          : 'border-[var(--border-color)] bg-[var(--bg-card)]'
+      }`}>
+        <h5 className={`text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${
+          tone === 'accent' ? 'text-[var(--icon-indigo-text)]' : 'text-[var(--text-tertiary)]'
+        }`}>{title}</h5>
+        <div className="text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-6 break-words">{children}</div>
+      </section>
+    );
+
   return (
-    <div className="border-b border-[var(--border-color)] last:border-b-0">
-      {/* Header row */}
-      <div
-        className={`px-4 py-3 flex items-center gap-3 transition-colors cursor-pointer ${
-          expanded ? 'bg-[var(--bg-main)]' : 'bg-[var(--bg-card)] hover:bg-[var(--bg-main)]'
-        }`}
-        onClick={() => setExpanded(v => !v)}
-      >
-        <div className="w-9 h-9 rounded-lg bg-[var(--icon-green-bg)] flex items-center justify-center flex-shrink-0">
-          <CheckCircle className="w-4 h-4 text-[var(--icon-green-text)]" />
+    <article className="border-b border-[var(--border-color)] last:border-b-0 p-3 sm:p-4">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
+        <div className="px-4 py-3 flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[var(--icon-green-bg)] flex items-center justify-center flex-shrink-0">
+            <Scan className="w-5 h-5 text-[var(--icon-green-text)]" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="font-semibold text-sm text-[var(--text-primary)]">{getScanDisplayName(scan)}</h4>
+              <Badge tone="green" size="sm">Reported</Badge>
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-secondary)]">
+              <span>{humanScanModality(scan)}</span>
+              {scan.bodyPart && <span>Body part: {scan.bodyPart}</span>}
+              <span>{scan.completedAt ? new Date(scan.completedAt).toLocaleString() : 'Completion date not recorded'}</span>
+              {imageCount > 0 && <span className="inline-flex items-center gap-1 text-[var(--icon-indigo-text)]"><ImageIcon className="w-3 h-3" />{imageCount} image{imageCount === 1 ? '' : 's'}</span>}
+            </div>
+          </div>
+          <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
+            <Button variant="ghost" size="sm" iconOnly icon={Printer} onClick={onPrint} loading={printing} aria-label="Print report" title="Print report" />
+            <Button variant="ghost" size="sm" iconOnly icon={MessageSquare} onClick={onSend} aria-label="Send report" title="Send report" />
+            {canEdit && <Button variant="ghost" size="sm" iconOnly icon={Edit} onClick={onEdit} aria-label="Edit report" title="Edit report" />}
+            <Button variant="ghost" size="sm" iconOnly icon={expanded ? ChevronDown : ChevronRight} onClick={() => setExpanded(v => !v)} aria-label={expanded ? 'Collapse report' : 'Expand report'} />
+          </div>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h4 className="font-semibold text-sm text-[var(--text-primary)] truncate">
-              {getScanDisplayName(scan)}
-            </h4>
-            <Badge tone="green" className="flex-shrink-0">Completed</Badge>
-          </div>
-          <div className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] mt-0.5 flex-wrap">
-            <span className="inline-flex items-center gap-1">
-              <Scan className="w-2.5 h-2.5" />
-              {humanScanModality(scan)}
-            </span>
-            {scan.bodyPart && (
-              <>
-                <span className="opacity-40">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Stethoscope className="w-2.5 h-2.5" />
-                  {scan.bodyPart}
-                </span>
-              </>
-            )}
-            <span className="opacity-40">·</span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="w-2.5 h-2.5" />
-              {scan.completedAt ? new Date(scan.completedAt).toLocaleString() : '—'}
-            </span>
+        {expanded && (
+          <div className="border-t border-[var(--border-color)] bg-[var(--bg-main)]/45 p-4 space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { label: 'Modality', value: humanScanModality(scan) },
+                { label: 'Body part', value: scan.bodyPart || '—' },
+                { label: 'Priority', value: String(scan.priority || 'routine').toUpperCase() },
+                { label: 'Requested', value: scan.requestedAt ? new Date(scan.requestedAt).toLocaleDateString() : '—' },
+              ].map(item => (
+                <div key={item.label} className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 min-w-0">
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">{item.label}</p>
+                  <p className="mt-1 text-xs font-semibold text-[var(--text-primary)] break-words">{item.value}</p>
+                </div>
+              ))}
+            </div>
+
+            {findings && <ReportSection title="Findings">{findings}</ReportSection>}
+            {impression && <ReportSection title="Impression / Conclusion" tone="accent">{impression}</ReportSection>}
+            {notes && <ReportSection title="Additional notes">{notes}</ReportSection>}
+
             {imageCount > 0 && (
-              <>
-                <span className="opacity-40">·</span>
-                <span className="inline-flex items-center gap-1 text-[var(--icon-indigo-text)] font-medium">
-                  <ImageIcon className="w-2.5 h-2.5" />
-                  {imageCount} image{imageCount !== 1 ? 's' : ''}
-                </span>
-              </>
+              <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h5 className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Attached images</h5>
+                  <span className="text-[10px] text-[var(--text-secondary)]">{imageCount} file{imageCount === 1 ? '' : 's'}</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {imageUrls.map((url, idx) => (
+                    <button key={`${url}-${idx}`} type="button" onClick={() => setPreviewImage(url)} className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
+                      <img src={url} alt={`Scan attachment ${idx + 1}`} className="w-full h-full object-cover transition-transform group-hover:scale-[1.03]" />
+                      <span className="absolute inset-x-0 bottom-0 bg-black/60 px-2 py-1 text-left text-[10px] text-white">Image {idx + 1}</span>
+                      <span className="absolute right-2 top-2 rounded-md bg-black/60 p-1 text-white"><Maximize2 className="w-3 h-3" /></span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {!findings && !impression && !notes && imageCount === 0 && (
+              <p className="rounded-lg border border-dashed border-[var(--border-color)] py-5 text-center text-xs text-[var(--text-tertiary)]">No report details or images have been recorded.</p>
             )}
           </div>
-        </div>
-
-        <div className="flex items-center gap-0.5 flex-shrink-0" onClick={e => e.stopPropagation()}>
-          <Button variant="ghost" size="sm" iconOnly icon={Printer} onClick={onPrint} loading={printing} aria-label="Print" />
-          <Button variant="ghost" size="sm" iconOnly icon={MessageSquare} onClick={onSend} aria-label="Send" />
-          {canEdit && (
-            <Button variant="ghost" size="sm" iconOnly icon={Edit} onClick={onEdit} aria-label="Edit" />
-          )}
-          <button
-            onClick={() => setExpanded(v => !v)}
-            className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-main)] transition-all"
-            title={expanded ? 'Collapse' : 'Expand'}
-          >
-            {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-          </button>
-        </div>
+        )}
       </div>
 
-      {expanded && (
-        <div className="px-4 pb-4 pt-2 bg-[var(--bg-main)]/40 border-t border-[var(--border-color)] space-y-3">
-          {scan.findings && (
-            <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5 flex items-center gap-1.5">
-                <FileText className="w-3 h-3" /> Findings
-              </p>
-              <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
-                {scan.findings}
-              </p>
-            </div>
-          )}
-          {scan.impression && (
-            <div className="bg-[var(--icon-indigo-bg)] border border-[var(--border-color)] rounded-lg p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--icon-indigo-text)] mb-1.5 flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3" /> Impression
-              </p>
-              <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
-                {scan.impression}
-              </p>
-            </div>
-          )}
-          {scan.result && typeof scan.result === 'string' && (
-            <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5 flex items-center gap-1.5">
-                <Info className="w-3 h-3" /> Notes
-              </p>
-              <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
-                {scan.result}
-              </p>
-            </div>
-          )}
-          {imageCount > 0 && (
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-2 flex items-center gap-1.5">
-                <ImageIcon className="w-3 h-3" /> Images ({imageCount})
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {scan.imageUrls.map((url: string, idx: number) => (
-                  <Button
-                    key={idx}
-                    variant="secondary"
-                    size="xs"
-                    icon={ImageIcon}
-                    onClick={() => setPreviewImage(url)}
-                    className="group"
-                  >
-                    Image {idx + 1}
-                    <Maximize2 className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-          {!scan.findings && !scan.impression && !scan.result && imageCount === 0 && (
-            <div className="text-center py-4">
-              <p className="text-xs text-[var(--text-tertiary)] italic">No result details recorded</p>
-            </div>
-          )}
-        </div>
-      )}
-
       {previewImage && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Scan image preview"
-          onClick={() => setPreviewImage(null)}
-        >
-          <Button
-            type="button"
-            variant="secondary"
-            iconOnly
-            icon={X}
-            onClick={() => setPreviewImage(null)}
-            aria-label="Close image preview"
-            autoFocus
-            className="absolute right-4 top-4"
-          />
-          <img
-            src={previewImage}
-            alt="Scan"
-            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain"
-            onClick={(event) => event.stopPropagation()}
-          />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Scan image preview" onClick={() => setPreviewImage(null)}>
+          <Button type="button" variant="secondary" iconOnly icon={X} onClick={() => setPreviewImage(null)} aria-label="Close image preview" className="absolute right-4 top-4" />
+          <img src={previewImage} alt="Scan attachment preview" className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain" onClick={event => event.stopPropagation()} />
         </div>
       )}
-    </div>
+    </article>
   );
 };
 
