@@ -74,7 +74,6 @@ const Scans = lazy(() => import('./pages/Scans'));
 const InvoiceManagement = lazy(() => import('./pages/InvoiceManagement'));
 const RequisitionManagement = lazy(() => import('./pages/RequisitionManagement'));
 const StockTransactions = lazy(() => import('./pages/StockTransactions'));
-const StockTransfers = lazy(() => import('./pages/StockTransfers'));
 const StockReports = lazy(() => import('./pages/StockReports'));
 const PatientBillingItems = lazy(() => import('./pages/PatientBillingItems'));
 const TaxSummary = lazy(() => import('./pages/TaxSummary'));
@@ -255,7 +254,7 @@ function App() {
 
           {/* Stock Reports */}
           <Route path="stock/reports" element={<ProtectedRoute><StockReports /></ProtectedRoute>} />
-          <Route path="stock/transfers" element={<ProtectedRoute><StockTransfers /></ProtectedRoute>} />
+          <Route path="stock/transfers" element={<Navigate to="/dashboard/requisitions" replace />} />
 
           {/* Stock Management */}
           <Route path="invoices"            element={<ProtectedRoute><InvoiceManagement /></ProtectedRoute>} />

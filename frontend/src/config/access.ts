@@ -16,7 +16,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import type { LucideIcon } from 'lucide-react';
 import {
-  Activity, ArrowLeftRight, Baby, BarChart3, BedDouble, Bell,
+  Activity, Baby, BarChart3, BedDouble, Bell,
   Building, Calendar, Clipboard, ClipboardList, DollarSign, FileText,
   Heart, HeartPulse, LayoutDashboard, Microscope, Package, Pill, Scan,
   ScrollText, Scissors, Send, Settings as SettingsIcon, Shield, Store, Stethoscope,
@@ -41,7 +41,7 @@ export type PageKey =
   | 'family_planning' | 'immunization_due' | 'service_catalog' | 'referrals'
   | 'laboratory' | 'scans'
   | 'pharmacy' | 'dispense_medication' | 'inventory' | 'stock_management'
-  | 'stock_transactions' | 'stock_reports' | 'stock_transfers'
+  | 'stock_transactions' | 'stock_reports'
   | 'requisitions' | 'invoices'
   | 'billing' | 'billing_tax_summary' | 'insurance_claims' | 'insurance_providers' | 'corporate'
   | 'estimates' | 'counter'
@@ -109,8 +109,7 @@ export const PAGES: PageDef[] = [
   { key: 'stock_management', paths: ['/dashboard/stock'], roles: ['pharmacist'], label: 'Stock', icon: Warehouse, group: 'Pharmacy' },
   { key: 'stock_transactions', paths: ['/dashboard/transactions'], roles: ['pharmacist', 'accounts'], label: 'Stock Transactions', icon: FileText, group: 'Pharmacy' },
   { key: 'stock_reports', paths: ['/dashboard/stock/reports'], roles: ['pharmacist', 'accounts', 'admin', 'super_admin'], label: 'Stock Reports', icon: BarChart3, group: 'Pharmacy' },
-  { key: 'stock_transfers', paths: ['/dashboard/stock/transfers'], roles: ['pharmacist', 'doctor', 'nurse', 'midwife', 'lab_tech', 'sonographer', 'records'], label: 'Stock Transfers', icon: ArrowLeftRight, group: 'Pharmacy' },
-  { key: 'requisitions', paths: ['/dashboard/requisitions', '/dashboard/requisitions/create'], patterns: ['/dashboard/requisitions/:id'], roles: EVERYONE, navRoles: EVERYONE, label: 'Requisitions', icon: ClipboardList, group: 'Pharmacy' },
+  { key: 'requisitions', paths: ['/dashboard/requisitions', '/dashboard/requisitions/create', '/dashboard/stock/transfers'], patterns: ['/dashboard/requisitions/:id'], roles: EVERYONE, navRoles: EVERYONE, label: 'Requisitions', icon: ClipboardList, group: 'Pharmacy' },
 
   // ── Revenue ────────────────────────────────────────────────────────────────
   { key: 'invoices', paths: ['/dashboard/invoices', '/dashboard/invoices/create'], patterns: ['/dashboard/invoices/:id'], roles: ['pharmacist', 'records'], label: 'Purchase Invoices', icon: FileText, group: 'Pharmacy' },
