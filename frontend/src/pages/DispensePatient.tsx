@@ -732,153 +732,61 @@ export default function DispensePatient() {
                 {prescribedMeds.map((med: any) => {
                   const stock = getStockFor(med);
                   const avail = getDepartmentAvailable(stock);
-                  const needed = 1;
                   const dispensedQty = toNum(med.dispensedQuantity, 0);
-                  const hasStock = avail >= needed;
-                  const lowStock = avail > 0 && avail < needed;
+                  const hasStock = avail > 0;
                   const noStock = avail === 0;
-                  const unitCost = toNum(
-                    med.dispensedUnitCost,
-                    toNum(med.unitCost, toNum(stock?.costPrice, 0))
-                  );
                   const isDispensed = med.status === 'dispensed' || med.status === 'administered';
-                  const unit = stock?.unitOfMeasure || 'units';
                   const prescriberName =
                     med.prescribedBy?.fullName ||
                     med.prescriber?.fullName ||
                     med.User_Medication_prescribedByIdToUser?.fullName ||
                     med.prescribedByName ||
                     '—';
-                  const prescribedAtRaw =
-                    med.prescribedAt || med.createdAt || attendance?.dateTime;
+                  const prescribedAtRaw = med.prescribedAt || med.createdAt || attendance?.dateTime;
                   const status = isDispensed ? 'dispensed' : med.dispensingStartedAt ? 'in_progress' : 'prescribed';
                   return (
-                    <article
-                      key={med.id}
-                      className="p-4 sm:p-5 hover:bg-[var(--bg-main)]/60 transition-colors"
-                    >
-                      <div className="flex flex-col gap-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex min-w-0 items-start gap-3">
-                            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--icon-purple-bg)]">
-                              <Pill className="h-5 w-5 text-[var(--icon-purple-text)]" />
-                            </div>
-                            <div className="min-w-0">
-                              <h3 className="text-sm sm:text-base font-bold leading-snug text-[var(--text-primary)]">
-                                {med.name}
-                              </h3>
-                              <p className="mt-1 text-xs text-[var(--text-tertiary)]">
-                                Prescription
-                                {med.instructions ? ' · Additional instructions below' : ''}
-                              </p>
-                            </div>
+                    <article key={med.id} className="px-3 py-3 hover:bg-[var(--bg-main)]/50 transition-colors">
+                      <div className="min-w-0 overflow-x-auto">
+                        <div className="grid min-w-[920px] grid-cols-[1.5fr_2fr_0.75fr_0.75fr_1.1fr_1fr_0.8fr_1.2fr] items-center gap-3">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Pill className="h-4 w-4 shrink-0 text-[var(--icon-purple-text)]" />
+                            <span className="truncate text-xs font-semibold text-[var(--text-primary)]" title={med.name}>{med.name}</span>
                           </div>
-                          <StatusBadge status={status} />
-                        </div>
-
-                        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3 sm:p-4">
-                          <div className="mb-2 flex items-center gap-2">
-                            <FileText className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">
-                              Prescription details
+                          <div className="min-w-0">
+                            <p className="truncate text-xs text-[var(--text-primary)]" title={[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ')}>
+                              {[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ') || 'As directed'}
                             </p>
+                            {med.instructions && <p className="truncate text-[10px] text-[var(--text-tertiary)]" title={med.instructions}>{med.instructions}</p>}
                           </div>
-                          <div className="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-4">
-                            {[
-                              { label: 'Dosage', value: med.dosage },
-                              { label: 'Frequency', value: med.frequency },
-                              { label: 'Duration', value: med.duration },
-                              { label: 'Route', value: med.route },
-                            ].map((detail) => (
-                              <div key={detail.label} className="min-w-0">
-                                <p className="text-[10px] font-medium text-[var(--text-tertiary)]">{detail.label}</p>
-                                <p className="mt-0.5 break-words text-xs font-semibold text-[var(--text-primary)]">
-                                  {detail.value || '—'}
-                                </p>
-                              </div>
-                            ))}
+                          <div className="min-w-0">
+                            <p className="text-[10px] text-[var(--text-tertiary)]">Quantity</p>
+                            <p className="text-xs font-semibold text-[var(--text-primary)]">{toNum(med.quantity, 1)} {stock?.unitOfMeasure || 'units'}</p>
                           </div>
-                          {med.instructions && (
-                            <div className="mt-3 border-t border-[var(--border-color)] pt-3">
-                              <p className="text-[10px] font-semibold text-[var(--text-tertiary)]">Instructions</p>
-                              <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[var(--text-secondary)]">
-                                {med.instructions}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
-                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Prescribed quantity</p>
-                            <p className="mt-1 text-sm font-bold text-[var(--text-primary)]">{toNum(med.quantity, 1)} <span className="text-[10px] font-medium text-[var(--text-tertiary)]">{unit}</span></p>
+                          <div className="min-w-0">
+                            <p className="text-[10px] text-[var(--text-tertiary)]">Stock</p>
+                            <p className={`text-xs font-semibold ${noStock ? 'text-[var(--icon-red-text)]' : 'text-[var(--icon-green-text)]'}`}>{avail}</p>
                           </div>
-                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
-                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Stock available</p>
-                            <p className={`mt-1 text-sm font-bold ${noStock ? 'text-[var(--icon-red-text)]' : lowStock ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--icon-green-text)]'}`}>
-                              {avail} <span className="text-[10px] font-medium text-[var(--text-tertiary)]">{unit}</span>
-                            </p>
+                          <div className="min-w-0">
+                            <p className="text-[10px] text-[var(--text-tertiary)]">Prescribed by</p>
+                            <p className="truncate text-xs font-medium text-[var(--text-primary)]" title={prescriberName}>{prescriberName}</p>
                           </div>
-                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
-                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Prescribed by</p>
-                            <p className="mt-1 truncate text-xs font-semibold text-[var(--text-primary)]">{prescriberName}</p>
-                          </div>
-                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
-                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Prescribed on</p>
-                            <p className="mt-1 text-xs font-semibold text-[var(--text-primary)]">{formatDate(prescribedAtRaw)}</p>
+                          <div className="min-w-0">
+                            <p className="text-[10px] text-[var(--text-tertiary)]">Prescribed on</p>
+                            <p className="text-xs text-[var(--text-primary)]">{formatDate(prescribedAtRaw)}</p>
                             <p className="text-[10px] text-[var(--text-tertiary)]">{formatTime(prescribedAtRaw)}</p>
                           </div>
-                        </div>
-
-                        {isDispensed && (
-                          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--icon-green-bg)] px-3 py-2.5">
-                            <span className="text-xs font-semibold text-[var(--icon-green-text)]">Dispensed successfully</span>
-                            <span className="text-xs font-bold text-[var(--icon-green-text)]">
-                              {dispensedQty} dispensed · GHS {(unitCost * dispensedQty).toFixed(2)}
-                            </span>
+                          <div className="flex min-w-0 items-center">
+                            <StatusBadge status={status} />
                           </div>
-                        )}
-
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] pt-3">
-                          <div className="flex items-center gap-2">
-                            {!isDispensed && noStock && (
-                              <Badge tone="red"><AlertCircle className="h-3 w-3" /> Out of stock</Badge>
-                            )}
-                            {!isDispensed && lowStock && (
-                              <Badge tone="yellow">Low stock · {avail} {unit}</Badge>
-                            )}
-                            {!isDispensed && hasStock && (
-                              <Badge tone="green"><CheckCircle className="h-3 w-3" /> Available</Badge>
-                            )}
-                          </div>
-                          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              icon={Printer}
-                              className="flex-1 sm:flex-none"
-                              disabled={printingId === med.id}
-                              onClick={() => handlePrint(med)}
-                            >
-                              Print
-                            </Button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button size="sm" variant="ghost" iconOnly icon={Printer} aria-label="Print prescription" disabled={printingId === med.id} onClick={() => handlePrint(med)} />
                             {!isDispensed && canDispense && (
-                              <Button
-                                size="sm"
-                                variant="soft"
-                                accent="green"
-                                icon={Zap}
-                                className="flex-1 sm:flex-none"
-                                loading={dispensingId === med.id}
-                                disabled={!hasStock || dispensingId === med.id}
-                                onClick={() => handleDispenseClick(med)}
-                              >
-                                {med.dispensingStartedAt ? 'Continue dispensing' : 'Dispense medicine'}
+                              <Button size="sm" variant="soft" accent="green" loading={dispensingId === med.id} disabled={!hasStock || dispensingId === med.id} onClick={() => handleDispenseClick(med)}>
+                                {med.dispensingStartedAt ? 'Continue' : 'Dispense'}
                               </Button>
                             )}
-                            {!isDispensed && !canDispense && (
-                              <span className="text-xs text-[var(--text-tertiary)]">Dispensing unavailable for this visit</span>
-                            )}
+                            {!isDispensed && !canDispense && <span className="text-[10px] text-[var(--text-tertiary)]">Unavailable</span>}
+                            {isDispensed && <span className="text-[10px] font-medium text-[var(--icon-green-text)]">{dispensedQty} dispensed</span>}
                           </div>
                         </div>
                       </div>
