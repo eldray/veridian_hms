@@ -16,6 +16,9 @@ import {
   Mail,
 } from 'lucide-react';
 import { useToast } from '../store/toastStore';
+import { useAuthStore } from '../store/authStore';
+import { verifyNHISEligibility, manualVerifyNHISMembership } from '../api';
+import { describeApiError } from '../utils/apiError';
 import type { PaymentMode, InsuranceDetails, InsuranceProvider } from '../types';
 import { useCorporateStore, type CorporateAccount } from '../store/corporateStore';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -865,6 +868,51 @@ function NHISForm({
   activeMode,
 }: any) {
   const error = nhisNumberError(safeInsurance.insuranceNumber);
+  const { user } = useAuthStore();
+  const { error: toastError, success: toastSuccess } = useToast();
+  const [verification, setVerification] = useState<{ memberNumber: string; status: 'verified' | 'manual' | 'ineligible' | 'failed'; message: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [manualEvidenceConfirmed, setManualEvidenceConfirmed] = useState(false);
+  const allowed = ['admin', 'super_admin', 'accounts', 'records', 'nurse', 'midwife'].includes(String(user?.role || '').toLowerCase());
+  const currentVerification = verification?.memberNumber === String(safeInsurance.insuranceNumber || '').trim() ? verification : null;
+  const checkNHIS = async () => {
+    const memberNumber = String(safeInsurance.insuranceNumber || '').trim();
+    if (!memberNumber) { toastError('NHIS number required', 'Enter the membership number first.'); return; }
+    setChecking(true); setVerification(null); setManualEvidenceConfirmed(false);
+    try {
+      const result = await verifyNHISEligibility(memberNumber);
+      const eligible = result?.success === true && result?.data?.isActive === true && result?.data?.isEligible === true;
+      const message = result?.message || (eligible ? 'NHIA confirmed active eligibility.' : 'NHIA did not confirm active eligibility.');
+      const unavailable = /not configured|api error|access token|credentials|connection|timeout|network|temporarily unavailable|server error/i.test(message);
+      setVerification({ memberNumber, status: eligible ? 'verified' : unavailable ? 'failed' : 'ineligible', message });
+      if (eligible) {
+        if (result.data.expiryDate) updateInsuranceField('endDate', String(result.data.expiryDate).slice(0, 10));
+        updateInsuranceField('isActive', true);
+        toastSuccess('NHIS membership verified', 'NHIA confirmed the membership is active and eligible.');
+      } else toastError(unavailable ? 'NHIA connection unavailable' : 'NHIS eligibility not confirmed', message);
+    } catch (err: any) {
+      const message = describeApiError(err, 'Could not verify this membership with NHIA.');
+      const unavailable = /not configured|api error|access token|credentials|connection|timeout|network|temporarily unavailable|server error/i.test(message);
+      setVerification({ memberNumber, status: unavailable ? 'failed' : 'ineligible', message });
+      toastError(unavailable ? 'NHIA connection unavailable' : 'NHIS eligibility not confirmed', message);
+    } finally { setChecking(false); }
+  };
+  const recordManualCheck = async () => {
+    const memberNumber = String(safeInsurance.insuranceNumber || '').trim();
+    const expiryDate = String(safeInsurance.endDate || '').slice(0, 10);
+    if (currentVerification?.status !== 'failed') { toastError('NHIA check required', 'Manual fallback is only available after NHIA connection failure.'); return; }
+    if (!allowed) { toastError('Permission required', 'Your role cannot record a manual NHIS check.'); return; }
+    if (!patientId || !memberNumber || !expiryDate || !manualEvidenceConfirmed) { toastError('Details required', 'Patient, membership number, expiry date and evidence confirmation are required.'); return; }
+    setChecking(true);
+    try {
+      const result = await manualVerifyNHISMembership({ patientId, policyNumber: memberNumber, expiryDate, evidenceConfirmed: true });
+      if (!result?.success) throw new Error(result?.message || 'Manual verification failed.');
+      setVerification({ memberNumber, status: 'manual', message: 'Manual check recorded; this is not an NHIA portal verification.' });
+      updateInsuranceField('isActive', true);
+      toastSuccess('Manual membership check recorded', 'The staff member and manual-check method were recorded.');
+    } catch (err: any) { toastError('Manual check failed', describeApiError(err, 'Could not record manual check.')); }
+    finally { setChecking(false); }
+  };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <FormRow>
@@ -916,6 +964,20 @@ function NHISForm({
 
       <CoverageDuration startDate={safeInsurance.startDate} endDate={safeInsurance.endDate} />
       <InsuranceNote />
+
+      <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-3 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-[var(--text-primary)]">NHIS Membership Verification</p>
+          {currentVerification && <span className={`text-xs font-medium ${['verified','manual'].includes(currentVerification.status) ? 'text-[var(--icon-green-text)]' : currentVerification.status === 'failed' ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--icon-red-text)]'}`}>{currentVerification.status === 'verified' ? 'NHIA verified' : currentVerification.status === 'manual' ? 'Manual check' : currentVerification.status === 'failed' ? 'Connection unavailable' : 'Not eligible'}</span>}
+        </div>
+        {allowed ? <button type="button" onClick={checkNHIS} disabled={checking || !safeInsurance.insuranceNumber} className="inline-flex items-center rounded-lg px-3 py-2 text-xs font-semibold bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] disabled:opacity-50">{checking ? 'Checking NHIA…' : 'Check NHIS Card Status'}</button> : <p className="text-xs text-[var(--text-secondary)]">Membership verification is available to administrators, accounts, records, nurses and midwives.</p>}
+        {currentVerification && <p className="text-xs text-[var(--text-secondary)]">{currentVerification.message}</p>}
+        {currentVerification?.status === 'failed' && allowed && <div className="space-y-2 border-t border-[var(--border-color)] pt-2">
+          <p className="text-xs text-[var(--text-secondary)]">Only use manual verification when NHIA is unavailable. Confirm the patient's physical or digital evidence; this is recorded as a manual check, not NHIA verification.</p>
+          <label className="flex items-start gap-2 text-xs text-[var(--text-primary)]"><input type="checkbox" checked={manualEvidenceConfirmed} onChange={(e) => setManualEvidenceConfirmed(e.target.checked)} disabled={checking} className="mt-0.5" />I have checked the membership evidence and confirm it is valid.</label>
+          <button type="button" onClick={recordManualCheck} disabled={!manualEvidenceConfirmed || checking || !patientId || !safeInsurance.endDate} className="inline-flex rounded-lg px-3 py-2 text-xs font-semibold bg-[var(--icon-yellow-text)] text-white disabled:opacity-50">Record Manual Membership Check</button>
+        </div>}
+      </div>
 
       {patientId && (
         <CtaButton
