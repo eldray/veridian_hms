@@ -84,14 +84,14 @@ export const createSettingsRoutes = () => {
 
   router.post(
     '/nhis/verify-eligibility',
-    requireRole(['admin', 'accounts', 'records']),
+    requireRole(['admin', 'accounts', 'records', 'nurse', 'midwife']),
     [body('policyNumber').notEmpty().withMessage('Policy number is required').trim()],
     settingsController.verifyNHISEligibility
   );
 
   router.post(
     '/nhis/manual-verify-membership',
-    requireRole(['admin', 'accounts', 'records']),
+    requireRole(['admin', 'accounts', 'records', 'nurse', 'midwife']),
     [
       body('patientId').notEmpty().trim().withMessage('Patient ID is required'),
       body('policyNumber').notEmpty().trim().withMessage('Policy number is required'),
@@ -103,7 +103,7 @@ export const createSettingsRoutes = () => {
 
   router.post(
     '/nhis/bulk-verify-eligibility',
-    requireRole(['admin', 'accounts', 'records']),
+    requireRole(['admin', 'accounts', 'records', 'nurse', 'midwife']),
     [
       body('policyNumbers')
         .isArray({ min: 1, max: 100 })
@@ -116,7 +116,7 @@ export const createSettingsRoutes = () => {
 
   router.post(
     '/nhis/generate-ccc',
-    requireRole(['admin', 'accounts', 'records']),
+    requireRole(['admin', 'accounts', 'records', 'nurse', 'midwife']),
     [
       body('policyNumber').notEmpty().trim().withMessage('Policy number is required'),
       body('encounterId').notEmpty().trim().withMessage('Encounter ID is required'),
