@@ -57,12 +57,12 @@ export const createSettingsRoutes = () => {
     '/nhis/config',
     requireRole(['admin']),
     [
-      body('nhisApiBaseUrl').optional().isURL().withMessage('Valid NHIS API base URL required'),
+      body('nhisApiBaseUrl').optional({ values: 'falsy' }).isURL().withMessage('Valid NHIS API base URL required'),
       body('nhisApiClientId').optional().trim(),
       body('nhisApiClientSecret').optional().trim(),
-      body('nhisApiTokenEndpoint').optional().isURL().withMessage('Valid token endpoint URL required'),
-      body('nhisApiEligibilityEndpoint').optional().isURL().withMessage('Valid eligibility endpoint URL required'),
-      body('nhisApiCccEndpoint').optional().isURL().withMessage('Valid CCC endpoint URL required'),
+      body('nhisApiTokenEndpoint').optional({ values: 'falsy' }).isURL().withMessage('Valid token endpoint URL required'),
+      body('nhisApiEligibilityEndpoint').optional({ values: 'falsy' }).isURL().withMessage('Valid eligibility endpoint URL required'),
+      body('nhisApiCccEndpoint').optional({ values: 'falsy' }).isURL().withMessage('Valid CCC endpoint URL required'),
       body('nhisApiActive').optional().isBoolean(),
       body('nhisFacilityCode').optional().trim(),
       body('nhisFacilityType').optional().isIn([
@@ -71,7 +71,7 @@ export const createSettingsRoutes = () => {
       body('nhisAccreditationNumber').optional().trim(),
       body('nhisContactPerson').optional().trim(),
       body('nhisContactPhone').optional().trim(),
-      body('nhisContactEmail').optional().isEmail().withMessage('Valid contact email required'),
+      body('nhisContactEmail').optional({ values: 'falsy' }).isEmail().withMessage('Valid contact email required'),
     ],
     settingsController.updateNHISApiConfig
   );
