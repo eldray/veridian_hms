@@ -145,7 +145,7 @@ export default function ServiceCatalogTab() {
       setNhisPayerName(result?.payer?.name || 'NHIS');
       setNhisPolicyConfigured(Boolean(result?.configured));
       setNhisCoverageVerified(typeof rule?.isCovered === 'boolean');
-      setNhisAuthorizationVerified(typeof rule?.authorizationRequired === 'boolean');
+      setNhisAuthorizationVerified(true);
       setNhisPolicy({ isCovered: rule?.isCovered === true, authorizationRequired: rule?.authorizationRequired === true, prescribingLevel: rule?.prescribingLevel || 'C', copaymentMode: 'none', copaymentAmount: '', copaymentPercentage: '', tariffPrice: rule?.tariffPrice == null ? '' : String(rule.tariffPrice), effectiveFrom: rule?.effectiveFrom ? String(rule.effectiveFrom).slice(0, 10) : new Date().toISOString().slice(0, 10), effectiveTo: rule?.effectiveTo ? String(rule.effectiveTo).slice(0, 10) : '', notes: rule?.notes || '' });
     } catch (error: any) {
       setNhisPolicyConfigured(false); setNhisCoverageVerified(false); setNhisAuthorizationVerified(false);
