@@ -616,13 +616,13 @@ export default function NewAttendanceModal({
                     <input
                       type="text"
                       value={nhisCCC}
-                      onChange={(e) => setNhisCCC(e.target.value.replace(/\\D/g, '').slice(0, 5))}
+                      onChange={(e) => setNhisCCC(e.target.value.replace(/\D/g, '').slice(0, 5))}
                       placeholder="Enter 5-digit CCC code"
                       className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm"
                       required={isEditMode}
                       disabled={isLoading}
                       inputMode="numeric"
-                      pattern="\\d{5}"
+                      pattern="\d{5}"
                       title="NHIS CCC code must be exactly 5 digits"
                     />
                     {isEditMode && attendanceData?.id && (
