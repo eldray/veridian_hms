@@ -191,7 +191,7 @@ export default function NewAttendanceModal({
         if (Number.isNaN(expiryDate.getTime()) || expiryDate.getTime() < Date.now()) errors.push('NHIS membership has expired or has an invalid expiry date');
         if (nhisActive === true && !Number.isNaN(expiryDate.getTime()) && expiryDate.getTime() >= Date.now() && isEditMode) {
           if (!nhisCCC.trim()) errors.push('NHIS CCC code is required for an active NHIS membership');
-          else if (!/^\\d{5}$/.test(nhisCCC.trim())) errors.push('NHIS CCC code must be exactly 5 digits');
+          else if (!/^\d{5}$/.test(nhisCCC.trim())) errors.push('NHIS CCC code must be exactly 5 digits');
         }
       }
     }
@@ -593,13 +593,13 @@ export default function NewAttendanceModal({
                     <input
                       type="text"
                       value={nhisCCC}
-                      onChange={(e) => setNhisCCC(e.target.value.replace(/\\D/g, '').slice(0, 5))}
+                      onChange={(e) => setNhisCCC(e.target.value.replace(/\D/g, '').slice(0, 5))}
                       placeholder="Enter 5-digit CCC code"
                       className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm"
                       required={isEditMode}
                       disabled={isLoading}
                       inputMode="numeric"
-                      pattern="\\d{5}"
+                      pattern="\d{5}"
                       title="NHIS CCC code must be exactly 5 digits"
                     />
                     {isEditMode && attendanceData?.id && (
