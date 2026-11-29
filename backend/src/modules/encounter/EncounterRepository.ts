@@ -1215,7 +1215,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     const actorId = await this.requireActorId(userId);
     const encounter = await this.prisma.attendance.findUnique({
       where: { id: encounterId },
-      select: { id: true, patientId: true, paymentMode: true, insuranceProviderId: true, status: true, finalizedAt: true },
+      select: { id: true, patientId: true, providerId: true, paymentMode: true, insuranceProviderId: true, status: true, finalizedAt: true },
     });
     if (!encounter) throw new NotFoundError('Encounter', encounterId);
     if (['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(encounter.status)) {
@@ -1321,13 +1321,31 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         throw new ValidationError('Configure the active hospital NHIS facility type before prescribing NHIS medicines.');
       }
 
-      const prescriber = await this.prisma.user.findUnique({
+      const actor = await this.prisma.user.findUnique({
         where: { id: actorId },
-        select: { role: true, licenseNumber: true, specialization: true, isActive: true },
+        select: { id: true, role: true, licenseNumber: true, specialization: true, isActive: true },
       });
-      if (!prescriber || !prescriber.isActive) {
-        throw new UnauthorizedError('Your prescribing account is inactive. Please sign in again.');
+      if (!actor || !actor.isActive) {
+        throw new UnauthorizedError('Your account is inactive. Please sign in again.');
       }
+
+      // Administrators retain full workflow access. For NHIS, however, the
+      // attendance's assigned clinician is the accountable prescriber; the
+      // administrator remains the actor in the audit trail.
+      let assignedClinician = null;
+      if (actor.role === 'admin' || actor.role === 'super_admin') {
+        if (!encounter.providerId) {
+          throw new ValidationError(
+            'Assign an active, licensed doctor, midwife or nurse to this attendance before an administrator enters an NHIS prescription.',
+          );
+        }
+        assignedClinician = await this.prisma.user.findUnique({
+          where: { id: encounter.providerId },
+          select: { id: true, role: true, licenseNumber: true, specialization: true, isActive: true },
+        });
+      }
+      const prescriber = resolveNHISPrescriber(actor, assignedClinician);
+      const prescribingUserId = prescriber.id;
 
       let hasDoctorAtFacility: boolean | undefined;
       if (hospital.nhisFacilityType === 'Health_Center' &&
@@ -1451,7 +1469,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
           prnMinimumIntervalHours: data.prnMinimumIntervalHours ?? null,
           quantity,
           status: 'prescribed',
-          prescribedById: actorId,
+          prescribedById: encounter.paymentMode === 'nhis' ? prescribingUserId : actorId,
           prescribedAt,
         },
         include: {
