@@ -1591,8 +1591,20 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         const dispensingUser = await tx.user.findUnique({
           where: { id: actorId }, select: { departmentId: true, role: true },
         });
-        const departmentId = dispensingUser?.departmentId;
-        if (!departmentId) throw new ValidationError('Assign the dispensing user to a pharmacy/issuing department before dispensing');
+        const isAdmin = ['admin', 'super_admin'].includes(String(dispensingUser?.role || '').toLowerCase());
+        // Admins may issue stock from an explicitly selected department. Other roles
+        // are always restricted to their own assigned department, even if a client
+        // attempts to submit a different department ID.
+        const departmentId = isAdmin
+          ? (typeof data.issuingDepartmentId === 'string' ? data.issuingDepartmentId : null)
+          : dispensingUser?.departmentId;
+        if (!departmentId) {
+          throw new ValidationError(isAdmin
+            ? 'Select an issuing department before dispensing'
+            : 'Assign the dispensing user to a pharmacy/issuing department before dispensing');
+        }
+        const issuingDepartment = await tx.department.findUnique({ where: { id: departmentId }, select: { id: true, isActive: true } });
+        if (!issuingDepartment || issuingDepartment.isActive === false) throw new ValidationError('The selected issuing department is unavailable');
 
         const stockItem = med.StockItem;
         if (!stockItem.isActive) throw new ValidationError('Inactive stock items cannot be dispensed');
