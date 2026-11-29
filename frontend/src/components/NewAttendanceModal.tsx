@@ -23,6 +23,7 @@ interface NewAttendanceModalProps {
   onClose: () => void;
   isEditMode?: boolean;
   attendanceData?: any;
+  patientData?: any;
   refreshAttendanceOnEdit?: boolean;
 }
 
@@ -35,6 +36,7 @@ export default function NewAttendanceModal({
   onClose,
   isEditMode = false,
   attendanceData = null,
+  patientData = null,
   refreshAttendanceOnEdit = true
 }: NewAttendanceModalProps) {
   const { createAttendance, updateAttendance, getAttendance, isLoading } = useAttendanceStore();
@@ -53,7 +55,7 @@ export default function NewAttendanceModal({
   const [selectedCorporateAccountId, setResolvedCorporateAccountId] = useState(corporateAccountId || '');
   const [complaints, setComplaints] = useState('');
   const [status, setStatus] = useState<AttendanceStatus>('pending');
-  const [patient, setPatient] = useState<any>(null);
+  const [patient, setPatient] = useState<any>(patientData || null);
   const [showSuccess, setShowSuccess] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
@@ -77,6 +79,7 @@ export default function NewAttendanceModal({
     ? {
         ...(attendanceData?.Patient || attendanceData?.patient || {}),
         ...(attendanceData || {}),
+        ...(patientData || {}),
         ...(patient || {}),
       }
     : patient;
@@ -130,6 +133,7 @@ export default function NewAttendanceModal({
   // depending on the whole object here caused this effect to run again, refetch forever,
   // and eventually trip the API rate limiter.
   const initializedEditAttendanceId = useRef<string | null>(null);
+  const refreshedEditPatientId = useRef<string | null>(null);
 
   // Initialize edit mode from the selected row, then refresh the full persisted
   // attendance. The attendance register can supply a lightweight row without the
@@ -149,8 +153,27 @@ export default function NewAttendanceModal({
 
       const pid = attendanceData.patientId || patientId;
       if (pid) {
-        const patientData = getPatientById(pid) || attendanceData.Patient || attendanceData.patient || attendanceData;
-        setPatient(patientData);
+        const cachedPatient = getPatientById(pid);
+        const embeddedPatient = attendanceData.Patient || attendanceData.patient || {};
+        const initialPatient = { ...embeddedPatient, ...(cachedPatient || {}), ...(patientData || {}) };
+        setPatient(initialPatient);
+
+        // Attendance payloads can contain only the patient's name/folder summary.
+        // Fetch the full patient record once when demographics are missing.
+        const hasSex = Boolean(initialPatient.gender || initialPatient.sex);
+        const hasAge = initialPatient.age !== null && initialPatient.age !== undefined
+          || Boolean(initialPatient.dateOfBirth || initialPatient.dob);
+        if ((!hasSex || !hasAge) && refreshedEditPatientId.current !== String(pid)) {
+          refreshedEditPatientId.current = String(pid);
+          fetchPatient(pid)
+            .then((freshPatient) => {
+              if (!active) return;
+              setPatient((current: any) => ({ ...(current || {}), ...freshPatient }));
+            })
+            .catch((loadError: any) => {
+              console.warn('Could not refresh patient demographics for attendance editing:', loadError);
+            });
+        }
       }
 
       if (refreshAttendanceOnEdit && attendanceData.id) {
@@ -167,7 +190,7 @@ export default function NewAttendanceModal({
       }
     }
     return () => { active = false; };
-  }, [isEditMode, attendanceData, patientId, getPatientById, getAttendance, refreshAttendanceOnEdit]);
+  }, [isEditMode, attendanceData, patientId, getPatientById, getAttendance, fetchPatient, patientData, refreshAttendanceOnEdit]);
 
   // Populate membership/account information when the payment mode changes.
   useEffect(() => {

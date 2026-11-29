@@ -187,22 +187,36 @@ describe('medical and maternal worklist views', () => {
     expect(result.data[0].attendanceStatus).toBe('pending');
   });
 
-  it('uses saved clinical draft content as consultation in-progress, not open attendance alone', async () => {
-    const draftUpdatedAt = new Date();
+  it('keeps a consultation pending when only attendance notes or presenting complaint exist', async () => {
     const { repository, findMany } = queueRepository([
-      attendanceRow({ medicalNotes: 'History documented', finalizedAt: null, updatedAt: draftUpdatedAt }),
+      attendanceRow({ complaints: 'Headache', medicalNotes: 'History documented', finalizedAt: null }),
+    ]);
+
+    const result = await repository.getMedicalWorklist({ view: 'pending' });
+    const where = firstWhere(findMany);
+
+    expect(where.finalizedAt).toBeNull();
+    expect(where.NOT).toEqual({ AttendanceDiagnosis: { some: {} } });
+    expect(result.data[0].status).toBe('pending_doctor');
+    expect(result.pending).toBe(1);
+  });
+
+  it('moves a consultation to in progress only after a diagnosis is entered', async () => {
+    const { repository, findMany } = queueRepository([
+      attendanceRow({
+        complaints: 'Headache',
+        medicalNotes: 'History documented',
+        AttendanceDiagnosis: [{ id: 'diagnosis-1', diagnosis: 'Migraine' }],
+        finalizedAt: null,
+      }),
     ]);
 
     const result = await repository.getMedicalWorklist({ view: 'in_progress' });
     const where = firstWhere(findMany);
 
     expect(where.finalizedAt).toBeNull();
-    expect(where.AND).toEqual([expect.objectContaining({ OR: expect.arrayContaining([
-      { medicalNotes: { not: null } },
-      { assessment: { not: null } },
-    ]) })]);
+    expect(where.AND).toEqual([{ AttendanceDiagnosis: { some: {} } }]);
     expect(where.status).toBeUndefined();
-    expect(where.updatedAt).toBeUndefined();
     expect(result.data[0].status).toBe('in_progress');
     expect(result.inProgress).toBe(1);
   });
