@@ -286,12 +286,12 @@ export class EncounterController extends BaseController {
 
   dispenseMedication = this.asyncHandler(async (req: AuthRequest, res: Response) => {
     const { encounterId, medicationId } = req.params;
-    const { quantity, batchNumber, expiryDate } = req.body;
+    const { quantity, batchNumber, expiryDate, issuingDepartmentId } = req.body;
     const user = req.user!;
     const normalizedQuantity = Number(quantity);
     const normalizedExpiryDate = expiryDate ? new Date(expiryDate) : undefined;
 
-    const medication = await this.service.dispenseMedication(encounterId, medicationId, normalizedQuantity, user.id, batchNumber, normalizedExpiryDate);
+    const medication = await this.service.dispenseMedication(encounterId, medicationId, normalizedQuantity, user.id, batchNumber, normalizedExpiryDate, issuingDepartmentId);
     (req as any).auditHandled = true;
     return this.ok(res, medication, 'Medication dispensed successfully');
   });

@@ -1825,14 +1825,15 @@ export const startMedicationDispensing = async (encounterId: string, medicationI
 export const dispenseMedication = async (
   encounterId: string,
   medicationId: string,
-  data: { quantity: number; batchNumber?: string; expiryDate?: string }
+  data: { quantity: number; batchNumber?: string; expiryDate?: string; issuingDepartmentId?: string }
 ) => {
   // Dispensing has its own pharmacist-authorized route; the backend derives
   // the dispensing user and records the stock transaction atomically.
   const response = await api.put(`/encounters/${encounterId}/medications/${medicationId}/dispense`, {
     quantity: data.quantity,
     batchNumber: data.batchNumber,
-    expiryDate: data.expiryDate
+    expiryDate: data.expiryDate,
+    issuingDepartmentId: data.issuingDepartmentId
   });
   return response.data;
 };

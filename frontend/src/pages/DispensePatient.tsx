@@ -8,6 +8,7 @@ import { useAttendanceStore } from '../store/attendanceStore';
 import { usePatientStore } from '../store/patientStore';
 import { useStockStore } from '../store/stockStore';
 import { useAuthStore } from '../store/authStore';
+import { useDepartmentStore } from '../store/departmentStore';
 import { useToast } from '../store/toastStore';
 import { useHospitalStore } from '../store/hospitalStore';
 import { PatientAttendanceSelector } from '../components/vitals/PatientAttendanceSelector';
@@ -207,6 +208,24 @@ export default function DispensePatient() {
   const { patients: register, loadPatients, fetchPatient } = usePatientStore();
   const { stockItems, getStockItems } = useStockStore();
   const { user } = useAuthStore();
+  const { departments, getDepartments } = useDepartmentStore();
+  const isDepartmentSelectingAdmin = ['admin', 'super_admin'].includes(String(user?.role || '').toLowerCase());
+  const [selectedIssuingDepartmentId, setSelectedIssuingDepartmentId] = useState<string>(isDepartmentSelectingAdmin ? '' : (user?.departmentId || ''));
+
+  useEffect(() => {
+    if (!isDepartmentSelectingAdmin) {
+      setSelectedIssuingDepartmentId(user?.departmentId || '');
+      return;
+    }
+    void getDepartments({ isActive: true }).catch(() => undefined);
+  }, [isDepartmentSelectingAdmin, user?.departmentId, getDepartments]);
+
+  useEffect(() => {
+    if (!isDepartmentSelectingAdmin || !departments.length) return;
+    if (selectedIssuingDepartmentId && departments.some((department: any) => department.id === selectedIssuingDepartmentId)) return;
+    const pharmacy = departments.find((department: any) => String(department.name || '').trim().toLowerCase() === 'pharmacy');
+    setSelectedIssuingDepartmentId(pharmacy?.id || user?.departmentId || departments[0].id);
+  }, [isDepartmentSelectingAdmin, departments, selectedIssuingDepartmentId, user?.departmentId]);
 
   const [patient, setPatient] = useState<any>(null);
   const [attendance, setAttendance] = useState<any>(null);
@@ -369,10 +388,11 @@ export default function DispensePatient() {
 
   const getStockFor = (med: any) => stockItems.find(s => s.id === med.stockItemId);
 
-  // StockItem.currentStock is the hospital-wide aggregate. Dispensing is restricted
-  // to the signed-in user's issuing department, so use that department's ledger balance.
+  // Admins choose the issuing department; all other staff use their assigned department.
+  // Availability is always read from that department's ledger, never hospital aggregate.
+  const getIssuingDepartmentId = () => isDepartmentSelectingAdmin ? selectedIssuingDepartmentId : user?.departmentId;
   const getDepartmentAvailable = (stock: any) => {
-    const departmentId = user?.departmentId;
+    const departmentId = getIssuingDepartmentId();
     if (!departmentId || !Array.isArray(stock?.stockBalances)) return 0;
     const balance = stock.stockBalances.find(
       (entry: any) => entry.departmentId === departmentId && !entry.wardId,
@@ -382,8 +402,9 @@ export default function DispensePatient() {
 
   const handleDispenseClick = async (med: any) => {
     const stock = getStockFor(med);
-    if (!user?.departmentId) {
-      toastError('Pharmacy department not assigned', 'Assign your user account to the pharmacy/issuing department before dispensing.');
+    const issuingDepartmentId = getIssuingDepartmentId();
+    if (!issuingDepartmentId) {
+      toastError('Issuing department required', isDepartmentSelectingAdmin ? 'Select the department that will issue this medicine.' : 'Your account has no assigned department. Ask an administrator to assign one.');
       return;
     }
     const available = getDepartmentAvailable(stock);
@@ -414,6 +435,7 @@ export default function DispensePatient() {
         quantity,
         batchNumber: stockItem?.batchNumber || undefined,
         expiryDate: stockItem?.expiryDate ? new Date(stockItem.expiryDate).toISOString() : undefined,
+        issuingDepartmentId: getIssuingDepartmentId(),
       });
     } catch (err: any) {
       toastError('Dispense failed', err.response?.data?.message || err.message);
@@ -576,6 +598,24 @@ export default function DispensePatient() {
           </>
         )}
       />
+
+      {isDepartmentSelectingAdmin && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2">
+          <label htmlFor="dispense-issuing-department" className="text-xs font-semibold text-[var(--text-secondary)]">Issuing department</label>
+          <select
+            id="dispense-issuing-department"
+            value={selectedIssuingDepartmentId}
+            onChange={(event) => setSelectedIssuingDepartmentId(event.target.value)}
+            className={cn(INPUT, 'min-w-[220px]')}
+          >
+            <option value="">Select department</option>
+            {departments.filter((department: any) => department.isActive !== false).map((department: any) => (
+              <option key={department.id} value={department.id}>{department.name}</option>
+            ))}
+          </select>
+          <span className="text-[11px] text-[var(--text-tertiary)]">Stock will be deducted from this department.</span>
+        </div>
+      )}
 
       <SendDocumentModal
         open={showSendRx}
