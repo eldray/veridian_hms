@@ -587,6 +587,7 @@ export default function NewAttendanceModal({
                   Auto-populated from patient's default payment method
                 </p>
               )}
+            </div>
 
             {/* Attendance modal is CCC-only; membership verification is performed in Patient Registration → Payment Mode. */}
             {paymentMode === 'nhis' && (
