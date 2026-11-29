@@ -172,24 +172,24 @@ export default function NewAttendanceModal({
   };
 
   // ✅ FIXED validateForm — uses resolvedPatient so patient=null doesn't break it
-  const validateForm = (): boolean => {
+  const validateForm = (patientRecord: any = resolvedPatient, corporateAccountId: string = selectedCorporateAccountId): boolean => {
     const errors: string[] = [];
 
     if (paymentMode === 'nhis') {
       const memberNumber = String(
-        resolvedPatient?.nhisNumber ||
-        resolvedPatient?.insuranceDetails?.memberId ||
-        resolvedPatient?.insuranceDetails?.insuranceNumber ||
+        patientRecord?.nhisNumber ||
+        patientRecord?.insuranceDetails?.memberId ||
+        patientRecord?.insuranceDetails?.insuranceNumber ||
         ''
       ).trim();
-      const expiry = resolvedNhisExpiry || resolvedPatient?.nhisExpiryDate || resolvedPatient?.insuranceDetails?.endDate;
+      const expiry = nhisExpiryInput || patientRecord?.nhisExpiryDate || patientRecord?.insuranceDetails?.endDate;
       const hasMembershipDetails = Boolean(memberNumber && expiry);
 
       // Establish membership details and eligibility before requesting the visit-specific CCC.
       if (!hasMembershipDetails) {
         errors.push('Patient NHIS details are missing. Update the patient record with the NHIS membership number and expiry date first.');
       } else {
-        const nhisActive = resolvedPatient?.nhisActive ?? resolvedPatient?.insuranceDetails?.isActive;
+        const nhisActive = patientRecord?.nhisActive ?? patientRecord?.insuranceDetails?.isActive;
         if (nhisActive !== true) {
           errors.push(nhisActive === false
             ? 'NHIS membership is inactive. Update the patient record before using NHIS.'
@@ -210,7 +210,7 @@ export default function NewAttendanceModal({
 
     if (paymentMode === 'private_insurance') {
       // ✅ Use resolvedPatient (falls back to attendanceData if patient state is null)
-      const src = patient || (isEditMode ? attendanceData : null);
+      const src = patientRecord || (isEditMode ? attendanceData : null);
       const providerId = resolveInsuranceProviderId(src);
 
       if (!providerId) {
@@ -234,10 +234,10 @@ export default function NewAttendanceModal({
     }
 
     if (paymentMode === 'corporate') {
-      if (!selectedCorporateAccountId) errors.push('Corporate account is required for corporate patients');
-      const account = corporateAccounts.find((a: any) => a.id === selectedCorporateAccountId);
-      if (selectedCorporateAccountId && account && account.isActive !== true) errors.push('Corporate account is inactive');
-      if (selectedCorporateAccountId && !account) errors.push('Corporate account could not be verified or is still loading');
+      if (!corporateAccountId) errors.push('Corporate account is required for corporate patients');
+      const account = corporateAccounts.find((a: any) => a.id === corporateAccountId);
+      if (corporateAccountId && account && account.isActive !== true) errors.push('Corporate account is inactive');
+      if (corporateAccountId && !account) errors.push('Corporate account could not be verified or is still loading');
     }
 
     // Routine vaccination check-ins do not require an illness complaint.
@@ -256,23 +256,38 @@ export default function NewAttendanceModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validateForm()) {
-      error('Validation Failed', 'Please fix the highlighted form errors');
-      return;
-    }
-
     if (isEditMode && !attendanceData) {
       error('Edit Failed', 'Attendance data not found for editing');
       return;
     }
 
-    if (!isEditMode && (!patientId || !resolvedPatient)) {
-      error(
-        'Patient Not Ready',
-        !patientId
-          ? 'A patient must be selected before creating an attendance.'
-          : 'The patient record is still loading or could not be refreshed. Please wait a moment and try again.'
-      );
+    if (!isEditMode && !patientId) {
+      error('Patient Not Found', 'A patient must be selected before creating an attendance.');
+      return;
+    }
+
+    // Resolve the patient at submit time as well as on modal load. The previous
+    // readiness guard blocked every payment mode when the background refresh
+    // had not completed, even when the selected patient ID was valid.
+    let submitPatient = resolvedPatient;
+    if (!isEditMode && patientId && !submitPatient) {
+      try {
+        submitPatient = await fetchPatient(patientId);
+        setPatient(submitPatient);
+      } catch (patientLoadError) {
+        console.error('Patient lookup failed during attendance submission:', patientLoadError);
+        error('Patient Not Found', 'The selected patient could not be loaded. Please refresh the patient record and try again.');
+        return;
+      }
+    }
+
+    const submitCorporateAccountId = selectedCorporateAccountId ||
+      submitPatient?.corporateAccountId ||
+      submitPatient?.employer?.corporateAccountId ||
+      (paymentMode === 'corporate' ? submitPatient?.insuranceProviderId : '') ||
+      '';
+    if (!validateForm(submitPatient, submitCorporateAccountId)) {
+      error('Validation Failed', 'Please fix the highlighted form errors');
       return;
     }
 
@@ -282,7 +297,7 @@ export default function NewAttendanceModal({
     }
 
     // ✅ Resolve insurance provider ID from the best available source
-    const src = patient || (isEditMode ? attendanceData : null);
+    const src = submitPatient || (isEditMode ? attendanceData : null);
     const insuranceProviderId = resolveInsuranceProviderId(src);
 
     const attendanceDataPayload: any = {
@@ -294,7 +309,7 @@ export default function NewAttendanceModal({
       ...(paymentMode === 'private_insurance' && insuranceProviderId && {
         insuranceProviderId
       }),
-      ...(paymentMode === 'corporate' && selectedCorporateAccountId && { corporateAccountId: selectedCorporateAccountId }),
+      ...(paymentMode === 'corporate' && submitCorporateAccountId && { corporateAccountId: submitCorporateAccountId }),
       complaints: complaints.trim() || (attendanceType === 'immunization' ? 'Routine immunization / vaccination' : 'No complaints recorded'),
       createdById: isEditMode ? attendanceData.createdById : user.id,
       ...(isEditMode && { updatedById: user.id }),
@@ -316,7 +331,7 @@ export default function NewAttendanceModal({
         success('Attendance Updated', 'Attendance record has been successfully updated');
       } else {
         result = await createAttendance(attendanceDataPayload);
-        success('Attendance Created', `New attendance created for ${getPatientFullName(resolvedPatient)}`);
+        success('Attendance Created', `New attendance created for ${getPatientFullName(submitPatient)}`);
         // CCC generation requires a persisted attendance ID. If the staff member
         // did not enter a manual CCC, request one now and save the returned code.
         if (paymentMode === 'nhis' && !nhisCCC.trim() && result?.id) {
@@ -613,6 +628,9 @@ export default function NewAttendanceModal({
                       {isGeneratingCcc ? 'Generating CCC…' : 'Generate CCC from NHIA'}
                     </button>
                   )}
+                  <p className="text-xs mt-1 text-[var(--text-secondary)]">
+                    {nhisCCC.trim() ? (nhisCCC.trim().length === 5 ? 'CCC format is valid' : 'CCC must be exactly five digits') : 'A 5-digit CCC is required.'}
+                  </p>
                 </>
               </div>
             )}
