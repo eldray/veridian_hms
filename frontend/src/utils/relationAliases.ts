@@ -5,6 +5,7 @@
 // BILL_RELATION_ALIASES precedent in api/index.ts.
 const RELATION_ALIASES: Record<string, string> = {
   Attendance: 'attendance',
+  User_Attendance_providerIdToUser: 'user_Attendance_providerIdToUser',
   Patient: 'patient',
   CounterClient: 'counterClient',
   Scan: 'scan',
