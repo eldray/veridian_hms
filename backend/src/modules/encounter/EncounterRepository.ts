@@ -2305,7 +2305,7 @@ async addScan(encounterId: string, data: any, userId: string) {
     });
     if (!current) throw new NotFoundError('Scan order', scanId);
     if (current.status === 'cancelled') throw new ConflictError('A cancelled scan order cannot be reopened or changed');
-    if (current.status === 'completed') throw new ConflictError('A completed scan report is locked; use the documented report-correction workflow');
+    if (current.status === 'completed' && status !== 'completed') throw new ConflictError('A completed scan report can only be corrected while remaining completed');
     if (current.status === 'in_progress' && status === 'requested') throw new ConflictError('A scan in progress cannot return to requested');
     await this.requireOpenEncounter(current.attendanceId, tx);
 
@@ -2350,7 +2350,7 @@ async addScan(encounterId: string, data: any, userId: string) {
         entityType: 'Scan', entityId: scanId, action: 'update', performedById: actorId,
         previousState: { status: current.status }, newState: { status: updated.status },
         metadata: {
-          operation: 'scan_result_update', fromStatus: current.status, toStatus: updated.status,
+          operation: current.status === 'completed' ? 'scan_result_correction' : 'scan_result_update', fromStatus: current.status, toStatus: updated.status,
           changedFields: Object.keys(updateData).filter((field) => !['result', 'findings', 'impression', 'notes', 'imageUrls'].includes(field)),
           clinicalContentOmitted: ['result', 'findings', 'impression', 'notes', 'imageUrls'].some((field) => Object.prototype.hasOwnProperty.call(updateData, field)),
         },
