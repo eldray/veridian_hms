@@ -21,6 +21,8 @@ import { useCorporateStore, type CorporateAccount } from '../store/corporateStor
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { isNhisNumberValid, nhisNumberError, sanitizeNhisInput } from '../utils/nhisNumber';
 import NewAttendanceModal from './NewAttendanceModal';
+import { verifyNHISEligibility, manualVerifyNHISMembership } from '../api';
+import { describeApiError } from '../utils/apiError';
 
 interface PaymentModeTabProps {
   paymentMode?: PaymentMode;
@@ -324,10 +326,14 @@ export default function PaymentModeTab({
   };
 
   const isInsuranceValid = () => {
-    if (!safeInsurance.insuranceNumber || !safeInsurance.startDate || !safeInsurance.endDate)
+    if (!safeInsurance.insuranceNumber || !safeInsurance.endDate)
       return false;
-    if (!getCoverageDuration(safeInsurance.startDate, safeInsurance.endDate)?.active)
+    if (paymentMode === 'private_insurance' && (!safeInsurance.startDate || !getCoverageDuration(safeInsurance.startDate, safeInsurance.endDate)?.active))
       return false;
+    if (paymentMode === 'nhis') {
+      const expiry = new Date(`${String(safeInsurance.endDate).slice(0, 10)}T23:59:59`);
+      if (Number.isNaN(expiry.getTime()) || expiry.getTime() < Date.now() || safeInsurance.isActive !== true) return false;
+    }
     if (paymentMode === 'private_insurance' && !safeInsurance.providerId)
       return false;
     // An NHIS number of the wrong length cannot be claimed with, so do not let the form
@@ -865,6 +871,63 @@ function NHISForm({
   activeMode,
 }: any) {
   const error = nhisNumberError(safeInsurance.insuranceNumber);
+  const { error: toastError, success } = useToast();
+  const [checking, setChecking] = useState(false);
+  const [verification, setVerification] = useState<{ status: 'verified' | 'failed' | 'ineligible' | 'manual'; message: string } | null>(null);
+  const [evidenceConfirmed, setEvidenceConfirmed] = useState(false);
+  const canVerify = Boolean(patientId);
+  const handleCheckMembership = async () => {
+    const memberNumber = String(safeInsurance.insuranceNumber || '').trim();
+    if (!memberNumber) return toastError('NHIS number required', 'Enter the membership number first.');
+    setChecking(true);
+    setVerification(null);
+    setEvidenceConfirmed(false);
+    try {
+      const result = await verifyNHISEligibility(memberNumber);
+      const eligible = result?.success === true && result?.data?.isActive === true && result?.data?.isEligible === true;
+      const message = result?.message || (eligible ? 'NHIA confirmed this membership is active.' : 'NHIA did not confirm active eligibility.');
+      if (!eligible) {
+        const unavailable = /not configured|api error|access token|credentials|connection|timeout|network|temporarily unavailable|server error/i.test(message);
+        setVerification({ status: unavailable ? 'failed' : 'ineligible', message });
+        updateInsuranceField('isActive', false);
+        toastError(unavailable ? 'NHIA connection unavailable' : 'NHIS membership not eligible', message);
+      } else {
+        const expiry = result.data.expiryDate ? String(result.data.expiryDate).slice(0, 10) : safeInsurance.endDate;
+        updateInsuranceField('endDate', expiry);
+        updateInsuranceField('isActive', true);
+        setVerification({ status: 'verified', message: 'Verified by NHIA' });
+        success('NHIS membership verified', 'NHIA confirmed this membership is active and eligible.');
+      }
+    } catch (err: any) {
+      const message = describeApiError(err, 'Could not verify this membership with NHIA.');
+      const unavailable = /not configured|api error|access token|credentials|connection|timeout|network|temporarily unavailable|server error/i.test(message);
+      setVerification({ status: unavailable ? 'failed' : 'ineligible', message });
+      updateInsuranceField('isActive', false);
+      toastError(unavailable ? 'NHIA connection unavailable' : 'NHIS eligibility not confirmed', message);
+    } finally {
+      setChecking(false);
+    }
+  };
+  const handleManualCheck = async () => {
+    if (!patientId || verification?.status !== 'failed' || !evidenceConfirmed || !safeInsurance.endDate) return;
+    setChecking(true);
+    try {
+      const result = await manualVerifyNHISMembership({
+        patientId,
+        policyNumber: String(safeInsurance.insuranceNumber || '').trim(),
+        expiryDate: safeInsurance.endDate,
+        evidenceConfirmed: true,
+      });
+      if (!result?.success) throw new Error(result?.message || 'Manual membership check could not be recorded.');
+      updateInsuranceField('isActive', true);
+      setVerification({ status: 'manual', message: 'Manually checked by authorised staff; not an NHIA portal verification.' });
+      success('Manual membership check recorded', 'The staff member and manual-check method have been recorded in the audit trail.');
+    } catch (err: any) {
+      toastError('Manual check failed', describeApiError(err, 'Could not record the manual membership check.'));
+    } finally {
+      setChecking(false);
+    }
+  };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <FormRow>
@@ -894,10 +957,9 @@ function NHISForm({
       </FormRow>
 
       <FormRow>
-        <FormField label="Start date *">
+        <FormField label="Start date (optional)">
           <input
             type="date"
-            required
             value={safeInsurance.startDate}
             onChange={(e) => updateInsuranceField('startDate', e.target.value)}
             style={inputStyle}
@@ -914,8 +976,36 @@ function NHISForm({
         </FormField>
       </FormRow>
 
-      <CoverageDuration startDate={safeInsurance.startDate} endDate={safeInsurance.endDate} />
+      <CoverageDuration startDate={safeInsurance.startDate || safeInsurance.endDate} endDate={safeInsurance.endDate} />
       <InsuranceNote />
+      <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Membership status</span>
+          <strong style={{ fontSize: 12, color: verification?.status === 'verified' || verification?.status === 'manual' || safeInsurance.isActive === true ? 'var(--icon-green-text)' : 'var(--icon-yellow-text)' }}>
+            {verification?.status === 'verified' ? 'Verified by NHIA' : verification?.status === 'manual' ? 'Manually checked' : safeInsurance.isActive === true ? 'Locally marked active' : 'Not verified'}
+          </strong>
+        </div>
+        {canVerify && (
+          <button type="button" onClick={handleCheckMembership} disabled={checking || !isNhisNumberValid(safeInsurance.insuranceNumber)}
+            style={{ padding: '9px 12px', borderRadius: 8, border: 0, background: 'var(--icon-cyan-text)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', opacity: checking ? 0.6 : 1 }}>
+            {checking ? 'Checking NHIA…' : 'Check NHIS Status'}
+          </button>
+        )}
+        {verification?.message && <p style={{ fontSize: 11, color: verification.status === 'verified' || verification.status === 'manual' ? 'var(--icon-green-text)' : 'var(--text-secondary)' }}>{verification.message}</p>}
+        {verification?.status === 'failed' && patientId && (
+          <div style={{ background: 'var(--icon-yellow-bg)', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <p style={{ fontSize: 11, color: 'var(--text-secondary)' }}>NHIA is unavailable. Only use manual verification after checking the patient's physical or digital membership evidence.</p>
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 11, color: 'var(--text-primary)' }}>
+              <input type="checkbox" checked={evidenceConfirmed} onChange={e => setEvidenceConfirmed(e.target.checked)} disabled={checking} />
+              I have checked the patient's membership evidence and confirm the details are valid.
+            </label>
+            <button type="button" onClick={handleManualCheck} disabled={!evidenceConfirmed || checking || !safeInsurance.endDate}
+              style={{ padding: '8px 10px', borderRadius: 8, border: 0, background: 'var(--icon-yellow-text)', color: '#fff', fontSize: 11, fontWeight: 600, opacity: !evidenceConfirmed || checking ? 0.5 : 1 }}>
+              Record Manual Membership Check
+            </button>
+          </div>
+        )}
+      </div>
 
       {patientId && (
         <CtaButton
