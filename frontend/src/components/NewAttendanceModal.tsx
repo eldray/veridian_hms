@@ -45,6 +45,7 @@ export default function NewAttendanceModal({
   const [attendanceType, setAttendanceType] = useState<AttendanceType>(initialAttendanceType || 'emergency_acute');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(initialPaymentMode || 'cash');
   const [nhisCCC, setNhisCCC] = useState('');
+  const [nhisOtac, setNhisOtac] = useState('');
   const [nhisExpiryInput, setNhisExpiryInput] = useState('');
   const [isGeneratingCcc, setIsGeneratingCcc] = useState(false);
   const [selectedCorporateAccountId, setResolvedCorporateAccountId] = useState(corporateAccountId || '');
@@ -173,6 +174,20 @@ export default function NewAttendanceModal({
     }
   };
 
+  // NeHFAMS OTAC authentication is not yet integrated. Do not call the legacy
+  // attendance-first CCC endpoint for a new, unsaved attendance.
+  const handleGenerateNhisCccBeforeAttendance = () => {
+    if (!resolvedNhisEligible) {
+      error('NHIS details need verification', 'Confirm the patient’s NHIS membership and expiry date before generating a visit CCC.');
+      return;
+    }
+    if (!nhisOtac.trim()) {
+      error('OTAC required', 'Enter the patient’s One-Time Attendance Code first.');
+      return;
+    }
+    error('NeHFAMS connection not configured', 'The current system does not yet have NHIA’s NeHFAMS OTAC authentication API. No CCC was generated. Use the NHIA NeHFAMS process and enter the CCC issued for this visit.');
+  };
+
   // ✅ FIXED validateForm — uses resolvedPatient so patient=null doesn't break it
   const validateForm = (patientRecord: any = resolvedPatient, corporateAccountId: string = selectedCorporateAccountId): boolean => {
     const errors: string[] = [];
@@ -200,7 +215,7 @@ export default function NewAttendanceModal({
         const expiryDate = new Date(`${String(expiry).slice(0, 10)}T23:59:59`);
         const isExpired = Number.isNaN(expiryDate.getTime()) || expiryDate.getTime() < Date.now();
         if (isExpired) errors.push('NHIS membership has expired or has an invalid expiry date');
-        if (nhisActive === true && !isExpired && isEditMode) {
+        if (nhisActive === true && !isExpired) {
           if (!nhisCCC.trim()) {
             errors.push('NHIS CCC code is required for an active NHIS membership');
           } else if (!/^\d{5}$/.test(nhisCCC.trim())) {
@@ -334,11 +349,6 @@ export default function NewAttendanceModal({
       } else {
         result = await createAttendance(attendanceDataPayload);
         success('Attendance Created', `New attendance created for ${getPatientFullName(submitPatient)}`);
-        // CCC generation requires a persisted attendance ID. If the staff member
-        // did not enter a manual CCC, request one now and save the returned code.
-        if (paymentMode === 'nhis' && !nhisCCC.trim() && result?.id) {
-          await handleGenerateNhisCcc(result.id, result?.Bill?.totalAmount ?? result?.bill?.totalAmount ?? result?.totalAmount ?? 0);
-        }
       }
 
       setShowSuccess(true);
@@ -606,66 +616,27 @@ export default function NewAttendanceModal({
               </div>
             </div>
 
-            {/* NHIS attendance CCC */}
+            {/* NHIS OTAC and visit CCC */}
             {paymentMode === 'nhis' && (
-              <div className="rounded-lg p-3 border border-[var(--border-color)] bg-[var(--bg-main)]">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] mb-2">NHIS CCC Code</h3>
-                <>
-                  <input
-                    type="text"
-                    value={nhisCCC}
-                    onChange={(e) => setNhisCCC(e.target.value.replace(/\D/g, '').slice(0, 5))}
-                    placeholder="Enter 5-digit CCC code"
-                    className={`w-full px-2 py-1.5 text-[var(--text-primary)] bg-[var(--bg-card)] border rounded-md focus:ring-1 transition-all text-sm ${
-                      nhisCCC.trim().length === 5
-                        ? 'border-[var(--icon-green-text)] focus:ring-[var(--icon-green-text)]'
-                        : nhisCCC.trim().length > 0
-                          ? 'border-[var(--icon-red-text)] focus:ring-[var(--icon-red-text)]'
-                          : 'border-[var(--border-color)] focus:ring-[var(--icon-cyan-text)]'
-                    }`}
-                    required={isEditMode}
-                    disabled={isLoading || isGeneratingCcc}
-                    inputMode="numeric"
-                    pattern="\d{5}"
-                    maxLength={5}
-                    title="NHIS CCC code must be exactly 5 digits"
-                  />
-                  <div className="mt-1 flex items-center justify-between gap-2">
-                    <p className={`text-[11px] leading-4 ${
-                      nhisCCC.trim().length === 5
-                        ? 'text-[var(--icon-green-text)]'
-                        : nhisCCC.trim().length > 0
-                          ? 'text-[var(--icon-red-text)]'
-                          : 'text-[var(--text-secondary)]'
-                    }`}>
-                      {nhisCCC.trim().length === 5
-                        ? '✓ CCC format is valid'
-                        : nhisCCC.trim().length > 0
-                          ? 'CCC must be exactly 5 digits'
-                          : 'Enter a 5-digit CCC or generate one from NHIA'}
-                    </p>
-                    {isEditMode && attendanceData?.id ? (
-                      <button
-                        type="button"
-                        onClick={() => handleGenerateNhisCcc(attendanceData.id, attendanceData?.Bill?.totalAmount ?? attendanceData?.bill?.totalAmount ?? attendanceData?.totalAmount ?? 0)}
-                        disabled={isGeneratingCcc || isLoading}
-                        className="shrink-0 inline-flex items-center rounded-md bg-[var(--icon-green-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--icon-green-text)] disabled:opacity-50"
-                      >
-                        {isGeneratingCcc ? 'Generating…' : 'Generate CCC'}
-                      </button>
-                    ) : !isEditMode && !nhisCCC.trim() ? (
-                      <button
-                        type="submit"
-                        disabled={isLoading || isGeneratingCcc}
-                        className="shrink-0 inline-flex items-center rounded-md bg-[var(--icon-green-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--icon-green-text)] disabled:opacity-50"
-                        title="Save this attendance first, then request its attendance-specific CCC from NHIA"
-                      >
-                        {isLoading ? 'Saving…' : 'Create & Generate CCC'}
-                      </button>
-                    ) : null}
+              <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3 space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">NHIS visit authentication</h3>
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">Enter the patient’s OTAC, authenticate the visit, then record the CCC issued by NHIA.</p>
+                </div>
+                {!isEditMode && <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">One-Time Attendance Code (OTAC)</label>
+                  <input type="text" value={nhisOtac} onChange={(e) => setNhisOtac(e.target.value.trimStart())} placeholder="Enter patient’s OTAC" autoComplete="off" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--icon-cyan-text)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)]" disabled={isLoading || isGeneratingCcc} />
+                </div>}
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Claims Check Code (CCC)</label>
+                  <div className="flex items-center gap-2">
+                    <input type="text" value={nhisCCC} onChange={(e) => setNhisCCC(e.target.value.replace(/\D/g, '').slice(0, 5))} placeholder="5-digit CCC" className={`min-w-0 flex-1 rounded-lg border bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-1 transition-all ${nhisCCC.trim().length === 5 ? 'border-[var(--icon-green-text)] focus:ring-[var(--icon-green-text)]' : nhisCCC.trim().length > 0 ? 'border-[var(--icon-red-text)] focus:ring-[var(--icon-red-text)]' : 'border-[var(--border-color)] focus:ring-[var(--icon-cyan-text)]'}`} required disabled={isLoading || isGeneratingCcc} inputMode="numeric" pattern="\\d{5}" maxLength={5} title="NHIS CCC code must be exactly 5 digits" />
+                    {isEditMode && attendanceData?.id ? <button type="button" onClick={() => handleGenerateNhisCcc(attendanceData.id, attendanceData?.Bill?.totalAmount ?? attendanceData?.bill?.totalAmount ?? attendanceData?.totalAmount ?? 0)} disabled={isGeneratingCcc || isLoading} className="shrink-0 rounded-lg bg-[var(--icon-green-bg)] px-3 py-2 text-xs font-semibold text-[var(--icon-green-text)] disabled:opacity-50">{isGeneratingCcc ? 'Generating…' : 'Generate CCC'}</button> : !isEditMode ? <button type="button" onClick={handleGenerateNhisCccBeforeAttendance} disabled={isLoading || isGeneratingCcc || !nhisOtac.trim()} className="shrink-0 rounded-lg bg-[var(--icon-green-bg)] px-3 py-2 text-xs font-semibold text-[var(--icon-green-text)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">Generate CCC</button> : null}
                   </div>
-                </>
-              </div>
+                  <p className={`mt-1 text-[11px] ${nhisCCC.trim().length === 5 ? 'text-[var(--icon-green-text)]' : nhisCCC.trim().length > 0 ? 'text-[var(--icon-red-text)]' : 'text-[var(--text-secondary)]'}`}>{nhisCCC.trim().length === 5 ? '✓ CCC format is valid' : nhisCCC.trim().length > 0 ? 'CCC must be exactly 5 digits' : 'Enter the CCC issued by NHIA for this visit.'}</p>
+                </div>
+                {!isEditMode && <p className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-2 text-[11px] leading-4 text-[var(--text-secondary)]">Automatic OTAC authentication is not connected yet. Generate CCC will not create a code until the official NeHFAMS integration is configured. Enter the CCC issued through NHIA’s approved process.</p>}
+              </section>
             )}
             {/* Attendance Type */}
             <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
