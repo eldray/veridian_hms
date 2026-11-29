@@ -804,6 +804,7 @@ export default function PaymentModeTab({
                   <NHISForm
                     safeInsurance={safeInsurance}
                     updateInsuranceField={updateInsuranceField}
+                    updateInsuranceDetails={(details: Partial<InsuranceDetails>) => onInsuranceDetailsChange({ ...safeInsurance, ...details })}
                     isInsuranceValid={isInsuranceValid}
                     patientId={patientId}
                     handleAddAttendance={handleAddAttendance}
@@ -869,6 +870,7 @@ export default function PaymentModeTab({
 function NHISForm({
   safeInsurance,
   updateInsuranceField,
+  updateInsuranceDetails,
   isInsuranceValid,
   patientId,
   handleAddAttendance,
@@ -898,8 +900,7 @@ function NHISForm({
         toastError(unavailable ? 'NHIA connection unavailable' : 'NHIS membership not eligible', message);
       } else {
         const expiry = result.data.expiryDate ? String(result.data.expiryDate).slice(0, 10) : safeInsurance.endDate;
-        updateInsuranceField('endDate', expiry);
-        updateInsuranceField('isActive', true);
+        updateInsuranceDetails({ endDate: expiry, isActive: true });
         setVerification({ status: 'verified', message: 'Verified by NHIA' });
         success('NHIS membership verified', 'NHIA confirmed this membership is active and eligible.');
       }
