@@ -302,34 +302,50 @@ export default function StockManagement() {
           ))}
         </div>
       ) : (
-        <div className={TABLE_SHELL}><div className="overflow-x-auto"><table className="w-full text-sm"><thead className={TH_ROW}><tr>
-          <th className={cn(TH, 'min-w-[280px] w-[320px]')}>Item</th><th className={TH}>Code</th><th className={TH}>Category</th><th className={TH}>Strength</th><th className={cn(TH, 'text-center')}>Unit</th>
-          <th className={cn(TH, 'text-right')}>This Dept</th><th className={cn(TH, 'text-right')}>Hospital Total</th><th className={TH}>Stock by Location</th><th className={cn(TH, 'text-right')}>Reorder</th>
-          <th className={cn(TH, 'text-center')}>Status</th><th className={TH}>Supplier</th><th className={TH}>Nearest Expiry</th><th className={cn(TH, 'text-center')}>Actions</th>
-        </tr></thead><tbody>
+        <div className={TABLE_SHELL}><div className="w-full overflow-x-hidden"><table className="w-full table-fixed border-separate border-spacing-0 text-xs">
+          <colgroup>
+            <col style={{ width: '17%' }} /><col style={{ width: '6%' }} /><col style={{ width: '8%' }} /><col style={{ width: '7%' }} />
+            <col style={{ width: '4%' }} /><col style={{ width: '6%' }} /><col style={{ width: '6%' }} /><col style={{ width: '12%' }} />
+            <col style={{ width: '5%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /><col style={{ width: '8%' }} />
+          </colgroup>
+          <thead className={TH_ROW}><tr>
+            <th className={cn(TH, '!px-2 !py-2 text-left text-[10px] leading-tight whitespace-normal')}>Item</th>
+            <th className={cn(TH, '!px-1.5 !py-2 text-left text-[10px] leading-tight')}>Code</th>
+            <th className={cn(TH, '!px-1.5 !py-2 text-left text-[10px] leading-tight')}>Category</th>
+            <th className={cn(TH, '!px-1.5 !py-2 text-left text-[10px] leading-tight')}>Strength</th>
+            <th className={cn(TH, '!px-1 !py-2 text-center text-[10px] leading-tight')}>Unit</th>
+            <th className={cn(TH, '!px-1 !py-2 text-right text-[10px] leading-tight')}>This Dept</th>
+            <th className={cn(TH, '!px-1 !py-2 text-right text-[10px] leading-tight')}>Hospital Total</th>
+            <th className={cn(TH, '!px-1.5 !py-2 text-left text-[10px] leading-tight')}>Stock by Location</th>
+            <th className={cn(TH, '!px-1 !py-2 text-right text-[10px] leading-tight')}>Reorder</th>
+            <th className={cn(TH, '!px-1 !py-2 text-center text-[10px] leading-tight')}>Status</th>
+            <th className={cn(TH, '!px-1.5 !py-2 text-left text-[10px] leading-tight')}>Supplier</th>
+            <th className={cn(TH, '!px-1.5 !py-2 text-left text-[10px] leading-tight')}>Nearest Expiry</th>
+            <th className={cn(TH, '!px-1 !py-2 text-center text-[10px] leading-tight')}>Actions</th>
+          </tr></thead><tbody>
           {rows.map(({ item, inv, status, low }) => (
-            <tr key={item.id} className={cn(TR, low && 'bg-[var(--icon-yellow-bg)]')}>
-              <td className={cn(TD, 'whitespace-normal min-w-[280px]')}><div className="flex items-center gap-3"><div className={cn('w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0', low ? 'bg-[var(--icon-yellow-bg)]' : 'bg-[var(--icon-cyan-bg)]')}><Package className={cn('w-3.5 h-3.5', low ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--icon-cyan-text)]')} /></div><p className="font-medium text-[var(--text-primary)] text-[15px] leading-snug">{item.name}</p></div></td>
-              <td className={TD_MONO}>{item.drugCode || '—'}</td>
-              <td className={TD}><Badge>{titleCase(item.category)}</Badge></td>
-              <td className={TD}>{item.strength || '—'}</td>
-              <td className={cn(TD, 'text-center')}>{item.unitOfMeasure}</td>
-              <td className={cn(TD, 'text-right font-semibold')}>{inv.currentDepartment === null ? '—' : inv.currentDepartment}</td>
-              <td className={cn(TD, 'text-right font-bold text-[var(--icon-cyan-text)]')}>{inv.hospitalTotal}</td>
-              <td className={cn(TD, 'min-w-[190px] whitespace-normal')}>
+            <tr key={item.id} className={cn(TR, 'align-middle', low && 'bg-[var(--icon-yellow-bg)]')}>
+              <td className={cn(TD, '!px-2 !py-2 overflow-hidden')}><div className="flex min-w-0 items-center gap-2"><div className={cn('w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0', low ? 'bg-[var(--icon-yellow-bg)]' : 'bg-[var(--icon-cyan-bg)]')}><Package className={cn('w-3.5 h-3.5', low ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--icon-cyan-text)]')} /></div><p title={item.name} className="min-w-0 truncate font-semibold text-[var(--text-primary)] text-xs leading-tight">{item.name}</p></div></td>
+              <td className={cn(TD_MONO, '!px-1.5 !py-2 truncate')} title={item.drugCode || ''}>{item.drugCode || '—'}</td>
+              <td className={cn(TD, '!px-1.5 !py-2 overflow-hidden')}><div className="truncate"><Badge size="sm">{titleCase(item.category)}</Badge></div></td>
+              <td className={cn(TD, '!px-1.5 !py-2 truncate')} title={item.strength || ''}>{item.strength || '—'}</td>
+              <td className={cn(TD, '!px-1 !py-2 text-center truncate')}>{item.unitOfMeasure}</td>
+              <td className={cn(TD, '!px-1 !py-2 text-right font-semibold tabular-nums')}>{inv.currentDepartment === null ? '—' : inv.currentDepartment}</td>
+              <td className={cn(TD, '!px-1 !py-2 text-right font-bold tabular-nums text-[var(--icon-cyan-text)]')}>{inv.hospitalTotal}</td>
+              <td className={cn(TD, '!px-1.5 !py-2 overflow-hidden')}>
                 {inv.departments.length > 0 ? (
-                  <div className="space-y-1">
-                    {inv.departments.map(d => <div key={d.id} className="flex justify-between gap-3 text-xs"><span className="text-[var(--text-secondary)]">{d.name}</span><span className="font-semibold tabular-nums text-[var(--text-primary)]">{d.quantity}</span></div>)}
+                  <div className="space-y-0.5">
+                    {inv.departments.map(d => <div key={d.id} className="flex items-center justify-between gap-1 text-[10px] leading-tight"><span className="min-w-0 truncate text-[var(--text-secondary)]" title={d.name}>{d.name}</span><span className="shrink-0 font-semibold tabular-nums text-[var(--text-primary)]">{d.quantity}</span></div>)}
                   </div>
-                ) : <span className="text-xs text-[var(--text-tertiary)]">{inv.hospitalTotal > 0 ? 'Location not recorded' : '—'}</span>}
+                ) : <span className="text-[10px] leading-tight text-[var(--text-tertiary)]">{inv.hospitalTotal > 0 ? 'Location not recorded' : '—'}</span>}
               </td>
-              <td className={cn(TD, 'text-right')}>{item.reorderLevel}</td>
-              <td className={cn(TD, 'text-center')}><Badge tone={status.tone} dot size="sm">{status.label}</Badge></td>
-              <td className={TD}>{item.supplier || '—'}</td>
-              <td className={TD}>{fmtDate(item.expiryDate)}</td>
+              <td className={cn(TD, '!px-1 !py-2 text-right tabular-nums')}>{item.reorderLevel}</td>
+              <td className={cn(TD, '!px-1 !py-2 text-center overflow-hidden')}><div className="flex justify-center"><Badge size="sm" tone={status.tone} dot>{status.label}</Badge></div></td>
+              <td className={cn(TD, '!px-1.5 !py-2 truncate')} title={item.supplier || ''}>{item.supplier || '—'}</td>
+              <td className={cn(TD, '!px-1.5 !py-2 whitespace-nowrap')}>{fmtDate(item.expiryDate)}</td>
               
               
-              <td className={cn(TD, 'text-center')}>{isAdmin && (<div className="flex items-center justify-center gap-2">
+              <td className={cn(TD, '!px-1 !py-1.5')}>{isAdmin && (<div className="flex flex-wrap items-center justify-center gap-0.5">
                 <Button variant="ghost" size="sm" iconOnly icon={History} aria-label={`View stock history for ${item.name}`} title={`View stock history for ${item.name}`} onClick={() => { const dates = currentMonthHistoryRange(); setHistoryDates(dates); void openStockHistory(item, dates); }} />
                 <Button variant="ghost" size="sm" iconOnly icon={TrendingUp} aria-label={`Stock in/out for ${item.name}`} className="text-[var(--icon-cyan-text)]" onClick={() => { setSelectedItem(item); setShowTransactionForm(true); }} />
                 {canDisposeStock && (<Button variant="dangerSoft" size="sm" iconOnly icon={Trash2} aria-label={`Dispose stock for ${item.name}`} title={`Dispose stock for ${item.name}`} onClick={() => openSingleDisposal(item)} />)}
