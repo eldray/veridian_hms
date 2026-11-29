@@ -69,7 +69,7 @@ const ScanResultDisplay: React.FC<{
   const imageCount = imageUrls.length;
   const findings = typeof scan.findings === 'string' ? scan.findings : '';
   const impression = typeof scan.impression === 'string' ? scan.impression : '';
-  const notes = typeof scan.notes === 'string' ? scan.notes : (typeof scan.result === 'string' ? scan.result : '');
+  const notes = typeof scan.notes === 'string' ? scan.notes : '';
 
   useEffect(() => {
     if (!previewImage) return;
@@ -121,7 +121,7 @@ const ScanResultDisplay: React.FC<{
           <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
             <Button variant="ghost" size="sm" iconOnly icon={Printer} onClick={onPrint} loading={printing} aria-label="Print report" title="Print report" />
             <Button variant="ghost" size="sm" iconOnly icon={MessageSquare} onClick={onSend} aria-label="Send report" title="Send report" />
-            {canEdit && <Button variant="ghost" size="sm" iconOnly icon={Edit} onClick={onEdit} aria-label="Edit report" title="Edit report" />}
+            {canEdit && <Button variant="secondary" size="sm" icon={Edit} onClick={onEdit}>Edit Result</Button>}
             <Button variant="ghost" size="sm" iconOnly icon={expanded ? ChevronDown : ChevronRight} onClick={() => setExpanded(v => !v)} aria-label={expanded ? 'Collapse report' : 'Expand report'} />
           </div>
         </div>
@@ -142,17 +142,13 @@ const ScanResultDisplay: React.FC<{
               ))}
             </div>
 
-            {findings && <ReportSection title="Findings">{findings}</ReportSection>}
-            {impression && <ReportSection title="Impression / Conclusion" tone="accent">{impression}</ReportSection>}
-            {notes && <ReportSection title="Additional notes">{notes}</ReportSection>}
-
-            {imageCount > 0 && (
-              <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(240px,0.85fr)_minmax(0,1.5fr)] gap-4 items-start">
+              <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 min-w-0">
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <h5 className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Attached images</h5>
+                  <h5 className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Scan images</h5>
                   <span className="text-[10px] text-[var(--text-secondary)]">{imageCount} file{imageCount === 1 ? '' : 's'}</span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {imageCount > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {imageUrls.map((url, idx) => (
                     <button key={`${url}-${idx}`} type="button" onClick={() => setPreviewImage(url)} className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
                       <img src={url} alt={`Scan attachment ${idx + 1}`} className="w-full h-full object-cover transition-transform group-hover:scale-[1.03]" />
@@ -160,13 +156,15 @@ const ScanResultDisplay: React.FC<{
                       <span className="absolute right-2 top-2 rounded-md bg-black/60 p-1 text-white"><Maximize2 className="w-3 h-3" /></span>
                     </button>
                   ))}
-                </div>
+                </div> : <p className="rounded-lg border border-dashed border-[var(--border-color)] py-8 text-center text-xs text-[var(--text-tertiary)]">No images attached</p>}
               </section>
-            )}
-
-            {!findings && !impression && !notes && imageCount === 0 && (
-              <p className="rounded-lg border border-dashed border-[var(--border-color)] py-5 text-center text-xs text-[var(--text-tertiary)]">No report details or images have been recorded.</p>
-            )}
+              <div className="space-y-3 min-w-0">
+                {findings && <ReportSection title="Findings">{findings}</ReportSection>}
+                {impression && <ReportSection title="Impression / Conclusion" tone="accent">{impression}</ReportSection>}
+                {notes && <ReportSection title="Notes entered">{notes}</ReportSection>}
+                {!findings && !impression && !notes && <p className="rounded-lg border border-dashed border-[var(--border-color)] py-5 text-center text-xs text-[var(--text-tertiary)]">No written report has been recorded.</p>}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -866,7 +864,7 @@ export default function ScansEntry() {
                     onPrint={() => handlePrintScan(scan)}
                     onSend={() => { setSendResultScan(scan); setShowSendResult(true); }}
                     onEdit={() => handleEditResult(scan)}
-                    canEdit={!!canUpdateScan && scan.status !== 'completed' && scan.status !== 'cancelled'}
+                    canEdit={!!canUpdateScan && scan.status !== 'cancelled'}
                   />
                 ))}
               </div>
