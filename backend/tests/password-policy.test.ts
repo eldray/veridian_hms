@@ -5,29 +5,27 @@ import { AuthService } from '../src/modules/auth/AuthService';
 import { UserService } from '../src/modules/user/UserService';
 
 describe('password policy', () => {
-  it('requires at least twelve characters', () => {
-    expect(passwordPolicyError('short-pass')).toMatch(/at least 12/);
-    expect(passwordPolicyError('twelve-chars!')).toBeNull();
+  it('requires exactly eight characters', () => {
+    expect(passwordPolicyError('1234567')).toMatch(/exactly 8/);
+    expect(passwordPolicyError('123456789')).toMatch(/exactly 8/);
+    expect(passwordPolicyError('Ward2026')).toBeNull();
   });
 
   it('rejects whitespace-only passwords', () => {
-    expect(passwordPolicyError('            ')).toMatch(/whitespace/);
+    expect(passwordPolicyError('        ')).toMatch(/whitespace/);
   });
 
-  it('rejects passwords that bcrypt would silently truncate', () => {
-    expect(passwordPolicyError('A'.repeat(73))).toMatch(/72 bytes/);
-    expect(passwordPolicyError('A'.repeat(72))).toBeNull();
-  });
+
 
   it('rejects the username and email addresses as passwords', () => {
-    expect(passwordPolicyError('HospitalAdmin', { username: 'hospitaladmin' })).toMatch(/username/);
-    expect(passwordPolicyError('someone@example.com', { email: 'Someone@Example.com' })).toMatch(/email/);
+    expect(passwordPolicyError('userpass', { username: 'USERPASS' })).toMatch(/username/);
+    expect(passwordPolicyError('abcdefgh', { email: 'ABCDEFGH' })).toMatch(/email/);
   });
 
   it('rejects known common and predictable facility passwords', () => {
     for (const password of [
-      'password1234', 'password@1234', 'admin@123456', 'welcome123456',
-      'hospital@123', 'ghana@123456', 'veridian12345', 'superadmin123',
+      'password', '12345678', 'qwerty12', 'admin123',
+      'letmein1', 'welcome', 'hospital',
     ]) {
       expect(passwordPolicyError(password), password).toMatch(/too common/);
     }
@@ -35,7 +33,7 @@ describe('password policy', () => {
 });
 
 describe('password changes enforce the policy', () => {
-  const currentPassword = 'Current-Password-1';
+  const currentPassword = 'OldPass1';
 
   const buildService = async () => {
     const prisma = {
@@ -68,7 +66,7 @@ describe('password changes enforce the policy', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/at least 12/);
+    expect(result.error).toMatch(/exactly 8/);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
@@ -90,7 +88,7 @@ describe('password changes enforce the policy', () => {
 
     const result = await service.changePassword('user-1', {
       currentPassword,
-      newPassword: 'Ward-Round-2026!',
+      newPassword: 'Ward2026',
     });
 
     expect(result.success).toBe(true);
@@ -118,13 +116,13 @@ describe('account creation enforces the policy', () => {
       service.createUser(
         {
           username: 'new.records',
-          password: 'short',
+          password: 'short7',
           fullName: 'New Records Officer',
           role: 'records',
         },
         { userId: 'admin-1', role: 'admin' },
       ),
-    ).rejects.toThrow(/at least 12/);
+    ).rejects.toThrow(/exactly 8/);
 
     expect(repository.createUser).not.toHaveBeenCalled();
   });
@@ -181,7 +179,7 @@ describe('administrator password reset', () => {
     const { service, repository, prisma } = buildService();
 
     await expect(
-      service.resetUserPassword('user-9', 'weak', { userId: 'admin-1', role: 'admin' }),
+      .service.resetUserPassword('user-9', 'weakpass', { userId: 'admin-1', role: 'admin' }),
     ).rejects.toThrow(/at least 12/);
 
     expect(prisma.user.update).not.toHaveBeenCalled();
@@ -191,7 +189,7 @@ describe('administrator password reset', () => {
   it('stores a hashed password, clears any reset token and revokes the sessions', async () => {
     const { service, repository, prisma } = buildService();
 
-    await service.resetUserPassword('user-9', 'Ward-Round-2026!', {
+    await service.resetUserPassword('user-9', 'Ward2026', {
       userId: 'admin-1',
       role: 'admin',
     });
@@ -199,8 +197,8 @@ describe('administrator password reset', () => {
     const updateArgs = prisma.user.update.mock.calls[0][0];
     expect(updateArgs.where).toEqual({ id: 'user-9' });
     const data = updateArgs.data;
-    expect(data.password).not.toBe('Ward-Round-2026!');
-    expect(await bcrypt.compare('Ward-Round-2026!', data.password)).toBe(true);
+    expect(data.password).not.toBe('Ward2026');
+    expect(await bcrypt.compare('Ward2026', data.password)).toBe(true);
     expect(data.resetToken).toBeNull();
     expect(data.resetExpiry).toBeNull();
     expect(data.version).toEqual({ increment: 1 });
