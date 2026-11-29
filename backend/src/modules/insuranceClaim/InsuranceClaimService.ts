@@ -617,10 +617,6 @@ ${claimsXml}
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'is on the NHIS list but marked not covered' });
         continue;
       }
-      if (typeof rule.authorizationRequired !== 'boolean') {
-        unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has an unverified NHIS prior-authorisation requirement' });
-        continue;
-      }
       const prescribingLevelWarning = getNHISPrescribingLevelWarning({
         level: rule.prescribingLevel,
         facilityType: facilityType as any,
@@ -1066,13 +1062,7 @@ ${claimsXml}
             `NHIS claim cannot include ${med.name ?? stockItem.name}: its prescribing level is missing or invalid. Configure the medicine payer rule before claim generation.`,
           );
         }
-        // The source NHIS medicine list does not state prior-authorisation requirements.
-        // A null payer-rule value is therefore unverified, not permission to claim.
-        if (typeof payerRule.authorizationRequired !== 'boolean') {
-          throw new ValidationError(
-            `NHIS claim cannot include ${med.name ?? stockItem.name}: its prior-authorisation requirement is unverified. Confirm the payer rule before claim generation.`,
-          );
-        }
+        // Blank legacy payer rules default to Not Required; only explicit true requires approval.
         if (payerRule.authorizationRequired === true) {
           const approvals = await tx.preAuthorisationRequest.findMany({
             where: {
@@ -2235,11 +2225,7 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" quantity (${row.quantity}) exceeds the dispensed quantity for this attendance (${suppliedQuantity - alreadyClaimedQuantity} remaining).`);
       }
       claimedQuantityByStockItem.set(catalog.StockItem?.id ?? '', alreadyClaimedQuantity + rowQuantity);
-      // The imported NHIS list does not specify prior authorisation. A null rule is
-      // unverified, not permission to claim; the facility must explicitly record yes or no.
-      if (typeof rule.authorizationRequired !== 'boolean') {
-        throw new ValidationError(`NHIS claim medicine "${row.description}" has an unverified prior-authorisation requirement. Confirm the payer rule before saving the claim.`);
-      }
+      // Blank legacy payer rules default to Not Required; only explicit true requires approval.
       if (rule.authorizationRequired === true) {
         // A stock item may have more than one dispensed row/service-catalog link.
         // Accept authorisation for the canonical stock item or any exact catalog
