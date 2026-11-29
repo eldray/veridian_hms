@@ -956,11 +956,27 @@ export default function RequisitionsPage() {
                             noOptionsMessage={({ inputValue }) => inputValue ? `No items match "${inputValue}"` : 'Type to search stock items'}
                             loadingMessage={() => 'Searching…'} isClearable className="mt-1 text-sm" classNamePrefix="react-select"
                             styles={{
-                              control: (base) => ({ ...base, backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-color)', minHeight: '40px', fontSize: '13px' }),
-                              menu: (base) => ({ ...base, zIndex: 9999, minWidth: 360 }),
+                              control: (base, state) => ({
+                                ...base, backgroundColor: 'var(--bg-card)', borderColor: state.isFocused ? 'var(--icon-cyan-text)' : 'var(--border-color)',
+                                minHeight: '40px', fontSize: '13px', boxShadow: state.isFocused ? '0 0 0 1px var(--icon-cyan-text)' : 'none',
+                                '&:hover': { borderColor: 'var(--icon-cyan-text)' },
+                              }),
+                              menu: (base) => ({ ...base, zIndex: 9999, minWidth: 360, backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', boxShadow: '0 12px 28px rgba(0,0,0,.28)' }),
                               menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                              menuList: (base) => ({ ...base, padding: '4px', backgroundColor: 'var(--bg-card)', maxHeight: 280 }),
+                              option: (base, state) => ({
+                                ...base, backgroundColor: state.isSelected ? 'var(--icon-cyan-bg)' : state.isFocused ? 'var(--bg-main)' : 'transparent',
+                                color: state.isSelected ? 'var(--icon-cyan-text)' : 'var(--text-primary)', cursor: 'pointer', borderRadius: '6px',
+                                ':active': { backgroundColor: 'var(--icon-cyan-bg)' },
+                              }),
                               singleValue: (base) => ({ ...base, color: 'var(--text-primary)' }),
                               input: (base) => ({ ...base, color: 'var(--text-primary)' }),
+                              placeholder: (base) => ({ ...base, color: 'var(--text-tertiary)' }),
+                              noOptionsMessage: (base) => ({ ...base, color: 'var(--text-secondary)' }),
+                              loadingMessage: (base) => ({ ...base, color: 'var(--text-secondary)' }),
+                              indicatorSeparator: (base) => ({ ...base, backgroundColor: 'var(--border-color)' }),
+                              dropdownIndicator: (base, state) => ({ ...base, color: state.isFocused ? 'var(--text-primary)' : 'var(--text-tertiary)', ':hover': { color: 'var(--text-primary)' } }),
+                              clearIndicator: (base) => ({ ...base, color: 'var(--text-tertiary)', ':hover': { color: 'var(--text-primary)' } }),
                             }}
                           />
                         </label>
