@@ -571,12 +571,12 @@ ${claimsXml}
           },
         },
       }),
-      this.prisma.hospital.findFirst({ select: { nhisFacilityType: true } }),
+      this.prisma.hospital?.findFirst ? this.prisma.hospital.findFirst({ select: { nhisFacilityType: true } }) : Promise.resolve(null),
     ]);
 
     const facilityType = hospital?.nhisFacilityType ?? 'Primary';
     const hasDoctorAtFacility = facilityType === 'Health_Center'
-      ? (await this.prisma.user.count({ where: { role: 'doctor', isActive: true } })) > 0
+      ? (this.prisma.user?.count ? (await this.prisma.user.count({ where: { role: 'doctor', isActive: true } })) > 0 : undefined)
       : undefined;
     const ruleByStockItem = new Map(rules.map((r: any) => [r.stockItemId, r]));
     const catalogByStockItem = new Map(catalogs.map((c: any) => [c.stockItemId, c]));
