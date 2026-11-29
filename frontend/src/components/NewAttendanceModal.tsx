@@ -2,10 +2,8 @@
 import { getPatientName } from '../utils/patient';
 import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useAttendanceStore } from '../store/attendanceStore';
 import { usePatientStore } from '../store/patientStore';
-import { useAuthStore } from '../store/authStore';
 import { useInsuranceStore } from '../store/insuranceStore';
 import { useCorporateStore } from '../store/corporateStore';
 import { useToast } from '../store/toastStore';
@@ -40,7 +38,6 @@ export default function NewAttendanceModal({
   const { getPatientById, fetchPatient } = usePatientStore();
   const { providers: insuranceProviders, getInsuranceProviders } = useInsuranceStore();
   const { corporateAccounts, getCorporateAccounts } = useCorporateStore();
-  const { user } = useAuthStore();
   const { success, error } = useToast();
 
   const [attendanceType, setAttendanceType] = useState<AttendanceType>(initialAttendanceType || 'emergency_acute');
@@ -388,17 +385,7 @@ export default function NewAttendanceModal({
   const resolvedNhisExpired = !resolvedNhisExpiryDate ||
     Number.isNaN(resolvedNhisExpiryDate.getTime()) ||
     resolvedNhisExpiryDate.getTime() < Date.now();
-  const resolvedNhisEligible = resolvedNhisDetailsComplete &&
-    resolvedNhisActive === true &&
-    !resolvedNhisExpired &&
-    ['verified', 'manual'].includes(String(currentNhisVerification?.status || ''));
-
-  // A verification result belongs to one exact membership record; never carry it
-  // across patients or when the membership number changes.
-  useEffect(() => {
-    setNhisVerification(null);
-    setNhisCCC('');
-  }, [patientId, resolvedPatient?.id, resolvedNhisNumber]);
+  const resolvedNhisEligible = resolvedNhisDetailsComplete && resolvedNhisActive === true && !resolvedNhisExpired;
 
   const selectedCorporateAccount = corporateAccounts.find((a: any) => a.id === selectedCorporateAccountId);
 
