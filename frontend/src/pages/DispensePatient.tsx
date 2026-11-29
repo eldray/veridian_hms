@@ -751,13 +751,6 @@ export default function DispensePatient() {
                   const prescribedAtRaw =
                     med.prescribedAt || med.createdAt || attendance?.dateTime;
                   const status = isDispensed ? 'dispensed' : med.dispensingStartedAt ? 'in_progress' : 'prescribed';
-                  const prescriptionDetails = [
-                    med.dosage,
-                    med.frequency,
-                    med.duration,
-                    med.route,
-                  ].filter(Boolean);
-
                   return (
                     <article
                       key={med.id}
