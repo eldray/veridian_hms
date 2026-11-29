@@ -60,7 +60,9 @@ describe('role-aware encounter read projection', () => {
       expect(result.Patient).not.toHaveProperty('allergies');
       expect(result.Patient).not.toHaveProperty('medicalHistories');
       expect(result).not.toHaveProperty('complaints');
-      expect(result).not.toHaveProperty('nhisCCC');
+      // CCC is an NHIS visit/billing identifier, not clinical narrative.
+      // Accounts and Records must receive it so an existing attendance can be edited.
+      expect(result.nhisCCC).toBe(record.nhisCCC);
       expect(result).not.toHaveProperty('AttendanceDiagnosis');
       expect(result).not.toHaveProperty('LabTest');
       expect(result).not.toHaveProperty('Scan');
