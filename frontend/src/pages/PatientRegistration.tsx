@@ -415,9 +415,16 @@ export default function PatientRegistration() {
       toastError('Cannot register yet', `Fill in ${missingRequired.join(', ')} before saving.`);
       return;
     }
-    if ((paymentData.paymentMode === 'nhis' || paymentData.paymentMode === 'private_insurance')
-      && !isInsuranceCoverageValid()) {
-      toastError('Coverage dates required', 'Enter valid coverage dates, with the end date on or after the start date.');
+    if (
+      (paymentData.paymentMode === 'nhis' && !isNhisCoverageValid()) ||
+      (paymentData.paymentMode === 'private_insurance' && !isInsuranceCoverageValid())
+    ) {
+      toastError(
+        'Coverage dates required',
+        paymentData.paymentMode === 'nhis'
+          ? 'Enter a valid NHIS expiry date. A start date is optional when the existing membership record has no start date.'
+          : 'Enter valid coverage dates, with the end date on or after the start date.'
+      );
       setActiveTab('payment');
       return;
     }
@@ -519,9 +526,16 @@ export default function PatientRegistration() {
       return;
     }
 
-    if ((paymentData.paymentMode === 'nhis' || paymentData.paymentMode === 'private_insurance')
-      && !isInsuranceCoverageValid()) {
-      toastError('Coverage dates required', 'Enter valid coverage dates, with the end date on or after the start date.');
+    if (
+      (paymentData.paymentMode === 'nhis' && !isNhisCoverageValid()) ||
+      (paymentData.paymentMode === 'private_insurance' && !isInsuranceCoverageValid())
+    ) {
+      toastError(
+        'Coverage dates required',
+        paymentData.paymentMode === 'nhis'
+          ? 'Enter a valid NHIS expiry date. A start date is optional when the existing membership record has no start date.'
+          : 'Enter valid coverage dates, with the end date on or after the start date.'
+      );
       return;
     }
     if (paymentData.paymentMode === 'private_insurance' && !paymentData.insuranceDetails?.providerId) {
@@ -553,6 +567,28 @@ export default function PatientRegistration() {
     );
   };
 
+  // NHIS membership records may legitimately contain only an expiry date.
+  // Do not mark a future-dated membership inactive solely because its start date
+  // was not captured in an older patient record.
+  const isNhisCoverageValid = () => {
+    const { startDate, endDate } = paymentData.insuranceDetails || {};
+    if (!endDate || Number.isNaN(new Date(`${endDate}T00:00:00`).getTime())) return false;
+    if (startDate && (
+      Number.isNaN(new Date(`${startDate}T00:00:00`).getTime()) ||
+      new Date(`${endDate}T00:00:00`) < new Date(`${startDate}T00:00:00`)
+    )) return false;
+    return true;
+  };
+
+  const isNhisMembershipCurrentlyActive = () => {
+    if (!isNhisCoverageValid()) return false;
+    const { startDate, endDate } = paymentData.insuranceDetails!;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const startsOnOrBeforeToday = !startDate || new Date(`${startDate}T00:00:00`) <= today;
+    return startsOnOrBeforeToday && new Date(`${endDate}T00:00:00`) >= today;
+  };
+
   const isInsuranceCurrentlyActive = () => {
     if (!isInsuranceCoverageValid()) return false;
     const { startDate, endDate } = paymentData.insuranceDetails!;
@@ -563,7 +599,12 @@ export default function PatientRegistration() {
 
   const getPaymentModePayload = () => {
     const insuranceDetails = paymentData.insuranceDetails
-    ? { ...paymentData.insuranceDetails, isActive: isInsuranceCurrentlyActive() }
+      ? {
+          ...paymentData.insuranceDetails,
+          isActive: paymentData.paymentMode === 'nhis'
+            ? isNhisMembershipCurrentlyActive()
+            : isInsuranceCurrentlyActive(),
+        }
       : undefined;
     const common = {
       paymentMode: paymentData.paymentMode,
@@ -583,7 +624,7 @@ export default function PatientRegistration() {
         insuranceDetails,
         nhisNumber: insuranceDetails?.insuranceNumber || null,
         nhisExpiryDate: insuranceDetails?.endDate || null,
-        nhisActive: isInsuranceCurrentlyActive(),
+        nhisActive: isNhisMembershipCurrentlyActive(),
       };
     }
 
