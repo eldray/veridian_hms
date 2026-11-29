@@ -117,6 +117,27 @@ describeDb('clinical and NHIS catalogue seeding against PostgreSQL', () => {
     expect(catalog?.nhisServiceCode).toBeNull();
   });
 
+  it('seeds NHIS medicine tariff prices and 1.5x facility selling prices for all non-NHIS payers', async () => {
+    const stock = await prisma.stockItem.findUnique({ where: { drugCode: 'CALCARTA1' } });
+    expect(stock).not.toBeNull();
+    const catalog = await prisma.serviceCatalog.findFirst({ where: { stockItemId: stock!.id } });
+    expect(catalog).not.toBeNull();
+    const pricing = await prisma.servicePricing.findFirst({
+      where: { serviceCatalogId: catalog!.id, isActive: true, expiryDate: null },
+      orderBy: { effectiveDate: 'desc' },
+    });
+
+    expect(Number(pricing?.nhisPrice)).toBe(3.30);
+    expect(Number(pricing?.cashPrice)).toBe(4.95);
+    expect(Number(pricing?.insurancePrice)).toBe(4.95);
+    expect(Number(pricing?.corporatePrice)).toBe(4.95);
+
+    const payerRule = await prisma.stockItemPayerRule.findFirst({
+      where: { stockItemId: stock!.id, insuranceProvider: { type: 'nhis' } },
+    });
+    expect(Number(payerRule?.tariffPrice)).toBe(3.30);
+  });
+
   it('keeps separate NHIS tariff codes separate and deduplicates local supply aliases', async () => {
     const benzylOne = await prisma.stockItem.findUnique({ where: { drugCode: 'BENBENLO1' } });
     const benzylTwo = await prisma.stockItem.findUnique({ where: { drugCode: 'BENBENLO2' } });
