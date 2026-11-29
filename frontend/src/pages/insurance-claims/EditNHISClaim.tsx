@@ -1107,7 +1107,7 @@ export default function EditNHISClaim() {
 
     if (patient?.nhisNumber) setPatientNhisNumber(patient.nhisNumber);
     // The member number and attendance CCC are separate identifiers; load both.
-    setCccCode(attendance?.nhisCCC || '');
+    setCccCode(String(attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim());
     if (patient?.folderNumber) setFolderNumber(patient.folderNumber);
 
     setPatientId(patient?.id || '');
@@ -1123,7 +1123,7 @@ export default function EditNHISClaim() {
       dateOfBirth: patient?.dateOfBirth || '',
       nhisNumber: patient?.nhisNumber || '',
       folderNumber: patient?.folderNumber || '',
-      cccCode: attendance?.nhisCCC || '',
+      cccCode: String(attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim(),
     });
 
     if (patient?.dateOfBirth) {
