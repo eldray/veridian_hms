@@ -18,7 +18,7 @@ import {
   Stethoscope, Briefcase, DollarSign, FileText, Play, Check,
   Clock, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
   HeartPulse, Baby, FlaskConical, Pill, Calculator, Microscope,
-  GraduationCap, TrendingUp, XCircle,
+  GraduationCap, TrendingUp, XCircle, Eye, EyeOff,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import UserEditModal from '../components/UserEditModal';
@@ -144,6 +144,7 @@ export default function UserManagement() {
   const [deactivatingUser, setDeactivatingUser] = useState<User | null>(null);
   const [resettingUser, setResettingUser] = useState<User | null>(null);
   const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [passwordResetRequests, setPasswordResetRequests] = useState<any[]>([]);
   const [resetRequestsLoading, setResetRequestsLoading] = useState(false);
   const [issuedResetCode, setIssuedResetCode] = useState<{ code: string; username: string; expiresAt: string } | null>(null);
@@ -352,7 +353,7 @@ export default function UserManagement() {
     try { await deactivateUser(deactivatingUser.id); setDeactivatingUser(null); success('User Deactivated', `${deactivatingUser.fullName} deactivated`); }
     catch (err: any) { toastError('User not deactivated', describeApiError(err, 'The user could not be deactivated.')); }
   };
-  const openPasswordReset = (user: User) => { setResettingUser(user); setNewPassword(''); };
+  const openPasswordReset = (user: User) => { setResettingUser(user); setNewPassword(''); setShowNewPassword(false); };
   const handlePasswordReset = async () => {
     if (!resettingUser) return;
     try {
@@ -824,11 +825,16 @@ export default function UserManagement() {
             <div className="p-6">
               <div className="flex items-center gap-3 mb-4"><div className="w-10 h-10 bg-[var(--icon-orange-bg)] rounded-xl flex items-center justify-center"><KeyRound className="w-5 h-5 text-[var(--icon-orange-text)]" /></div><div><h3 className="text-lg font-bold text-[var(--text-primary)]">Reset password</h3><p className="text-xs text-[var(--text-secondary)]">{resettingUser.fullName} · @{resettingUser.username}</p></div><button onClick={() => setResettingUser(null)} className="ml-auto p-1.5 rounded-lg hover:bg-[var(--bg-main)]"><X className="w-4 h-4 text-[var(--text-secondary)]" /></button></div>
               <label htmlFor="admin-new-password" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">New password</label>
-              <input id="admin-new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && newPassword.length >= 12) handlePasswordReset(); }} className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm text-[var(--text-primary)]" />
-              <p className="mt-2 text-xs text-[var(--text-secondary)]">At least 12 characters. The account is signed out on every machine, so give the password to the member of staff directly and have them choose their own afterwards.</p>
+              <div className="relative">
+                <input id="admin-new-password" type={showNewPassword ? 'text' : 'password'} autoComplete="new-password" value={newPassword} maxLength={8} onChange={(e) => setNewPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && newPassword.length === 8) handlePasswordReset(); }} className="w-full px-3 py-2 pr-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm text-[var(--text-primary)]" />
+                <button type="button" onClick={() => setShowNewPassword(v => !v)} className="absolute inset-y-0 right-2 flex items-center px-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]" aria-label={showNewPassword ? 'Hide password' : 'Show password'} title={showNewPassword ? 'Hide password' : 'Show password'}>
+                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">Enter exactly 8 characters. The account is signed out on every machine after reset. Give the password directly to the staff member.</p>
               <div className="flex gap-3 pt-4 mt-5 border-t border-[var(--border-color)]">
                 <button onClick={() => setResettingUser(null)} className="flex-1 px-5 py-2.5 border border-[var(--border-color)] text-[var(--text-primary)] rounded-lg text-sm font-medium">Cancel</button>
-                <button onClick={handlePasswordReset} disabled={isLoading || newPassword.length < 12} className="flex-1 px-5 py-2.5 bg-[var(--icon-orange-bg)] text-[var(--icon-orange-text)] rounded-lg hover:opacity-90 text-sm font-medium disabled:opacity-50">{isLoading ? 'Resetting…' : 'Reset password'}</button>
+                <button onClick={handlePasswordReset} disabled={isLoading || newPassword.length !== 8} className="flex-1 px-5 py-2.5 bg-[var(--icon-orange-bg)] text-[var(--icon-orange-text)] rounded-lg hover:opacity-90 text-sm font-medium disabled:opacity-50">{isLoading ? 'Resetting…' : 'Reset password'}</button>
               </div>
             </div>
           </div>
