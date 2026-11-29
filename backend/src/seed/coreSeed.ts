@@ -1259,9 +1259,8 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
         const covered = reference.isNHISCovered !== false;
         const rawTariff = Number(reference.insurancePrice ?? reference.unitPrice ?? 0);
         const tariffPrice = covered && Number.isFinite(rawTariff) && rawTariff > 0 ? rawTariff : null;
-        const suppliedAuth = typeof reference.nhisRequiresAuth === 'boolean'
-          ? reference.nhisRequiresAuth
-          : undefined;
+        // Missing/blank means Not Required; only explicit true requires NHIA authorisation.
+        const suppliedAuth = reference.nhisRequiresAuth === true;
         const rawEffectiveFrom = typeof reference.effectiveFrom === 'string' ? new Date(reference.effectiveFrom) : null;
         const effectiveFrom = rawEffectiveFrom && Number.isFinite(rawEffectiveFrom.getTime()) ? rawEffectiveFrom : undefined;
         const rawLevel = typeof reference.prescribingLevel === 'string' ? reference.prescribingLevel.trim().toUpperCase() : '';
@@ -1283,7 +1282,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
             stockItemId: stockItem.id,
             insuranceProviderId: nhisProvider.id,
             isCovered: covered,
-            authorizationRequired: suppliedAuth ?? null,
+            authorizationRequired: suppliedAuth,
             prescribingLevel: suppliedLevel ?? null,
             tariffPrice,
             sourceFile: 'backend/src/data/nhismedicines.json',
@@ -1292,7 +1291,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
           },
           update: {
             isCovered: covered,
-            ...(suppliedAuth !== undefined ? { authorizationRequired: suppliedAuth } : {}),
+            authorizationRequired: suppliedAuth,
             // Coverage off also clears the level, so a retired code cannot keep an old one on re-seed.
             ...(covered
               ? (suppliedLevel !== undefined ? { prescribingLevel: suppliedLevel } : {})

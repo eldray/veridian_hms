@@ -2063,7 +2063,7 @@ model StockItem {
 }
 
 // Payer-specific medicine coverage, tariff and prescribing/authorization rules.
-// Null means the rule is not yet verified/configured; it must not be interpreted as "not required".
+// For prior authorisation, null/blank is Not Required; only explicit true requires approval.
 model StockItemPayerRule {
   id                    String             @id @default(cuid())
   stockItemId           String
