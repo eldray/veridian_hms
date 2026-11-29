@@ -210,7 +210,7 @@ export default function DispensePatient() {
   const { user } = useAuthStore();
   const { departments, getDepartments } = useDepartmentStore();
   const isDepartmentSelectingAdmin = ['admin', 'super_admin'].includes(String(user?.role || '').toLowerCase());
-  const [selectedIssuingDepartmentId, setSelectedIssuingDepartmentId] = useState<string>(user?.departmentId || '');
+  const [selectedIssuingDepartmentId, setSelectedIssuingDepartmentId] = useState<string>(isDepartmentSelectingAdmin ? '' : (user?.departmentId || ''));
 
   useEffect(() => {
     if (!isDepartmentSelectingAdmin) {
@@ -224,7 +224,7 @@ export default function DispensePatient() {
     if (!isDepartmentSelectingAdmin || !departments.length) return;
     if (selectedIssuingDepartmentId && departments.some((department: any) => department.id === selectedIssuingDepartmentId)) return;
     const pharmacy = departments.find((department: any) => String(department.name || '').trim().toLowerCase() === 'pharmacy');
-    setSelectedIssuingDepartmentId(user?.departmentId || pharmacy?.id || departments[0].id);
+    setSelectedIssuingDepartmentId(pharmacy?.id || user?.departmentId || departments[0].id);
   }, [isDepartmentSelectingAdmin, departments, selectedIssuingDepartmentId, user?.departmentId]);
 
   const [patient, setPatient] = useState<any>(null);
