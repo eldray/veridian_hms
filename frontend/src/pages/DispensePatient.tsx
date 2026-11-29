@@ -808,7 +808,11 @@ export default function DispensePatient() {
                           )}
                         </div>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                          <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
+                            <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Prescribed quantity</p>
+                            <p className="mt-1 text-sm font-bold text-[var(--text-primary)]">{toNum(med.quantity, 1)} <span className="text-[10px] font-medium text-[var(--text-tertiary)]">{unit}</span></p>
+                          </div>
                           <div className="rounded-lg border border-[var(--border-color)] px-3 py-2.5">
                             <p className="text-[10px] font-medium text-[var(--text-tertiary)]">Stock available</p>
                             <p className={`mt-1 text-sm font-bold ${noStock ? 'text-[var(--icon-red-text)]' : lowStock ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--icon-green-text)]'}`}>

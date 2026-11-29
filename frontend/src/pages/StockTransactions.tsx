@@ -63,6 +63,17 @@ export default function StockTransactions() {
     (users || []).forEach((u: any) => { if (u?.id) m.set(String(u.id), (u.fullName || u.name || '').trim()); });
     return m;
   }, [users]);
+  const getDepartmentColumns = (t: any) => {
+    const departmentName = t.Department?.name || t.department?.name || t.departmentName || '';
+    const issuingDepartment = t.transactionType === 'requisition'
+      ? (t.Requisition?.supplyingDepartment?.name || departmentName)
+      : (['sale', 'write_off', 'transfer_out'].includes(t.transactionType) || (t.transactionType === 'adjustment' && t.adjustmentDirection === 'decrease') ? departmentName : '');
+    const receivingDepartment = t.transactionType === 'requisition'
+      ? (t.Requisition?.departments?.name || '')
+      : (['purchase', 'transfer_in'].includes(t.transactionType) || (t.transactionType === 'adjustment' && t.adjustmentDirection !== 'decrease') ? departmentName : '');
+    return { issuingDepartment: issuingDepartment || '—', receivingDepartment: receivingDepartment || '—' };
+  };
+
   const getPerformer = (t: any) => {
     const embedded = (t.User?.fullName || t.User?.name || '').trim();
     if (embedded) return embedded;
@@ -114,14 +125,18 @@ export default function StockTransactions() {
   const exportToCSV = async () => {
     setExporting(true);
     try {
-      const headers = ['Date', 'Time', 'Item', 'Type', 'Quantity', 'Unit', 'Reference', 'Balance', 'Performed By'];
+      const headers = ['Date & Time', 'Item', 'Movement', 'Quantity', 'Unit', 'Issuing Department', 'Receiving Department', 'Reference', 'Balance After', 'Performed By'];
       const csvData = filteredTransactions.map((t: any) => [
-        new Date(t.transactionDate).toLocaleDateString(),
-        new Date(t.transactionDate).toLocaleTimeString(),
+        new Date(t.transactionDate).toLocaleString(),
         t.StockItem?.name || getStockItemName(t.stockItemId),
         t.transactionType,
         t.transactionType === 'adjustment' ? `${t.adjustmentDirection === 'decrease' ? '-' : '+'}${Math.abs(Number(t.quantity) || 0)}` : ['purchase', 'transfer_in'].includes(t.transactionType) ? `+${Math.abs(Number(t.quantity) || 0)}` : `-${Math.abs(Number(t.quantity) || 0)}`,
-        t.Invoice?.invoiceNumber || t.Requisition?.requisitionNumber || t.referenceDisplay || t.reference || 'N/A', t.balanceAfter, getPerformer(t),
+        t.StockItem?.unitOfMeasure || 'unit',
+        getDepartmentColumns(t).issuingDepartment,
+        getDepartmentColumns(t).receivingDepartment,
+        t.Invoice?.invoiceNumber || t.Requisition?.requisitionNumber || t.referenceDisplay || t.reference || 'N/A',
+        t.balanceAfter,
+        getPerformer(t),
       ]);
       const csvContent = [headers, ...csvData].map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -257,14 +272,15 @@ export default function StockTransactions() {
             <table className="w-full">
               <thead className={TH_ROW}>
                 <tr>
-                  <th className={TH}>Date</th>
-                  <th className={TH}>Time</th>
+                  <th className={TH}>Date &amp; Time</th>
                   <th className={TH}>Item</th>
-                  <th className={TH}>Type</th>
+                  <th className={TH}>Movement</th>
                   <th className={cn(TH, 'text-right')}>Quantity</th>
                   <th className={TH}>Unit</th>
+                  <th className={TH}>Issuing Department</th>
+                  <th className={TH}>Receiving Department</th>
                   <th className={TH}>Reference</th>
-                  <th className={cn(TH, 'text-right')}>Balance</th>
+                  <th className={cn(TH, 'text-right')}>Balance After</th>
                   <th className={TH}>Performed By</th>
                 </tr>
               </thead>
@@ -277,8 +293,7 @@ export default function StockTransactions() {
                   const d = new Date(transaction.transactionDate);
                   return (
                     <tr key={transaction.id} className={TR}>
-                      <td className={TD}><span className="text-sm text-[var(--text-primary)] whitespace-nowrap">{d.toLocaleDateString()}</span></td>
-                      <td className={TD}><span className="text-sm text-[var(--text-secondary)] whitespace-nowrap">{d.toLocaleTimeString()}</span></td>
+                      <td className={TD}><span className="text-sm text-[var(--text-primary)] whitespace-nowrap">{d.toLocaleString()}</span></td>
                       <td className={cn(TD, 'whitespace-normal')}><div className="flex items-center gap-2"><Package className="w-4 h-4 text-[var(--text-tertiary)] shrink-0" /><span className="text-sm font-medium text-[var(--text-primary)]">{itemName}</span></div></td>
                       <td className={TD}><Badge tone={config.accent} size="sm"><IconComponent className="w-3 h-3" />{config.label}</Badge></td>
                       <td className={cn(TD, 'text-right')}>
@@ -287,6 +302,8 @@ export default function StockTransactions() {
                         </span>
                       </td>
                       <td className={TD}><span className="text-xs text-[var(--text-tertiary)]">{unit}</span></td>
+                      <td className={cn(TD, 'whitespace-nowrap text-xs text-[var(--text-secondary)]')}>{getDepartmentColumns(transaction).issuingDepartment}</td>
+                      <td className={cn(TD, 'whitespace-nowrap text-xs text-[var(--text-secondary)]')}>{getDepartmentColumns(transaction).receivingDepartment}</td>
                       <td className={cn(TD_MONO, 'text-[var(--text-secondary)] whitespace-nowrap')}>{transaction.Invoice?.invoiceNumber || transaction.Requisition?.requisitionNumber || transaction.referenceDisplay || transaction.reference || '—'}</td>
                       <td className={cn(TD, 'text-right')}><span className="text-sm font-medium text-[var(--text-primary)] whitespace-nowrap">{transaction.balanceAfter}</span></td>
                       <td className={TD}><div className="flex items-center gap-1"><User className="w-3 h-3 text-[var(--text-tertiary)] shrink-0" /><span className="text-sm text-[var(--text-secondary)]">{titleCase(getPerformer(transaction))}</span></div></td>

@@ -34,7 +34,8 @@ export class StockTransactionRepository extends BaseRepository<any, any, any> {
       where, page, limit: Math.min(limit, 1000), orderBy: { transactionDate: 'desc' },
       include: {
         StockItem: { select: { id: true, name: true, category: true, drugCode: true, unitOfMeasure: true } },
-        Requisition: { select: { requisitionNumber: true, status: true, urgency: true } },
+        Requisition: { select: { requisitionNumber: true, status: true, urgency: true, departments: { select: { name: true } }, supplyingDepartment: { select: { name: true } } } },
+        Department: { select: { id: true, name: true } },
         Invoice: { select: { invoiceNumber: true, supplierName: true } },
         User: { select: { id: true, fullName: true, email: true } }
       }
@@ -69,7 +70,8 @@ export class StockTransactionRepository extends BaseRepository<any, any, any> {
       },
       include: {
         StockItem: { select: { id: true, name: true, category: true, drugCode: true, unitOfMeasure: true, currentStock: true } },
-        Requisition: { select: { requisitionNumber: true, status: true, urgency: true, departments: { select: { name: true } } } },
+        Requisition: { select: { requisitionNumber: true, status: true, urgency: true, departments: { select: { name: true } }, supplyingDepartment: { select: { name: true } } } },
+        Department: { select: { id: true, name: true } },
         Invoice: { select: { invoiceNumber: true, supplierName: true, invoiceDate: true } },
         User: { select: { id: true, fullName: true, email: true } }
       }
