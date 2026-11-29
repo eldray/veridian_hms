@@ -275,8 +275,18 @@ export default function StockManagement() {
                   <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Supplier</p><p className="font-semibold text-[var(--text-primary)] truncate px-1">{item.supplier || '—'}</p></div>
                   <div className="bg-[var(--bg-main)] rounded-lg py-2"><p className="text-[var(--text-tertiary)]">Expiry</p><p className="font-semibold text-[var(--text-primary)]">{fmtDate(item.expiryDate)}</p></div>
                 </div>
-                {hasRole(['admin', 'super_admin']) && inv.departments.length > 0 && (
-                  <details className="mb-3 text-xs"><summary className="cursor-pointer text-[var(--icon-cyan-text)]">By location</summary>{inv.departments.map(d => (<div key={d.id} className="flex justify-between gap-2 mt-1"><span className="text-[var(--text-secondary)]">{d.name}</span><span className="text-[var(--text-primary)]">{d.quantity} {item.unitOfMeasure}</span></div>))}</details>
+                {hasRole(['admin', 'super_admin']) && (
+                  <div className="mb-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-2.5">
+                    <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Stock by location</p>
+                    {inv.departments.length > 0 ? inv.departments.map(d => (
+                      <div key={d.id} className="flex items-center justify-between gap-3 py-0.5 text-xs">
+                        <span className="min-w-0 truncate text-[var(--text-secondary)]">{d.name}</span>
+                        <span className="shrink-0 font-semibold tabular-nums text-[var(--text-primary)]">{d.quantity} {item.unitOfMeasure}</span>
+                      </div>
+                    )) : (
+                      <p className="text-xs text-[var(--text-tertiary)]">{inv.hospitalTotal > 0 ? 'Location not recorded — check stock history or allocate unassigned stock.' : 'No stock recorded at any location.'}</p>
+                    )}
+                  </div>
                 )}
                 {isAdmin && (
                   <div className="flex gap-2 pt-3 border-t border-[var(--border-color)]">
@@ -294,7 +304,7 @@ export default function StockManagement() {
       ) : (
         <div className={TABLE_SHELL}><div className="overflow-x-auto"><table className="w-full text-sm"><thead className={TH_ROW}><tr>
           <th className={cn(TH, 'min-w-[280px] w-[320px]')}>Item</th><th className={TH}>Code</th><th className={TH}>Category</th><th className={TH}>Strength</th><th className={cn(TH, 'text-center')}>Unit</th>
-          <th className={cn(TH, 'text-right')}>This Dept</th><th className={cn(TH, 'text-right')}>Hospital Total</th><th className={cn(TH, 'text-right')}>Reorder</th>
+          <th className={cn(TH, 'text-right')}>This Dept</th><th className={cn(TH, 'text-right')}>Hospital Total</th><th className={TH}>Stock by Location</th><th className={cn(TH, 'text-right')}>Reorder</th>
           <th className={cn(TH, 'text-center')}>Status</th><th className={TH}>Supplier</th><th className={TH}>Nearest Expiry</th><th className={cn(TH, 'text-center')}>Actions</th>
         </tr></thead><tbody>
           {rows.map(({ item, inv, status, low }) => (
@@ -306,6 +316,13 @@ export default function StockManagement() {
               <td className={cn(TD, 'text-center')}>{item.unitOfMeasure}</td>
               <td className={cn(TD, 'text-right font-semibold')}>{inv.currentDepartment === null ? '—' : inv.currentDepartment}</td>
               <td className={cn(TD, 'text-right font-bold text-[var(--icon-cyan-text)]')}>{inv.hospitalTotal}</td>
+              <td className={cn(TD, 'min-w-[190px] whitespace-normal')}>
+                {inv.departments.length > 0 ? (
+                  <div className="space-y-1">
+                    {inv.departments.map(d => <div key={d.id} className="flex justify-between gap-3 text-xs"><span className="text-[var(--text-secondary)]">{d.name}</span><span className="font-semibold tabular-nums text-[var(--text-primary)]">{d.quantity}</span></div>)}
+                  </div>
+                ) : <span className="text-xs text-[var(--text-tertiary)]">{inv.hospitalTotal > 0 ? 'Location not recorded' : '—'}</span>}
+              </td>
               <td className={cn(TD, 'text-right')}>{item.reorderLevel}</td>
               <td className={cn(TD, 'text-center')}><Badge tone={status.tone} dot size="sm">{status.label}</Badge></td>
               <td className={TD}>{item.supplier || '—'}</td>
