@@ -1,3 +1,4 @@
+import { getNHISPrescribingLevelWarning } from '../encounter/NHISPrescribingRules';
 import { NotFoundError, ValidationError } from '../../utils/errors';
 import { isValidNhisMemberNumber } from '../../utils/nhisMembership';
 import { Prisma, PrismaClient } from '@prisma/client';
@@ -529,7 +530,8 @@ ${claimsXml}
               orderBy: { prescribedAt: 'asc' },
               select: {
                 id: true, name: true, status: true, quantity: true, dispensedQuantity: true, dosage: true, frequency: true, duration: true,
-                prescribedAt: true, dispensedAt: true, stockItemId: true, serviceCatalogId: true,
+                prescribedAt: true, dispensedAt: true, stockItemId: true, serviceCatalogId: true, prescribedById: true,
+                User_Medication_prescribedByIdToUser: { select: { role: true, licenseNumber: true, specialization: true } },
                 StockItem: { select: { id: true, drugCode: true, isNHISCovered: true, name: true, unitOfMeasure: true } },
               },
             },
@@ -542,13 +544,13 @@ ${claimsXml}
     const attendance = claim.Attendance;
     const providerId = claim.insuranceProviderId ?? attendance?.insuranceProviderId ?? null;
     const medicines = attendance?.Medication ?? [];
-    if (!providerId || !medicines.length) return { serviceDate: null, medicines: [], unclaimable: [] };
+    if (!providerId || !medicines.length) return { serviceDate: null, medicines: [], unclaimable: [], reviewWarnings: [] };
 
     // The same date the save quotes from: a stay is priced at its admission, a visit at its appointment.
     const policyDate = attendance.Admission?.admissionDate ?? attendance.dateTime;
     const stockItemIds = Array.from(new Set(medicines.map((m: any) => m.stockItemId).filter(Boolean))) as string[];
 
-    const [rules, catalogs] = await Promise.all([
+    const [rules, catalogs, hospital] = await Promise.all([
       this.prisma.stockItemPayerRule.findMany({
         where: { insuranceProviderId: providerId, stockItemId: { in: stockItemIds } },
         select: {
@@ -569,14 +571,20 @@ ${claimsXml}
           },
         },
       }),
+      this.prisma.hospital?.findFirst ? this.prisma.hospital.findFirst({ select: { nhisFacilityType: true } }) : Promise.resolve(null),
     ]);
 
+    const facilityType = hospital?.nhisFacilityType ?? 'Primary';
+    const hasDoctorAtFacility = facilityType === 'Health_Center'
+      ? (this.prisma.user?.count ? (await this.prisma.user.count({ where: { role: 'doctor', isActive: true } })) > 0 : undefined)
+      : undefined;
     const ruleByStockItem = new Map(rules.map((r: any) => [r.stockItemId, r]));
     const catalogByStockItem = new Map(catalogs.map((c: any) => [c.stockItemId, c]));
     const validPrescribingLevels = ['A', 'M', 'B1', 'B2', 'C', 'D', 'SM'];
 
     const priced: any[] = [];
     const unclaimable: any[] = [];
+    const reviewWarnings: any[] = [];
     for (const med of medicines) {
       const stockItem = med.StockItem;
       const label = med.name || stockItem?.name || 'this medicine';
@@ -612,6 +620,22 @@ ${claimsXml}
       if (typeof rule.authorizationRequired !== 'boolean') {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has an unverified NHIS prior-authorisation requirement' });
         continue;
+      }
+      const prescribingLevelWarning = getNHISPrescribingLevelWarning({
+        level: rule.prescribingLevel,
+        facilityType: facilityType as any,
+        prescriber: med.User_Medication_prescribedByIdToUser ?? { role: 'unknown' },
+        hasDoctorAtFacility,
+      });
+      if (prescribingLevelWarning) {
+        reviewWarnings.push({
+          medicationId: med.id,
+          code: stockItem.drugCode,
+          description: label,
+          prescribingLevel: rule.prescribingLevel,
+          reason: prescribingLevelWarning,
+          resolution: 'Pending claims review',
+        });
       }
       if (!validPrescribingLevels.includes(String(rule.prescribingLevel ?? '').trim().toUpperCase())) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no valid NHIS prescribing level configured' });
@@ -675,7 +699,7 @@ ${claimsXml}
     }
 
     priced.sort((x, y) => String(x.description).localeCompare(String(y.description)));
-    return { serviceDate: isoDay(policyDate), medicines: priced, unclaimable };
+    return { serviceDate: isoDay(policyDate), medicines: priced, unclaimable, reviewWarnings };
   }
 
   async updateClaimDraft(claimId: string, data: any, userId: string) {

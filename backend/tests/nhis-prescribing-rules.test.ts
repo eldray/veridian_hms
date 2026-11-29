@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveNHISPrescriber, validateNHISPrescribingLevel } from '../src/modules/encounter/NHISPrescribingRules';
+import { getNHISPrescribingLevelWarning, resolveNHISPrescriber, validateNHISPrescribingLevel } from '../src/modules/encounter/NHISPrescribingRules';
 
 const doctor = {
   role: 'doctor',
@@ -16,12 +16,13 @@ describe('NHIS prescribing-level validation', () => {
     })).not.toThrow();
   });
 
-  it('rejects level D at a Primary hospital', () => {
+  it('allows level D clinical prescribing at a Primary hospital and defers the restriction to claims review', () => {
     expect(() => validateNHISPrescribingLevel({
       level: 'D',
       facilityType: 'Primary',
       prescriber: doctor,
-    })).toThrow(/level D facilities/i);
+    })).not.toThrow();
+    expect(getNHISPrescribingLevelWarning({ level: 'D', facilityType: 'Primary', prescriber: doctor })).toMatch(/review its NHIS claim eligibility/i);
   });
 
   it('allows level D at a Secondary hospital', () => {
@@ -50,12 +51,13 @@ describe('NHIS prescribing-level validation', () => {
     })).toThrow(/nursing specialization/i);
   });
 
-  it('requires a midwife for level M', () => {
+  it('allows level M clinical prescribing by a doctor and flags it for claims review', () => {
     expect(() => validateNHISPrescribingLevel({
       level: 'M',
       facilityType: 'Primary',
       prescriber: doctor,
-    })).toThrow(/Midwifery/i);
+    })).not.toThrow();
+    expect(getNHISPrescribingLevelWarning({ level: 'M', facilityType: 'Primary', prescriber: doctor })).toMatch(/reserved for midwifery/i);
     expect(() => validateNHISPrescribingLevel({
       level: 'M',
       facilityType: 'Primary',
@@ -63,12 +65,13 @@ describe('NHIS prescribing-level validation', () => {
     })).not.toThrow();
   });
 
-  it('requires a licensed specialist clinician with a recorded specialization for SM', () => {
+  it('allows SM clinical prescribing and flags missing specialist credentials for claims review', () => {
     expect(() => validateNHISPrescribingLevel({
       level: 'SM',
       facilityType: 'Primary',
       prescriber: { role: 'doctor', licenseNumber: 'LIC-123' },
-    })).toThrow(/specialist medicine/i);
+    })).not.toThrow();
+    expect(getNHISPrescribingLevelWarning({ level: 'SM', facilityType: 'Primary', prescriber: { role: 'doctor', licenseNumber: 'LIC-123' } })).toMatch(/requires a licensed clinician/i);
     expect(() => validateNHISPrescribingLevel({
       level: 'SM',
       facilityType: 'Primary',
@@ -81,12 +84,13 @@ describe('NHIS prescribing-level validation', () => {
     })).not.toThrow();
   });
 
-  it('restricts level A medicines to CHPS facilities', () => {
+  it('allows level A clinical prescribing outside CHPS and flags the claim for review', () => {
     expect(() => validateNHISPrescribingLevel({
       level: 'A',
       facilityType: 'Primary',
       prescriber: doctor,
-    })).toThrow(/level A facilities/i);
+    })).not.toThrow();
+    expect(getNHISPrescribingLevelWarning({ level: 'A', facilityType: 'Primary', prescriber: doctor })).toMatch(/restricted to CHPS/i);
     expect(() => validateNHISPrescribingLevel({
       level: 'A',
       facilityType: 'CHPS',
@@ -94,13 +98,14 @@ describe('NHIS prescribing-level validation', () => {
     })).not.toThrow();
   });
 
-  it('requires a Health Centre without a doctor for level B1', () => {
+  it('allows level B1 clinical prescribing outside its facility class and flags claims review', () => {
     expect(() => validateNHISPrescribingLevel({
       level: 'B1',
       facilityType: 'Health_Center',
       prescriber: doctor,
       hasDoctorAtFacility: true,
-    })).toThrow(/without a doctor/i);
+    })).not.toThrow();
+    expect(getNHISPrescribingLevelWarning({ level: 'B1', facilityType: 'Health_Center', prescriber: doctor, hasDoctorAtFacility: true })).toMatch(/without a doctor/i);
     expect(() => validateNHISPrescribingLevel({
       level: 'B1',
       facilityType: 'Health_Center',
@@ -112,25 +117,28 @@ describe('NHIS prescribing-level validation', () => {
       facilityType: 'Primary',
       prescriber: doctor,
       hasDoctorAtFacility: false,
-    })).toThrow(/without a doctor/i);
+    })).not.toThrow();
+    expect(getNHISPrescribingLevelWarning({ level: 'B1', facilityType: 'Primary', prescriber: doctor, hasDoctorAtFacility: false })).toMatch(/without a doctor/i);
   });
 
-  it('restricts level B2 medicines to Health Centres with a doctor', () => {
+  it('allows level B2 clinical prescribing outside Health Centres and flags claims review', () => {
     expect(() => validateNHISPrescribingLevel({
       level: 'B2',
       facilityType: 'Primary',
       prescriber: doctor,
       hasDoctorAtFacility: true,
-    })).toThrow(/level B2 Health Centres/i);
+    })).not.toThrow();
+    expect(getNHISPrescribingLevelWarning({ level: 'B2', facilityType: 'Primary', prescriber: doctor, hasDoctorAtFacility: true })).toMatch(/Health Centre with a doctor/i);
   });
 
-  it('requires a configured doctor for B2 medicines at a Health Centre', () => {
+  it('allows B2 clinical prescribing at a Health Centre without a configured doctor and flags claims review', () => {
     expect(() => validateNHISPrescribingLevel({
       level: 'B2',
       facilityType: 'Health_Center',
       prescriber: doctor,
       hasDoctorAtFacility: false,
-    })).toThrow(/Health Centre with a doctor/i);
+    })).not.toThrow();
+    expect(getNHISPrescribingLevelWarning({ level: 'B2', facilityType: 'Health_Center', prescriber: doctor, hasDoctorAtFacility: false })).toMatch(/Health Centre with a doctor/i);
     expect(() => validateNHISPrescribingLevel({
       level: 'B2',
       facilityType: 'Health_Center',
