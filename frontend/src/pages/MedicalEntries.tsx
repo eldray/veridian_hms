@@ -1037,7 +1037,7 @@ treatmentPlan,
 allergyReviewStatus,
 allergyReviewNotes,
 clinicalOutcome: clinicalOutcome || null,
-providerId: user?.id,
+providerId: ['doctor', 'midwife', 'nurse'].includes(String(user?.role || '').toLowerCase()) ? user?.id : (['doctor', 'midwife', 'nurse'].includes(String((currentAttendance as any)?.User_Attendance_providerIdToUser?.role || '').toLowerCase()) && (currentAttendance as any)?.User_Attendance_providerIdToUser?.isActive && (currentAttendance as any)?.User_Attendance_providerIdToUser?.licenseNumber ? currentAttendance?.providerId : null),
 clinicalNotes,
 followUpDate: followUpDate ? new Date(followUpDate) : null,
 referringFacility: referringFacility.trim() || null,
@@ -1065,7 +1065,7 @@ treatmentPlan,
 allergyReviewStatus,
 allergyReviewNotes,
 clinicalOutcome: clinicalOutcome || null,
-providerId: user?.id,
+providerId: ['doctor', 'midwife', 'nurse'].includes(String(user?.role || '').toLowerCase()) ? user?.id : (['doctor', 'midwife', 'nurse'].includes(String((currentAttendance as any)?.User_Attendance_providerIdToUser?.role || '').toLowerCase()) && (currentAttendance as any)?.User_Attendance_providerIdToUser?.isActive && (currentAttendance as any)?.User_Attendance_providerIdToUser?.licenseNumber ? currentAttendance?.providerId : null),
 });
 await finalizeEncounterClinicalRecord(selectedAttendanceId);
 success('Clinical record finalized', 'The clinical assessment has been signed and finalized.');
