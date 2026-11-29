@@ -154,7 +154,7 @@ export default function NewAttendanceModal({
     }
   }, [patient, isEditMode]);
 
-  const canVerifyNhis = ['admin', 'accounts', 'records', 'nurse', 'midwife'].includes(String(user?.role || '').toLowerCase());
+  const canVerifyNhis = ['admin', 'super_admin', 'accounts', 'records', 'nurse', 'midwife'].includes(String(user?.role || '').toLowerCase());
 
   const handleVerifyNhis = async () => {
     const memberNumber = String(resolvedNhisNumber || '').trim();
@@ -184,9 +184,10 @@ export default function NewAttendanceModal({
       }
     } catch (err: any) {
       const message = describeApiError(err, 'Could not verify this membership with NHIA.');
-      setNhisVerification({ memberNumber, status: 'failed', message });
+      const integrationUnavailable = /not configured|api error|access token|credentials|connection|timeout|network|temporarily unavailable|server error/i.test(message);
+      setNhisVerification({ memberNumber, status: integrationUnavailable ? 'failed' : 'ineligible', message });
       setNhisCCC('');
-      error('NHIS verification failed', message);
+      error(integrationUnavailable ? 'NHIA connection unavailable' : 'NHIS eligibility not confirmed', message);
     } finally {
       setIsVerifyingNhis(false);
     }
@@ -238,7 +239,7 @@ export default function NewAttendanceModal({
       const totalAmount = Number(knownTotalAmount ?? attendanceData?.Bill?.totalAmount ?? attendanceData?.bill?.totalAmount ?? attendanceData?.totalAmount ?? 0);
       const result = await generateCCC({ policyNumber: memberNumber, encounterId: attendanceId, totalAmount });
       const code = String(result?.data?.cccCode || '').trim();
-      if (!result?.success || !/^\\d{5}$/.test(code)) {
+      if (!result?.success || !/^\d{5}$/.test(code)) {
         throw new Error(result?.message || 'NHIA did not return a valid five-digit CCC.');
       }
       setNhisCCC(code);
