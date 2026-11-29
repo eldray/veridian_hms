@@ -3834,19 +3834,11 @@ async addProcedure(encounterId: string, data: any, userId: string) {
     if (query.dateTo) dateRange.lte = query.dateTo;
     if (!Object.keys(dateRange).length && view === 'completed') dateRange.gte = today;
 
-    // A consultation is in progress only when a clinician has actually saved clinical
-    // content. Attendance being open/admitted is not evidence that consultation has started.
-    // Finalisation is the completion event; unfinished drafts remain visible after attendance
-    // closure so closing the visit cannot silently complete the consultation task.
-    const hasClinicalDraft = {
-      OR: [
-        { medicalNotes: { not: null } },
-        { assessment: { not: null } },
-        { treatmentPlan: { not: null } },
-        { historyPresentingComplaint: { not: null } },
-        { physicalExamination: { not: null } },
-      ],
-    };
+    // The presenting complaint belongs to attendance registration, not the doctor's
+    // consultation. A consultation only moves out of Pending once a diagnosis record exists.
+    // Finalisation remains the sole completion event; unfinished consultations stay visible
+    // even if the attendance itself is closed.
+    const hasDoctorDiagnosis = { AttendanceDiagnosis: { some: {} } };
     const baseWhere: any = {
       encounterCategory: { in: ['opd', 'ipd', 'daycase'] },
       attendanceType: { not: 'walk_in' },
@@ -3855,12 +3847,12 @@ async addProcedure(encounterId: string, data: any, userId: string) {
       baseWhere.finalizedAt = Object.keys(dateRange).length ? dateRange : { gte: daysAgo(WORKLIST_DONE_HOURS / 24) };
     } else if (view === 'in_progress') {
       baseWhere.finalizedAt = null;
-      baseWhere.AND = [hasClinicalDraft];
+      baseWhere.AND = [hasDoctorDiagnosis];
       if (Object.keys(dateRange).length) baseWhere.updatedAt = dateRange;
     } else {
       baseWhere.status = { in: ['pending', 'admitted'] };
       baseWhere.finalizedAt = null;
-      baseWhere.NOT = hasClinicalDraft;
+      baseWhere.NOT = hasDoctorDiagnosis;
       if (Object.keys(dateRange).length) baseWhere.dateTime = dateRange;
     }
 
@@ -3878,14 +3870,13 @@ async addProcedure(encounterId: string, data: any, userId: string) {
 
     const processedItems = activeAttendances.map((attendance: any) => {
       const identity = this.displayIdentity(attendance);
-      const hasVitalsToday = (attendance.Vitals?.length || 0) > 0;
       const hasMedicalNotesToday = Boolean(
         attendance.medicalNotes || attendance.assessment || attendance.treatmentPlan ||
         attendance.historyPresentingComplaint || attendance.physicalExamination
       );
       const hasDiagnosis = (attendance.AttendanceDiagnosis?.length || 0) > 0;
       const isFinalized = Boolean(attendance.finalizedAt);
-      const waitTime = !hasMedicalNotesToday && !isFinalized
+      const waitTime = !hasDiagnosis && !isFinalized
         ? Math.floor((Date.now() - new Date(attendance.dateTime).getTime()) / 60000)
         : 0;
       let priority: 'routine' | 'urgent' | 'stat' = 'routine';
@@ -3902,7 +3893,7 @@ async addProcedure(encounterId: string, data: any, userId: string) {
         location: attendance.Bed ? { ward: attendance.Bed.Ward?.wardName, bed: attendance.Bed.bedNumber } : undefined,
         hasMedicalNotesToday, vitals: attendance.Vitals?.[0], hasDiagnosis, waitTime, priority,
         finalizedAt: attendance.finalizedAt,
-        status: isFinalized ? 'completed' : (hasMedicalNotesToday ? 'in_progress' : (hasVitalsToday ? 'pending_doctor' : 'pending_vitals_first')),
+        status: isFinalized ? 'completed' : (hasDiagnosis ? 'in_progress' : 'pending_doctor'),
         encounterCategory: attendance.encounterCategory,
       };
     });
