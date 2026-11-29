@@ -55,7 +55,6 @@ import { createCorporateRoutes } from './corporate/CorporateRoutes';
 // Inventory & Pharmacy
 import { createStockItemRoutes } from './stockItem/StockItemRoutes';
 import { createStockTransactionRoutes } from './stockTransaction/StockTransactionRoutes';
-import { createStockTransferRoutes } from './stockTransfer/StockTransferRoutes';
 import { createRequisitionRoutes } from './requisition/RequisitionRoutes';
 import { createPurchaseInvoiceRoutes } from './purchaseInvoice/PurchaseInvoiceRoutes';
 
@@ -218,9 +217,6 @@ export function registerModules(app: Express, prisma: PrismaClient): void {
   
   app.use('/stock-transactions', createStockTransactionRoutes());
   console.log('✅ Stock Transaction routes mounted at /stock-transactions');
-  
-  app.use('/stock-transfers', createStockTransferRoutes());
-  console.log('✅ Stock Transfer routes mounted at /stock-transfers');
   
   app.use('/requisitions', createRequisitionRoutes(prisma));
   console.log('✅ Requisition routes mounted at /requisitions');
