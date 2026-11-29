@@ -177,7 +177,7 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
 
   return {
     claimID: String(claim?.claimNumber ?? ''),
-    claimCheckCode: String(claim?.claimCheckCode ?? attendance?.nhisCCC ?? ''),
+    claimCheckCode: String(claim?.claimCheckCode || attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim(),
     preAuthorizationCodes: String(claim?.preAuthNumber ?? '')
       .split(',')
       .map((code) => code.trim())
