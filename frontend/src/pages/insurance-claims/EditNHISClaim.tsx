@@ -115,6 +115,15 @@ interface UnclaimableMedicine {
   reason: string;
 }
 
+interface PrescribingLevelReviewWarning {
+  medicationId: string;
+  code?: string;
+  description: string;
+  prescribingLevel?: string | null;
+  reason: string;
+  resolution: string;
+}
+
 // Accept both camelCase (new) and PascalCase (old) claim shapes so this page
 // works whether or not PR 9's response normalizer is live.
 const p = (claim: any): any => claim?.patient ?? claim?.Patient ?? {};
@@ -963,6 +972,7 @@ export default function EditNHISClaim() {
   // The medicines NHIS pays for on this claim, priced by its payer rule. The picker offers nothing else.
   const [nhisQuotes, setNhisQuotes] = useState<NhisMedicineQuote[]>([]);
   const [nhisUnclaimable, setNhisUnclaimable] = useState<UnclaimableMedicine[]>([]);
+  const [nhisPrescribingLevelWarnings, setNhisPrescribingLevelWarnings] = useState<PrescribingLevelReviewWarning[]>([]);
   const fillMedicinesFromQuote = useRef(false);
 
   const [principalGDRG, setPrincipalGDRG] = useState('');
@@ -1982,6 +1992,22 @@ export default function EditNHISClaim() {
             </tbody>
           </table>
         </ListSection>
+
+        {nhisPrescribingLevelWarnings.length > 0 && (
+          <div className="mx-4 mt-3 rounded-lg border border-[var(--icon-yellow-text)]/40 bg-[var(--icon-yellow-bg)] p-3">
+            <p className="text-xs font-semibold text-[var(--icon-yellow-text)]">NHIS prescribing-level review required ({nhisPrescribingLevelWarnings.length})</p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">These medicines remain in the clinical record and are available for claims review. The prescribing-level rule may affect NHIS reimbursement; review each item before finalising the claim.</p>
+            <div className="mt-2 space-y-2">
+              {nhisPrescribingLevelWarnings.map((warning) => (
+                <div key={warning.medicationId} className="rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2">
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">{warning.description}{warning.code ? ' · ' + warning.code : ''}{warning.prescribingLevel ? ' · NHIS level ' + warning.prescribingLevel : ''}</p>
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">{warning.reason}</p>
+                  <p className="mt-1 text-[10px] font-semibold text-[var(--icon-yellow-text)]">Resolution: {warning.resolution}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {nhisUnclaimable.length > 0 && (
           <div className="px-4 pt-2 pb-3 bg-[var(--bg-card)]">
             <Hint>
