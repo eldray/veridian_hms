@@ -77,6 +77,7 @@ interface MedicineItem {
   medicationId?: string;
   serviceCatalogId?: string;
   sourceStatus?: string;
+  authorizationRequired?: boolean;
   /** The NHIS-covered amount per unit, set by the payer rule when the claim saves. */
   unitPrice?: number | null;
   lineTotal?: number | null;
