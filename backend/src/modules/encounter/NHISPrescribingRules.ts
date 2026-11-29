@@ -71,7 +71,7 @@ export function getNHISPrescribingLevelWarning(context: NHISPrescribingContext):
   }
 
   const { facilityType, prescriber, hasDoctorAtFacility } = context;
-  if (level === 'M' && prescriber.role !== 'midwife') {
+  if (level === 'M' && prescriber.role !== 'midwife' && !['admin', 'super_admin'].includes(prescriber.role)) {
     return 'NHIS prescribing level M is reserved for midwifery. The clinical prescription is retained, but NHIS claim eligibility requires review.';
   }
   if (level === 'SM' && !['admin', 'super_admin'].includes(prescriber.role) &&
