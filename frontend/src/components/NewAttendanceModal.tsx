@@ -195,9 +195,6 @@ export default function NewAttendanceModal({
             ? 'NHIS membership is inactive. Update the patient record before using NHIS.'
             : 'NHIS membership details have not been confirmed. Verify the patient record before using NHIS.');
         }
-        if (!['verified', 'manual'].includes(String(currentNhisVerification?.status || ''))) {
-          errors.push('Verify this membership with NHIA in this attendance form before creating an NHIS attendance.');
-        }
         const expiryDate = new Date(`${String(expiry).slice(0, 10)}T23:59:59`);
         const isExpired = Number.isNaN(expiryDate.getTime()) || expiryDate.getTime() < Date.now();
         if (isExpired) errors.push('NHIS membership has expired or has an invalid expiry date');
