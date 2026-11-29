@@ -79,7 +79,7 @@ export const createSettingsRoutes = () => {
   router.post('/nhis/test-connection', requireRole(['admin']), settingsController.testNHISConnection);
 
   // ==========================================
-  // NHIS ELIGIBILITY VERIFICATION ROUTES (Admin, Accounts, Records)
+  // NHIS ELIGIBILITY VERIFICATION ROUTES (Admin, Accounts, Records, Nurses, Midwives)
   // ==========================================
 
   router.post(
