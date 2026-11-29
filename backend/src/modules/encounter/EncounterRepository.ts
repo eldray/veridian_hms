@@ -330,6 +330,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     return this.getModel().findUnique({
       where: { id },
       include: {
+        User_Attendance_providerIdToUser: { select: { id: true, fullName: true, role: true, licenseNumber: true, specialization: true, isActive: true } },
         Patient: { select: {
           id: true, surname: true, otherNames: true, folderNumber: true, imageUrl: true, dateOfBirth: true, gender: true, contact: true,
           allergies: { select: { id: true, allergen: true, reaction: true, severity: true, notes: true } },
