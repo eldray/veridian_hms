@@ -231,7 +231,7 @@ describe('administrator password reset', () => {
     const { service, prisma } = buildService('super_admin');
 
     await expect(
-      service.resetUserPassword('user-9', 'Ward-Round-2026!', { userId: 'admin-1', role: 'admin' }),
+      service.resetUserPassword('user-9', 'Ward2026', { userId: 'admin-1', role: 'admin' }),
     ).rejects.toThrow(/super admin/i);
 
     expect(prisma.user.update).not.toHaveBeenCalled();
