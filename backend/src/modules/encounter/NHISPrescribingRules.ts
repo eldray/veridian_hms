@@ -114,3 +114,35 @@ export function validateNHISPrescribingLevel(context: NHISPrescribingContext): v
     );
   }
 }
+
+
+export type NHISPrescriberAccount = NHISPrescriber & {
+  id: string;
+  isActive: boolean;
+};
+
+/**
+ * Administrators may operate the prescription workflow, but the clinical
+ * prescriber recorded on an NHIS prescription must remain the clinician
+ * assigned to the attendance. This keeps operator access separate from
+ * professional prescribing accountability.
+ */
+export function resolveNHISPrescriber(
+  actor: NHISPrescriberAccount,
+  assignedClinician: NHISPrescriberAccount | null,
+): NHISPrescriberAccount {
+  if (!actor.isActive) {
+    throw new ValidationError('Your account is inactive. Please sign in again.');
+  }
+
+  if (actor.role === 'admin' || actor.role === 'super_admin') {
+    if (!assignedClinician || !assignedClinician.isActive) {
+      throw new ValidationError(
+        'Assign an active, licensed doctor, midwife or nurse to this attendance before an administrator enters an NHIS prescription.',
+      );
+    }
+    return assignedClinician;
+  }
+
+  return actor;
+}
