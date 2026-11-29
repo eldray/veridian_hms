@@ -24,8 +24,10 @@ const RELATION_ALIASES: Record<string, string> = {
   StockItem: 'stockItem',
   User: 'user',
   // Named user relations lose the capital U on the way out as well.
+  User_LabTest_createdByIdToUser: 'user_LabTest_createdByIdToUser',
   User_LabTest_performedByIdToUser: 'user_LabTest_performedByIdToUser',
   User_LabTest_verifiedByIdToUser: 'user_LabTest_verifiedByIdToUser',
+  User_Scan_createdByIdToUser: 'user_Scan_createdByIdToUser',
   User_Scan_performedByIdToUser: 'user_Scan_performedByIdToUser',
   User_Scan_verifiedByIdToUser: 'user_Scan_verifiedByIdToUser',
   User_Medication_prescribedByIdToUser: 'user_Medication_prescribedByIdToUser',
