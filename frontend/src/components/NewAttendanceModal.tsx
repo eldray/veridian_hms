@@ -697,9 +697,9 @@ export default function NewAttendanceModal({
                   NHIS Membership
                 </h3>
                 <div className="mb-2 text-xs text-[var(--text-secondary)] flex flex-wrap gap-x-3 gap-y-1">
-                  <span>Member No: <strong>{resolvedNhisNumber || 'Not recorded'}</strong></span>
-                  <span>Membership record: <strong>{resolvedNhisActive === true ? 'Active' : resolvedNhisActive === false ? 'Inactive' : 'Not recorded'}</strong></span>
-                  <span>NHIA verification: <strong>{currentNhisVerification?.status === 'verified' ? 'Verified by NHIA' : currentNhisVerification?.status === 'manual' ? 'Manually checked' : currentNhisVerification?.status === 'ineligible' ? 'Not eligible' : currentNhisVerification?.status === 'failed' ? 'Failed' : 'Not verified'}</strong></span>
+                  <span>NHIS No: <strong>{resolvedNhisNumber || 'Not recorded'}</strong></span>
+                  <span>Local record: <strong>{resolvedNhisActive === true ? 'Active' : resolvedNhisActive === false ? 'Inactive' : 'Not recorded'}</strong></span>
+                  <span>NHIA check: <strong>{currentNhisVerification?.status === 'verified' ? 'Verified by NHIA' : currentNhisVerification?.status === 'manual' ? 'Manually checked' : currentNhisVerification?.status === 'ineligible' ? 'Not eligible' : currentNhisVerification?.status === 'failed' ? 'Failed' : 'Not verified'}</strong></span>
                   <span className="flex items-center gap-1">Expiry:
                     <input type="date" value={nhisExpiryInput || (resolvedNhisExpiry ? String(resolvedNhisExpiry).slice(0, 10) : '')}
                       onChange={(e) => { setNhisExpiryInput(e.target.value); setManualEvidenceConfirmed(false); setNhisVerification(null); }}
@@ -737,7 +737,7 @@ export default function NewAttendanceModal({
                         <p className="text-xs text-[var(--text-secondary)]">NHIS card checks are available to administrators, accounts, records, nurses and midwives.</p>
                       )}
                       {currentNhisVerification && (
-                        <span className={`text-xs font-medium ${currentNhisVerification.status === 'verified' ? 'text-[var(--icon-green-text)]' : 'text-[var(--icon-red-text)]'}`}>
+                        <span className={`text-xs font-medium ${['verified', 'manual'].includes(currentNhisVerification.status) ? 'text-[var(--icon-green-text)]' : currentNhisVerification.status === 'failed' ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--icon-red-text)]'}`}>
                           {currentNhisVerification.status === 'failed' ? 'NHIA connection unavailable. Check the facility API settings, or record a manual check after confirming the membership evidence.' : currentNhisVerification.message}
                         </span>
                       )}
