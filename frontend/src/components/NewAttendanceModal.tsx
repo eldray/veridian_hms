@@ -266,8 +266,13 @@ export default function NewAttendanceModal({
       return;
     }
 
-    if (!isEditMode && (!patientId || !patient)) {
-      error('Patient Not Found', 'Patient not found');
+    if (!isEditMode && (!patientId || !resolvedPatient)) {
+      error(
+        'Patient Not Ready',
+        !patientId
+          ? 'A patient must be selected before creating an attendance.'
+          : 'The patient record is still loading or could not be refreshed. Please wait a moment and try again.'
+      );
       return;
     }
 
@@ -311,7 +316,7 @@ export default function NewAttendanceModal({
         success('Attendance Updated', 'Attendance record has been successfully updated');
       } else {
         result = await createAttendance(attendanceDataPayload);
-        success('Attendance Created', `New attendance created for ${getPatientFullName(patient)}`);
+        success('Attendance Created', `New attendance created for ${getPatientFullName(resolvedPatient)}`);
         // CCC generation requires a persisted attendance ID. If the staff member
         // did not enter a manual CCC, request one now and save the returned code.
         if (paymentMode === 'nhis' && !nhisCCC.trim() && result?.id) {
@@ -589,52 +594,37 @@ export default function NewAttendanceModal({
               )}
             </div>
 
-            {/* Attendance modal is CCC-only; membership verification is performed in Patient Registration → Payment Mode. */}
+            {/* NHIS attendance CCC */}
             {paymentMode === 'nhis' && (
-              <div className={`rounded-lg p-3 border ${
-                resolvedNhisEligible
-                  ? 'bg-[var(--icon-green-bg)] border-[var(--icon-green-text)]'
-                  : 'bg-[var(--icon-yellow-bg)] border-[var(--icon-yellow-text)]/30'
-              }`}>
-                <h3 className="text-sm font-bold text-[var(--text-primary)] mb-2 flex items-center gap-1">
-                  <Shield className="w-3.5 h-3.5 text-[var(--icon-green-text)]" />
-                  NHIS Membership
-                </h3>
-                <div className="mb-2 text-xs text-[var(--text-secondary)] flex flex-wrap gap-x-3 gap-y-1">
-                  <span>NHIS No: <strong>{resolvedNhisNumber || 'Not recorded'}</strong></span>
-                  <span>Local record: <strong>{resolvedNhisActive === true ? 'Active' : resolvedNhisActive === false ? 'Inactive' : 'Not recorded'}</strong></span>
-                  <span>Expiry: <strong>{effectiveNhisExpiry || 'Not recorded'}</strong></span>
-                </div>
-                {!resolvedNhisNumber ? (
-                  <p className="text-xs text-[var(--text-secondary)]">NHIS membership details must be recorded and checked in Patient Registration → Payment Mode before creating this attendance.</p>
-                ) : (
-                  <div className="space-y-2">
-                    <p className="text-xs text-[var(--text-secondary)]">Membership: {resolvedNhisActive === true && !resolvedNhisExpired ? 'Active' : resolvedNhisExpired ? 'Expired' : resolvedNhisActive === false ? 'Inactive' : 'Not confirmed'} · Expiry: {effectiveNhisExpiry || 'Not recorded'}</p>
-                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">NHIS CCC Code</label>
+              <div className="rounded-lg p-3 border border-[var(--border-color)] bg-[var(--bg-main)]">
+                <h3 className="text-sm font-bold text-[var(--text-primary)] mb-2">NHIS CCC Code</h3>
+                {isEditMode ? (
+                  <>
                     <input
                       type="text"
                       value={nhisCCC}
                       onChange={(e) => setNhisCCC(e.target.value.replace(/\D/g, '').slice(0, 5))}
                       placeholder="Enter 5-digit CCC code"
                       className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm"
-                      required={isEditMode}
+                      required
                       disabled={isLoading}
                       inputMode="numeric"
                       pattern="\d{5}"
                       title="NHIS CCC code must be exactly 5 digits"
                     />
-                    {isEditMode && attendanceData?.id && (
+                    {attendanceData?.id && (
                       <button type="button" onClick={() => handleGenerateNhisCcc(attendanceData.id, attendanceData?.Bill?.totalAmount ?? attendanceData?.bill?.totalAmount ?? attendanceData?.totalAmount ?? 0)}
                         disabled={isGeneratingCcc || isLoading}
                         className="mt-2 inline-flex items-center rounded-lg bg-[var(--icon-green-bg)] px-3 py-2 text-xs font-semibold text-[var(--icon-green-text)] disabled:opacity-50">
                         {isGeneratingCcc ? 'Generating CCC…' : 'Generate CCC from NHIA'}
                       </button>
                     )}
-                    {!isEditMode && !nhisCCC.trim() && (
-                      <p className="text-xs text-[var(--text-tertiary)] mt-1">CCC is attendance-specific and will be requested after attendance is saved.</p>
-                    )}
-                    <p className="text-xs mt-1 text-[var(--text-secondary)]">{nhisCCC.trim() ? (nhisCCC.trim().length === 5 ? 'CCC format is valid' : 'CCC must be exactly five digits') : 'CCC is required for an NHIS attendance'}</p>
-                  </div>
+                    <p className="text-xs mt-1 text-[var(--text-secondary)]">
+                      {nhisCCC.trim() ? (nhisCCC.trim().length === 5 ? 'CCC format is valid' : 'CCC must be exactly five digits') : 'A 5-digit CCC is required.'}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs text-[var(--text-secondary)]">CCC will be requested automatically after the attendance is saved.</p>
                 )}
               </div>
             )}
