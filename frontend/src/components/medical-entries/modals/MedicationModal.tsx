@@ -474,7 +474,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
               </div>
               <span className="shrink-0 rounded-full bg-[var(--icon-green-bg)] px-2.5 py-1 text-[10px] font-semibold text-[var(--icon-green-text)]">Clinical order</span>
             </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
                 Dosage
@@ -518,7 +518,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
             </div>
 
             {frequency === 'prn' && (
-              <div className="md:col-span-2">
+              <div className="sm:col-span-2 lg:col-span-2">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
                   PRN indication <span className="text-red-500">*</span>
                 </label>
@@ -629,7 +629,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
               </div>
               <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">Search or choose 1–30, 60 or 90 days.</p>
             </div>
-            <div className="sm:col-span-2 lg:col-span-3">
+            <div className="sm:col-span-2 lg:col-span-4">
               <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
                 Instructions <span className="normal-case font-normal">(optional)</span>
               </label>
