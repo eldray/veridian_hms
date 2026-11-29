@@ -4748,7 +4748,6 @@ export default {
   getStockValueSummary, getExpiryReport, getMovementSummary, getUsageReport, getSupplierReport, getRequisitionSummary,
   getStockTransactions, getStockTransaction, createStockTransaction, updateStockTransaction, deleteStockTransaction,
   getStockMovementReport, getLowStockAlerts, getStockValuation, getRequisitionTransactions,
-  getStockTransfers, getStockTransfer, createStockTransfer, approveStockTransfer, dispatchStockTransfer, receiveStockTransfer,
 
   // Purchase Invoices
   getPurchaseInvoices, getPurchaseInvoice, createPurchaseInvoice, updatePurchaseInvoice, deletePurchaseInvoice,
