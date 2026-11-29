@@ -1964,6 +1964,7 @@ export default function AttendanceDetails() {
           onClose={handleEditClose}
           isEditMode={true}
           attendanceData={currentAttendance}
+          refreshAttendanceOnEdit={false}
         />
       )}
 
