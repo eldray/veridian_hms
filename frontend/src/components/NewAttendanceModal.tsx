@@ -35,7 +35,7 @@ export default function NewAttendanceModal({
   isEditMode = false,
   attendanceData = null
 }: NewAttendanceModalProps) {
-  const { createAttendance, updateAttendance, isLoading } = useAttendanceStore();
+  const { createAttendance, updateAttendance, getAttendance, isLoading } = useAttendanceStore();
   const { getPatientById, fetchPatient } = usePatientStore();
   const { providers: insuranceProviders, getInsuranceProviders } = useInsuranceStore();
   const { corporateAccounts, getCorporateAccounts } = useCorporateStore();
@@ -115,12 +115,15 @@ export default function NewAttendanceModal({
     return () => { active = false; };
   }, [patientId, getPatientById, fetchPatient, isEditMode, corporateAccountId]);
 
-  // Initialize from attendance data (for edit mode)
+  // Initialize edit mode from the selected row, then refresh the full persisted
+  // attendance. The attendance register can supply a lightweight row without the
+  // CCC; the detail endpoint returns the stored visit-level CCC.
   useEffect(() => {
+    let active = true;
     if (isEditMode && attendanceData) {
       setAttendanceType(attendanceData.attendanceType || 'emergency_acute');
       setPaymentMode(attendanceData.paymentMode || 'cash');
-      setNhisCCC(attendanceData.nhisCCC || attendanceData.nhisCCCCode || '');
+      setNhisCCC(String(attendanceData.nhisCCC ?? attendanceData.nhisCCCCode ?? ''));
       setNhisExpiryInput(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate ? String(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate).slice(0, 10) : '');
       setResolvedCorporateAccountId(corporateAccountId || attendanceData.corporateAccountId || attendanceData.patient?.corporateAccountId || attendanceData.patient?.employer?.corporateAccountId || '');
       setComplaints(attendanceData.complaints || '');
@@ -131,8 +134,22 @@ export default function NewAttendanceModal({
         const patientData = getPatientById(pid);
         setPatient(patientData);
       }
+
+      if (attendanceData.id) {
+        getAttendance(attendanceData.id)
+          .then((freshAttendance: any) => {
+            if (!active) return;
+            const persistedCCC = freshAttendance?.nhisCCC ?? freshAttendance?.nhisCCCCode ?? '';
+            setNhisCCC(String(persistedCCC));
+          })
+          .catch((loadError: any) => {
+            // Keep the selected-row value visible if the detail refresh fails.
+            console.error('Could not refresh attendance CCC for editing:', loadError);
+          });
+      }
     }
-  }, [isEditMode, attendanceData, patientId, getPatientById]);
+    return () => { active = false; };
+  }, [isEditMode, attendanceData, patientId, getPatientById, getAttendance]);
 
   // Populate membership/account information when the payment mode changes.
   useEffect(() => {
