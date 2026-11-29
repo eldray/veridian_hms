@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { useUserStore } from '../store/userStore';
 import { useToast } from '../store/toastStore';
-import { X, Save, User, Mail, Phone, IdCard, Stethoscope, Shield, TrendingUp, GraduationCap } from 'lucide-react';
+import { X, Save, User, Mail, Phone, IdCard, Stethoscope, Shield, TrendingUp, GraduationCap, Eye, EyeOff } from 'lucide-react';
 import type { Seniority } from '../types';
 
 const SENIORITY_OPTIONS: { value: Seniority; label: string; icon: any; description: string }[] = [
@@ -23,6 +23,7 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
   const { user: currentUser } = useAuthStore();
   const { success, error } = useToast();
 
+  const [showPasswords, setShowPasswords] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
     password: '',
@@ -47,8 +48,8 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
       error('Password Mismatch', 'Passwords do not match');
       return;
     }
-    if (formData.password.length < 6) {
-      error('Invalid Password', 'Password must be at least 6 characters long');
+    if (formData.password.length !== 8) {
+      error('Invalid Password', 'Password must be exactly 8 characters long');
       return;
     }
     if (requiresLicense && !formData.licenseNumber) {
@@ -270,27 +271,38 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Password *</label>
+              <div className="relative">
               <input
-                type="password"
+                type={showPasswords ? 'text' : 'password'}
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
                 className="w-full px-3 py-2.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-sm"
                 required
-                minLength={6}
+                minLength={8}
+                maxLength={8}
+                autoComplete="new-password"
+                className="w-full pr-11 px-3 py-2.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-sm"
               />
-              <p className="text-xs text-[var(--text-secondary)] mt-1">Minimum 6 characters</p>
+              <button type="button" onClick={() => setShowPasswords(v => !v)} className="absolute inset-y-0 right-2 flex items-center px-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]" aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'} title={showPasswords ? 'Hide passwords' : 'Show passwords'}>
+                {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">Exactly 8 characters</p>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Confirm Password *</label>
               <input
-                type="password"
+                type={showPasswords ? 'text' : 'password'}
                 name="confirmPassword"
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 className="w-full px-3 py-2.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-sm"
                 required
+                minLength={8}
+                maxLength={8}
+                autoComplete="new-password"
               />
             </div>
           </div>
