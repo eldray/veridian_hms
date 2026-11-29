@@ -18,6 +18,7 @@ import {
 import { useToast } from '../store/toastStore';
 import type { PaymentMode, InsuranceDetails, InsuranceProvider } from '../types';
 import { useCorporateStore, type CorporateAccount } from '../store/corporateStore';
+import { useAuthStore } from '../store/authStore';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { isNhisNumberValid, nhisNumberError, sanitizeNhisInput } from '../utils/nhisNumber';
 import NewAttendanceModal from './NewAttendanceModal';
@@ -221,6 +222,8 @@ export default function PaymentModeTab({
   });
   const [selectedCorporateAccount, setSelectedCorporateAccount] = useState<string>('');
   const { error: toastError, success } = useToast();
+  const { user } = useAuthStore();
+  const canVerifyNhis = ['admin', 'super_admin', 'accounts', 'records', 'nurse', 'midwife'].includes(String(user?.role || '').toLowerCase());
   const { currentEmployees, getCorporateEmployees } = useCorporateStore();
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -805,6 +808,7 @@ export default function PaymentModeTab({
                     patientId={patientId}
                     handleAddAttendance={handleAddAttendance}
                     activeMode={activeMode}
+                    canVerifyNhis={canVerifyNhis}
                   />
                 )}
 
@@ -869,13 +873,14 @@ function NHISForm({
   patientId,
   handleAddAttendance,
   activeMode,
+  canVerifyNhis,
 }: any) {
   const error = nhisNumberError(safeInsurance.insuranceNumber);
   const { error: toastError, success } = useToast();
   const [checking, setChecking] = useState(false);
   const [verification, setVerification] = useState<{ status: 'verified' | 'failed' | 'ineligible' | 'manual'; message: string } | null>(null);
   const [evidenceConfirmed, setEvidenceConfirmed] = useState(false);
-  const canVerify = Boolean(patientId);
+  const canVerify = Boolean(patientId && canVerifyNhis);
   const handleCheckMembership = async () => {
     const memberNumber = String(safeInsurance.insuranceNumber || '').trim();
     if (!memberNumber) return toastError('NHIS number required', 'Enter the membership number first.');
@@ -991,6 +996,7 @@ function NHISForm({
             {checking ? 'Checking NHIA…' : 'Check NHIS Status'}
           </button>
         )}
+        {!canVerifyNhis && <p style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>NHIS status checks are available to administrators, accounts, records, nurses and midwives.</p>}
         {verification?.message && <p style={{ fontSize: 11, color: verification.status === 'verified' || verification.status === 'manual' ? 'var(--icon-green-text)' : 'var(--text-secondary)' }}>{verification.message}</p>}
         {verification?.status === 'failed' && patientId && (
           <div style={{ background: 'var(--icon-yellow-bg)', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
