@@ -1,5 +1,5 @@
 // Password rules for newly chosen passwords. Existing accounts keep working;
-// this only applies when an account is created or its password is changed.
+// every newly created or changed password must contain exactly eight characters.
 const COMMON_PASSWORDS = new Set([
   'password1234',
   'password12345',
@@ -64,8 +64,8 @@ export function passwordPolicyError(
   if (typeof password !== 'string' || password.length === 0) {
     return 'Password is required';
   }
-  if (password.length < 12) {
-    return 'Password must be at least 12 characters long';
+  if (password.length !== 8) {
+    return 'Password must be exactly 8 characters long';
   }
   // bcrypt silently ignores bytes after the 72nd, so reject longer inputs
   // instead of letting two different passwords authenticate the same account.
