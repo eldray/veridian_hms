@@ -2093,7 +2093,7 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                                     <Td><StatusBadge status={med.status} /></Td>
                                                     <Td>
                                                         <p>{med.prescribedAt ? new Date(med.prescribedAt).toLocaleString() : med.createdAt ? new Date(med.createdAt).toLocaleString() : '—'}</p>
-                                                        <p className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{med.User_Medication_prescribedByIdToUser?.fullName || med.prescribedBy?.fullName || 'Unknown user'}</p>
+                                                        <p className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{med.User_Medication_prescribedByIdToUser?.fullName || med.user_Medication_prescribedByIdToUser?.fullName || med.prescribedBy?.fullName || 'Unknown user'}</p>
                                                     </Td>
                                                     <Td>
                                                         {canAddEntries && med.status === 'prescribed'
@@ -2197,7 +2197,7 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                                 </Td>
                                                 <Td><StatusBadge status={t.status} /></Td>
                                                 <Td>{t.requestedAt ? new Date(t.requestedAt).toLocaleString() : t.createdAt ? new Date(t.createdAt).toLocaleString() : '—'}</Td>
-                                                <Td>{t.User_LabTest_createdByIdToUser?.fullName || t.createdBy?.fullName || 'Unknown user'}</Td>
+                                                <Td>{t.User_LabTest_createdByIdToUser?.fullName || t.user_LabTest_createdByIdToUser?.fullName || t.createdBy?.fullName || 'Unknown user'}</Td>
                                                 <Td>{canAddEntries && (t.status === 'requested' || t.status === 'in_progress') && <><EditBtn onClick={() => setEditingEntry({ type: 'lab', entry: t })} /><DelBtn onClick={() => handleDeleteItem('lab', t.id)} /></>}</Td>
                                             </tr>
                                         ))}
@@ -2296,7 +2296,7 @@ className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-semibold border
                                                 </Td>
                                                 <Td><StatusBadge status={scan.status} /></Td>
                                                 <Td>{scan.requestedAt ? new Date(scan.requestedAt).toLocaleString() : scan.createdAt ? new Date(scan.createdAt).toLocaleString() : '—'}</Td>
-                                                <Td>{scan.User_Scan_createdByIdToUser?.fullName || scan.createdBy?.fullName || 'Unknown user'}</Td>
+                                                <Td>{scan.User_Scan_createdByIdToUser?.fullName || scan.user_Scan_createdByIdToUser?.fullName || scan.createdBy?.fullName || 'Unknown user'}</Td>
                                                 <Td>{canAddEntries && (scan.status === 'requested' || scan.status === 'in_progress') && <><EditBtn onClick={() => setEditingEntry({ type: 'scan', entry: scan })} /><DelBtn onClick={() => handleDeleteItem('scan', scan.id)} /></>}</Td>
                                             </tr>
                                         ))}
