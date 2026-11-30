@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/pages/insurance-claims/EditPrivateClaim.tsx
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -784,7 +785,7 @@ export default function EditPrivateClaim() {
   }
 
   const patient = p(currentClaim);
-  const dobStr = patient?.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString() : '';
+  const dobStr = patient?.dateOfBirth ? formatDate(patient.dateOfBirth) : '';
   const ageStr = (() => {
     if (!patient?.dateOfBirth) return '';
     const b = new Date(patient.dateOfBirth), t = new Date();
