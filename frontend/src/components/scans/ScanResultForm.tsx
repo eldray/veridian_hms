@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/components/scans/ScanResultForm.tsx — template-driven + custom fields
 import React, { useState, useRef, useMemo } from 'react';
 import {
@@ -357,7 +358,7 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
               {[
                 { label: 'Modality', value: humanScanModality(scan) },
                 { label: 'Body part', value: scan?.bodyPart || '—' },
-                { label: 'Requested', value: scan?.requestedAt ? new Date(scan.requestedAt).toLocaleDateString() : '—' },
+                { label: 'Requested', value: scan?.requestedAt ? formatDate(scan.requestedAt) : '—' },
                 { label: 'Priority', value: String(scan?.priority || 'routine').toUpperCase() },
               ].map(item => (
                 <div key={item.label} className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
