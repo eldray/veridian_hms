@@ -181,7 +181,7 @@ describe('administrator password reset', () => {
 
     await expect(
       service.resetUserPassword('user-9', 'weakpas', { userId: 'admin-1', role: 'admin' }),
-    ).rejects.toThrow(/exactly 8/);
+    ).rejects.toThrow(/at least 8/);
 
     expect(prisma.user.update).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
