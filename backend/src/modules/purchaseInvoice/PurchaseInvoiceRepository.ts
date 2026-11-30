@@ -46,7 +46,7 @@ export class PurchaseInvoiceRepository extends BaseRepository<any, any, any> {
       where: { id },
       include: {
         InvoiceItem: { include: { StockItem: { select: { name: true, drugCode: true, unitOfMeasure: true, currentStock: true, costPrice: true } } } },
-        StockTransaction: true,
+        StockTransaction: { include: { StockItem: { select: { name: true, drugCode: true, unitOfMeasure: true } } } },
         User: { select: { fullName: true, username: true } },
         receivedAtDepartment: { select: { id: true, name: true } },
         receivedAtWard: { select: { id: true, wardName: true } },
