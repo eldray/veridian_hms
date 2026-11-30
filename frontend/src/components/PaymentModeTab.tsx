@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/components/PaymentModeTab.tsx
 import {
   CreditCard,
@@ -69,7 +70,7 @@ const getCoverageDuration = (startDate: string, endDate: string) => {
     return { label: 'Enter a valid end date', active: false };
   }
   if (start > today) {
-    return { label: `Coverage starts ${start.toLocaleDateString()}`, active: false };
+    return { label: `Coverage starts ${formatDate(start)}`, active: false };
   }
   if (end < today) {
     return { label: 'Coverage expired', active: false };
