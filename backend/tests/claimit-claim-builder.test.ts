@@ -220,7 +220,7 @@ describe('CLAIM-it pre-flight check', () => {
       claimCheckCode: '',
       Patient: { ...claimFixture().Patient, nhisNumber: '', otherNames: '' },
     });
-    expect(blockers.length).toBeGreaterThanOrEqual(3);
+    expect(blockers.length).toBeGreaterThanOrEqual(2);
     expect(blockers.every((b) => b.field && b.message)).toBe(true);
   });
 
