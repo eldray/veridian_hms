@@ -327,14 +327,14 @@ export class BillingRepository extends BaseRepository<any, any, any> {
           if (!selectedIds.length) throw Object.assign(new Error('Select at least one bill item for this payment.'), { statusCode: 400 });
           const lines = await tx.billLineItem.findMany({
             where: { id: { in: selectedIds }, billId: id, isVoided: false },
-            include: { paymentAllocations: { where: { payment: { isVoided: false } }, select: { amount: true } } },
+            include: { paymentAllocations: { where: { payment: { isVoided: false } }, select: { amount: true, payment: { select: { amount: true, refunds: { select: { amount: true } } } } } } },
           });
           if (lines.length !== selectedIds.length) throw Object.assign(new Error('One or more selected bill items are no longer available. Refresh the bill and try again.'), { statusCode: 409 });
           const byId = new Map(lines.map((line: any) => [line.id, line]));
           let remaining = Math.round(amount * 100);
           const available = selectedIds.map((lineId) => {
             const line: any = byId.get(lineId);
-            const alreadyPaid = (line.paymentAllocations || []).reduce((sum: number, allocation: any) => sum + Math.round(toNumber(allocation.amount) * 100), 0);
+            const alreadyPaid = (line.paymentAllocations || []).reduce((sum: number, allocation: any) => { const paymentAmount = toNumber(allocation.payment?.amount); const refunded = (allocation.payment?.refunds || []).reduce((total: number, refund: any) => total + toNumber(refund.amount), 0); const netRatio = paymentAmount > 0 ? Math.max(0, paymentAmount - refunded) / paymentAmount : 0; return sum + Math.round(toNumber(allocation.amount) * netRatio * 100); }, 0);
             const liability = Math.max(0, Math.round((toNumber(line.patientPayableAmount) + toNumber(line.vatAmount)) * 100) - alreadyPaid);
             return { billLineItemId: lineId, remainingCents: liability };
           });
