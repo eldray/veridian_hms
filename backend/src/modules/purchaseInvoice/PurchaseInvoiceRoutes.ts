@@ -18,9 +18,19 @@ export const createPurchaseInvoiceRoutes = () => {
   // ROUTES
   // ==========================================
 
+  // Supplier directory — kept alongside purchase invoices for a simple workflow.
+  router.get('/suppliers', requireRole(READERS), purchaseInvoiceController.getSuppliers);
+  router.post('/suppliers', requireRole(WRITERS), [
+    body('name').trim().notEmpty().withMessage('Supplier name is required'),
+    body('email').optional({ values: 'falsy' }).isEmail().withMessage('Enter a valid email address'),
+  ], purchaseInvoiceController.createSupplier);
+  router.put('/suppliers/:supplierId', requireRole(WRITERS), [
+    body('name').optional().trim().notEmpty().withMessage('Supplier name cannot be empty'),
+    body('email').optional({ values: 'falsy' }).isEmail().withMessage('Enter a valid email address'),
+  ], purchaseInvoiceController.updateSupplier);
+
   // Read
   router.get('/',         requireRole(READERS), purchaseInvoiceController.getInvoices);
-  router.get('/suppliers', requireRole(READERS), purchaseInvoiceController.getSuppliers);
   router.get('/stats',    requireRole(['super_admin', 'admin', 'pharmacist', 'records']), purchaseInvoiceController.getInvoiceStats);
   router.get('/:id',      requireRole(READERS), purchaseInvoiceController.getInvoiceById);
 

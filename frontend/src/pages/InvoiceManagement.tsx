@@ -17,6 +17,7 @@ import { useDepartmentStore } from '../store/departmentStore';
 import { useWardStore } from '../store/wardStore';
 import { useUserStore } from '../store/userStore';
 import { useHospitalStore } from '../store/hospitalStore';
+import { getSuppliers, createSupplier, updateSupplier, type SupplierRecord } from '../api';
 import {
   Plus, Search, FileText, Edit, Trash2, RefreshCw, Download, Eye, Filter, X, Package,
   Building, Calendar, DollarSign, AlertCircle, CheckCircle, Printer, ChevronDown,
@@ -45,7 +46,7 @@ const titleCase = (s: any) => String(s ?? '').toLowerCase().replace(/\b\w/g, (c)
 
 interface InvoiceItem { id?: string; stockItemId: string; quantity: number; unitCost: number; batchNumber?: string; expiryDate?: string; StockItem?: { name: string; unitOfMeasure: string; currentStock: number }; }
 interface Invoice {
-  id: string; invoiceNumber: string; supplierName: string; invoiceDate: string; totalAmount: number; notes?: string;
+  id: string; invoiceNumber: string; supplierName: string; supplierId?: string | null; invoiceDate: string; totalAmount: number; notes?: string;
   createdById: string; createdAt: string; updatedAt: string; InvoiceItem?: InvoiceItem[];
   User?: { fullName: string }; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
   receivedAtWardId?: string; receivedAtWard?: { id: string; wardName: string };
@@ -136,12 +137,17 @@ export default function InvoiceManagement() {
   const [showFilters, setShowFilters] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [showSupplierModal, setShowSupplierModal] = useState(false);
+  const [showSupplierEditor, setShowSupplierEditor] = useState(false);
+  const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
+  const [editingSupplier, setEditingSupplier] = useState<SupplierRecord | null>(null);
+  const [supplierForm, setSupplierForm] = useState({ name: '', contactPerson: '', phone: '', email: '', address: '', notes: '', isActive: true });
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [formData, setFormData] = useState({
-    invoiceNumber: '', supplierName: '', invoiceDate: new Date().toISOString().split('T')[0], totalAmount: 0, notes: '',
+    invoiceNumber: '', supplierName: '', supplierId: '', invoiceDate: new Date().toISOString().split('T')[0], totalAmount: 0, notes: '',
     receivingLocationType: 'department' as 'department' | 'ward', receivedAtDepartmentId: '', receivedAtWardId: '',
     invoiceItems: [],
   });
@@ -156,6 +162,8 @@ export default function InvoiceManagement() {
       const requests = [getPurchaseInvoices(), getStockItems(), getDepartments(), getWards()];
       if (canViewStaffDirectory) requests.push(getAllUsers());
       await Promise.all(requests);
+      const supplierRows = await getSuppliers();
+      setSuppliers(Array.isArray(supplierRows) ? supplierRows : []);
     } catch (err) {
       console.error('Failed to load purchase invoice data:', err);
       toastError('Load failed', 'Could not load purchase invoice data');
@@ -176,7 +184,7 @@ export default function InvoiceManagement() {
   };
 
   const invoices = purchaseInvoices || [];
-  const getUniqueSuppliers = () => { const suppliers = new Set(invoices.map(inv => inv.supplierName).filter(Boolean)); return Array.from(suppliers).sort(); };
+  const getUniqueSuppliers = () => Array.from(new Set([...suppliers.map(s => s.name), ...invoices.map(inv => inv.supplierName)].filter(Boolean))).sort();
   const dateFilteredInvoices = invoices.filter(invoice => {
     // Invoice dates are calendar dates; compare their YYYY-MM-DD portion to avoid
     // timezone shifts moving an invoice into the previous/next day.
@@ -205,7 +213,7 @@ export default function InvoiceManagement() {
     if (validItems.length === 0) { toastError('Validation', 'Please add at least one valid invoice item'); return; }
     try {
       const submitData = {
-        ...formData, totalAmount: calculateTotal(),
+        ...formData, totalAmount: calculateTotal(), supplierName: formData.supplierName.trim(), supplierId: formData.supplierId || undefined,
         receivedAtDepartmentId: formData.receivingLocationType === 'department' ? (formData.receivedAtDepartmentId || undefined) : undefined,
         receivedAtWardId: formData.receivingLocationType === 'ward' ? (formData.receivedAtWardId || undefined) : undefined,
         invoiceItems: validItems.map(item => ({ stockItemId: item.stockItemId, quantity: item.quantity, unitCost: item.unitCost, batchNumber: item.batchNumber, expiryDate: item.expiryDate })),
@@ -224,7 +232,7 @@ export default function InvoiceManagement() {
     setEditingInvoice(invoice);
     setDraftInvoiceItem({ stockItemId: '', quantity: 1, unitCost: 0, batchNumber: '', expiryDate: '' });
     setFormData({
-      invoiceNumber: invoice.invoiceNumber, supplierName: invoice.supplierName, invoiceDate: invoice.invoiceDate.split('T')[0],
+      invoiceNumber: invoice.invoiceNumber, supplierName: invoice.supplierName, supplierId: invoice.supplierId || suppliers.find(s => s.name.toLowerCase() === invoice.supplierName.toLowerCase())?.id || '', invoiceDate: invoice.invoiceDate.split('T')[0],
       totalAmount: invoice.totalAmount, notes: invoice.notes || '',
       receivingLocationType: invoice.receivedAtWardId ? 'ward' : 'department',
       receivedAtDepartmentId: invoice.receivedAtDepartmentId || '', receivedAtWardId: invoice.receivedAtWardId || '',
@@ -233,10 +241,41 @@ export default function InvoiceManagement() {
     setShowForm(true);
   };
   const resetForm = () => {
-    setFormData({ invoiceNumber: '', supplierName: '', invoiceDate: new Date().toISOString().split('T')[0], totalAmount: 0, notes: '', receivingLocationType: 'department', receivedAtDepartmentId: '', receivedAtWardId: '', invoiceItems: [] });
+    setFormData({ invoiceNumber: '', supplierName: '', supplierId: '', invoiceDate: new Date().toISOString().split('T')[0], totalAmount: 0, notes: '', receivingLocationType: 'department', receivedAtDepartmentId: '', receivedAtWardId: '', invoiceItems: [] });
     setDraftInvoiceItem({ stockItemId: '', quantity: 1, unitCost: 0, batchNumber: '', expiryDate: '' });
     setEditingInvoice(null);
   };
+  const openNewSupplier = () => {
+    setEditingSupplier(null);
+    setSupplierForm({ name: '', contactPerson: '', phone: '', email: '', address: '', notes: '', isActive: true });
+    setShowSupplierEditor(true);
+  };
+  const openEditSupplier = (supplier: SupplierRecord) => {
+    setEditingSupplier(supplier);
+    setSupplierForm({
+      name: supplier.name || '', contactPerson: supplier.contactPerson || '', phone: supplier.phone || '',
+      email: supplier.email || '', address: supplier.address || '', notes: supplier.notes || '', isActive: supplier.isActive,
+    });
+    setShowSupplierEditor(true);
+  };
+  const saveSupplier = async (event: React.FormEvent) => {
+    event.preventDefault();
+    try {
+      const payload = { ...supplierForm, name: supplierForm.name.trim() };
+      const saved = editingSupplier
+        ? await updateSupplier(editingSupplier.id, payload)
+        : await createSupplier(payload);
+      const supplierRows = await getSuppliers();
+      setSuppliers(Array.isArray(supplierRows) ? supplierRows : []);
+      setFormData(prev => ({ ...prev, supplierId: saved.id, supplierName: saved.name }));
+      setShowSupplierEditor(false);
+      setShowSupplierModal(false);
+      success(editingSupplier ? 'Supplier updated' : 'Supplier added', saved.name);
+    } catch (err: any) {
+      toastError('Supplier not saved', err?.response?.data?.message || err.message || 'Could not save supplier');
+    }
+  };
+
   const addDraftInvoiceItem = () => {
     if (!draftInvoiceItem.stockItemId) { toastError('Select an item', 'Search for and select a stock item before adding it.'); return; }
     if (!Number.isSafeInteger(draftInvoiceItem.quantity) || draftInvoiceItem.quantity <= 0) { toastError('Check quantity', 'Enter a positive whole-number quantity.'); return; }
@@ -334,6 +373,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
             <Button variant="soft" accent="green" icon={Download} disabled={sortedInvoices.length === 0} onClick={exportToCSV}>Export CSV</Button>
             <Button icon={RefreshCw} loading={isLoading} onClick={loadData}>Refresh</Button>
             <Button variant={showFilters || hasActiveFilters ? 'soft' : 'secondary'} accent="cyan" icon={Filter} onClick={() => setShowFilters(!showFilters)}>Filters{hasActiveFilters && <span className="ml-1 w-2 h-2 bg-[var(--icon-red-text)] rounded-full"></span>}</Button>
+            {canManageInvoices && (<Button variant="soft" accent="purple" icon={Building} onClick={() => setShowSupplierModal(true)}>Manage Suppliers</Button>)}
             {canManageInvoices && (<Button variant="soft" accent="cyan" icon={Plus} onClick={() => setShowForm(true)}>New Invoice</Button>)}
           </>
         )} />
@@ -445,7 +485,21 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
                 <div className="flex items-center gap-2 pb-3 border-b border-[var(--border-color)]"><Building className="w-4 h-4 text-[var(--icon-cyan-text)]" /><h3 className="text-sm font-bold text-[var(--text-primary)]">Invoice Information</h3></div>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1fr_1.2fr_2.1fr_1fr] gap-3 items-end">
                 <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Invoice Number *</label><input type="text" required disabled={!!editingInvoice} placeholder="INV-001" value={formData.invoiceNumber} onChange={e => setFormData({ ...formData, invoiceNumber: e.target.value })} className={cn(INPUT, 'w-full disabled:opacity-75')} /></div>
-                <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Supplier Name *</label><input type="text" required placeholder="Supplier Name" value={formData.supplierName} onChange={e => setFormData({ ...formData, supplierName: e.target.value })} className={cn(INPUT, 'w-full')} /></div>
+                <div>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Supplier *</label>
+                  <div className="flex gap-2">
+                    <select required value={formData.supplierId} onChange={e => {
+                      const supplier = suppliers.find(item => item.id === e.target.value);
+                      setFormData(prev => ({ ...prev, supplierId: e.target.value, supplierName: supplier?.name || '' }));
+                    }} className={cn(SELECT, 'w-full min-w-0')}>
+                      <option value="">Select supplier...</option>
+                      {suppliers.filter(supplier => supplier.isActive || supplier.id === formData.supplierId).map(supplier => (
+                        <option key={supplier.id} value={supplier.id}>{supplier.name}{!supplier.isActive ? ' (Inactive)' : ''}</option>
+                      ))}
+                    </select>
+                    <Button type="button" variant="soft" accent="purple" icon={Plus} onClick={openNewSupplier} title="Add supplier" />
+                  </div>
+                </div>
                 <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Received At Department/Store or Ward *</label>
                   <div className="grid grid-cols-2 gap-2">
                     <select value={formData.receivingLocationType} disabled={!!editingInvoice} onChange={e => setFormData({ ...formData, receivingLocationType: e.target.value as 'department' | 'ward', receivedAtDepartmentId: '', receivedAtWardId: '' })} className={cn(SELECT, 'w-full disabled:opacity-75')}>
@@ -527,6 +581,58 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
               </div>
             </form>
           </div>
+        </div>
+      )}
+      {showSupplierModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[60]" onClick={() => setShowSupplierModal(false)}>
+          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-[var(--border-color)]" onClick={event => event.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
+              <div><h2 className="text-lg font-bold text-[var(--text-primary)]">Supplier Management</h2><p className="text-xs text-[var(--text-secondary)] mt-1">Keep supplier contacts and purchase history in one place.</p></div>
+              <div className="flex items-center gap-2">
+                <Button variant="soft" accent="purple" icon={Plus} onClick={openNewSupplier}>Add Supplier</Button>
+                <Button variant="ghost" iconOnly icon={X} aria-label="Close suppliers" onClick={() => setShowSupplierModal(false)} />
+              </div>
+            </div>
+            <div className="p-5 overflow-auto">
+              <div className="overflow-x-auto border border-[var(--border-color)] rounded-lg">
+                <table className="w-full text-sm">
+                  <thead className={TH_ROW}><tr><th className={TH}>Supplier</th><th className={TH}>Contact</th><th className={TH}>Phone</th><th className={cn(TH, 'text-center')}>Invoices</th><th className={cn(TH, 'text-right')}>Total Purchases</th><th className={TH}>Last Purchase</th><th className={TH}>Status</th><th className={cn(TH, 'text-center')}>Action</th></tr></thead>
+                  <tbody>
+                    {suppliers.map(supplier => (
+                      <tr key={supplier.id} className={TR}>
+                        <td className={cn(TD, 'font-medium text-[var(--text-primary)]')}>{supplier.name}</td>
+                        <td className={TD_MUTED}>{supplier.contactPerson || '—'}</td>
+                        <td className={TD_MUTED}>{supplier.phone || '—'}</td>
+                        <td className={cn(TD, 'text-center tabular-nums')}>{supplier.invoiceCount || 0}</td>
+                        <td className={cn(TD, 'text-right font-medium tabular-nums')}>GHS {Number(supplier.totalPurchaseValue || 0).toFixed(2)}</td>
+                        <td className={TD_MUTED}>{supplier.lastPurchaseDate ? new Date(supplier.lastPurchaseDate).toLocaleDateString() : '—'}</td>
+                        <td className={TD}><span className={supplier.isActive ? 'text-[var(--icon-green-text)]' : 'text-[var(--text-tertiary)]'}>{supplier.isActive ? 'Active' : 'Inactive'}</span></td>
+                        <td className={cn(TD, 'text-center')}><Button size="xs" variant="ghost" icon={Edit} onClick={() => openEditSupplier(supplier)}>Edit</Button></td>
+                      </tr>
+                    ))}
+                    {suppliers.length === 0 && <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-[var(--text-tertiary)]">No suppliers recorded yet. Add your first supplier.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {showSupplierEditor && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-[70]" onClick={() => setShowSupplierEditor(false)}>
+          <form onSubmit={saveSupplier} className="bg-[var(--bg-card)] rounded-xl w-full max-w-xl p-5 shadow-2xl border border-[var(--border-color)] space-y-4" onClick={event => event.stopPropagation()}>
+            <div className="flex items-center justify-between"><div><h3 className="text-base font-bold text-[var(--text-primary)]">{editingSupplier ? 'Edit Supplier' : 'Add Supplier'}</h3><p className="text-xs text-[var(--text-secondary)] mt-1">Only the supplier name is required.</p></div><Button type="button" variant="ghost" iconOnly icon={X} aria-label="Close" onClick={() => setShowSupplierEditor(false)} /></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="text-xs font-medium text-[var(--text-secondary)] sm:col-span-2">Supplier name *<input required value={supplierForm.name} onChange={e => setSupplierForm(prev => ({ ...prev, name: e.target.value }))} className={cn(INPUT, 'mt-1 w-full')} placeholder="Supplier or company name" /></label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Contact person<input value={supplierForm.contactPerson} onChange={e => setSupplierForm(prev => ({ ...prev, contactPerson: e.target.value }))} className={cn(INPUT, 'mt-1 w-full')} /></label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Phone<input value={supplierForm.phone} onChange={e => setSupplierForm(prev => ({ ...prev, phone: e.target.value }))} className={cn(INPUT, 'mt-1 w-full')} placeholder="024..." /></label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Email<input type="email" value={supplierForm.email} onChange={e => setSupplierForm(prev => ({ ...prev, email: e.target.value }))} className={cn(INPUT, 'mt-1 w-full')} /></label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Address<input value={supplierForm.address} onChange={e => setSupplierForm(prev => ({ ...prev, address: e.target.value }))} className={cn(INPUT, 'mt-1 w-full')} /></label>
+              <label className="text-xs font-medium text-[var(--text-secondary)] sm:col-span-2">Notes<textarea rows={2} value={supplierForm.notes} onChange={e => setSupplierForm(prev => ({ ...prev, notes: e.target.value }))} className={cn(INPUT, 'mt-1 w-full resize-none')} /></label>
+              {editingSupplier && <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)] sm:col-span-2"><input type="checkbox" checked={supplierForm.isActive} onChange={e => setSupplierForm(prev => ({ ...prev, isActive: e.target.checked }))} /> Active supplier</label>}
+            </div>
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]"><Button type="button" variant="secondary" onClick={() => setShowSupplierEditor(false)}>Cancel</Button><Button type="submit" variant="soft" accent="purple">{editingSupplier ? 'Save Changes' : 'Save Supplier'}</Button></div>
+          </form>
         </div>
       )}
       {showDetailModal && selectedInvoice && (

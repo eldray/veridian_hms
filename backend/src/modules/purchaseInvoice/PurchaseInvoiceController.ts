@@ -58,6 +58,16 @@ export class PurchaseInvoiceController extends BaseController {
     return this.ok(res, suppliers, 'Suppliers retrieved');
   });
 
+  createSupplier = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    const supplier = await this.service.createSupplier(req.body);
+    return this.created(res, supplier, 'Supplier created successfully');
+  });
+
+  updateSupplier = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    const supplier = await this.service.updateSupplier(req.params.supplierId, req.body);
+    return this.ok(res, supplier, 'Supplier updated successfully');
+  });
+
   getInvoiceStats = this.asyncHandler(async (req: AuthRequest, res: Response) => {
     const filters = {
       startDate: req.query.startDate ? new Date(req.query.startDate as string) : undefined,

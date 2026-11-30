@@ -36,7 +36,7 @@ export class PurchaseInvoiceService extends BaseService {
 
   async createInvoice(data: CreatePurchaseInvoiceDTO, createdById: string) {
     this.logInfo('Creating purchase invoice', { supplier: data.supplierName, amount: data.totalAmount });
-    
+
     const existing = await this.repo.getModel().findUnique({ where: { invoiceNumber: data.invoiceNumber } });
     if (existing) throw new Error('Invoice number already exists');
 
@@ -53,6 +53,17 @@ export class PurchaseInvoiceService extends BaseService {
       if (!Number.isFinite(item.unitCost) || item.unitCost < 0) throw new Error('Unit cost must be a valid non-negative amount');
     }
     this.assertInvoiceTotalMatchesItems(data.totalAmount, data.invoiceItems);
+
+    // Resolve the supplier only after invoice validation, so an invalid or duplicate
+    // invoice cannot leave an unintended supplier record behind.
+    const supplier = data.supplierId
+      ? await this.repo.findSupplierById(data.supplierId)
+      : await this.repo.findSupplierByName(data.supplierName);
+    if (data.supplierId && !supplier) throw new Error('Selected supplier was not found');
+    if (supplier && !supplier.isActive) throw new Error('This supplier is inactive and cannot be selected for a new purchase');
+    const resolvedSupplier = supplier || await this.repo.createSupplier({ name: data.supplierName });
+    data.supplierId = resolvedSupplier.id;
+    data.supplierName = resolvedSupplier.name;
 
     return this.repo.create(data, createdById);
   }
@@ -75,15 +86,27 @@ export class PurchaseInvoiceService extends BaseService {
         Math.round(Number(data.totalAmount) * 100) !== Math.round(originalTotal * 100)) {
       throw new Error(`Invoice total cannot be changed without changing the received stock lines. Original total: ${originalTotal.toFixed(2)}.`);
     }
-    if (data.supplierName !== undefined && !String(data.supplierName).trim()) {
-      throw new Error('Supplier name cannot be empty');
+    let resolvedSupplier: any = null;
+    if (data.supplierId) {
+      resolvedSupplier = await this.repo.findSupplierById(data.supplierId);
+      if (!resolvedSupplier) throw new Error('Selected supplier was not found');
+      if (!resolvedSupplier.isActive && resolvedSupplier.id !== existing.supplierId) throw new Error('This supplier is inactive and cannot be selected for a new purchase');
+    } else if (data.supplierName !== undefined) {
+      if (!String(data.supplierName).trim()) throw new Error('Supplier name cannot be empty');
+      resolvedSupplier = await this.repo.findSupplierByName(data.supplierName);
+      if (!resolvedSupplier) resolvedSupplier = await this.repo.createSupplier({ name: data.supplierName });
     }
     if (data.invoiceDate !== undefined && !Number.isFinite(new Date(data.invoiceDate).getTime())) {
       throw new Error('Invoice date is invalid');
     }
 
     const updateData: any = {};
-    if (data.supplierName !== undefined) updateData.supplierName = String(data.supplierName).trim();
+    if (resolvedSupplier) {
+      updateData.supplierId = resolvedSupplier.id;
+      updateData.supplierName = resolvedSupplier.name;
+    } else if (data.supplierName !== undefined) {
+      updateData.supplierName = String(data.supplierName).trim();
+    }
     if (data.invoiceDate) updateData.invoiceDate = new Date(data.invoiceDate);
     if (data.totalAmount !== undefined) updateData.totalAmount = data.totalAmount;
     if (data.notes !== undefined) updateData.notes = data.notes;
@@ -97,8 +120,15 @@ export class PurchaseInvoiceService extends BaseService {
   }
 
   async getSuppliers() {
-    const suppliers = await this.repo.getModel().findMany({ distinct: ['supplierName'], select: { supplierName: true }, orderBy: { supplierName: 'asc' } });
-    return suppliers.map((i: any) => i.supplierName).filter(Boolean);
+    return this.repo.listSuppliers();
+  }
+
+  async createSupplier(data: { name: string; contactPerson?: string | null; phone?: string | null; email?: string | null; address?: string | null; notes?: string | null }) {
+    return this.repo.createSupplier(data);
+  }
+
+  async updateSupplier(id: string, data: { name?: string; contactPerson?: string | null; phone?: string | null; email?: string | null; address?: string | null; notes?: string | null; isActive?: boolean }) {
+    return this.repo.updateSupplier(id, data);
   }
 
   async getInvoiceStats(filters: any): Promise<PurchaseInvoiceStats> {
