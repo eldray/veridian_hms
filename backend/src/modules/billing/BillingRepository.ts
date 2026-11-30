@@ -272,7 +272,9 @@ export class BillingRepository extends BaseRepository<any, any, any> {
             const requestedReference = paymentData.reference || null;
             const priorReference = priorPayment.reference || null;
             const requestedIds = Array.isArray(paymentData.selectedLineItemIds) ? [...new Set(paymentData.selectedLineItemIds.map(String))].sort() : [];
-            const priorIds = (priorPayment.allocations || []).map((allocation: any) => allocation.billLineItemId).sort();
+            const priorIds = Array.isArray(priorPayment.selectedLineItemIds)
+              ? priorPayment.selectedLineItemIds.map(String).sort()
+              : (priorPayment.allocations || []).map((allocation: any) => allocation.billLineItemId).sort();
             if (priorAmount !== requestedAmount || priorPayment.paymentMethod !== paymentData.paymentMethod || priorReference !== requestedReference || JSON.stringify(requestedIds) !== JSON.stringify(priorIds)) {
               throw new Error('Payment idempotency key was already used with different payment details.');
             }
@@ -367,6 +369,7 @@ export class BillingRepository extends BaseRepository<any, any, any> {
           data: {
             billId: id, amount, paymentMethod: paymentData.paymentMethod,
             reference: paymentData.reference || null, idempotencyKey,
+            selectedLineItemIds: selectedIds ?? undefined,
             receivedById: paymentData.userId, notes: paymentData.notes, transactionDate: new Date(),
             ...(itemAllocations.length ? { allocations: { create: itemAllocations } } : {}),
           },
@@ -394,7 +397,9 @@ export class BillingRepository extends BaseRepository<any, any, any> {
           const requestedReference = paymentData.reference || null;
           const priorReference = priorPayment.reference || null;
           const requestedIds = Array.isArray(paymentData.selectedLineItemIds) ? [...new Set(paymentData.selectedLineItemIds.map(String))].sort() : [];
-          const priorIds = (priorPayment.allocations || []).map((allocation: any) => allocation.billLineItemId).sort();
+          const priorIds = Array.isArray(priorPayment.selectedLineItemIds)
+              ? priorPayment.selectedLineItemIds.map(String).sort()
+              : (priorPayment.allocations || []).map((allocation: any) => allocation.billLineItemId).sort();
           if (priorAmount !== requestedAmount || priorPayment.paymentMethod !== paymentData.paymentMethod || priorReference !== requestedReference || JSON.stringify(requestedIds) !== JSON.stringify(priorIds)) {
             throw new Error('Payment idempotency key was already used with different payment details.');
           }
