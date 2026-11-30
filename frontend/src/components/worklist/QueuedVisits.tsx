@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // The entry screens used to open on an empty card with only two dropdowns. Staff who
 // reached them from a waiting list had to know which patient to retype, and laboratory,
 // sonography and pharmacy roles cannot search the patient directory at all, so the
@@ -43,7 +44,7 @@ const waitLabel = (minutes?: number): string | null => {
 const dateLabel = (value?: string | null): string | null => {
   if (!value) return null;
   const at = new Date(value);
-  return Number.isNaN(at.getTime()) ? null : at.toLocaleDateString();
+  return Number.isNaN(at.getTime()) ? null : formatDate(at);
 };
 
 interface QueuedVisitsProps {
