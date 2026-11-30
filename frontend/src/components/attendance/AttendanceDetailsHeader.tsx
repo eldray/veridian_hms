@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/components/attendance/AttendanceDetailsHeader.tsx
 import { ArrowLeft, Edit } from 'lucide-react';
 import { getPatientName, getAttendanceNumber } from '../../utils/patient';
@@ -33,7 +34,7 @@ export const AttendanceDetailsHeader: React.FC<AttendanceDetailsHeaderProps> = (
               {getAttendanceNumber(currentAttendance) || `ATT-${currentAttendance._id?.slice(-8) || currentAttendance.id?.slice(-8)}`}
             </h1>
             <p className="text-[var(--text-secondary)] text-xs sm:text-sm mt-0.5">
-              {getPatientName(identitySource)} • {new Date(currentAttendance.dateTime || currentAttendance.createdAt).toLocaleDateString()}
+              {getPatientName(identitySource)} • {formatDate(currentAttendance.dateTime || currentAttendance.createdAt)}
             </p>
           </div>
         </div>
