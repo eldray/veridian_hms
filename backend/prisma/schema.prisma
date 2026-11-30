@@ -1232,6 +1232,24 @@ model Payment {
  * stays intact for the receipt trail, and the amount, method, reason and operator
  * are kept for the cashbook and audit.
  */
+
+/// Exact patient-side allocation of a recorded payment to a bill line.
+/// Historical payments remain unallocated rather than having guessed allocations.
+model PaymentAllocation {
+  id              String   @id @default(cuid())
+  paymentId       String
+  billLineItemId  String
+  amount          Decimal  @db.Decimal(15, 2)
+  createdAt       DateTime @default(now())
+
+  payment      Payment     @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  billLineItem BillLineItem @relation(fields: [billLineItemId], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, billLineItemId])
+  @@index([billLineItemId])
+  @@map("payment_allocations")
+}
+
 model Refund {
   id            String        @id @default(cuid())
   refundNumber  String        @unique
@@ -1266,6 +1284,7 @@ model MomoPaymentIntent {
   providerReference      String   @unique
   idempotencyKey         String   @unique
   paymentIdempotencyKey  String   @unique
+  selectedLineItemIds    Json?
   status                 String   @default("pending")
   providerStatus         String?
   providerTransactionId  String?
