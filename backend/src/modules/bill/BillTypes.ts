@@ -56,6 +56,7 @@ export interface AddPaymentInput {
   reference?: string;           // ✅ Fixed from referenceNumber
   notes?: string;
   idempotencyKey?: string;
+  selectedLineItemIds?: string[];
 }
 
 /**
