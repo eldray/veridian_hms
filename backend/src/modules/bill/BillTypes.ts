@@ -25,6 +25,7 @@ export interface PaymentRecord {
   receivedById: string;         // ✅ Fixed from paidBy
   notes: string | null;
   createdAt: Date;
+  allocations?: { id: string; paymentId: string; billLineItemId: string; amount: any; billLineItem?: BillLineItem }[];
 }
 
 export interface CreateBillInput {
