@@ -221,14 +221,23 @@ export default function ProcessPayment() {
       // failure must never make a successfully committed payment look unsuccessful.
       const recordedPayment = paymentResult?.payment ?? paymentResult?.data?.payment;
       try {
-        printReceipt({
-          id: recordedPayment?.id,
-          amount,
-          paymentMethod,
-          reference: recordedPayment?.reference || reference || undefined,
-          transactionDate: new Date().toISOString(),
-          User: { fullName: user?.fullName },
-        }, true);
+        // Reload the persisted payment with its exact bill-line allocations before printing.
+        await getBill(bill.id);
+        const refreshedBill: any = useBillingStore.getState().currentBill || bill;
+        const refreshedPayments: any[] = refreshedBill.Payment || refreshedBill.payments || [];
+        const paymentForReceipt = refreshedPayments.find((entry) => entry.id === recordedPayment?.id) || recordedPayment;
+        printThermalReceipt({
+          bill: refreshedBill,
+          patient: refreshedBill.Patient || patient,
+          payment: paymentForReceipt || {
+            id: recordedPayment?.id, amount, paymentMethod,
+            reference: recordedPayment?.reference || reference || undefined,
+            transactionDate: new Date().toISOString(), User: { fullName: user?.fullName },
+          },
+          hospital,
+          receivedBy: user?.fullName,
+          autoPrint: true,
+        });
       } catch {
         toastError('Payment recorded; receipt unavailable', 'The payment was saved, but the thermal receipt could not be opened for printing.');
       }
