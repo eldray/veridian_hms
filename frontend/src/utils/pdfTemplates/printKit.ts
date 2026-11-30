@@ -33,7 +33,7 @@ const toDate = (v: unknown): Date | null => {
 /** 16 Nov 2026 — day first, month spelled out, so 03/04 can never be misread. */
 export const fmtDate = (v: unknown): string => {
   const d = toDate(v);
-  return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+  return d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '—';
 };
 
 export const fmtTime = (v: unknown): string => {
