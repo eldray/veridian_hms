@@ -388,15 +388,13 @@ function countMapLabel(key: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "14/Jan/2026" — the day is never read as a month, which is how a report gets rejected. */
+/** Render all report dates in the hospital's DD/MM/YYYY format. */
 function formatDate(value: unknown, withTime: boolean): string {
   if (isBlank(value)) return '';
   const asDate = value instanceof Date ? value : new Date(safeValueText(value));
   if (Number.isNaN(asDate.getTime())) return safeValueText(value);
-  const day = asDate.getUTCDate();
-  const month = MONTHS[asDate.getUTCMonth()];
+  const day = String(asDate.getUTCDate()).padStart(2, '0');
+  const month = String(asDate.getUTCMonth() + 1).padStart(2, '0');
   const year = asDate.getUTCFullYear();
   if (!withTime) return `${day}/${month}/${year}`;
   const hours = String(asDate.getUTCHours()).padStart(2, '0');
