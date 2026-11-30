@@ -20,6 +20,7 @@ export async function initiateMomoPayment(input: {
   amount: number;
   payerPhone: string;
   idempotencyKey: string;
+  selectedLineItemIds: string[];
 }): Promise<MomoPaymentStatus> {
   const response = await api.post('/momo/payments', input);
   return response.data?.data ?? response.data;

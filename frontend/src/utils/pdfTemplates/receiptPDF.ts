@@ -7,7 +7,10 @@ import {
 
 export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospital: any): string => {
   const h = resolveHospital(hospital);
-  const items: any[] = (bill?.BillLineItem || bill?.items || []).filter((i: any) => !i?.isVoided);
+  const allocations: any[] = Array.isArray(payment?.allocations) ? payment.allocations : [];
+  const items: any[] = allocations.length
+    ? allocations.map((allocation) => ({ ...(allocation.billLineItem || {}), receiptAmount: allocation.amount }))
+    : [{ description: 'Previous payment — item allocation not recorded', quantity: 1, receiptAmount: payment?.amount || 0 }];
 
   const paid = Number(payment?.amount) || 0;
   const paidAt = payment?.paymentDate || payment?.transactionDate || payment?.createdAt || new Date().toISOString();
@@ -26,20 +29,12 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
   const previous = Math.max(0, billPaid - paid);
 
   const rows = items.map((i) => [
-    orDash(i?.itemCode || i?.code),
     esc(i?.description || i?.itemDescription || 'Item'),
     `<span class="muted">${human(i?.serviceType || i?.category)}</span>`,
-    String(Number(i?.quantity) || 1),
-    esc(money(i?.unitPrice ?? i?.price ?? 0).replace('GHS ', '')),
-    esc(money(i?.lineTotal ?? i?.total ?? 0).replace('GHS ', '')),
+    esc(money(i?.receiptAmount ?? i?.lineTotal ?? i?.total ?? 0).replace('GHS ', '')),
   ]);
 
-  const totals: string[][] = [
-    ['', '', '', '', 'Bill total', `<b>${esc(money(total))}</b>`],
-  ];
-  if (discount > 0) totals.push(['', '', '', '', 'Discount / waiver', `− ${esc(money(discount))}`]);
-  if (tax > 0) totals.push(['', '', '', '', 'VAT / levies', esc(money(tax))]);
-  if (insurance > 0) totals.push(['', '', '', '', 'Covered by insurer', `− ${esc(money(insurance))}`]);
+  // A payment receipt lists only the amount allocated to this payment; gross bill and insurer totals belong on the bill statement.
 
   const body = `
     ${docTitle('Payment receipt', { ref: receiptNo, refLabel: 'Receipt no.', date: paidAt, dateLabel: 'Date', status: balance <= 0 ? 'PAID IN FULL' : 'PART PAYMENT' })}
@@ -55,17 +50,18 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
     )}
 
     ${section(
-      'Charges',
+      allocations.length ? 'Items paid for by this receipt' : 'Payment details',
       table({
-        head: ['Code', 'Description', 'Type', 'Qty', 'Unit price', 'Amount'],
-        widths: ['11%', '37%', '13%', '7%', '16%', '16%'],
-        align: [undefined, undefined, undefined, 'c', 'r', 'r'],
+        head: ['Item paid for', 'Type', 'Amount paid'],
+        widths: ['62%', '18%', '20%'],
+        align: [undefined, undefined, 'r'],
         rows,
-        foot: totals,
-        empty: 'No billable items on this bill',
+        foot: [],
+        empty: 'No item-level allocation was recorded for this payment',
       }),
     )}
 
+    ${allocations.length === 0 ? note('This is a historical payment. The original record did not store which bill items it covered, so this receipt does not guess or list unrelated bill items.') : ''}
     ${section(
       'This payment',
       kvGrid(

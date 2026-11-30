@@ -275,9 +275,7 @@ export default function CollectionsReport({
             </table>
           </div>
           <p className="px-4 py-3 text-xs text-[var(--text-tertiary)] border-t border-[var(--border-color)]">
-            A payment is split across its bill's charged lines in proportion to what the patient owed on each, so the
-            group totals add back to the receipts above to the cent. Bed days are counted under the ward that billed
-            them; every other line is counted under its catalog sub-type.
+            New receipts are assigned to the exact bill items paid for. Historical receipts without saved item allocations are shown as unallocated rather than guessed across drug or service categories.
           </p>
         </Card>
 

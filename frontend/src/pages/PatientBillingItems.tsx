@@ -174,15 +174,25 @@ const normalizeBillForDisplay = (bill: ProcessedBill): ProcessedBill => ({
   ...bill,
   BillLineItem: (bill.BillLineItem || []).map((item: any) => {
     const patientLiability = Number(item.patientPayableAmount ?? item.lineTotal ?? 0);
-    const actualCollected = Number(item.paidAmount ?? 0);
-    const coveredByInsurer = Number(item.insuranceCoveredAmount ?? 0) > 0 && patientLiability <= 0;
+    const totalPatientLiability = patientLiability + Number(item.vatAmount || 0);
+    const allocatedCollected = (bill.Payment || bill.payments || []).filter((payment: any) => !payment.isVoided)
+      .reduce((paymentSum: number, payment: any) => {
+        const allocated = (payment.allocations || [])
+          .filter((allocation: any) => allocation.billLineItemId === item.id || allocation.billLineItem?.id === item.id)
+          .reduce((sum: number, allocation: any) => sum + Number(allocation.amount || 0), 0);
+        const refunded = (payment.refunds || []).reduce((sum: number, refund: any) => sum + Number(refund.amount || 0), 0);
+        const netRatio = Number(payment.amount) > 0 ? Math.max(0, Number(payment.amount) - refunded) / Number(payment.amount) : 0;
+        return paymentSum + allocated * netRatio;
+      }, 0);
+    const actualCollected = allocatedCollected > 0 ? allocatedCollected : Number(item.paidAmount ?? 0);
+    const coveredByInsurer = Number(item.insuranceCoveredAmount ?? 0) > 0 && totalPatientLiability <= 0;
     // "Paid" means money actually collected from the patient, never insurer coverage.
-    const actuallyPaid = !coveredByInsurer && patientLiability > 0 &&
-      actualCollected >= patientLiability - 0.01 && actualCollected > 0;
+    const actuallyPaid = !coveredByInsurer && totalPatientLiability > 0 &&
+      actualCollected >= totalPatientLiability - 0.01 && actualCollected > 0;
     return {
       ...item,
       paidAmount: actualCollected,
-      balance: item.balance ?? Math.max(0, patientLiability - actualCollected),
+      balance: item.balance ?? Math.max(0, totalPatientLiability - actualCollected),
       isFullyPaid: coveredByInsurer || actuallyPaid,
       isCoveredByInsurance: coveredByInsurer,
       serviceCategory: item.serviceCategory || item.serviceType || 'miscellaneous',
@@ -552,7 +562,7 @@ export default function PatientBillingItems() {
     let total = 0;
     selectedBill.BillLineItem?.forEach((item) => {
       if (!item.isVoided && selectedItems.has(item.id) && !item.isFullyPaid)
-        total += Number(item.patientPayableAmount || 0) + Number(item.vatAmount || 0);
+        total += Number(item.balance ?? (Number(item.patientPayableAmount || 0) + Number(item.vatAmount || 0)));
     });
     return total;
   }, [selectedBill, selectedItems]);
@@ -575,7 +585,7 @@ export default function PatientBillingItems() {
       (i) => !i.isVoided && !i.isFullyPaid && i.patientPayableAmount > 0
     );
     setSelectedItems(new Set(unpaid.map((i) => i.id)));
-    setPaymentAmount(unpaid.reduce((s, i) => s + Number(i.patientPayableAmount || 0) + Number(i.vatAmount || 0), 0));
+    setPaymentAmount(unpaid.reduce((s, i) => s + Number(i.balance ?? (Number(i.patientPayableAmount || 0) + Number(i.vatAmount || 0))), 0));
   }, [selectedBill]);
 
   const deselectAll = useCallback(() => {
@@ -726,6 +736,7 @@ export default function PatientBillingItems() {
           amount: paymentAmount,
           payerPhone: momoPhone.trim(),
           idempotencyKey: attemptKey,
+          selectedLineItemIds: [...selectedItems],
         });
         let finalStatus = intent;
         const waitBudgetMs = 60_000;
@@ -753,6 +764,7 @@ export default function PatientBillingItems() {
           reference: paymentReference.trim() || undefined,
           notes: paymentNotes || `Payment for selected items (${selectedItems.size} items)`,
           idempotencyKey: attemptKey,
+          selectedLineItemIds: [...selectedItems],
         });
       }
 

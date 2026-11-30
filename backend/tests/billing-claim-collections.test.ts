@@ -119,3 +119,113 @@ describe('Premier patient collections in the billing cashbook', () => {
     expect(report.cashiers[0].cashAtHand).toBe(0);
   });
 });
+
+
+describe('item-level payment allocations in Collections', () => {
+  it('reports the exact drug description and amount persisted on a payment allocation', async () => {
+    const service = new BillingService({} as any);
+    (service as any).repository = {
+      findCollections: vi.fn().mockResolvedValue([{
+        id: 'payment-allocated-1',
+        transactionDate: new Date('2026-11-29T10:00:00.000Z'),
+        amount: 12.5,
+        paymentMethod: 'cash',
+        reference: 'RCP-123',
+        notes: null,
+        isVoided: false,
+        voidedAt: null,
+        voidReason: null,
+        User: { id: 'cashier-1', fullName: 'Cashier', username: 'cashier' },
+        allocations: [{
+          amount: 12.5,
+          billLineItem: {
+            id: 'line-1',
+            description: 'Paracetamol 500mg tablets',
+            quantity: 10,
+            lineTotal: 25,
+            patientPayableAmount: 25,
+            serviceType: 'medication',
+            serviceCatalog: {
+              serviceCategory: 'pharmacy',
+              subType: 'analgesic',
+              StockItem: { isMedication: true, category: 'medicine' },
+            },
+            wardChargeRecord: null,
+          },
+        }],
+        Bill: {
+          id: 'bill-1',
+          billNumber: 'BILL-001',
+          Patient: { surname: 'Mensah', otherNames: 'Ama', folderNumber: 'F-001' },
+          CounterClient: null,
+          BillLineItem: [],
+        },
+      }]),
+      findRefunds: vi.fn().mockResolvedValue([]),
+      findPremierClaimPatientCollections: vi.fn().mockResolvedValue([]),
+    };
+
+    const report = await service.getCollections(
+      new Date('2026-11-29T00:00:00.000Z'),
+      new Date('2026-11-29T23:59:59.999Z'),
+    );
+
+    expect(report.payments[0].items).toEqual([expect.objectContaining({
+      id: 'line-1',
+      description: 'Paracetamol 500mg tablets',
+      amount: 12.5,
+      breakdownLabel: 'Paracetamol 500mg tablets',
+    })]);
+    expect(report.groups.find((group: any) => group.key === 'drugs')?.lines).toEqual([
+      expect.objectContaining({ label: 'Paracetamol 500mg tablets', collections: 12.5, balance: 12.5 }),
+    ]);
+  });
+
+  it('does not guess bill-item allocations for historical payments', async () => {
+    const service = new BillingService({} as any);
+    (service as any).repository = {
+      findCollections: vi.fn().mockResolvedValue([{
+        id: 'payment-legacy-1',
+        transactionDate: new Date('2026-11-29T10:00:00.000Z'),
+        amount: 20,
+        paymentMethod: 'cash',
+        reference: 'RCP-OLD',
+        notes: null,
+        isVoided: false,
+        voidedAt: null,
+        voidReason: null,
+        User: null,
+        Bill: {
+          id: 'bill-old',
+          billNumber: 'BILL-OLD',
+          Patient: null,
+          CounterClient: { name: 'Walk-in' },
+          BillLineItem: [{
+            id: 'old-line',
+            description: 'Old medicine line',
+            quantity: 1,
+            lineTotal: 20,
+            patientPayableAmount: 20,
+            serviceType: 'medication',
+            serviceCatalog: { serviceCategory: 'pharmacy', subType: 'antibiotic', StockItem: { isMedication: true, category: 'medicine' } },
+            wardChargeRecord: null,
+          }],
+        },
+      }]),
+      findRefunds: vi.fn().mockResolvedValue([]),
+      findPremierClaimPatientCollections: vi.fn().mockResolvedValue([]),
+    };
+
+    const report = await service.getCollections(
+      new Date('2026-11-29T00:00:00.000Z'),
+      new Date('2026-11-29T23:59:59.999Z'),
+    );
+
+    expect(report.payments[0].items).toEqual([expect.objectContaining({
+      description: 'Historical payment — item allocation not recorded',
+      amount: 20,
+      breakdownLabel: 'Historical unallocated payment',
+    })]);
+    expect(report.groups.find((group: any) => group.key === 'drugs')?.lines).toHaveLength(0);
+  });
+});

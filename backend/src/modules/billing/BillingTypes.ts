@@ -25,6 +25,8 @@ export interface AddPaymentDTO {
   reference?: string;
   notes?: string;
   idempotencyKey?: string;
+  /** Exact bill-line IDs selected for this collection. Omitted only by legacy whole-bill payment flows. */
+  selectedLineItemIds?: string[];
 }
 
 /**

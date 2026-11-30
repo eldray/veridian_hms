@@ -71,6 +71,8 @@ export class BillingController extends BaseController {
     body('amount').isFloat({ min: 0.01 }).withMessage('Valid amount is required'),
     body('paymentMethod').isIn(['cash', 'card', 'bank_transfer', 'cheque']).withMessage('Valid payment method is required'),
     body('idempotencyKey').isUUID().withMessage('A valid payment idempotency key is required'),
+    body('selectedLineItemIds').optional().isArray({ min: 1 }).withMessage('Select at least one bill item.'),
+    body('selectedLineItemIds.*').optional().isString().notEmpty(),
 
     this.asyncHandler(async (req: AuthRequest, res: Response) => {
       const errors = validationResult(req);
@@ -82,6 +84,7 @@ export class BillingController extends BaseController {
         return this.ok(res, result, 'Payment added successfully');
       } catch (error: any) {
         if (error?.statusCode === 404 || error?.message === 'Bill not found') return this.notFound(res, 'Bill');
+        if (error?.statusCode === 400) return this.badRequest(res, error.message);
         if (error?.statusCode === 409 || /payment is still pending|exceeds the patient's outstanding balance|cancelled bill|idempotency key.*different payment details|already been used for another bill|fully paid bill/i.test(error?.message || '')) {
           return this.conflict(res, error.message);
         }

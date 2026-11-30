@@ -38,6 +38,7 @@ export const printThermalReceipt = ({
 }: ThermalReceiptOptions): void => {
   const receiptPayment = {
     amount: payment?.amount ?? 0,
+    allocations: payment?.allocations || [],
     paymentMethod: payment?.paymentMethod || payment?.paymentMode || 'cash',
     reference: payment?.reference || undefined,
     // The receipt number identifies this HMS receipt; an external bank/card/MoMo
