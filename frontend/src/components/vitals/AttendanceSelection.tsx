@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 import React from 'react';
 import { Calendar, Clock, Plus, Activity } from 'lucide-react';
 import type { Attendance } from '../../types';
@@ -84,7 +85,7 @@ export const AttendanceSelection: React.FC<AttendanceSelectionProps> = ({
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-3">
                     <p className="font-semibold text-[var(--text-primary)] text-lg">
-                      {attendance.attendanceNumber || `Visit ${new Date(attendance.dateTime || attendance.createdAt || '').toLocaleDateString()}`}
+                      {attendance.attendanceNumber || `Visit ${formatDate(attendance.dateTime || attendance.createdAt || '')}`}
                     </p>
                     <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(attendance.status || '')}`}>
                       {attendance.status?.charAt(0).toUpperCase() + attendance.status?.slice(1) || 'Unknown'}
@@ -94,7 +95,7 @@ export const AttendanceSelection: React.FC<AttendanceSelectionProps> = ({
                   <div className="grid grid-cols-2 gap-4 text-sm text-[var(--text-secondary)]">
                     <div className="flex items-center gap-2">
                       <Clock className="w-4 h-4" />
-                      <span>{new Date(attendance.dateTime || attendance.createdAt || '').toLocaleDateString()}</span>
+                      <span>{formatDate(attendance.dateTime || attendance.createdAt || '')}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Calendar className="w-4 h-4" />
