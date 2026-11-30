@@ -106,10 +106,18 @@ describe('route authorization, route by route', () => {
     expect(source).toContain("router.get('/worklist/summary', requireRole(['admin', 'doctor', 'nurse', 'midwife', 'lab_tech', 'pharmacist', 'sonographer']), controller.getWorklistSummary);");
   });
 
+  it('keeps dispensing actions limited to pharmacy staff and administrator overrides', () => {
+    const source = fs.readFileSync(path.join(modulesDir, 'encounter', 'EncounterRoutes.ts'), 'utf8');
+    expect(source).toContain("router.get('/worklist/pharmacy', requireRole(['admin', 'pharmacist'])");
+    expect(source).toContain("requireRole(['admin', 'super_admin', 'pharmacist']),\n    controller.startMedicationDispensing");
+    expect(source).toContain("requireRole(['admin', 'super_admin', 'pharmacist']),\n    controller.dispenseMedication");
+  });
+
   it('scopes encounter list/detail and direct clinical subresource reads by staff role', () => {
     const source = fs.readFileSync(path.join(modulesDir, 'encounter', 'EncounterRoutes.ts'), 'utf8');
     expect(source).toContain("router.get('/', requireRole(encounterReaders), controller.getAll);");
-    expect(source).toContain("router.get('/:id', requireRole(encounterReaders), controller.getById);");
+    expect(source).toContain("router.get('/:id', requireRole(encounterDetailReaders), controller.getById);");
+    expect(source).toContain("const encounterDetailReaders = [...encounterReaders, 'pharmacist'];");
     expect(source).toContain("router.get('/:id/vitals', requireRole(['admin', 'doctor', 'nurse', 'midwife'])");
     expect(source).toContain("router.get('/:id/consumables', requireRole(['admin', 'doctor', 'nurse', 'midwife', 'pharmacist'])");
     expect(source).toContain("router.get('/:id/ward-charges', requireRole(['admin', 'doctor', 'nurse', 'midwife', 'records', 'accounts'])");
