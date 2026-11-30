@@ -2180,6 +2180,9 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
         if (!prescription || prescription.status === 'cancelled') {
           throw new ValidationError(`NHIS zero-quantity medicine "${row.description}" must match an active prescription on this attendance.`);
         }
+        if (nhisClaimMedicineQuantity(prescription) > 0) {
+          throw new ValidationError(`NHIS claim medicine "${row.description}" has a recorded dispensed quantity. The claim must use the actual supplied quantity, not zero.`);
+        }
         row.unitPrice = 0;
         row.lineTotal = 0;
         continue;
