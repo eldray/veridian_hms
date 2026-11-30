@@ -1806,7 +1806,7 @@ export const updateMedicationStatus = async (
   encounterId: string,
   medicationId: string,
   data: {
-    status: string;
+    status?: string;
     dispensedAt?: string;
     dispensedById?: string;
     quantity?: number;
