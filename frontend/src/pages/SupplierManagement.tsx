@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Building2, Edit, Mail, MapPin, Phone, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { Building2, Edit, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { createSupplier, getSuppliers, updateSupplier, type SupplierRecord } from '../api';
 import { useToast } from '../store/toastStore';
 import { Button, INPUT, PageHeader, StatCard, TABLE_SHELL, TD, TD_MUTED, TH, TH_ROW, TR, cn } from '../components/ui';
