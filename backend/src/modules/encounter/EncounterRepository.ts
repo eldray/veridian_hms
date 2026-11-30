@@ -2267,7 +2267,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         const administeredDoses = await tx.medicationDose.count({ where: { medicationId, status: 'administered' } });
         if (administeredDoses > 0) throw new ConflictError('A medication with administered doses cannot be deleted.');
         if (options.returnConfirmed !== true || !String(options.returnReason || '').trim()) {
-          throw new ValidationError('A dispensed medication cannot be deleted without a documented dispensing return or clinical correction. Confirm that the physical medicine has been returned unopened and provide a reason.');
+          throw new ValidationError('A dispensed or administered medication cannot be removed through ordinary deletion without a documented dispensing return or clinical correction. Confirm that the physical medicine has been returned unopened and provide a reason.');
         }
         await this.requirePharmacyCorrectionRole(tx, actorId!);
         await this.correctDispensedMedicationStock(
