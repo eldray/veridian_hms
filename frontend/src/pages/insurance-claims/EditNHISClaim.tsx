@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/pages/insurance-claims/EditNHISClaim.tsx
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -1140,7 +1141,7 @@ export default function EditNHISClaim() {
     setSurname(patient?.surname || '');
     setOtherNames(patient?.otherNames || '');
     setGender(patient?.gender || '');
-    setDateOfBirth(patient?.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString() : '');
+    setDateOfBirth(patient?.dateOfBirth ? formatDate(patient.dateOfBirth) : '');
 
     setMemberFormData({
       surname: patient?.surname || '',
@@ -1462,7 +1463,7 @@ export default function EditNHISClaim() {
       setSurname(memberFormData.surname);
       setOtherNames(memberFormData.otherNames);
       setGender(memberFormData.gender);
-      setDateOfBirth(memberFormData.dateOfBirth ? new Date(memberFormData.dateOfBirth).toLocaleDateString() : '');
+      setDateOfBirth(memberFormData.dateOfBirth ? formatDate(memberFormData.dateOfBirth) : '');
       setPatientNhisNumber(memberFormData.nhisNumber);
       setFolderNumber(memberFormData.folderNumber);
       setCccCode(memberFormData.cccCode);
