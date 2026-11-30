@@ -558,12 +558,11 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         'antenatal', 'emergency_acute', 'postnatal',
       ]);
       const clinicalDocumentationKeys = [
-        // Presenting complaints are captured during attendance registration and must
-        // never trigger a consultation charge by themselves.
+        // Presenting complaints and nursing allergy reviews are captured separately;
+        // neither alone means the doctor has started the consultation.
         'historyPresentingComplaint', 'reviewOfSystems',
         'physicalExamination', 'physicalExamStructured', 'assessment',
-        'treatmentPlan', 'clinicalOutcome', 'allergyReviewStatus',
-        'allergyReviewNotes', 'clinicalNotes', 'medicalNotes',
+        'treatmentPlan', 'clinicalNotes', 'medicalNotes',
       ];
       const consultationStarted = clinicalDocumentationKeys.some((key) => {
         if (!Object.prototype.hasOwnProperty.call(normalizedData, key)) return false;
@@ -574,7 +573,14 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         return true;
       });
 
-      if (consultationStarted && consultationTypes.has(String(currentClinicalRecord.attendanceType))) {
+      const attendanceType = String(currentClinicalRecord.attendanceType);
+      const consultationActor = consultationStarted && consultationTypes.has(attendanceType)
+        ? await tx.user.findUnique({ where: { id: actorId }, select: { role: true } })
+        : null;
+      const canRecordConsultationFee = consultationActor?.role === 'doctor'
+        || (['antenatal', 'postnatal'].includes(attendanceType) && consultationActor?.role === 'midwife');
+
+      if (consultationStarted && canRecordConsultationFee) {
         const existingConsultation = await tx.serviceRendered.findFirst({
           where: {
             attendanceId: id,
