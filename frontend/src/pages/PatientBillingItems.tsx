@@ -185,15 +185,16 @@ const normalizeBillForDisplay = (bill: ProcessedBill): ProcessedBill => ({
         return paymentSum + allocated * netRatio;
       }, 0);
     const actualCollected = allocatedCollected > 0 ? allocatedCollected : Number(item.paidAmount ?? 0);
-    const coveredByInsurer = Number(item.insuranceCoveredAmount ?? 0) > 0 && totalPatientLiability <= 0;
-    // "Paid" means money actually collected from the patient, never insurer coverage.
-    const actuallyPaid = !coveredByInsurer && totalPatientLiability > 0 &&
-      actualCollected >= totalPatientLiability - 0.01 && actualCollected > 0;
+    const coveredByInsurer = Number(item.insuranceCoveredAmount ?? 0) > 0 && totalPatientLiability <= 0.01;
+    // Recalculate from patient liability and real patient collections. The persisted
+    // line balance can be stale when NHIS coverage has already settled the insurer share.
+    const calculatedBalance = Math.max(0, roundMoney(totalPatientLiability - actualCollected));
+    const fullySettled = coveredByInsurer || calculatedBalance <= 0.01;
     return {
       ...item,
       paidAmount: actualCollected,
-      balance: item.balance ?? Math.max(0, totalPatientLiability - actualCollected),
-      isFullyPaid: coveredByInsurer || actuallyPaid,
+      balance: calculatedBalance,
+      isFullyPaid: fullySettled,
       isCoveredByInsurance: coveredByInsurer,
       serviceCategory: item.serviceCategory || item.serviceType || 'miscellaneous',
     };
@@ -608,8 +609,9 @@ export default function PatientBillingItems() {
   }, []);
 
   const handleOpenPaymentModal = useCallback(() => {
-    if (selectedItems.size === 0) {
-      toastError('No items selected', 'Please select at least one item to pay for');
+    if (selectedItems.size === 0 || selectedItemsTotal <= 0.01) {
+      setSelectedItems(new Set());
+      toastError('No outstanding balance', 'This bill has no patient payment outstanding. NHIS-covered amounts are not collected from the patient.');
       return;
     }
     setPaymentAmount(selectedItemsTotal);
@@ -905,7 +907,7 @@ export default function PatientBillingItems() {
   }
 
   return (
-    <div className={cn('space-y-5 p-4 sm:p-6', canMakePayment && selectedItems.size > 0 && 'pb-28')}>
+    <div className={cn('space-y-5 p-4 sm:p-6', canMakePayment && selectedItems.size > 0 && selectedItemsTotal > 0.01 && 'pb-28')}>
       {pageHeader}
 
       {/* ── Patient / attendance band ───────────────────────────────── */}
@@ -1300,10 +1302,10 @@ export default function PatientBillingItems() {
                                         const isCoveredByInsurance = Boolean((item as any).isCoveredByInsurance) ||
                                           (Number(item.insuranceCoveredAmount || 0) > 0 && Number(item.patientPayableAmount || 0) <= 0);
                                         const actualPatientPayment = Number(item.paidAmount || 0);
-                                        const patientLiability = Number(item.patientPayableAmount ?? item.lineTotal ?? 0);
+                                        const patientLiability = Number(item.patientPayableAmount ?? item.lineTotal ?? 0) + Number(item.vatAmount || 0);
                                         const isActuallyPaid = !isCoveredByInsurance && patientLiability > 0 &&
                                           actualPatientPayment >= patientLiability - 0.01 && actualPatientPayment > 0;
-                                        const isFullyPaid = isCoveredByInsurance || isActuallyPaid;
+                                        const isFullyPaid = Boolean(item.isFullyPaid) || isCoveredByInsurance || isActuallyPaid;
                                         const displayBalance = Math.max(0, Number(item.balance ?? (patientLiability - actualPatientPayment)) || 0);
                                         const itemIds = item.sourceItemIds || [item.id];
                                         const itemSelected = itemIds.every((id) => selectedItems.has(id));
@@ -1601,7 +1603,7 @@ export default function PatientBillingItems() {
       )}
 
       {/* ── Fixed bottom pay dock ───────────────────────────────────── */}
-      {canMakePayment && selectedItems.size > 0 && (
+      {canMakePayment && selectedItems.size > 0 && selectedItemsTotal > 0.01 && (
         <div
           role="region"
           aria-label="Payment actions"
