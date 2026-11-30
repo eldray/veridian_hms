@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/ScansEntry.tsx — Scans Results Entry (Enhanced UI/UX)
 import React, { useState, useEffect, useMemo } from 'react';
@@ -133,7 +134,7 @@ const ScanResultDisplay: React.FC<{
                 { label: 'Modality', value: humanScanModality(scan) },
                 { label: 'Body part', value: scan.bodyPart || '—' },
                 { label: 'Priority', value: String(scan.priority || 'routine').toUpperCase() },
-                { label: 'Requested', value: scan.requestedAt ? new Date(scan.requestedAt).toLocaleDateString() : '—' },
+                { label: 'Requested', value: scan.requestedAt ? formatDate(scan.requestedAt) : '—' },
               ].map(item => (
                 <div key={item.label} className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 min-w-0">
                   <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">{item.label}</p>
@@ -750,7 +751,7 @@ export default function ScansEntry() {
                           <PriorityPill priority={scan.priority} />
                         </td>
                         <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
-                          {new Date(scan.requestedAt).toLocaleDateString()}
+                          {formatDate(scan.requestedAt)}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1.5">
