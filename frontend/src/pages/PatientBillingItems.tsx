@@ -172,13 +172,22 @@ const getGroupedBillItems = (bill: ProcessedBill): Record<string, BillLineItem[]
 
 const normalizeBillForDisplay = (bill: ProcessedBill): ProcessedBill => ({
   ...bill,
-  BillLineItem: (bill.BillLineItem || []).map((item: any) => ({
-    ...item,
-    paidAmount: item.paidAmount ?? (bill.status === 'paid' ? item.patientPayableAmount : 0),
-    balance: item.balance ?? (bill.status === 'paid' ? 0 : item.patientPayableAmount),
-    isFullyPaid: item.isFullyPaid ?? bill.status === 'paid',
-    serviceCategory: item.serviceCategory || item.serviceType || 'miscellaneous',
-  })),
+  BillLineItem: (bill.BillLineItem || []).map((item: any) => {
+    const patientLiability = Number(item.patientPayableAmount ?? item.lineTotal ?? 0);
+    const actualCollected = Number(item.paidAmount ?? 0);
+    const coveredByInsurer = Number(item.insuranceCoveredAmount ?? 0) > 0 && patientLiability <= 0;
+    // "Paid" means money actually collected from the patient, never insurer coverage.
+    const actuallyPaid = !coveredByInsurer && patientLiability > 0 &&
+      actualCollected >= patientLiability - 0.01 && actualCollected > 0;
+    return {
+      ...item,
+      paidAmount: actualCollected,
+      balance: item.balance ?? Math.max(0, patientLiability - actualCollected),
+      isFullyPaid: coveredByInsurer || actuallyPaid,
+      isCoveredByInsurance: coveredByInsurer,
+      serviceCategory: item.serviceCategory || item.serviceType || 'miscellaneous',
+    };
+  }),
 });
 
 const getBillRefundHistory = (bill: ProcessedBill): BillRefund[] => {
@@ -1276,8 +1285,14 @@ export default function PatientBillingItems() {
                                     </thead>
                                     <tbody className="divide-y divide-[var(--border-color)]">
                                       {items.map((item) => {
-                                        const isFullyPaid = item.isFullyPaid || item.balance === 0;
-                                        const displayBalance = Number(item.balance || 0);
+                                        const isCoveredByInsurance = Boolean((item as any).isCoveredByInsurance) ||
+                                          (Number(item.insuranceCoveredAmount || 0) > 0 && Number(item.patientPayableAmount || 0) <= 0);
+                                        const actualPatientPayment = Number(item.paidAmount || 0);
+                                        const patientLiability = Number(item.patientPayableAmount ?? item.lineTotal ?? 0);
+                                        const isActuallyPaid = !isCoveredByInsurance && patientLiability > 0 &&
+                                          actualPatientPayment >= patientLiability - 0.01 && actualPatientPayment > 0;
+                                        const isFullyPaid = isCoveredByInsurance || isActuallyPaid;
+                                        const displayBalance = Math.max(0, Number(item.balance ?? (patientLiability - actualPatientPayment)) || 0);
                                         const itemIds = item.sourceItemIds || [item.id];
                                         const itemSelected = itemIds.every((id) => selectedItems.has(id));
                                         return (
@@ -1324,8 +1339,8 @@ export default function PatientBillingItems() {
                                               {formatCurrency(displayBalance)}
                                             </td>
                                             <td className="px-3 py-3 text-center">
-                                              <Badge tone={isFullyPaid ? 'green' : 'red'} dot size="sm">
-                                                {isFullyPaid ? 'Paid' : 'Pending'}
+                                              <Badge tone={isCoveredByInsurance ? 'info' : isActuallyPaid ? 'green' : actualPatientPayment > 0 ? 'warning' : 'red'} dot size="sm">
+                                                {isCoveredByInsurance ? 'Covered' : isActuallyPaid ? 'Paid' : actualPatientPayment > 0 ? 'Part-paid' : 'Pending'}
                                               </Badge>
                                             </td>
                                           </tr>
