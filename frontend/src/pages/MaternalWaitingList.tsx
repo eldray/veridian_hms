@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/MaternalWaitingList.tsx — Maternal queue on the shared UI primitives
 import { getPatientName } from '../utils/patient';
 import { useEffect, useMemo, useState } from 'react';
@@ -405,7 +406,7 @@ export default function MaternalWaitingList() {
                       {patient.edd && (
                         <div className="flex items-center gap-1.5">
                           <Calendar className="w-3 h-3 text-[var(--icon-purple-text)]" />
-                          <span>EDD: {new Date(patient.edd).toLocaleDateString()}</span>
+                          <span>EDD: {formatDate(patient.edd)}</span>
                         </div>
                       )}
                     </div>
@@ -413,7 +414,7 @@ export default function MaternalWaitingList() {
                   {patient.visitType === 'delivery' && patient.deliveryDate && (
                     <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
                       <Calendar className="w-3 h-3 text-[var(--icon-green-text)]" />
-                      <span>Scheduled: {new Date(patient.deliveryDate).toLocaleDateString()}</span>
+                      <span>Scheduled: {formatDate(patient.deliveryDate)}</span>
                     </div>
                   )}
                   {patient.visitType === 'postnatal' && (
@@ -518,7 +519,7 @@ export default function MaternalWaitingList() {
                           {patient.visitType === 'delivery' && patient.deliveryDate && (
                             <p className="text-[10px] text-[var(--text-secondary)] flex items-center gap-1">
                               <Calendar className="w-2.5 h-2.5 text-[var(--icon-green-text)]" />
-                              {new Date(patient.deliveryDate).toLocaleDateString()}
+                              {formatDate(patient.deliveryDate)}
                             </p>
                           )}
                           {patient.visitType === 'postnatal' && (
