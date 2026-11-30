@@ -574,7 +574,6 @@ export default function DispensePatient() {
         success('Medication removed', 'The returned stock has been restored and the stock correction recorded.');
       } else {
         await updateMedicationStatus(attendance.id, medication.id, {
-          status: 'dispensed',
           quantity: payload.quantity,
           returnConfirmed: payload.returnConfirmed,
           returnReason: payload.returnReason,
