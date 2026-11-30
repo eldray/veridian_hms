@@ -7,7 +7,7 @@ import { VALID_ROLES, VALID_SENIORITY } from './UserTypes';
 // database work starts, so it deliberately does not repeat those rules.
 const newPassword = z
   .string()
-  .length(8, 'Password must be exactly 8 characters long');
+  .min(8, 'Password must be at least 8 characters long');
 
 export const ResetUserPasswordSchema = z.object({
   newPassword,
@@ -19,7 +19,7 @@ export type ResetUserPasswordInput = z.infer<typeof ResetUserPasswordSchema>;
 // Account creation is admin-only. Strip unknown keys before they reach the service.
 export const CreateUserSchema = z.object({
   username: z.string().trim().min(3, 'Username must be at least 3 characters').max(80),
-  password: z.string().length(8, 'Password must be exactly 8 characters long'),
+  password: z.string().min(8, 'Password must be at least 8 characters long'),
   fullName: z.string().trim().min(1, 'Full name is required').max(160),
   role: z.enum(VALID_ROLES),
   seniority: z.enum(VALID_SENIORITY).optional(),

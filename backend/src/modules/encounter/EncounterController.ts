@@ -312,7 +312,7 @@ export class EncounterController extends BaseController {
 
   removeMedication = this.asyncHandler(async (req: AuthRequest, res: Response) => {
     const { encounterId, medicationId } = req.params;
-    const result = await this.service.removeMedication(encounterId, medicationId, req.user!.id);
+    const result = await this.service.removeMedication(encounterId, medicationId, req.user!.id, req.body || {});
     (req as any).auditHandled = true;
     return this.ok(res, result, 'Medication removed successfully');
   });

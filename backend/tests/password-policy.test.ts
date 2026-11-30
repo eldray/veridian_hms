@@ -5,10 +5,11 @@ import { AuthService } from '../src/modules/auth/AuthService';
 import { UserService } from '../src/modules/user/UserService';
 
 describe('password policy', () => {
-  it('requires exactly eight characters', () => {
-    expect(passwordPolicyError('1234567')).toMatch(/exactly 8/);
-    expect(passwordPolicyError('123456789')).toMatch(/exactly 8/);
-    expect(passwordPolicyError('Ward2026')).toBeNull();
+  it('requires at least eight characters and accepts longer passwords', () => {
+    expect(passwordPolicyError('1234567')).toMatch(/at least 8/);
+    expect(passwordPolicyError('Ghana!26')).toBeNull();
+    expect(passwordPolicyError('SecurePass123!')).toBeNull();
+    expect(passwordPolicyError('SecurePass123!')).toBeNull();
   });
 
   it('rejects whitespace-only passwords', () => {
@@ -66,7 +67,7 @@ describe('password changes enforce the policy', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/exactly 8/);
+    expect(result.error).toMatch(/at least 8/);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
@@ -122,7 +123,7 @@ describe('account creation enforces the policy', () => {
         },
         { userId: 'admin-1', role: 'admin' },
       ),
-    ).rejects.toThrow(/exactly 8/);
+    ).rejects.toThrow(/at least 8/);
 
     expect(repository.createUser).not.toHaveBeenCalled();
   });
@@ -180,7 +181,7 @@ describe('administrator password reset', () => {
 
     await expect(
       service.resetUserPassword('user-9', 'weakpas', { userId: 'admin-1', role: 'admin' }),
-    ).rejects.toThrow(/exactly 8/);
+    ).rejects.toThrow(/at least 8/);
 
     expect(prisma.user.update).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();

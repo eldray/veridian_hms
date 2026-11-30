@@ -43,7 +43,9 @@ export const addPaymentValidation = [
   body('paymentMethod').isIn(['cash', 'card', 'bank_transfer', 'cheque']).withMessage('Invalid payment method'), // ✅ Fixed to paymentMethod
   body('reference').optional().isString(),
   body('notes').optional().isString(),
-  body('idempotencyKey').isUUID().withMessage('A valid payment idempotency key is required')
+  body('idempotencyKey').isUUID().withMessage('A valid payment idempotency key is required'),
+  body('selectedLineItemIds').optional().isArray({ min: 1 }).withMessage('Select at least one bill item.'),
+  body('selectedLineItemIds.*').optional().isString().notEmpty()
 ];
 
 export const voidLineItemValidation = [
@@ -153,7 +155,7 @@ export class BillController extends BaseController {
         if (error?.statusCode === 409 || /exceeds the patient's outstanding balance|cancelled bill|payment is still pending|confirmed Mobile Money intent|confirmed through the MTN MoMo workflow|already been used for another bill|already been used with different payment details|fully paid bill/i.test(error.message || '')) {
           return this.conflict(res, error.message);
         }
-        if (/payment amount must be greater than zero/i.test(error.message || '')) {
+        if (error?.statusCode === 400 || /payment amount must be greater than zero/i.test(error.message || '')) {
           return this.badRequest(res, error.message);
         }
         throw error;

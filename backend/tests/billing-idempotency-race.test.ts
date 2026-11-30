@@ -52,7 +52,10 @@ describe.each([
     })).rejects.toThrow(/different payment details/i);
 
     expect(tx.payment.create).toHaveBeenCalledOnce();
-    expect(prisma.payment.findUnique).toHaveBeenCalledWith({ where: { idempotencyKey: 'race-key' } });
+    expect(prisma.payment.findUnique).toHaveBeenCalledWith({
+      where: { idempotencyKey: 'race-key' },
+      include: { allocations: { select: { billLineItemId: true } } },
+    });
   });
 
   it('rejects a key collision when the winning payment belongs to another bill', async () => {

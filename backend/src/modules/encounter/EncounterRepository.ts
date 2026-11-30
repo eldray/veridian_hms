@@ -523,7 +523,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       }
       const currentClinicalRecord = await tx.attendance.findUnique({
         where: { id },
-        select: { id: true, finalizedAt: true },
+        select: { id: true, finalizedAt: true, attendanceType: true },
       });
       if (!currentClinicalRecord) throw new NotFoundError('Encounter', id);
       const clinicalKeys = [
@@ -546,6 +546,85 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
           where: { id: admission.id },
           data: { admissionType },
         });
+      }
+
+      // Record the consultation fee only when the clinician first saves substantive
+      // clinical documentation. Attendance registration itself remains uncharged.
+      // The Service Catalogue owns the amount; bill generation later applies its
+      // effective tariff and payer rules. The attendance row lock above makes this
+      // check-and-create idempotent under concurrent saves.
+      const consultationTypes = new Set([
+        'general_consultation', 'specialist_consultation',
+        'antenatal', 'emergency_acute', 'postnatal',
+      ]);
+      const clinicalDocumentationKeys = [
+        // Presenting complaints and nursing allergy reviews are captured separately;
+        // neither alone means the doctor has started the consultation.
+        'historyPresentingComplaint', 'reviewOfSystems',
+        'physicalExamination', 'physicalExamStructured', 'assessment',
+        'treatmentPlan', 'clinicalNotes', 'medicalNotes',
+      ];
+      const consultationStarted = clinicalDocumentationKeys.some((key) => {
+        if (!Object.prototype.hasOwnProperty.call(normalizedData, key)) return false;
+        const value = normalizedData[key];
+        if (value == null) return false;
+        if (typeof value === 'string') return value.trim().length > 0;
+        if (typeof value === 'object') return Object.keys(value).length > 0;
+        return true;
+      });
+
+      const attendanceType = String(currentClinicalRecord.attendanceType);
+      const consultationActor = consultationStarted && consultationTypes.has(attendanceType)
+        ? await tx.user.findUnique({ where: { id: actorId }, select: { role: true } })
+        : null;
+      const canRecordConsultationFee = consultationActor?.role === 'doctor'
+        || (['antenatal', 'postnatal'].includes(attendanceType) && consultationActor?.role === 'midwife');
+
+      if (consultationStarted && canRecordConsultationFee) {
+        const existingConsultation = await tx.serviceRendered.findFirst({
+          where: {
+            attendanceId: id,
+            ServiceCatalog: { serviceType: 'consultation' },
+          },
+          select: { id: true },
+        });
+        if (!existingConsultation) {
+          const subType = currentClinicalRecord.attendanceType === 'specialist_consultation'
+            ? 'specialist'
+            : 'general';
+          const consultationService = await tx.serviceCatalog.findFirst({
+            where: { isActive: true, serviceType: 'consultation', subType },
+            orderBy: [{ code: 'asc' }],
+            select: { id: true, name: true, code: true },
+          });
+          if (!consultationService) {
+            throw new ValidationError(
+              `No active ${subType} consultation service is configured in the Service Catalogue. Configure it before recording the consultation.`,
+            );
+          }
+          const rendered = await tx.serviceRendered.create({
+            data: {
+              attendanceId: id,
+              serviceItemId: consultationService.id,
+              quantity: 1,
+              date: new Date(),
+              performedById: actorId,
+              notes: 'Automatically recorded when clinical consultation documentation was first saved.',
+            },
+          });
+          await appendClinicalRecordAudit(tx, actorId, 'ServiceRendered', rendered.id, 'create', undefined, {
+            id: rendered.id,
+            attendanceId: id,
+            serviceItemId: rendered.serviceItemId,
+            quantity: rendered.quantity,
+            performedById: actorId,
+          }, {
+            workflow: 'consultation_fee_recorded',
+            attendanceType: currentClinicalRecord.attendanceType,
+            serviceCode: consultationService.code,
+            serviceName: consultationService.name,
+          });
+        }
       }
 
       return tx.attendance.update({
@@ -1503,6 +1582,214 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
    * - When status becomes 'administered': record the administration on
    *   the currently due MedicationDose row.
    */
+  /**
+   * Resolve the stock issue linked to a dispensed prescription. New transactions
+   * carry medicationId. For legacy rows, link only when encounter, item, user,
+   * timestamp and uniqueness identify exactly one sale; never guess between orders.
+   */
+  private async requirePharmacyCorrectionRole(tx: any, actorId: string) {
+    const actor = await tx.user.findUnique({ where: { id: actorId }, select: { role: true } });
+    if (!['admin', 'super_admin', 'pharmacist'].includes(String(actor?.role || '').toLowerCase())) {
+      throw new ConflictError('Only pharmacy staff or administrators can correct stock after dispensing.');
+    }
+  }
+
+  private async getMedicationStockMovements(tx: any, medication: any) {
+    let movements = await tx.stockTransaction.findMany({
+      where: { medicationId: medication.id },
+      orderBy: [{ transactionDate: 'asc' }, { createdAt: 'asc' }],
+    });
+    if (!movements.some((movement: any) => movement.transactionType === 'sale')) {
+      if (!medication.stockItemId || !medication.dispensedAt || !medication.dispensedById) {
+        throw new ConflictError('The original stock issue cannot be identified safely; ask an administrator to reconcile this dispensing record.');
+      }
+      const dispensedAt = new Date(medication.dispensedAt);
+      const candidates = await tx.stockTransaction.findMany({
+        where: {
+          stockItemId: medication.stockItemId,
+          transactionType: 'sale',
+          reference: `Encounter ${medication.attendanceId}`,
+          performedBy: medication.dispensedById,
+          transactionDate: {
+            gte: new Date(dispensedAt.getTime() - 120000),
+            lte: new Date(dispensedAt.getTime() + 120000),
+          },
+        },
+        orderBy: [{ transactionDate: 'asc' }, { createdAt: 'asc' }],
+      });
+      const unlinked = candidates.filter((movement: any) => !movement.medicationId);
+      if (unlinked.length !== 1) {
+        throw new ConflictError('This older dispensing record has no unique stock transaction match. Reconcile the stock ledger before editing or deleting it.');
+      }
+      const linked = await tx.stockTransaction.update({
+        where: { id: unlinked[0].id },
+        data: { medicationId: medication.id },
+      });
+      movements = [...movements, linked].sort((a: any, b: any) =>
+        new Date(a.transactionDate).getTime() - new Date(b.transactionDate).getTime());
+    }
+    return movements;
+  }
+
+  /**
+   * Apply a dispensed-quantity correction to both stock ledgers and the batch
+   * ledger. Decreases require explicit confirmation that the physical medicine
+   * has been returned unopened and is safe to put back into usable stock.
+   */
+  private async correctDispensedMedicationStock(
+    tx: any,
+    medication: any,
+    nextQuantity: number,
+    actorId: string,
+    returnConfirmed: boolean,
+    returnReason?: string,
+  ) {
+    const previousQuantity = Number(medication.dispensedQuantity ?? medication.quantity ?? 1);
+    const delta = nextQuantity - previousQuantity;
+    if (!delta) return;
+    const movements = await this.getMedicationStockMovements(tx, medication);
+    const originalSale = movements.find((movement: any) => movement.transactionType === 'sale');
+    const stockItemId = medication.stockItemId;
+    const departmentId = originalSale?.departmentId;
+    if (!originalSale || !stockItemId || !departmentId) {
+      throw new ConflictError('The original issuing department or stock transaction is missing; reconcile the dispensing record before changing its quantity.');
+    }
+
+    const batchLedger: Array<{ batchId: string; batchNumber: string; quantity: number; expiryDate: Date; costPrice: string }> = [];
+    let netIssued = 0;
+    for (const movement of movements) {
+      const direction = movement.transactionType === 'sale'
+        ? 'out'
+        : movement.transactionType === 'adjustment'
+          ? movement.adjustmentDirection
+          : null;
+      if (direction !== 'out' && direction !== 'in') continue;
+      netIssued += direction === 'out' ? Number(movement.quantity) : -Number(movement.quantity);
+      const allocations = Array.isArray(movement.batchAllocations) ? movement.batchAllocations : [];
+      if (direction === 'out') {
+        for (const allocation of allocations) {
+          batchLedger.push({
+            batchId: String(allocation.batchId),
+            batchNumber: String(allocation.batchNumber || ''),
+            quantity: Number(allocation.quantity),
+            expiryDate: new Date(allocation.expiryDate),
+            costPrice: String(allocation.costPrice ?? '0'),
+          });
+        }
+      } else {
+        for (const allocation of allocations) {
+          let remaining = Number(allocation.quantity);
+          for (let index = batchLedger.length - 1; index >= 0 && remaining > 0; index -= 1) {
+            const issued = batchLedger[index];
+            if (issued.batchId !== String(allocation.batchId) || issued.quantity <= 0) continue;
+            const returned = Math.min(issued.quantity, remaining);
+            issued.quantity -= returned;
+            remaining -= returned;
+          }
+          if (remaining > 0) throw new ConflictError('The previous stock correction ledger is inconsistent; reconcile the batch history first.');
+        }
+      }
+    }
+    if (netIssued !== previousQuantity) {
+      throw new ConflictError('The recorded stock movements do not match the dispensed quantity. Reconcile the stock ledger before changing this prescription.');
+    }
+
+    const adjustmentAllocations: Array<{ batchId: string; batchNumber: string; quantity: number; expiryDate: Date; costPrice: string }> = [];
+    let balanceAfter: number;
+    if (delta > 0) {
+      const additional = delta;
+      const batchCount = await tx.stockBatch.count({ where: { stockItemId } });
+      const batches = batchCount > 0 ? await tx.stockBatch.findMany({
+        where: {
+          stockItemId, departmentId, wardId: null, isActive: true,
+          expiryDate: { gte: startOfCurrentDay() }, quantity: { gt: 0 },
+        },
+        orderBy: [{ expiryDate: 'asc' }, { receivedDate: 'asc' }],
+      }) : [];
+      if (batchCount > 0) {
+        const available = batches.reduce((sum: number, batch: any) => sum + Number(batch.quantity), 0);
+        if (available < additional) {
+          throw new ValidationError(`Insufficient usable batch stock for the quantity increase. Available: ${available}, requested: ${additional}`);
+        }
+        let remaining = additional;
+        for (const batch of batches) {
+          if (remaining <= 0) break;
+          const move = Math.min(Number(batch.quantity), remaining);
+          const changed = await tx.stockBatch.updateMany({
+            where: { id: batch.id, departmentId, wardId: null, isActive: true, expiryDate: { gte: startOfCurrentDay() }, quantity: { gte: move } },
+            data: { quantity: { decrement: move } },
+          });
+          if (changed.count !== 1) throw new ConflictError('Batch stock changed during the quantity correction; retry the operation.');
+          adjustmentAllocations.push({
+            batchId: batch.id, batchNumber: batch.batchNumber, quantity: move,
+            expiryDate: batch.expiryDate, costPrice: String(batch.costPrice),
+          });
+          remaining -= move;
+        }
+      }
+      const departmentBalance = await decreaseDepartmentStockBalance(tx, stockItemId, departmentId, additional);
+      const stockChanged = await tx.stockItem.updateMany({
+        where: { id: stockItemId, currentStock: { gte: additional } },
+        data: { currentStock: { decrement: additional } },
+      });
+      if (stockChanged.count !== 1) throw new ValidationError('Insufficient hospital-wide stock for the quantity increase.');
+      balanceAfter = Number(departmentBalance.quantity);
+    } else {
+      if (!returnConfirmed || !String(returnReason || '').trim()) {
+        throw new ValidationError('Confirm that the physical medicine has been returned unopened and provide a reason before reducing the dispensed quantity.');
+      }
+      let remaining = Math.abs(delta);
+      const batchAvailable = batchLedger.reduce((sum, allocation) => sum + Math.max(0, allocation.quantity), 0);
+      for (let index = batchLedger.length - 1; index >= 0 && remaining > 0; index -= 1) {
+        const issued = batchLedger[index];
+        if (issued.quantity <= 0) continue;
+        const move = Math.min(issued.quantity, remaining);
+        const batch = await tx.stockBatch.findUnique({ where: { id: issued.batchId } });
+        if (!batch || !batch.isActive || new Date(batch.expiryDate) < startOfCurrentDay()) {
+          throw new ConflictError(`Batch ${issued.batchNumber || issued.batchId} is inactive, missing or expired and cannot be returned to usable stock.`);
+        }
+        const changed = await tx.stockBatch.updateMany({
+          where: { id: issued.batchId, stockItemId, departmentId, wardId: null, isActive: true },
+          data: { quantity: { increment: move } },
+        });
+        if (changed.count !== 1) throw new ConflictError('A returned batch could not be restored to its original department.');
+        adjustmentAllocations.push({
+          batchId: issued.batchId, batchNumber: issued.batchNumber, quantity: move,
+          expiryDate: issued.expiryDate, costPrice: issued.costPrice,
+        });
+        issued.quantity -= move;
+        remaining -= move;
+      }
+      // Any remaining quantity came from unbatched stock. It is restored only
+      // after the batch ledger has accounted for every batch-tracked unit.
+      const unbatchedOutstanding = Math.max(0, netIssued - batchAvailable);
+      if (remaining > unbatchedOutstanding) {
+        throw new ConflictError('The requested return exceeds the quantity still recorded as issued. Reconcile the stock ledger first.');
+      }
+      const departmentBalance = await increaseDepartmentStockBalance(tx, stockItemId, departmentId, Math.abs(delta));
+      await tx.stockItem.update({ where: { id: stockItemId }, data: { currentStock: { increment: Math.abs(delta) } } });
+      balanceAfter = Number(departmentBalance.quantity);
+    }
+
+    const movement = await tx.stockTransaction.create({
+      data: {
+        stockItemId, medicationId: medication.id, transactionType: 'adjustment',
+        quantity: Math.abs(delta), balanceAfter, performedBy: actorId, departmentId,
+        reference: `Medication ${medication.id}`,
+        notes: delta > 0
+          ? 'Additional stock issued for dispensed medication quantity correction'
+          : `Returned stock from dispensed medication quantity correction: ${String(returnReason || '').trim()}`,
+        adjustmentDirection: delta > 0 ? 'out' : 'in',
+        batchAllocations: adjustmentAllocations as any,
+      },
+    });
+    await appendStockMovementAudit(tx, 'create', actorId, movement, undefined, {
+      workflow: 'dispensed_medication_quantity_correction',
+      direction: delta > 0 ? 'out' : 'in',
+      reasonProvided: delta < 0,
+    });
+  }
+
   async updateMedication(encounterId: string, medicationId: string, data: any, userId: string) {
     const actorId = await this.requireActorId(userId);
     return this.prisma.$transaction(async (tx) => {
@@ -1572,8 +1859,36 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       for (const field of prescriptionFields) if (data[field] !== undefined) updateData[field] = data[field];
 
       const isDispensing = data.status === 'dispensed' && med.status !== 'dispensed';
-      if (med.status === 'dispensed' && data.quantity !== undefined && data.quantity !== (med.dispensedQuantity ?? med.quantity)) {
-        throw new ValidationError('A dispensed quantity cannot be edited directly; use a documented stock correction workflow');
+      let isDispensedQuantityCorrection = false;
+      if (med.status === 'dispensed' && data.quantity !== undefined &&
+          Number(data.quantity) !== Number(med.dispensedQuantity ?? med.quantity)) {
+        if (med.administeredAt || await tx.medicationDose.count({ where: { medicationId, status: 'administered' } }) > 0) {
+          throw new ConflictError('A medication with administered doses cannot have its dispensed quantity changed.');
+        }
+        await this.requireUnfinalizedClinicalEncounter(encounterId, tx);
+        await this.requirePharmacyCorrectionRole(tx, actorId);
+        await this.ensureClinicalOrderNotClaimed(tx, 'medicationId', medicationId);
+        await this.ensureMedicationBillUnpaid(tx, encounterId, medicationId);
+        const nextQuantity = Number(data.quantity);
+        // Claim the expected current quantity first. Concurrent correction requests
+        // cannot both adjust the stock ledgers from the same previous quantity.
+        const quantityClaim = await tx.medication.updateMany({
+          where: {
+            id: medicationId,
+            attendanceId: encounterId,
+            status: 'dispensed',
+            dispensedQuantity: med.dispensedQuantity,
+          },
+          data: { dispensedQuantity: nextQuantity },
+        });
+        if (quantityClaim.count !== 1) {
+          throw new ConflictError('The dispensed quantity was changed by another user. Refresh the visit before correcting it again.');
+        }
+        await this.correctDispensedMedicationStock(
+          tx, med, nextQuantity, actorId, data.returnConfirmed === true, data.returnReason,
+        );
+        updateData.dispensedQuantity = nextQuantity;
+        isDispensedQuantityCorrection = true;
       }
 
       if (isDispensing) {
@@ -1681,7 +1996,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         if (!current) throw new NotFoundError('Stock item', stockItem.id);
         const dispenseMovement = await tx.stockTransaction.create({
           data: {
-            stockItemId: stockItem.id, transactionType: 'sale', quantity: qty,
+            stockItemId: stockItem.id, medicationId, transactionType: 'sale', quantity: qty,
             // balanceAfter is a location snapshot, not the hospital-wide aggregate.
             balanceAfter: departmentBalance.quantity, performedBy: actorId,
             reference: `Encounter ${encounterId}`,
@@ -1824,7 +2139,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       const changedFields = Object.keys(data).filter((field) =>
         ['status', 'quantity', 'dosage', 'frequency', 'duration', 'route', 'instructions', 'notes', 'doseId', 'site', 'doseAmount', 'doseUnit', 'frequencyCode', 'frequencyIntervalHours', 'durationValue', 'durationUnit', 'quantityUnit', 'prnIndication', 'prnMaxDosesPerDay', 'prnMinimumIntervalHours'].includes(field),
       );
-      if (changedFields.length > 0 || administrationDose || isDispensing) {
+      if (changedFields.length > 0 || administrationDose || isDispensing || isDispensedQuantityCorrection) {
         await appendClinicalRecordAudit(tx, actorId, 'Medication', medicationId, 'update', {
           id: med.id, status: med.status, quantity: med.quantity,
           dispensedQuantity: med.dispensedQuantity ?? null,
@@ -1834,7 +2149,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
           dispensedQuantity: updated.dispensedQuantity ?? null,
           dispensedAt: updated.dispensedAt ?? null, administeredAt: updated.administeredAt ?? null,
         }, {
-          workflow: isDispensing ? 'medication_dispensed' : administrationDose ? 'medication_administered' : 'prescription_amended',
+          workflow: isDispensing ? 'medication_dispensed' : administrationDose ? 'medication_administered' : isDispensedQuantityCorrection ? 'dispensed_medication_quantity_corrected' : 'prescription_amended',
           changedFields: changedFields.filter((field) => !['instructions', 'notes', 'dosage', 'frequency', 'duration', 'route'].includes(field)),
           prescriptionTextOmitted: true,
           clinicalValuesOmitted: true,
@@ -1925,6 +2240,16 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     }
   }
 
+  private async ensureMedicationBillUnpaid(tx: any, attendanceId: string, medicationId: string) {
+    const line = await tx.billLineItem.findFirst({
+      where: { sourceKey: `medication:${medicationId}`, isVoided: false },
+      include: { bill: true },
+    });
+    if (line && line.bill.attendanceId === attendanceId && Number(line.bill.paidAmount || 0) > 0) {
+      throw new ConflictError('This medication charge has payment history. Process the required refund or credit adjustment before changing the dispensed quantity.');
+    }
+  }
+
   private async ensureClinicalOrderNotClaimed(tx: any, relationField: 'labTestId' | 'scanId' | 'procedureId' | 'medicationId', id: string) {
     const claimItem = await tx.insuranceClaimItem.findFirst({
       where: { [relationField]: id },
@@ -1935,34 +2260,59 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     }
   }
 
-  async removeMedication(encounterId: string, medicationId: string, userId?: string) {
+  async removeMedication(encounterId: string, medicationId: string, userId?: string, options: any = {}) {
     const actorId = userId ? await this.requireActorId(userId) : undefined;
     return this.prisma.$transaction(async (tx) => {
       const medication = await tx.medication.findFirst({
         where: { id: medicationId, attendanceId: encounterId },
-        select: { id: true, status: true, quantity: true, prescribedAt: true, prescribedById: true, dispensingStartedAt: true },
+        select: {
+          id: true, status: true, quantity: true, dispensedQuantity: true, dispensedAt: true,
+          dispensedById: true, administeredAt: true, stockItemId: true, prescribedAt: true,
+          prescribedById: true, dispensingStartedAt: true,
+        },
       });
       if (!medication) throw new NotFoundError('Medication', medicationId);
-      if (medication.dispensingStartedAt) {
-        throw new ConflictError('A prescription with pharmacy dispensing in progress cannot be deleted; resolve the pharmacy task first');
+      if (medication.status === 'administered' || medication.administeredAt) {
+        throw new ConflictError('A dispensed or administered medication cannot be removed through ordinary deletion; an administered medication requires documented clinical correction.');
       }
-      if (medication.status === 'dispensed' || medication.status === 'administered') {
-        throw new ConflictError('A dispensed or administered medication cannot be removed as an ordinary deletion; document a dispensing return or clinical correction');
-      }
-      if (medication.status !== 'prescribed') {
-        throw new ConflictError('Only an undispensed prescription can be removed');
+      if (medication.status === 'dispensed' &&
+          (options.returnConfirmed !== true || !String(options.returnReason || '').trim())) {
+        throw new ValidationError('A dispensed or administered medication cannot be removed through ordinary deletion without a documented dispensing return or clinical correction. Confirm that the physical medicine has been returned unopened and provide a reason.');
       }
       await this.requireUnfinalizedClinicalEncounter(encounterId, tx);
       await this.ensureClinicalOrderNotClaimed(tx, 'medicationId', medicationId);
-      await this.removeLinkedClinicalBillLine(tx, encounterId, `medication:${medicationId}`, userId, 'Undispensed prescription removed from Medical Entries');
-      const deleted = await tx.medication.deleteMany({
-        where: { id: medicationId, attendanceId: encounterId, status: 'prescribed' },
-      });
+      if (medication.status === 'dispensed') {
+        const administeredDoses = await tx.medicationDose.count({ where: { medicationId, status: 'administered' } });
+        if (administeredDoses > 0) throw new ConflictError('A medication with administered doses cannot be deleted.');
+        await this.requirePharmacyCorrectionRole(tx, actorId!);
+        await this.correctDispensedMedicationStock(
+          tx, medication, 0, actorId!, true, options.returnReason,
+        );
+        await this.removeLinkedClinicalBillLine(tx, encounterId, `medication:${medicationId}`, userId, 'Dispensed medication returned and removed after stock correction');
+      } else if (medication.status === 'prescribed') {
+        if (medication.dispensingStartedAt) {
+          throw new ConflictError('A prescription with pharmacy dispensing in progress cannot be deleted; resolve the pharmacy task first');
+        }
+        await this.removeLinkedClinicalBillLine(tx, encounterId, `medication:${medicationId}`, userId, 'Undispensed prescription removed from Medical Entries');
+      } else {
+        throw new ConflictError('Only a prescribed or safely returned dispensed medication can be removed.');
+      }
+      const deleteWhere: any = { id: medicationId, attendanceId: encounterId, status: medication.status };
+      if (medication.status === 'dispensed') {
+        deleteWhere.dispensedQuantity = medication.dispensedQuantity;
+        deleteWhere.administeredAt = null;
+      }
+      const deleted = await tx.medication.deleteMany({ where: deleteWhere });
       if (deleted.count !== 1) throw new ConflictError('Prescription status changed; refresh and try again');
       await appendClinicalRecordAudit(tx, actorId, 'Medication', medicationId, 'delete', {
         id: medication.id, status: medication.status, quantity: medication.quantity,
+        dispensedQuantity: medication.dispensedQuantity ?? null,
         prescribedAt: medication.prescribedAt, prescribedById: medication.prescribedById,
-      }, undefined, { workflow: 'prescription_removed', prescriptionTextOmitted: true });
+      }, undefined, {
+        workflow: medication.status === 'dispensed' ? 'dispensed_medication_returned_and_removed' : 'prescription_removed',
+        prescriptionTextOmitted: true,
+        returnReasonProvided: medication.status === 'dispensed',
+      });
       return { id: medicationId, status: 'deleted' as const };
     });
   }

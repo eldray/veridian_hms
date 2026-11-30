@@ -858,7 +858,7 @@ export class EncounterService extends BaseService {
   
   async addPrescription(id: string, data: AddPrescriptionDTO, userId: string) { return this.repository.addPrescription(id, data, userId); }
   async updateMedication(encounterId: string, medId: string, data: any, userId: string) { return this.repository.updateMedication(encounterId, medId, data, userId); }
-  async removeMedication(id: string, medId: string, userId: string) { return this.repository.removeMedication(id, medId, userId); }
+  async removeMedication(id: string, medId: string, userId: string, options: any = {}) { return this.repository.removeMedication(id, medId, userId, options); }
   
   async addLabTest(id: string, data: AddLabTestDTO, userId: string) { return this.repository.addLabTest(id, data, userId); }
   async updateLabTestStatus(labId: string, status: string, results: any, userId: string) { return this.repository.updateLabTestStatus(labId, status, results, userId); }

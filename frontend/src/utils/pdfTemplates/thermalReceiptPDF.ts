@@ -11,7 +11,10 @@ const num = (v: unknown): string => money(v).replace('GHS ', '');
 export const generateThermalReceiptHTML = (bill: any, patient: any, payment: any, hospital: any, paperWidth?: number): string => {
   const h = resolveHospital(hospital);
   const width = getThermalWidth(paperWidth);
-  const items: any[] = (bill?.BillLineItem || bill?.items || []).filter((i: any) => !i?.isVoided);
+  const allocations: any[] = Array.isArray(payment?.allocations) ? payment.allocations : [];
+  const items: any[] = allocations.length
+    ? allocations.map((allocation) => ({ ...(allocation.billLineItem || {}), receiptAmount: allocation.amount }))
+    : [{ description: 'Previous payment — item allocation not recorded', quantity: 1, receiptAmount: payment?.amount || 0 }];
 
   const paid = Number(payment?.amount) || 0;
   const paidAt = payment?.paymentDate || payment?.transactionDate || payment?.createdAt || new Date().toISOString();
@@ -32,12 +35,10 @@ export const generateThermalReceiptHTML = (bill: any, patient: any, payment: any
 
   const itemsHtml = items.length
     ? `<table class="table compact">
-        <thead><tr><th style="width:58%">Item</th><th class="center" style="width:12%">Qty</th><th class="num" style="width:30%">Amount</th></tr></thead>
+        <thead><tr><th style="width:68%">Item paid for</th><th class="num" style="width:32%">Amount paid</th></tr></thead>
         <tbody>${items.map((i) => {
-          const q = Number(i?.quantity) || 1;
-          const unit = i?.unitPrice ?? i?.price ?? 0;
-          const line = i?.lineTotal ?? i?.total ?? Number(unit) * q;
-          return `<tr><td>${esc(i?.description || i?.itemDescription || 'Item')}</td><td class="center">${q}</td><td class="num">${esc(num(line))}</td></tr>`;
+          const line = i?.receiptAmount ?? i?.lineTotal ?? i?.total ?? 0;
+          return `<tr><td>${esc(i?.description || i?.itemDescription || 'Item')}</td><td class="num">${esc(num(line))}</td></tr>`;
         }).join('')}</tbody></table>
     `
     : centre('No itemised services', 'sm');
@@ -56,10 +57,7 @@ export const generateThermalReceiptHTML = (bill: any, patient: any, payment: any
     ${rule()}
     ${itemsHtml}
     ${rule()}
-    ${row('Bill total', esc(num(total)), { bold: true })}
-    ${discount > 0 ? row('Discount / waiver', `-${esc(num(discount))}`) : ''}
-    ${tax > 0 ? row('VAT / levies', esc(num(tax))) : ''}
-    ${insurance > 0 ? row('Insurer covers', `-${esc(num(insurance))}`) : ''}
+    ${allocations.length === 0 ? centre('Item-level details were not recorded for this historical payment.', 'sm') : ''}
     ${previous > 0 ? row('Paid earlier', esc(num(previous))) : ''}
     ${rule()}
     ${row(`PAID (${String(method).replace(/_/g, ' ')})`, `GHS ${esc(num(paid))}`, { bold: true })}
