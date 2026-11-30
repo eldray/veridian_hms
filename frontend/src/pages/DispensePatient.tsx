@@ -21,7 +21,7 @@ import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { MedicationModal } from '../components/medical-entries/modals/MedicationModal';
 import { ConsumableModal } from '../components/medical-entries/modals/ConsumableModal';
 import { ConsumableUsesPanel } from '../components/medical-entries/ConsumableUsesPanel';
-import { deleteEncounterConsumableUse, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing } from '../api';
+import { deleteEncounterConsumableUse, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing, updateMedicationStatus, removeMedicationFromEncounter } from '../api';
 import { generatePDF, openPrintWindow } from '../utils/pdfGenerator';
 import { PrintFormatToggle, getPrintFormat } from '../components/PrintFormatToggle';
 import { getPatientName } from '../utils/patient';
@@ -29,7 +29,7 @@ import { pickVisit } from '../utils/visitSelection';
 import {
   Pill, CheckCircle, Package, Printer, RefreshCw,
   AlertCircle, User, X, Plus, FileText, Zap, History,
-  Clock, MessageSquare,
+  Clock, MessageSquare, Pencil, Trash2,
 } from 'lucide-react';
 import SendDocumentModal from '../components/SendDocumentModal';
 import {
@@ -177,6 +177,100 @@ const DispenseModal: React.FC<{
   );
 };
 
+// ── Dispensed medication correction modal ────────────────────────────────────
+const DispensedCorrectionModal: React.FC<{
+  medication: any;
+  mode: 'edit' | 'delete';
+  isProcessing: boolean;
+  onClose: () => void;
+  onConfirm: (payload: { quantity: number; returnConfirmed: boolean; returnReason: string }) => void;
+}> = ({ medication, mode, isProcessing, onClose, onConfirm }) => {
+  const originalQuantity = toNum(medication.dispensedQuantity, toNum(medication.quantity, 1));
+  const [quantity, setQuantity] = useState<number>(originalQuantity);
+  const [returnConfirmed, setReturnConfirmed] = useState(false);
+  const [returnReason, setReturnReason] = useState('');
+  const isReturning = mode === 'delete' || quantity < originalQuantity;
+  const canSubmit = mode === 'delete'
+    ? returnConfirmed && Boolean(returnReason.trim())
+    : Number.isSafeInteger(quantity) && quantity > 0 && quantity !== originalQuantity &&
+      (!isReturning || (returnConfirmed && Boolean(returnReason.trim())));
+
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-main)] px-5 py-4">
+          <div>
+            <p className="text-sm font-bold text-[var(--text-primary)]">
+              {mode === 'delete' ? 'Return and remove medication' : 'Edit dispensed quantity'}
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{medication.name}</p>
+          </div>
+          <Button variant="ghost" iconOnly icon={X} aria-label="Close" onClick={onClose} />
+        </div>
+        <div className="space-y-4 p-5">
+          {mode === 'edit' ? (
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">Actual quantity dispensed</label>
+              <input
+                type="number"
+                min={1}
+                step={1}
+                value={quantity}
+                onChange={event => setQuantity(Number.parseInt(event.target.value, 10) || 0)}
+                className={cn(INPUT, 'w-full text-sm font-semibold')}
+              />
+              <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">Currently recorded: {originalQuantity} {medication.StockItem?.unitOfMeasure || 'unit(s)'}. Increasing the quantity will issue additional stock.</p>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[var(--icon-red-text)]/20 bg-[var(--bg-main)] p-3">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">This will remove the dispensed prescription.</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">The full recorded quantity ({originalQuantity}) will be returned to its original stock location, provided its batch is still active and unexpired.</p>
+            </div>
+          )}
+
+          {isReturning && (
+            <div className="space-y-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3">
+              <label className="flex items-start gap-2.5 text-xs text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={returnConfirmed}
+                  onChange={event => setReturnConfirmed(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-[var(--border-color)]"
+                />
+                <span>I confirm the medicine has physically been returned, is unopened and is safe to restore to usable stock.</span>
+              </label>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[var(--text-secondary)]">Reason for return / correction</label>
+                <textarea
+                  rows={2}
+                  value={returnReason}
+                  onChange={event => setReturnReason(event.target.value)}
+                  placeholder="Enter the reason for this stock correction"
+                  className={cn(INPUT, 'w-full resize-y text-xs')}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="secondary" onClick={onClose} disabled={isProcessing}>Cancel</Button>
+            <Button
+              variant="soft"
+              accent={mode === 'delete' ? 'red' : 'green'}
+              icon={mode === 'delete' ? Trash2 : CheckCircle}
+              loading={isProcessing}
+              disabled={!canSubmit}
+              onClick={() => onConfirm({ quantity, returnConfirmed, returnReason: returnReason.trim() })}
+            >
+              {mode === 'delete' ? 'Return and delete' : 'Save quantity'}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ═════════════════════════════════════════════════════════════════════════════
 export default function DispensePatient() {
   const navigate = useNavigate();
@@ -193,6 +287,8 @@ export default function DispensePatient() {
   const [selectedPatientId, setSelectedPatientId] = useState('');
   const [selectedAttendanceId, setSelectedAttendanceId] = useState('');
   const [dispensingId, setDispensingId] = useState<string | null>(null);
+  const [correctionModal, setCorrectionModal] = useState<{ medication: any; mode: 'edit' | 'delete' } | null>(null);
+  const [correctingMedicationId, setCorrectingMedicationId] = useState<string | null>(null);
   const [printingId, setPrintingId] = useState<string | null>(null);
   const [showSendRx, setShowSendRx] = useState(false);
   const [isPrescribeModalOpen, setIsPrescribeModalOpen] = useState(false);
@@ -465,6 +561,43 @@ export default function DispensePatient() {
     }
   };
 
+  const handleConfirmDispensedCorrection = async (payload: { quantity: number; returnConfirmed: boolean; returnReason: string }) => {
+    if (!correctionModal || !attendance?.id) return;
+    const { medication, mode } = correctionModal;
+    setCorrectingMedicationId(medication.id);
+    try {
+      if (mode === 'delete') {
+        await removeMedicationFromEncounter(attendance.id, medication.id, {
+          returnConfirmed: payload.returnConfirmed,
+          returnReason: payload.returnReason,
+        });
+        success('Medication removed', 'The returned stock has been restored and the stock correction recorded.');
+      } else {
+        await updateMedicationStatus(attendance.id, medication.id, {
+          quantity: payload.quantity,
+          returnConfirmed: payload.returnConfirmed,
+          returnReason: payload.returnReason,
+        });
+        success('Quantity updated', 'The stock ledgers and dispensing record have been adjusted.');
+      }
+      setCorrectionModal(null);
+      await Promise.all([getStockItems(), calculateBill(attendance.id)]);
+      const refreshedAttendance = await getAttendance(attendance.id);
+      if (refreshedAttendance?.id === attendance.id) {
+        setAttendance(refreshedAttendance);
+        setPrescriptions((refreshedAttendance.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
+        setAllAttendances(list => list.map(a => a.id === attendance.id ? refreshedAttendance : a));
+      }
+    } catch (err: any) {
+      toastError(
+        mode === 'delete' ? 'Could not remove dispensed medication' : 'Could not update dispensed quantity',
+        err?.response?.data?.message || err.message || 'Refresh the visit and try again.',
+      );
+    } finally {
+      setCorrectingMedicationId(null);
+    }
+  };
+
   const handlePrint = async (med?: any) => {
     if (!attendance?.id || !patient) { toastError('Error', 'Missing required info'); return; }
     const meds = med ? [med] : prescriptions.filter(m => m.status === 'prescribed');
@@ -493,6 +626,7 @@ export default function DispensePatient() {
   };
 
   const canDispense = attendance && ['pending', 'admitted'].includes(attendance.status);
+  const canCorrectDispensed = canDispense && ['admin', 'super_admin', 'pharmacist'].includes(String(user?.role || '').toLowerCase());
   const refreshConsumableUses = async () => {
     if (!selectedAttendanceId) return;
     const response = await getEncounterConsumableUses(selectedAttendanceId);
@@ -918,16 +1052,16 @@ export default function DispensePatient() {
                 {/* Desktop: fixed, aligned columns with one shared header */}
                 <div className="hidden xl:block">
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[1120px] table-fixed border-collapse">
+                    <table className="w-full min-w-[1280px] table-fixed border-collapse">
                       <colgroup>
-                        <col className="w-[23%]" />
-                        <col className="w-[16%]" />
-                        <col className="w-[11%]" />
-                        <col className="w-[10%]" />
-                        <col className="w-[11%]" />
-                        <col className="w-[13%]" />
+                        <col className="w-[28%]" />
+                        <col className="w-[18%]" />
                         <col className="w-[9%]" />
+                        <col className="w-[8%]" />
+                        <col className="w-[9%]" />
+                        <col className="w-[10%]" />
                         <col className="w-[7%]" />
+                        <col className="w-[11%]" />
                       </colgroup>
                       <thead>
                         <tr className="border-y border-[var(--border-color)] bg-[var(--bg-main)] text-left">
@@ -955,14 +1089,18 @@ export default function DispensePatient() {
                                     <CheckCircle className="h-4 w-4 text-[var(--icon-green-text)]" />
                                   </span>
                                   <div className="min-w-0">
-                                    <p className="truncate text-xs font-semibold text-[var(--text-primary)]" title={med.name}>{med.name}</p>
+                                    <p className="break-words text-xs font-semibold leading-snug text-[var(--text-primary)]" title={med.name}>{med.name}</p>
                                     {med.batchNumber && <p className="mt-0.5 truncate text-[10px] text-[var(--text-tertiary)]">Batch: {med.batchNumber}</p>}
                                   </div>
                                 </div>
                               </td>
                               <td className="px-3 py-3">
-                                <p className="truncate text-[11px] font-medium text-[var(--text-primary)]">{[med.dosage, med.frequency].filter(Boolean).join(' · ') || 'As directed'}</p>
-                                <p className="mt-0.5 truncate text-[10px] text-[var(--text-tertiary)]">{[med.duration, med.route].filter(Boolean).join(' · ') || '—'}</p>
+                                <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-tight text-[var(--text-secondary)]">
+                                  <span className="font-semibold text-[var(--text-primary)]">{med.dosage || 'As directed'}</span>
+                                  {med.frequency && <span>· {med.frequency}</span>}
+                                  {med.duration && <span>· {med.duration}</span>}
+                                  {med.route && <span>· {med.route}</span>}
+                                </div>
                               </td>
                               <td className="px-3 py-3">
                                 <span className="inline-flex min-w-10 items-center justify-center rounded-lg border border-[var(--icon-green-text)]/20 bg-[var(--icon-green-bg)] px-2.5 py-1 text-sm font-bold tabular-nums text-[var(--icon-green-text)]">{qty}</span>
@@ -978,7 +1116,19 @@ export default function DispensePatient() {
                                 <p className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{formatTime(med.dispensedAt)}</p>
                               </td>
                               <td className="px-3 py-3">
-                                <div className="flex justify-end">
+                                <div className="flex justify-end gap-1">
+                                  {canCorrectDispensed && (
+                                    <>
+                                      <Button size="sm" variant="ghost" iconOnly icon={Pencil}
+                                        aria-label="Edit dispensed quantity"
+                                        disabled={correctingMedicationId === med.id}
+                                        onClick={() => setCorrectionModal({ medication: med, mode: 'edit' })} />
+                                      <Button size="sm" variant="ghost" iconOnly icon={Trash2}
+                                        aria-label="Return and delete dispensed medication"
+                                        disabled={correctingMedicationId === med.id}
+                                        onClick={() => setCorrectionModal({ medication: med, mode: 'delete' })} />
+                                    </>
+                                  )}
                                   <Button size="sm" variant="ghost" iconOnly icon={Printer}
                                     aria-label="Re-print dispensing receipt"
                                     disabled={printingId === med.id}
@@ -1022,7 +1172,17 @@ export default function DispensePatient() {
                           <Col label="Dispensed by"><p className="truncate text-xs text-[var(--text-primary)]">{dispenserName}</p></Col>
                           <Col label="Dispensed on"><p className="text-xs text-[var(--text-primary)]">{formatDate(med.dispensedAt)}</p><p className="text-[10px] text-[var(--text-tertiary)]">{formatTime(med.dispensedAt)}</p></Col>
                         </div>
-                        <div className="flex justify-end">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          {canCorrectDispensed && (
+                            <>
+                              <Button size="sm" variant="secondary" icon={Pencil}
+                                disabled={correctingMedicationId === med.id}
+                                onClick={() => setCorrectionModal({ medication: med, mode: 'edit' })}>Edit quantity</Button>
+                              <Button size="sm" variant="ghost" icon={Trash2}
+                                disabled={correctingMedicationId === med.id}
+                                onClick={() => setCorrectionModal({ medication: med, mode: 'delete' })}>Return & delete</Button>
+                            </>
+                          )}
                           <Button size="sm" variant="secondary" icon={Printer}
                             disabled={printingId === med.id}
                             onClick={() => handlePrint(med)}>Re-print receipt</Button>
@@ -1049,6 +1209,16 @@ export default function DispensePatient() {
       )}
 
       {/* ── MODALS ──────────────────────────────────────────────────────── */}
+      {correctionModal && (
+        <DispensedCorrectionModal
+          medication={correctionModal.medication}
+          mode={correctionModal.mode}
+          isProcessing={correctingMedicationId === correctionModal.medication.id}
+          onClose={() => setCorrectionModal(null)}
+          onConfirm={handleConfirmDispensedCorrection}
+        />
+      )}
+
       {dispenseModal.isOpen && dispenseModal.medication && (
         <DispenseModal
           medication={dispenseModal.medication}
