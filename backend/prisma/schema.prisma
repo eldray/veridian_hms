@@ -2235,6 +2235,8 @@ model InvoiceItem {
 model StockTransaction {
   id              String               @id @default(cuid())
   stockItemId     String
+  // Links medication dispensing and subsequent corrections to the exact ledger movements.
+  medicationId    String?
   transactionType StockTransactionType
   quantity        Int
   balanceAfter    Int
@@ -2261,6 +2263,7 @@ model StockTransaction {
   ImmunizationRecord ImmunizationRecord?
 
   @@index([stockItemId, transactionDate])
+  @@index([medicationId])
   @@index([transactionType])
   @@index([transactionDate])
   @@index([requisitionId])
