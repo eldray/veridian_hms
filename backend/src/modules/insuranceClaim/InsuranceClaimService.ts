@@ -517,10 +517,9 @@ ${claimsXml}
   }
 
   /**
-   * The medicines this claim may bill NHIS for, priced exactly the way saving the claim prices
-   * them. A dispensed drug with no covered, in-force payer rule, no valid prescribing level or no
-   * tariff is left out of the list and reported under `unclaimable`, because the save would refuse
-   * it and the form has no amount to show for it.
+   * Returns every active prescription for the NHIS claim form. Undispensed prescriptions are
+   * retained with quantity and value zero; only dispensed/administered medicines with a valid
+   * payer rule receive a positive NHIS amount. Other supplied medicines are reported as unclaimable.
    */
   async listNHISClaimableMedicines(claimId: string) {
     const claim = await this.prisma.insuranceClaim.findUnique({
