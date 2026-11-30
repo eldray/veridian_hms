@@ -654,8 +654,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               : 'min-h-[calc(100vh-60px)]'
           } ${sidebarCollapsed ? 'lg:ml-[64px]' : 'lg:ml-[248px]'}`}
         >
-          <div className={location.pathname === '/dashboard/theatre' ? 'h-full min-h-0 overflow-hidden p-4' : 'min-w-0 p-3 sm:p-4'}>
-            <Suspense
+<div className={location.pathname === '/dashboard/theatre'
+  ? 'h-full min-h-0 overflow-hidden p-2'
+  : 'min-w-0 p-0'}>          <Suspense
               fallback={
                 <div
                   className="flex flex-col items-center justify-center gap-3 py-24"
