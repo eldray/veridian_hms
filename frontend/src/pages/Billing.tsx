@@ -1,4 +1,3 @@
-import { formatDate } from '../utils/dateFormat';
 // src/pages/Billing.tsx - COMPLETE CORRECTED VERSION
 import { getPatientName as resolvePatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -32,12 +31,9 @@ type DateFilterType = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
 // Helper functions
 const formatDate = (dateString: string) => {
   try {
-    return new Date(dateString).toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Invalid Date';
+    return `${formatDateOnly(dateString)} ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
   } catch {
     return 'Invalid Date';
   }
@@ -45,11 +41,9 @@ const formatDate = (dateString: string) => {
 
 const formatDateOnly = (dateString: string) => {
   try {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Invalid Date';
+    return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
   } catch {
     return 'Invalid Date';
   }
