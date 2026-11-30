@@ -748,6 +748,7 @@ describe('clinical dispensing calendar-day expiry', () => {
         update: vi.fn().mockResolvedValue({ id: 'med-1', status: 'dispensed' }),
       },
       user: { findUnique: vi.fn().mockResolvedValue({ departmentId: 'pharmacy', role: 'nurse' }) },
+      department: { findUnique: vi.fn().mockResolvedValue({ id: 'pharmacy', isActive: true }) },
       stockBatch: {
         count: vi.fn().mockResolvedValue(1),
         findMany: vi.fn().mockResolvedValue([{
