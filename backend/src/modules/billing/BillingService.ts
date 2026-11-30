@@ -175,7 +175,11 @@ const toCents = (value: unknown) => Math.round(Number(value) * 100);
  */
 function allocateCollection(payment: CollectionRow) {
   const paymentCents = toCents(payment.amount);
-  const persisted = Array.isArray(payment.allocations) ? payment.allocations : [];
+  const persisted = Array.isArray(payment.allocations) && payment.allocations.length
+    ? payment.allocations
+    : payment.sourceType === 'premier_claim_patient_payment'
+      ? payment.Bill.BillLineItem.map((billLineItem) => ({ amount: payment.amount, billLineItem }))
+      : [];
   // New receipts use their persisted item allocations. Historical payments have no
   // item-level evidence, so never fabricate a proportional drug/service breakdown.
   const allocatedItems = persisted.length
