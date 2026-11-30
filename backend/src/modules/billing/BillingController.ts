@@ -84,6 +84,7 @@ export class BillingController extends BaseController {
         return this.ok(res, result, 'Payment added successfully');
       } catch (error: any) {
         if (error?.statusCode === 404 || error?.message === 'Bill not found') return this.notFound(res, 'Bill');
+        if (error?.statusCode === 400) return this.badRequest(res, error.message);
         if (error?.statusCode === 409 || /payment is still pending|exceeds the patient's outstanding balance|cancelled bill|idempotency key.*different payment details|already been used for another bill|fully paid bill/i.test(error?.message || '')) {
           return this.conflict(res, error.message);
         }
