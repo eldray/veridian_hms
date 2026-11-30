@@ -125,7 +125,7 @@ describe('the NHIS claim medicine quote', () => {
     expect(result.unclaimable[0].reason).toBe('is on the NHIS list but marked not covered');
   });
 
-  it('leaves out a prescription the pharmacy never handed over', async () => {
+  it('keeps a prescription the pharmacy never handed over as a zero-quantity claim line', async () => {
     const { run } = quote(
       [{ id: 'med-s1', name: 'Amoxicillin Capsule 500mg', status: 'prescribed', quantity: 21, stockItemId: 's1' }],
       [rule('s1')],
@@ -134,9 +134,18 @@ describe('the NHIS claim medicine quote', () => {
 
     const result = await run();
 
+    expect(result.medicines).toHaveLength(1);
+    expect(result.medicines[0]).toMatchObject({
+      medicationId: 'med-s1', code: 'CODE-s1', quantity: 0, unitPrice: 0, lineTotal: 0, sourceStatus: 'prescribed',
+    });
+    expect(result.unclaimable).toEqual([]);
+  });
+
+  it('does not include a cancelled prescription in the claim quote', async () => {
+    const { run } = quote([{ id: 'med-s1', name: 'Cancelled medicine', status: 'cancelled', quantity: 21, stockItemId: 's1' }]);
+    const result = await run();
     expect(result.medicines).toEqual([]);
-    expect(result.unclaimable[0].reason).toContain('has been prescribed but not dispensed');
-    expect(result.unclaimable[0].reason).toContain('Please dispense it');
+    expect(result.unclaimable).toEqual([]);
   });
 
   it('leaves out a covered medicine with no active cash price to allocate against', async () => {
