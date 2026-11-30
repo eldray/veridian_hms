@@ -48,8 +48,8 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
       error('Password Mismatch', 'Passwords do not match');
       return;
     }
-    if (formData.password.length !== 8) {
-      error('Invalid Password', 'Password must be exactly 8 characters long');
+    if (formData.password.length < 8) {
+      error('Invalid Password', 'Password must be at least 8 characters long');
       return;
     }
     if (requiresLicense && !formData.licenseNumber) {
@@ -279,7 +279,7 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
                 onChange={handleChange}
                 required
                 minLength={8}
-                maxLength={8}
+                
                 autoComplete="new-password"
                 className="w-full pr-11 pl-3 py-2.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-sm"
               />
@@ -287,7 +287,7 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
                 {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
               </div>
-              <p className="text-xs text-[var(--text-secondary)] mt-1">Exactly 8 characters</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">At least 8 characters</p>
             </div>
 
             <div>
@@ -300,7 +300,7 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
                 className="w-full px-3 py-2.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-sm"
                 required
                 minLength={8}
-                maxLength={8}
+                
                 autoComplete="new-password"
               />
             </div>
