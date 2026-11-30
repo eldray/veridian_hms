@@ -251,6 +251,8 @@ export default function PatientRegistration() {
         insuranceDetails: currentPatient.insuranceDetails
           ? {
               ...currentPatient.insuranceDetails,
+              nhisNumber: currentPatient.nhisNumber || (currentPatient.paymentMode === 'nhis' ? currentPatient.insuranceDetails.insuranceNumber : ''),
+              insuranceNumber: currentPatient.paymentMode === 'nhis' ? '' : currentPatient.insuranceDetails.insuranceNumber,
               startDate: convertISODateToInputFormat(currentPatient.insuranceDetails.startDate),
               endDate: convertISODateToInputFormat(currentPatient.insuranceDetails.endDate),
               providerId: currentPatient.insuranceDetails.providerId || currentPatient.insuranceProviderId || '',
@@ -500,7 +502,7 @@ export default function PatientRegistration() {
         id: result.id,
         imageUrl: savedImageUrl || result.imageUrl || currentPatient?.imageUrl,
         folderNumber: result.folderNumber || formData.folderNumber || result.id,
-        nhisNumber: result.nhisNumber || paymentData.insuranceDetails?.insuranceNumber,
+        nhisNumber: result.nhisNumber || paymentData.insuranceDetails?.nhisNumber || (paymentData.paymentMode === 'nhis' ? paymentData.insuranceDetails?.insuranceNumber : undefined),
         nhisExpiryDate: result.nhisExpiryDate || paymentData.insuranceDetails?.endDate,
       });
       setSaveSuccess(true);
@@ -610,8 +612,8 @@ export default function PatientRegistration() {
       paymentMode: paymentData.paymentMode,
       insuranceDetails: null,
       insuranceProviderId: null,
-      nhisNumber: null,
-      nhisExpiryDate: null,
+      nhisNumber: paymentData.insuranceDetails?.nhisNumber || currentPatient?.nhisNumber || null,
+      nhisExpiryDate: currentPatient?.nhisExpiryDate || null,
       nhisActive: false,
       corporateAccountId: null,
       corporateEmployeeId: null,
@@ -622,8 +624,8 @@ export default function PatientRegistration() {
       return {
         ...common,
         insuranceDetails,
-        nhisNumber: insuranceDetails?.insuranceNumber || null,
-        nhisExpiryDate: insuranceDetails?.endDate || null,
+        nhisNumber: insuranceDetails?.nhisNumber || (currentPatient?.paymentMode === 'nhis' ? insuranceDetails?.insuranceNumber : null) || currentPatient?.nhisNumber || null,
+        nhisExpiryDate: insuranceDetails?.endDate || currentPatient?.nhisExpiryDate || null,
         nhisActive: isNhisMembershipCurrentlyActive(),
       };
     }
