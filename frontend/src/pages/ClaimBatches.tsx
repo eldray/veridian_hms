@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/ClaimBatches.tsx — COMPLETE FILE, nothing removed. Month-driven claim batching.
 // CHANGES ONLY: (1) month claims table split Visit/Patient/Payer into own columns, (2) batches + claims pagination use shared Pagination, (3) view-batch modal claims table split Visit date out.
 // Everything else verbatim from pasted version.
@@ -21,7 +22,7 @@ const MONTH_NAMES = ['January','February','March','April','May','June','July','A
 const typeLabel = (t: InsuranceType) => t === 'nhis' ? 'NHIS' : t === 'private' ? 'Private' : 'Corporate';
 const typeTone: Record<InsuranceType, BadgeTone> = { nhis: 'green', private: 'blue', corporate: 'indigo' };
 const money = (value: unknown) => `GHS ${Number(value || 0).toFixed(2)}`;
-const shortDate = (value?: string | null) => value ? new Date(value).toLocaleDateString() : '—';
+const shortDate = (value?: string | null) => value ? formatDate(value) : '—';
 const periodName = (year: number, month: number) => `${MONTH_NAMES[month - 1]} ${year}`;
 const isPeriodClosed = (periodYear: number, periodMonth: number, now = new Date()) => { const year = now.getFullYear(); const month = now.getMonth() + 1; return periodYear < year || (periodYear === year && periodMonth < month); };
 const lastClosedPeriod = (now = new Date()) => { const year = now.getFullYear(); const month = now.getMonth() + 1; return month === 1 ? { periodYear: year - 1, periodMonth: 12 } : { periodYear: year, periodMonth: month - 1 }; };
