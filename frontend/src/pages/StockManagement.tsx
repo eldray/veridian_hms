@@ -53,15 +53,29 @@ export default function StockManagement() {
   const canAllocateStock = hasRole(['admin', 'super_admin']);
   const canChooseStockDepartment = hasRole(['admin', 'super_admin']);
   const canDisposeStock = hasRole(['admin', 'super_admin']);
-  // Auth responses can contain the department relation without the scalar departmentId.
-  // Resolve both shapes (and the department name) against the loaded department list.
-  const userDepartment = (user as any)?.department;
+  // Resolve the user's primary department first, then an unambiguous single
+  // department membership. Auth now returns the User.departments relation.
+  const authUser = user as any;
+  const userDepartment = authUser?.department;
+  const userDepartments = Array.isArray(authUser?.departments) ? authUser.departments : [];
+  const departmentCandidates = [
+    authUser?.departmentId,
+    userDepartment && typeof userDepartment === 'object' ? userDepartment.id : '',
+    userDepartment && typeof userDepartment === 'object' ? userDepartment.name : userDepartment,
+    ...(userDepartments.length === 1 ? [userDepartments[0]?.id, userDepartments[0]?.name] : []),
+  ];
   const assignedDepartmentId = String(
-    (user as any)?.departmentId ||
-    (userDepartment && typeof userDepartment === 'object' ? userDepartment.id : '') ||
-    departments.find((department: any) => String(department.name || '').trim().toLowerCase() ===
-      String(typeof userDepartment === 'string' ? userDepartment : userDepartment?.name || '').trim().toLowerCase())?.id ||
-    ''
+    departmentCandidates.find((candidate: any) =>
+      candidate && departments.some((department: any) =>
+        String(department.id) === String(candidate) ||
+        String(department.name || '').trim().toLowerCase() === String(candidate).trim().toLowerCase()
+      )
+    ) && departments.find((department: any) =>
+      departmentCandidates.some((candidate: any) =>
+        candidate && (String(department.id) === String(candidate) ||
+          String(department.name || '').trim().toLowerCase() === String(candidate).trim().toLowerCase())
+      )
+    )?.id || ''
   );
   const apiError = (err: any, fallback: string): string => err?.response?.data?.message || err?.message || fallback;
   const [formData, setFormData] = useState({ name: '', drugCode: '', category: 'medication', description: '', strength: '', unitOfMeasure: '', reorderLevel: 10, costPrice: 0, cashPrice: '', nhisPrice: '', insurancePrice: '', corporatePrice: '', supplier: '', departmentId: '', quantityReceived: 0, batchNumber: '', expiryDate: '', isMedication: true, isActive: true });
