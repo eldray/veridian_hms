@@ -106,7 +106,7 @@ export const CompactPaymentInfo: React.FC<CompactPaymentInfoProps> = ({ patient,
           <div className="grid grid-cols-1 gap-2 text-sm">
             <div className="flex justify-between">
               <span className="text-[var(--text-secondary)]">Insurance Number:</span>
-              <span className="font-medium text-[var(--text-primary)]">{patient.insuranceDetails.insuranceNumber}</span>
+              <span className="font-medium text-[var(--text-primary)]">{patient.paymentMode === 'nhis' ? (patient.nhisNumber || patient.insuranceDetails.nhisNumber || patient.insuranceDetails.insuranceNumber) : patient.insuranceDetails.insuranceNumber}</span>
             </div>
             {patient.paymentMode === 'private_insurance' && (
               <div className="flex justify-between">
