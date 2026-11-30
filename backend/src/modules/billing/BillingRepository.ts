@@ -258,7 +258,7 @@ export class BillingRepository extends BaseRepository<any, any, any> {
           await tx.$queryRaw`SELECT "id" FROM "Bill" WHERE "id" = ${lockedBillId} FOR UPDATE`;
         }
         if (idempotencyKey) {
-          const priorPayment = await tx.payment.findUnique({ where: { idempotencyKey } });
+          const priorPayment = await tx.payment.findUnique({ where: { idempotencyKey }, include: { allocations: { select: { billLineItemId: true } } } });
           if (priorPayment) {
             if (priorPayment.isVoided) {
               throw Object.assign(
@@ -271,7 +271,9 @@ export class BillingRepository extends BaseRepository<any, any, any> {
             const priorAmount = Math.round(toNumber(priorPayment.amount) * 100) / 100;
             const requestedReference = paymentData.reference || null;
             const priorReference = priorPayment.reference || null;
-            if (priorAmount !== requestedAmount || priorPayment.paymentMethod !== paymentData.paymentMethod || priorReference !== requestedReference) {
+            const requestedIds = Array.isArray(paymentData.selectedLineItemIds) ? [...new Set(paymentData.selectedLineItemIds.map(String))].sort() : [];
+            const priorIds = (priorPayment.allocations || []).map((allocation: any) => allocation.billLineItemId).sort();
+            if (priorAmount !== requestedAmount || priorPayment.paymentMethod !== paymentData.paymentMethod || priorReference !== requestedReference || JSON.stringify(requestedIds) !== JSON.stringify(priorIds)) {
               throw new Error('Payment idempotency key was already used with different payment details.');
             }
             const priorBill = await tx.bill.findUnique({ where: { id } });
