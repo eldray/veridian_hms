@@ -48,7 +48,7 @@ type CollectionRow = {
   attendanceNumber?: string | null;
   providerName?: string | null;
   User: { id: string; fullName: string; username: string } | null;
-  allocations?: { amount: unknown; billLineItem: CollectionRow['Bill']['BillLineItem'][number] }[];
+  allocations?: { amount: unknown; billLineItem: any }[];
   Bill: {
     id: string;
     billNumber: string;
