@@ -1621,3 +1621,52 @@ describe('stock item detail history access scope', () => {
     });
   });
 });
+
+
+describe('stock item opening-stock department validation', () => {
+  const openingStock = {
+    name: 'Test Medicine',
+    drugCode: 'TESTMED01',
+    category: 'medication',
+    unitOfMeasure: 'Tablet',
+    costPrice: 1,
+    quantityReceived: 10,
+    batchNumber: 'LOT-001',
+    expiryDate: '2099-12-31',
+  };
+
+  it('requires a receiving department before accepting opening stock', async () => {
+    const prisma: any = {
+      stockItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      serviceCatalog: { findUnique: vi.fn().mockResolvedValue(null) },
+      department: { findUnique: vi.fn() },
+      $transaction: vi.fn(),
+    };
+    const service = new StockItemService(prisma);
+
+    await expect(service.create(openingStock, 'user-1'))
+      .rejects.toThrow('Select a receiving department for opening stock');
+
+    expect(prisma.department.findUnique).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects an inactive receiving department before creating stock', async () => {
+    const prisma: any = {
+      stockItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      serviceCatalog: { findUnique: vi.fn().mockResolvedValue(null) },
+      department: { findUnique: vi.fn().mockResolvedValue({ id: 'pharmacy', isActive: false }) },
+      $transaction: vi.fn(),
+    };
+    const service = new StockItemService(prisma);
+
+    await expect(service.create({ ...openingStock, departmentId: 'pharmacy' }, 'user-1'))
+      .rejects.toThrow('Selected stock department is inactive');
+
+    expect(prisma.department.findUnique).toHaveBeenCalledWith({
+      where: { id: 'pharmacy' },
+      select: { id: true, isActive: true },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
