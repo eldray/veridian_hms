@@ -1401,57 +1401,66 @@ export default function PatientBillingItems() {
                           })}
                         </div>
 
-                        {/* 4-up summary bar */}
+                        {/* Bill-style financial summary */}
                         {totals && (
-                          <div className="mt-5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
-                            {totals.taxAmount > 0 && (
-                              <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--border-color)] text-sm">
-                                <span className="text-[var(--text-secondary)]">VAT &amp; levies on patient share</span>
-                                <span className="font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(totals.taxAmount)}</span>
+                          <div className="mt-5 flex justify-end">
+                            <div className="w-full max-w-md rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
+                              <div className="px-4 py-3 bg-[var(--bg-main)] border-b border-[var(--border-color)]">
+                                <h3 className="text-sm font-bold text-[var(--text-primary)]">Bill Summary</h3>
                               </div>
-                            )}
-                            <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[var(--border-color)] text-sm">
-                              <div className="p-3">
-                                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Subtotal{totals.taxAmount > 0 ? ' (excl. tax)' : ''}</p>
-                                <p className="mt-0.5 font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(totals.subtotal)}</p>
+                              <div className="px-4 py-3 space-y-3 text-sm">
+                                <div className="flex items-center justify-between gap-4">
+                                  <span className="text-[var(--text-secondary)]">Subtotal{totals.taxAmount > 0 ? ' (excl. tax)' : ''}</span>
+                                  <span className="font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(totals.subtotal)}</span>
+                                </div>
+                                {totals.taxAmount > 0 && (
+                                  <div className="flex items-center justify-between gap-4">
+                                    <span className="text-[var(--text-secondary)]">VAT &amp; levies</span>
+                                    <span className="font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(totals.taxAmount)}</span>
+                                  </div>
+                                )}
+                                {!isCashPayment && (
+                                  <div className="flex items-center justify-between gap-4">
+                                    <span className="text-[var(--text-secondary)]">Insurance covered</span>
+                                    <span className="font-semibold text-[var(--icon-green-text)] tabular-nums">− {formatCurrency(totals.insuranceCovered)}</span>
+                                  </div>
+                                )}
+                                <div className="border-t border-[var(--border-color)] pt-3 flex items-center justify-between gap-4">
+                                  <span className="font-semibold text-[var(--text-primary)]">Patient payable</span>
+                                  <span className="font-bold text-[var(--text-primary)] tabular-nums">{formatCurrency(totals.patientPayable)}</span>
+                                </div>
+                                <div className="flex items-center justify-between gap-4">
+                                  <span className="text-[var(--text-secondary)]">Amount paid</span>
+                                  <span className="font-semibold text-[var(--icon-green-text)] tabular-nums">{formatCurrency(totals.totalPaid)}</span>
+                                </div>
+                                <div className={cn(
+                                  'border-t border-[var(--border-color)] pt-3 -mx-4 px-4 pb-1 flex items-center justify-between gap-4',
+                                  totals.balance > 0 ? 'bg-[var(--icon-red-bg)]/30' : 'bg-[var(--icon-green-bg)]/30'
+                                )}>
+                                  <span className="font-bold text-[var(--text-primary)]">Balance due</span>
+                                  <span className={cn(
+                                    'text-lg font-bold tabular-nums',
+                                    totals.balance > 0 ? 'text-[var(--icon-red-text)]' : 'text-[var(--icon-green-text)]'
+                                  )}>
+                                    {formatCurrency(totals.balance)}
+                                  </span>
+                                </div>
                               </div>
-                              {!isCashPayment && (
-                                <div className="p-3">
-                                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Insurance covered</p>
-                                  <p className="mt-0.5 font-semibold text-[var(--icon-green-text)] tabular-nums">– {formatCurrency(totals.insuranceCovered)}</p>
+                              {!isCashPayment && billDetails.InsuranceProvider && (
+                                <div className="flex items-center gap-2 px-4 py-2 border-t border-[var(--border-color)] text-[11px] text-[var(--text-secondary)]">
+                                  <Shield className="w-3 h-3 text-[var(--icon-cyan-text)] flex-shrink-0" />
+                                  <span>
+                                    <span className="font-medium text-[var(--text-primary)]">{billDetails.InsuranceProvider.name}</span>
+                                    {billDetails.InsuranceProvider.type !== 'nhis' && (
+                                      <>
+                                        {' · '}
+                                        {/\bpremier\s+health\b/i.test(String(billDetails.InsuranceProvider.name || '')) ? 'Benefit caps' : `${billDetails.InsuranceProvider.coveragePercentage}% coverage`}
+                                      </>
+                                    )}
+                                  </span>
                                 </div>
                               )}
-                              <div className="p-3">
-                                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Patient payable</p>
-                                <p className="mt-0.5 font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(totals.patientPayable)}</p>
-                              </div>
-                              <div className={cn(
-                                'p-3',
-                                totals.balance > 0 ? 'bg-[var(--icon-red-bg)]/30' : 'bg-[var(--icon-green-bg)]/30'
-                              )}>
-                                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Balance due</p>
-                                <p className={cn(
-                                  'mt-0.5 font-bold tabular-nums',
-                                  totals.balance > 0 ? 'text-[var(--icon-red-text)]' : 'text-[var(--icon-green-text)]'
-                                )}>
-                                  {formatCurrency(totals.balance)}
-                                </p>
-                              </div>
                             </div>
-                            {!isCashPayment && billDetails.InsuranceProvider && (
-                              <div className="flex items-center gap-2 px-3 py-2 border-t border-[var(--border-color)] text-[11px] text-[var(--text-secondary)]">
-                                <Shield className="w-3 h-3 text-[var(--icon-cyan-text)] flex-shrink-0" />
-                                <span>
-                                  <span className="font-medium text-[var(--text-primary)]">{billDetails.InsuranceProvider.name}</span>
-                                  {billDetails.InsuranceProvider.type !== 'nhis' && (
-                                    <>
-                                      {' · '}
-                                      {/\bpremier\s+health\b/i.test(String(billDetails.InsuranceProvider.name || '')) ? 'Benefit caps' : `${billDetails.InsuranceProvider.coveragePercentage}% coverage`}
-                                    </>
-                                  )}
-                                </span>
-                              </div>
-                            )}
                           </div>
                         )}
 
