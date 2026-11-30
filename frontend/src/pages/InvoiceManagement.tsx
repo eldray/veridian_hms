@@ -44,11 +44,11 @@ const getDefaultInvoiceDateRange = () => {
 
 const titleCase = (s: any) => String(s ?? '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 
-interface InvoiceItem { id?: string; stockItemId: string; quantity: number; unitCost: number | null; batchNumber?: string; expiryDate?: string; recoveredFromMovement?: boolean; StockItem?: { name: string; unitOfMeasure: string; currentStock?: number }; }
+interface InvoiceItem { id?: string; stockItemId: string; quantity: number; unitCost: number | null; batchNumber?: string; expiryDate?: string; recoveredFromMovement?: boolean; stockItem?: { name: string; unitOfMeasure?: string; currentStock?: number }; StockItem?: { name: string; unitOfMeasure: string; currentStock?: number }; }
 interface Invoice {
   id: string; invoiceNumber: string; supplierName: string; supplierId?: string | null; invoiceDate: string; totalAmount: number; notes?: string;
-  createdById: string; createdAt: string; updatedAt: string; InvoiceItem?: InvoiceItem[]; invoiceItems?: InvoiceItem[]; items?: InvoiceItem[];
-  User?: { fullName: string }; StockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string; quantity?: number; StockItem?: { name: string; drugCode?: string; unitOfMeasure?: string } }>; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
+  createdById: string; createdAt: string; updatedAt: string; invoiceItem?: InvoiceItem[]; InvoiceItem?: InvoiceItem[]; invoiceItems?: InvoiceItem[]; items?: InvoiceItem[];
+  user?: { fullName: string }; User?: { fullName: string }; stockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string; quantity?: number; stockItem?: { name: string; drugCode?: string; unitOfMeasure?: string } }>; StockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string; quantity?: number; StockItem?: { name: string; drugCode?: string; unitOfMeasure?: string } }>; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
   receivedAtWardId?: string; receivedAtWard?: { id: string; wardName: string };
 }
 
@@ -119,13 +119,20 @@ function SearchableStockItemSelect({ value, onChange, items, placeholder = 'Sear
 
 const getInvoiceItems = (invoice: Invoice | null | undefined): InvoiceItem[] => {
   if (!invoice) return [];
-  const record = invoice as Invoice & { invoiceItems?: InvoiceItem[]; items?: InvoiceItem[] };
-  const savedItems = record.InvoiceItem ?? record.invoiceItems ?? record.items ?? [];
-  if (savedItems.length) return savedItems;
-  // Legacy invoices may have purchase movements but no InvoiceItem rows.
-  // Recover item identity and received quantity only; historic unit cost and
-  // batch data are not stored on StockTransaction and must never be guessed.
-  return (invoice.StockTransaction || [])
+  // API normalizeResponse converts Prisma relation keys to camelCase.
+  // Keep the legacy PascalCase aliases as a compatibility fallback.
+  const savedItems = invoice.invoiceItem ?? invoice.InvoiceItem ?? invoice.invoiceItems ?? invoice.items ?? [];
+  if (savedItems.length) {
+    return savedItems.map((item) => ({
+      ...item,
+      StockItem: item.stockItem ?? item.StockItem,
+    }));
+  }
+
+  // Older invoices may have no InvoiceItem rows. Recover the actual received
+  // lines from the purchase movements linked to the invoice.
+  const movements = invoice.stockTransaction ?? invoice.StockTransaction ?? [];
+  return movements
     .filter((movement) => movement.transactionType === 'purchase' && movement.stockItemId)
     .map((movement) => ({
       id: movement.id,
@@ -134,16 +141,11 @@ const getInvoiceItems = (invoice: Invoice | null | undefined): InvoiceItem[] => 
       unitCost: null,
       batchNumber: undefined,
       recoveredFromMovement: true,
-      StockItem: movement.StockItem,
+      StockItem: movement.stockItem ?? movement.StockItem,
     }));
 };
 
-const getInvoiceItemCount = (invoice: Invoice): number => {
-  const items = getInvoiceItems(invoice);
-  if (items.length) return items.length;
-  // Each received invoice line also creates one purchase stock movement.
-  return (invoice.StockTransaction || []).filter((movement) => movement.transactionType === 'purchase').length;
-};
+const getInvoiceItemCount = (invoice: Invoice): number => getInvoiceItems(invoice).length;
 
 export default function InvoiceManagement() {
   const goBack = useSmartBack('/dashboard/stock');
@@ -278,7 +280,7 @@ export default function InvoiceManagement() {
       totalAmount: invoice.totalAmount, notes: invoice.notes || '',
       receivingLocationType: invoice.receivedAtWardId ? 'ward' : 'department',
       receivedAtDepartmentId: invoice.receivedAtDepartmentId || '', receivedAtWardId: invoice.receivedAtWardId || '',
-      invoiceItems: invoice.InvoiceItem?.map(item => ({ stockItemId: item.stockItemId, quantity: item.quantity, unitCost: item.unitCost, batchNumber: item.batchNumber || '', expiryDate: item.expiryDate ? item.expiryDate.split('T')[0] : '' })) || [],
+      invoiceItems: getInvoiceItems(invoice).map(item => ({ stockItemId: item.stockItemId, quantity: item.quantity, unitCost: Number(item.unitCost || 0), batchNumber: item.batchNumber || '', expiryDate: item.expiryDate ? item.expiryDate.split('T')[0] : '' })),
     });
     setShowForm(true);
   };
@@ -359,7 +361,7 @@ export default function InvoiceManagement() {
     const rows = items.map((item, index) => {
       const quantity = Number(item.quantity) || 0;
       const unitCost = item.unitCost == null ? null : Number(item.unitCost);
-      const itemName = item.StockItem?.name || getStockItemName(item.stockItemId);
+      const itemName = item.StockItem?.name || item.stockItem?.name || getStockItemName(item.stockItemId);
       return `<tr><td class="muted">${index + 1}</td><td>${escape(itemName)}</td><td class="num">${quantity.toLocaleString('en-GH')}</td><td class="num">${unitCost == null ? '—' : `GHS ${unitCost.toFixed(2)}`}</td><td class="num">${unitCost == null ? '—' : `GHS ${(quantity * unitCost).toFixed(2)}`}</td><td>${escape(item.batchNumber || '—')}</td></tr>`;
     }).join('') || '<tr><td colspan="6" class="empty">No invoice items recorded.</td></tr>';
     const hospitalName = hospital?.name || 'Hospital';
@@ -404,7 +406,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
     totalInvoices: filteredInvoices.length,
     totalSpent: filteredInvoices.reduce((sum, inv) => sum + (Number(inv.totalAmount) || 0), 0),
     uniqueSuppliers: new Set(filteredInvoices.map(inv => inv.supplierName).filter(Boolean)).size,
-    totalItems: filteredInvoices.reduce((sum, inv) => sum + (inv.InvoiceItem?.length || 0), 0),
+    totalItems: filteredInvoices.reduce((sum, inv) => sum + getInvoiceItemCount(inv), 0),
   };
   const activeStockItems = stockItems.filter(item => item.isActive);
 
@@ -703,7 +705,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
                       {getInvoiceItems(selectedInvoice).map((item, idx) => (
                         <tr key={idx} className={TR}>
                           <td className={cn(TD, 'whitespace-normal')}>{item.StockItem?.name || getStockItemName(item.stockItemId)}</td>
-                          <td className={cn(TD, 'text-center')}>{item.quantity} {item.StockItem?.unitOfMeasure || getStockItemUnit(item.stockItemId)}</td>
+                          <td className={cn(TD, 'text-center')}>{item.quantity} {item.StockItem?.unitOfMeasure || item.stockItem?.unitOfMeasure || getStockItemUnit(item.stockItemId)}</td>
                           <td className={cn(TD, 'text-right')}>{item.unitCost == null ? '—' : `${Number(item.unitCost).toFixed(2)}`}</td>
                           <td className={cn(TD, 'text-right font-medium text-[var(--icon-green-text)]')}>{item.unitCost == null ? '—' : `${(item.quantity * Number(item.unitCost)).toFixed(2)}`}</td>
                           <td className={TD_MUTED}>{item.batchNumber || '—'}</td>
