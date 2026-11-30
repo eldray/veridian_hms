@@ -111,6 +111,7 @@ export default function UserProfile() {
         subtitle="Manage your account, shifts, and leave requests"
         icon={User}
         onBack={goBack}
+        className="space-y-2 [&_h1]:text-lg [&_h1]:leading-tight [&_p]:text-xs"
       />
 
       {/* ── HERO / USER DETAILS ── */}
@@ -159,23 +160,102 @@ export default function UserProfile() {
         </nav></div>
         <div className="p-3 sm:p-4">
           {activeTab === 'profile' && (
-            <form onSubmit={handleProfileSubmit} className="space-y-4">
-              <div className="bg-[var(--bg-main)] rounded-xl border border-[var(--border-color)] p-4 flex flex-wrap items-center gap-4">
-                <div className="relative"><div className="w-20 h-20 rounded-full bg-[var(--icon-cyan-bg)] flex items-center justify-center shadow-sm overflow-hidden">{avatarUrl ? <img src={avatarUrl} alt={p?.fullName || 'Profile photo'} className="w-full h-full object-cover" /> : <span className="text-xl font-bold text-[var(--icon-cyan-text)]">{initials}</span>}</div>{isUploadingAvatar && (<div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center"><div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" /></div>)}</div>
-                <div className="flex-1 min-w-[220px]"><p className="text-sm font-semibold text-[var(--text-primary)]">Profile photo</p><p className="text-xs text-[var(--text-secondary)] mt-0.5">Shown on your profile and next to your name elsewhere. JPG or PNG, max 2&nbsp;MB.</p><div className="flex flex-wrap gap-2 mt-3"><input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleAvatarSelected(e.target.files?.[0] || null)} /><button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploadingAvatar} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-lg hover:bg-[var(--icon-cyan-text)] hover:text-[var(--icon-cyan-on-text)] transition-all disabled:opacity-50"><Camera className="w-3.5 h-3.5" />{avatarUrl ? 'Change photo' : 'Upload photo'}</button>{avatarUrl && (<button type="button" onClick={handleRemoveAvatar} disabled={isUploadingAvatar} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-color)] text-[var(--text-secondary)] rounded-lg hover:bg-[var(--bg-card)] transition-all disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" />Remove</button>)}</div></div>
+            <form onSubmit={handleProfileSubmit} className="w-full min-w-0">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                {/* LEFT — profile photo panel, following Company Settings layout */}
+                <aside className="lg:col-span-3 min-w-0">
+                  <div className="bg-[var(--bg-card)] rounded-xl p-3 border border-[var(--border-color)]">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-3 flex items-center gap-2">
+                      <Camera className="w-4 h-4 text-[var(--icon-cyan-text)]" /> Profile Photo
+                    </h3>
+                    <div className="flex flex-col items-center">
+                      <div className="relative w-36 h-36 rounded-xl bg-[var(--bg-main)] border-2 border-dashed border-[var(--border-color)] flex items-center justify-center overflow-hidden shrink-0 transition-colors hover:border-[var(--icon-cyan-text)]">
+                        {avatarUrl ? (
+                          <img src={avatarUrl} alt={p?.fullName || 'Profile photo'} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-3xl font-bold text-[var(--icon-cyan-text)]">{initials}</span>
+                        )}
+                        {isUploadingAvatar && (
+                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                            <div className="w-7 h-7 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          </div>
+                        )}
+                      </div>
+                      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleAvatarSelected(e.target.files?.[0] || null)} />
+                      <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploadingAvatar} className="mt-3 w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-lg text-xs font-medium hover:bg-[var(--icon-cyan-text)] hover:text-[var(--icon-cyan-on-text)] transition-colors disabled:opacity-50">
+                        <Camera className="w-3.5 h-3.5" />{isUploadingAvatar ? 'Uploading…' : avatarUrl ? 'Change Photo' : 'Upload Photo'}
+                      </button>
+                      {avatarUrl && (
+                        <button type="button" onClick={handleRemoveAvatar} disabled={isUploadingAvatar} className="mt-2 w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 border border-[var(--border-color)] text-[var(--text-secondary)] rounded-lg text-xs font-medium hover:bg-[var(--bg-main)] transition-colors disabled:opacity-50">
+                          <Trash2 className="w-3.5 h-3.5" /> Remove Photo
+                        </button>
+                      )}
+                      <p className="mt-2 text-[11px] text-[var(--text-tertiary)] text-center">JPG or PNG · Maximum 2 MB</p>
+                    </div>
+                    <div className="mt-3 pt-3 border-t border-[var(--border-color)]">
+                      <p className="text-[11px] font-medium text-[var(--text-secondary)] mb-1.5 uppercase tracking-wider">Account</p>
+                      <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                        <CheckCircle className="w-3.5 h-3.5 text-[var(--icon-green-text)]" />
+                        <span>Active staff profile</span>
+                      </div>
+                      <p className="mt-2 text-[11px] text-[var(--text-tertiary)] leading-relaxed">Your photo appears on your profile and beside your name throughout the system.</p>
+                    </div>
+                  </div>
+                </aside>
+
+                {/* RIGHT — profile details form */}
+                <section className="lg:col-span-9 min-w-0">
+                  <div className="bg-[var(--bg-card)] rounded-xl p-3 border border-[var(--border-color)]">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-3 flex items-center gap-2">
+                      <User className="w-4 h-4 text-[var(--icon-cyan-text)]" /> Personal Information
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-2.5">
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Username (Read-only)</label>
+                        <div className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm font-mono">{p?.username || authUser.username}</div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-primary)] mb-1"><User className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-cyan-text)]" />Full Name *</label>
+                        <input type="text" value={profileForm.fullName} onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })} className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-[var(--text-primary)] text-sm transition-colors" required />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-primary)] mb-1"><Mail className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-green-text)]" />Email Address</label>
+                        <input type="email" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-[var(--text-primary)] text-sm transition-colors" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-primary)] mb-1"><Phone className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-purple-text)]" />Phone Number</label>
+                        <input type="tel" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] text-[var(--text-primary)] text-sm transition-colors" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Role (Read-only)</label>
+                        <div className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm capitalize">{(p?.role || authUser.role || '').replace(/_/g, ' ')}</div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Seniority (Read-only)</label>
+                        <div className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm">{SENIORITY_CONFIG[seniorityValue]?.label || seniorityValue}</div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Department (Read-only)</label>
+                        <div className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm">{p?.department?.name || '—'}</div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1"><IdCard className="w-3.5 h-3.5 inline mr-1" />License Number (Read-only)</label>
+                        <div className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm font-mono">{p?.licenseNumber || '—'}</div>
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1"><Stethoscope className="w-3.5 h-3.5 inline mr-1" />Specialization (Read-only)</label>
+                        <div className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm">{p?.specialization || '—'}</div>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-3 border-t border-[var(--border-color)]">
+                      <p className="text-[11px] text-[var(--text-tertiary)]">Role, seniority, department, license and specialization are managed by HR.</p>
+                      <button type="submit" disabled={isLoading || isSaving} className="inline-flex items-center gap-2 px-4 py-1.5 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-lg hover:bg-[var(--icon-cyan-text)] hover:text-[var(--icon-cyan-on-text)] transition-colors text-sm font-medium disabled:opacity-50">
+                        <Save className="w-4 h-4" />{isLoading || isSaving ? 'Updating…' : 'Update Profile'}
+                      </button>
+                    </div>
+                  </div>
+                </section>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div><label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Username (read-only)</label><div className="px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm font-mono">{p?.username || authUser.username}</div></div>
-                <div><label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5"><User className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-cyan-text)]" />Full Name *</label><input type="text" value={profileForm.fullName} onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })} className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-transparent text-[var(--text-primary)] text-sm" required /></div>
-                <div><label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5"><Mail className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-green-text)]" />Email Address</label><input type="email" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-transparent text-[var(--text-primary)] text-sm" /></div>
-                <div><label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5"><Phone className="w-3.5 h-3.5 inline mr-1 text-[var(--icon-purple-text)]" />Phone Number</label><input type="tel" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-transparent text-[var(--text-primary)] text-sm" /></div>
-                <div><label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Role (read-only)</label><div className="px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm capitalize">{(p?.role || authUser.role || '').replace(/_/g, ' ')}</div></div>
-                <div><label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Seniority (read-only)</label><div className="px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm">{SENIORITY_CONFIG[seniorityValue]?.label || seniorityValue}</div></div>
-                <div><label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Department (read-only)</label><div className="px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm">{p?.department?.name || '—'}</div></div>
-                <div><label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5"><IdCard className="w-3.5 h-3.5 inline mr-1" />License Number (read-only)</label><div className="px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm font-mono">{p?.licenseNumber || '—'}</div></div>
-                <div className="md:col-span-2"><label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5"><Stethoscope className="w-3.5 h-3.5 inline mr-1" />Specialization (read-only)</label><div className="px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] text-sm">{p?.specialization || '—'}</div></div>
-              </div>
-              <div className="flex items-center gap-3 pt-4 border-t border-[var(--border-color)]"><button type="submit" disabled={isLoading || isSaving} className="flex items-center gap-2 px-4 py-2 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-lg hover:bg-[var(--icon-cyan-text)] hover:text-[var(--icon-cyan-on-text)] transition-all text-sm font-medium disabled:opacity-50"><Save className="w-4 h-4" />{isLoading || isSaving ? 'Updating…' : 'Update Profile'}</button><p className="text-xs text-[var(--text-tertiary)]">Role, seniority, department, license, and specialization are managed by HR.</p></div>
             </form>
           )}
           {activeTab === 'hr' && (
