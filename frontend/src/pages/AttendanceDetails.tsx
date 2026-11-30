@@ -791,14 +791,7 @@ export default function AttendanceDetails() {
       const date = new Date(dateString);
       if (isNaN(date.getTime())) return 'Invalid Date';
       
-      return formatDisplayDateTime(date); /* day-first date and time */
-      /* return date.toLocaleDateString('en-GH', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      }); */
+      return formatDisplayDateTime(date);
     } catch {
       return 'Invalid Date';
     }
