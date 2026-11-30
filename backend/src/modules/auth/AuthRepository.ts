@@ -22,6 +22,7 @@ export class AuthRepository {
     createdAt: true,
     updatedAt: true,
     department: { select: { id: true, name: true } },
+    departments: { select: { id: true, name: true } },
     roles: {
       include: {
         permissions: {
