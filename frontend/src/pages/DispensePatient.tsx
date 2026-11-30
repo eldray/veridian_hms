@@ -1089,7 +1089,7 @@ export default function DispensePatient() {
                                     <CheckCircle className="h-4 w-4 text-[var(--icon-green-text)]" />
                                   </span>
                                   <div className="min-w-0">
-                                    <p className="truncate text-xs font-semibold text-[var(--text-primary)]" title={med.name}>{med.name}</p>
+                                    <p className="break-words text-xs font-semibold leading-snug text-[var(--text-primary)]" title={med.name}>{med.name}</p>
                                     {med.batchNumber && <p className="mt-0.5 truncate text-[10px] text-[var(--text-tertiary)]">Batch: {med.batchNumber}</p>}
                                   </div>
                                 </div>
