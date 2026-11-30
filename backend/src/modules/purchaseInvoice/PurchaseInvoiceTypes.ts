@@ -13,6 +13,7 @@ export interface PurchaseInvoiceItemDTO {
 export interface CreatePurchaseInvoiceDTO {
   invoiceNumber: string;
   supplierName: string;
+  supplierId?: string;
   invoiceDate: string | Date;
   totalAmount: number;
   notes?: string | null;
@@ -24,6 +25,7 @@ export interface CreatePurchaseInvoiceDTO {
 
 export interface UpdatePurchaseInvoiceDTO {
   supplierName?: string;
+  supplierId?: string;
   invoiceDate?: string | Date;
   totalAmount?: number;
   notes?: string | null;
