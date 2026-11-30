@@ -593,6 +593,7 @@ ${claimsXml}
     const unclaimable: any[] = [];
     const reviewWarnings: any[] = [];
     for (const med of medicines) {
+      if (med.status === 'cancelled') continue;
       const stockItem = med.StockItem;
       const label = med.name || stockItem?.name || 'this medicine';
       // Keep every active prescription visible on the claim form. An unfulfilled
@@ -1993,7 +1994,7 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       prnMinimumIntervalHours: medication.prnMinimumIntervalHours ?? null,
       prescribedQuantity: medication.quantity,
       quantityUnit: medication.quantityUnit ?? medication.StockItem?.unitOfMeasure ?? null,
-      dispensedQuantity: medication.dispensedQuantity ?? null,
+      dispensedQuantity: nhisClaimMedicineQuantity(medication),
       dispensedAt: medication.dispensedAt?.toISOString?.() ?? null,
       prescribedAt: medication.prescribedAt?.toISOString?.() ?? null,
       prescribedById: medication.prescribedById,
