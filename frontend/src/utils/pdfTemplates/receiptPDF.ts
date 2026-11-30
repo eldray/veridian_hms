@@ -7,7 +7,10 @@ import {
 
 export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospital: any): string => {
   const h = resolveHospital(hospital);
-  const items: any[] = (bill?.BillLineItem || bill?.items || []).filter((i: any) => !i?.isVoided);
+  const allocations: any[] = Array.isArray(payment?.allocations) ? payment.allocations : [];
+  const items: any[] = allocations.length
+    ? allocations.map((allocation) => ({ ...(allocation.billLineItem || {}), receiptAmount: allocation.amount }))
+    : [{ description: 'Previous payment — item allocation not recorded', quantity: 1, receiptAmount: payment?.amount || 0 }];
 
   const paid = Number(payment?.amount) || 0;
   const paidAt = payment?.paymentDate || payment?.transactionDate || payment?.createdAt || new Date().toISOString();
@@ -31,7 +34,7 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
     `<span class="muted">${human(i?.serviceType || i?.category)}</span>`,
     String(Number(i?.quantity) || 1),
     esc(money(i?.unitPrice ?? i?.price ?? 0).replace('GHS ', '')),
-    esc(money(i?.lineTotal ?? i?.total ?? 0).replace('GHS ', '')),
+    esc(money(i?.receiptAmount ?? i?.lineTotal ?? i?.total ?? 0).replace('GHS ', '')),
   ]);
 
   const totals: string[][] = [
@@ -55,17 +58,18 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
     )}
 
     ${section(
-      'Charges',
+      allocations.length ? 'Items paid for by this receipt' : 'Payment details',
       table({
-        head: ['Code', 'Description', 'Type', 'Qty', 'Unit price', 'Amount'],
+        head: ['Code', 'Description', 'Type', 'Qty', 'Unit price', 'Amount paid'],
         widths: ['11%', '37%', '13%', '7%', '16%', '16%'],
         align: [undefined, undefined, undefined, 'c', 'r', 'r'],
         rows,
         foot: totals,
-        empty: 'No billable items on this bill',
+        empty: 'No item-level allocation was recorded for this payment',
       }),
     )}
 
+    ${allocations.length === 0 ? note('This is a historical payment. The original record did not store which bill items it covered, so this receipt does not guess or list unrelated bill items.') : ''}
     ${section(
       'This payment',
       kvGrid(
