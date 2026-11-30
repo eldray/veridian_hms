@@ -40,6 +40,7 @@ export interface PurchaseInvoice {
   id: string;
   invoiceNumber: string;
   supplierName: string;
+  supplierId?: string | null;
   invoiceDate: string;
   totalAmount: number;
   notes?: string;
