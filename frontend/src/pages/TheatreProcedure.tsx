@@ -16,6 +16,7 @@ import { getPatientName } from '../utils/patient';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PageHeader } from '../components/ui';
 import { pickVisit } from '../utils/visitSelection';
+import { NoteField, NoteModal, readNotes, composeNotes, NOTE_LIMIT, type NoteLogs } from '../components/theatre/ProcedureNotes';
 import {
   ChevronLeft, Scissors, ClipboardList, RefreshCw, AlertCircle,
   Syringe, FileText, CheckCircle, Clock, User, Calendar,
@@ -60,9 +61,6 @@ const getStatusDot = (status: string) => {
   };
   return <span className={`inline-block w-2 h-2 rounded-full ${map[status] || 'bg-[var(--text-tertiary)]'}`} />;
 };
-
-const countWords = (text: string) =>
-  text?.trim() ? text.trim().split(/\s+/).length : 0;
 
 /**
  * Procedure workflow is configurable per ServiceCatalog metadata:
@@ -156,6 +154,28 @@ const TDp: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 type RecordSectionKey = 'preop' | 'safety' | 'team' | 'anaesthesia' | 'operation' | 'outcome' | 'postop' | 'protocol'
   | 'minor-details' | 'minor-note' | 'minor-care';
 
+// Narrative fields entered through the note pop-up.
+const NOTE_TITLES = {
+  anaesthesia: 'Anaesthesia notes',
+  operation: 'Surgical procedure details',
+  specimens: 'Specimens / pathology requests',
+  complications: 'Complications and management',
+  postOpNotes: 'Recovery & post-op care',
+  postOpPlan: 'Post-operative plan / monitoring / analgesia / escalation criteria',
+  handover: 'Clinical handover notes',
+  minorFindings: 'Findings',
+  minorProcedure: 'Procedure performed *',
+  minorComplications: 'Complications / events',
+  minorAftercare: 'Aftercare / advice / follow-up',
+} as const;
+type NoteKey = keyof typeof NOTE_TITLES;
+const MINOR_NOTE_FIELDS: Partial<Record<NoteKey, 'findings' | 'procedureDetails' | 'complications' | 'aftercare'>> = {
+  minorFindings: 'findings', minorProcedure: 'procedureDetails', minorComplications: 'complications', minorAftercare: 'aftercare',
+};
+const RECORD_NOTE_FIELDS: Partial<Record<NoteKey, 'specimens' | 'postOpPlan' | 'handoverNotes'>> = {
+  specimens: 'specimens', postOpPlan: 'postOpPlan', handover: 'handoverNotes',
+};
+
 const THEATRE_SECTIONS: Array<{ key: RecordSectionKey; label: string; icon: React.ReactNode }> = [
   { key: 'preop', label: 'Pre-op & consent', icon: <Stethoscope className="w-3.5 h-3.5" /> },
   { key: 'safety', label: 'Safety checks', icon: <AlertTriangle className="w-3.5 h-3.5" /> },
@@ -225,7 +245,9 @@ export default function TheatreProcedure() {
     complications: '',
     aftercare: '',
     outcome: 'successful',
+    noteLogs: undefined as NoteLogs | undefined,
   });
+  const [noteEditor, setNoteEditor] = useState<{ key: NoteKey; index: number | null } | null>(null);
 
   // Schedule modal state
   const [scheduleSearch, setScheduleSearch] = useState('');
@@ -448,6 +470,7 @@ export default function TheatreProcedure() {
         complications: selectedProcedure.clinicalRecord?.minorProcedure?.complications || '',
         aftercare: selectedProcedure.clinicalRecord?.minorProcedure?.aftercare || '',
         outcome: selectedProcedure.clinicalRecord?.minorProcedure?.outcome || 'successful',
+        noteLogs: selectedProcedure.clinicalRecord?.minorProcedure?.noteLogs,
       });
       setClinicalRecord({
         indication: '', preOpDiagnosis: '', operativeSite: '',
@@ -471,6 +494,7 @@ export default function TheatreProcedure() {
       resetForm();
     }
     setOpenTile(null);
+    setNoteEditor(null);
     if (selectedProcedure) setActiveSection(isTheatreRequiredProcedure(selectedProcedure) ? 'preop' : 'minor-details');
   }, [selectedProcedure?.id]);
 
@@ -819,7 +843,7 @@ export default function TheatreProcedure() {
         setSelectedProcedureId('');
         setMinorProcedureRecord({
           indication: '', site: '', findings: '', procedureDetails: '',
-          anaesthesia: 'local', complications: '', aftercare: '', outcome: 'successful',
+          anaesthesia: 'local', complications: '', aftercare: '', outcome: 'successful', noteLogs: undefined,
         });
         await calculateBill(selectedAttendanceId);
       }
@@ -953,6 +977,86 @@ export default function TheatreProcedure() {
   } else {
     need(!minorProcedureRecord.procedureDetails.trim(), 'procedure performed', 'minor-note');
   }
+
+  const noteAuthor = user?.fullName || user?.username || user?.email || 'Unknown user';
+  const noteValue = (key: NoteKey): string => {
+    const minorField = MINOR_NOTE_FIELDS[key];
+    if (minorField) return minorProcedureRecord[minorField];
+    const recordField = RECORD_NOTE_FIELDS[key];
+    if (recordField) return clinicalRecord[recordField] || '';
+    return ({ anaesthesia: anesthesiaNotes, operation: intraOperativeNotes, complications, postOpNotes: postOperativeNotes } as Record<string, string>)[key] || '';
+  };
+  const noteEntries = (key: NoteKey) =>
+    readNotes(noteValue(key), MINOR_NOTE_FIELDS[key] ? minorProcedureRecord.noteLogs : clinicalRecord.noteLogs, key);
+  const noteProps = (key: NoteKey) => ({
+    label: NOTE_TITLES[key],
+    entries: noteEntries(key),
+    editable: procedureRecordEditable,
+    onAdd: () => setNoteEditor({ key, index: null }),
+    onEdit: (index: number) => setNoteEditor({ key, index }),
+  });
+
+  const handleSaveNote = async (text: string) => {
+    if (!noteEditor || !selectedProcedure || !selectedAttendanceId) return;
+    const { key, index } = noteEditor;
+    const now = new Date().toISOString();
+    const current = noteEntries(key);
+    const entries = index === null
+      ? [...current, { author: noteAuthor, authorId: user?.id || null, date: now, text }]
+      : current.map((entry, i) => i === index ? { ...entry, text, editedBy: noteAuthor, editedById: user?.id || null, editedAt: now } : entry);
+    const value = composeNotes(entries);
+    if (value.length > NOTE_LIMIT) {
+      toastError('Note too long', `All notes in this field together can hold ${NOTE_LIMIT.toLocaleString()} characters.`);
+      return;
+    }
+
+    const minorField = MINOR_NOTE_FIELDS[key];
+    const recordField = RECORD_NOTE_FIELDS[key];
+    const log = { [key]: { entries, summary: value } };
+    const nextMinor = minorField
+      ? { ...minorProcedureRecord, [minorField]: value, noteLogs: { ...(minorProcedureRecord.noteLogs || {}), ...log } }
+      : minorProcedureRecord;
+    const nextRecord = minorField
+      ? clinicalRecord
+      : { ...clinicalRecord, ...(recordField ? { [recordField]: value } : {}), noteLogs: { ...(clinicalRecord.noteLogs || {}), ...log } };
+    const anaesthesiaText = key === 'anaesthesia' ? value : anesthesiaNotes;
+    const operationText = key === 'operation' ? value : intraOperativeNotes;
+    const postOpText = key === 'postOpNotes' ? value : postOperativeNotes;
+    const complicationText = key === 'complications' ? value : complications;
+
+    // This save carries the whole form, so a pending draft save is no longer needed.
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    try {
+      await updateProcedureStatus(selectedAttendanceId, selectedProcedureId, {
+        status: selectedProcedure.status,
+        ...(!selectedIsMajor ? {
+          outcome: nextMinor.outcome,
+          complications: nextMinor.complications.trim() || null,
+          clinicalRecord: { ...(selectedProcedure.clinicalRecord || {}), minorProcedure: nextMinor, workflow: 'minor' },
+        } : {
+          anesthesiaNotes: anaesthesiaText || null,
+          intraOperativeNotes: operationText || null,
+          postOperativeNotes: postOpText || null,
+          bloodLoss: bloodLoss === '' ? null : Number(bloodLoss),
+          complications: hasComplications ? complicationText : null,
+          outcome: outcome || null,
+          clinicalRecord: { ...nextRecord, anesthesiaType, workflow: 'theatre' },
+        }),
+      });
+    } catch (error: any) {
+      toastError('Note not saved', error?.message || 'Check the connection and try again.');
+      return;
+    }
+    if (minorField) setMinorProcedureRecord(nextMinor);
+    else setClinicalRecord(nextRecord);
+    if (key === 'anaesthesia') setAnesthesiaNotes(value);
+    if (key === 'operation') setIntraOperativeNotes(value);
+    if (key === 'postOpNotes') setPostOperativeNotes(value);
+    if (key === 'complications') setComplications(value);
+    setAutosaveStatus('saved');
+    setNoteEditor(null);
+    success('Note saved', `Recorded by ${noteAuthor}`);
+  };
 
   const setCR = (patch: any) => setClinicalRecord((p: any) => ({ ...p, ...patch }));
 
@@ -1352,18 +1456,7 @@ className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-nor
                           className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
                         />
                       </FormField>
-                      <FormField label="Anaesthesia notes" className="md:col-span-2">
-                        <textarea
-                          value={anesthesiaNotes}
-                          onChange={(e) => setAnesthesiaNotes(e.target.value)}
-                          rows={5}
-                          placeholder="Medications, patient responses, monitoring details…"
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm resize-none"
-                        />
-                        <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">
-                          {countWords(anesthesiaNotes)} word{countWords(anesthesiaNotes) !== 1 ? 's' : ''}
-                        </p>
-                      </FormField>
+                      <div className="md:col-span-2"><NoteField {...noteProps('anaesthesia')} /></div>
                     </div>
                   </SectionCard>
 </>
@@ -1393,18 +1486,7 @@ className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-nor
                           />
                         </FormField>
                       </div>
-                      <FormField label="Surgical procedure details">
-                        <textarea
-                          value={intraOperativeNotes}
-                          onChange={(e) => setIntraOperativeNotes(e.target.value)}
-                          rows={8}
-                          placeholder="Findings, techniques, instruments, intra-operative events…"
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm resize-none"
-                        />
-                        <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">
-                          {countWords(intraOperativeNotes)} word{countWords(intraOperativeNotes) !== 1 ? 's' : ''}
-                        </p>
-                      </FormField>
+                      <NoteField {...noteProps('operation')} />
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <FormField label="Instrument / swab / needle counts">
                           <select
@@ -1426,14 +1508,7 @@ className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-nor
                           />
                         </FormField>
                       </div>
-                      <FormField label="Specimens / pathology requests">
-                        <textarea
-                          value={clinicalRecord.specimens || ''}
-                          onChange={(e) => setCR({ specimens: e.target.value })}
-                          rows={2}
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
-                        />
-                      </FormField>
+                      <NoteField {...noteProps('specimens')} />
                       <TickBox
                         checked={clinicalRecord.specimenLabelled === true}
                         onChange={(v) => setCR({ specimenLabelled: v })}
@@ -1456,15 +1531,7 @@ className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-nor
                         label="Complications were encountered"
                       />
                       {hasComplications && (
-                        <FormField label="Describe complications and management">
-                          <textarea
-                            value={complications}
-                            onChange={(e) => setComplications(e.target.value)}
-                            rows={6}
-                            placeholder="Describe complications and how they were managed…"
-                            className="w-full px-3 py-2 rounded-lg border border-[var(--icon-red-text)]/40 bg-[var(--bg-main)] text-sm resize-none focus:ring-2 focus:ring-[var(--icon-red-text)]/30 focus:border-[var(--icon-red-text)]"
-                          />
-                        </FormField>
+                        <NoteField {...noteProps('complications')} />
                       )}
                     </div>
                   </SectionCard>
@@ -1496,18 +1563,7 @@ className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-nor
                     title="Post-operative notes"
                   >
                     <div className="p-4">
-                      <FormField label="Recovery & post-op care">
-                        <textarea
-                          value={postOperativeNotes}
-                          onChange={(e) => setPostOperativeNotes(e.target.value)}
-                          rows={8}
-                          placeholder="Recovery status, immediate post-op care, discharge instructions…"
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm resize-none"
-                        />
-                        <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">
-                          {countWords(postOperativeNotes)} word{countWords(postOperativeNotes) !== 1 ? 's' : ''}
-                        </p>
-                      </FormField>
+                      <NoteField {...noteProps('postOpNotes')} />
                     </div>
                   </SectionCard>
 <SectionCard
@@ -1523,14 +1579,7 @@ className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-nor
                           className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
                         />
                       </FormField>
-                      <FormField label="Post-operative plan / monitoring / analgesia / escalation criteria">
-                        <textarea
-                          value={clinicalRecord.postOpPlan || ''}
-                          onChange={(e) => setCR({ postOpPlan: e.target.value })}
-                          rows={4}
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
-                        />
-                      </FormField>
+                      <NoteField {...noteProps('postOpPlan')} />
                     </div>
                   </SectionCard>
 <SectionCard
@@ -1538,15 +1587,7 @@ className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-nor
                     title="Clinical handover notes"
                   >
                     <div className="p-4">
-                      <FormField label="Key information handed over to the receiving recovery or ward team">
-                        <textarea
-                          value={clinicalRecord.handoverNotes || ''}
-                          onChange={(e) => setCR({ handoverNotes: e.target.value })}
-                          rows={10}
-                          placeholder="Critical findings, equipment in situ, drains, catheters, blood products, next-review plan…"
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm resize-none"
-                        />
-                      </FormField>
+                      <NoteField {...noteProps('handover')} />
                     </div>
                   </SectionCard>
 </>
@@ -1716,12 +1757,8 @@ className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-nor
 <>
 <SectionCard icon={<Scissors className="w-4 h-4 text-[var(--icon-purple-text)]" />} title="Findings & procedure performed">
 <div className="space-y-3 p-4">
-<FormField label="Findings">
-                        <textarea rows={2} value={minorProcedureRecord.findings} onChange={(e) => setMinorProcedureRecord((v) => ({ ...v, findings: e.target.value }))} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm" />
-                      </FormField>
-                      <FormField label="Procedure performed *">
-                        <textarea rows={4} value={minorProcedureRecord.procedureDetails} onChange={(e) => setMinorProcedureRecord((v) => ({ ...v, procedureDetails: e.target.value }))} placeholder="Describe the technique, key steps and materials used…" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm" />
-                      </FormField>
+<NoteField {...noteProps('minorFindings')} />
+                      <NoteField {...noteProps('minorProcedure')} />
 </div>
 </SectionCard>
 </>
@@ -1730,12 +1767,8 @@ className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-nor
 <>
 <SectionCard icon={<Heart className="w-4 h-4 text-[var(--icon-purple-text)]" />} title="Complications & aftercare">
 <div className="space-y-3 p-4">
-<FormField label="Complications / events">
-                        <textarea rows={2} value={minorProcedureRecord.complications} onChange={(e) => setMinorProcedureRecord((v) => ({ ...v, complications: e.target.value }))} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm" />
-                      </FormField>
-                      <FormField label="Aftercare / advice / follow-up">
-                        <textarea rows={3} value={minorProcedureRecord.aftercare} onChange={(e) => setMinorProcedureRecord((v) => ({ ...v, aftercare: e.target.value }))} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm" />
-                      </FormField>
+<NoteField {...noteProps('minorComplications')} />
+                      <NoteField {...noteProps('minorAftercare')} />
 <p className="text-[11px] text-[var(--text-tertiary)]">On save, the system records the authenticated user and exact save time in the procedure audit log.</p>
 </div>
 </SectionCard>
@@ -1898,6 +1931,17 @@ className="shrink-0 whitespace-nowrap rounded-full border border-[var(--icon-yel
 </div>
 )}
         </>
+      )}
+
+      {noteEditor && (
+        <NoteModal
+          key={`${noteEditor.key}-${noteEditor.index}`}
+          title={`${noteEditor.index === null ? 'Add' : 'Edit'}: ${NOTE_TITLES[noteEditor.key].replace(' *', '')}`}
+          initialText={noteEditor.index === null ? '' : noteEntries(noteEditor.key)[noteEditor.index]?.text || ''}
+          authorName={noteAuthor}
+          onSave={handleSaveNote}
+          onClose={() => setNoteEditor(null)}
+        />
       )}
 
       {/* ── SCHEDULE MODAL (unchanged behaviour) ───────────────── */}
