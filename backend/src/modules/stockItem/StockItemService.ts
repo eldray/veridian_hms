@@ -232,8 +232,10 @@ export class StockItemService extends BaseService {
       return created;
     });
 
-    // Return the refreshed aggregate and batch list after the atomic opening receipt.
-    return hasOpeningBatch ? this.getById(item.id) : item;
+    // Return the refreshed aggregate and the actual department allocation after the atomic opening receipt.
+    return hasOpeningStock
+      ? this.getById(item.id, { departmentId: data.departmentId, includeAllStockLocations: true })
+      : item;
   }
 
   async getAll(filters: any) { return this.repo.findAllWithFilters(filters); }
