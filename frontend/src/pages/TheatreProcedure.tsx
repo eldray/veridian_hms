@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/TheatreProcedure.tsx — V3, restructured to Antenatal UI language
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -1850,7 +1851,7 @@ Procedures
                             {procedure.performedAt && procedure.status === 'completed' && (
                               <p className="text-[10px] text-[var(--icon-green-text)] flex items-center gap-1 mt-0.5">
                                 <CheckCircle className="w-2.5 h-2.5" />
-                                {new Date(procedure.performedAt).toLocaleDateString()}
+                                {formatDate(procedure.performedAt)}
                               </p>
                             )}
                           </button>
