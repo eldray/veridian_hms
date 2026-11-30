@@ -1054,6 +1054,7 @@ ${claimsXml}
             description: med.name || stockItem?.name || 'Prescribed medicine',
             quantity: 0, unitPrice: 0, lineTotal: 0,
             serviceDate: med.prescribedAt ?? att.dateTime,
+            prescriptionText: [med.dosage, med.frequency, med.duration, med.route, med.instructions].filter(Boolean).join(' · ') || 'As prescribed',
             medicationId: med.id,
             serviceCatalogId: med.ServiceCatalog?.id || null,
           });
@@ -1182,7 +1183,8 @@ ${claimsXml}
           quantity,
           unitPrice: coveredUnitAmount,
           lineTotal: coveredLineAmount,
-          serviceDate: att.dateTime,
+          serviceDate: med.dispensedAt ?? att.dateTime,
+          prescriptionText: [med.dosage, med.frequency, med.duration, med.route, med.instructions].filter(Boolean).join(' · ') || 'As prescribed',
           medicationId: med.id,
           serviceCatalogId: med.ServiceCatalog?.id || null
         });
