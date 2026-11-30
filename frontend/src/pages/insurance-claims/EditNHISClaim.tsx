@@ -208,7 +208,7 @@ const buildItemPayload = (args: {
   }
 
   for (const m of args.medicines) {
-    if (!m.code) continue;
+    if (!m.code && Number(m.quantity) > 0) continue;
     out.push({
       itemCategory: 'medicine',
       medicationId: m.medicationId,
