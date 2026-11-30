@@ -653,6 +653,27 @@ const handlePrintStatement = async (billId: string) => {
             </div>
           </div>
 
+          {activeTab === 'collections' && showDatePicker && dateFilter === 'custom' && (
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">Custom date range</span>
+              <input
+                type="date"
+                aria-label="Custom period start date"
+                value={customStartDate}
+                onChange={(e) => setCustomStartDate(e.target.value)}
+                className={cn(INPUT, 'w-auto')}
+              />
+              <span className="text-sm text-[var(--text-secondary)]">to</span>
+              <input
+                type="date"
+                aria-label="Custom period end date"
+                value={customEndDate}
+                onChange={(e) => setCustomEndDate(e.target.value)}
+                className={cn(INPUT, 'w-auto')}
+              />
+            </div>
+          )}
+
           {activeTab !== 'collections' && (
             <>
               <div className="hidden xl:block h-9 w-px shrink-0 bg-[var(--border-color)]" />
@@ -704,7 +725,7 @@ const handlePrintStatement = async (billId: string) => {
           )}
         </div>
 
-        {showDatePicker && dateFilter === 'custom' && (
+        {activeTab !== 'collections' && showDatePicker && dateFilter === 'custom' && (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border-color)] pt-3">
             <span className="text-xs font-medium text-[var(--text-secondary)]">Custom date range</span>
             <input
