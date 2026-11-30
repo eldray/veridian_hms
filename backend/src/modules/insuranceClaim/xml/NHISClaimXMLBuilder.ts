@@ -275,7 +275,7 @@ export class NHISClaimXMLBuilder {
     items.filter((item) => item?.itemCategory === 'medicine').forEach((item, index) => {
       required(item?.code, `medicine line ${index + 1} NHIS medicine code`);
       const quantity = Number(item?.quantity);
-      if (!Number.isFinite(quantity) || quantity <= 0) fail(`medicine line ${index + 1} quantity must be greater than zero`);
+      if (!Number.isSafeInteger(quantity) || quantity < 0) fail(`medicine line ${index + 1} quantity must be a non-negative whole number`);
       if (!this.isoDate(item?.serviceDate)) fail(`medicine line ${index + 1} has no valid dispensing date`);
       required(item?.prescriptionText, `medicine line ${index + 1} prescription`);
     });
