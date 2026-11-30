@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/Notifications.tsx - REDESIGNED & RESPONSIVE 2-COLUMN
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -72,7 +73,7 @@ const formatDate = (dateString: string) => {
   if (hours < 24) return `${hours}h ago`;
   if (days === 1) return 'Yesterday';
   if (days < 7)   return `${days}d ago`;
-  return date.toLocaleDateString();
+  return formatDate(date);
 };
 
 const getNotificationDestination = (notification: any): string | null => {
