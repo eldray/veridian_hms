@@ -31,7 +31,6 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
   const rows = items.map((i) => [
     esc(i?.description || i?.itemDescription || 'Item'),
     `<span class="muted">${human(i?.serviceType || i?.category)}</span>`,
-    String(Number(i?.quantity) || 1),
     esc(money(i?.receiptAmount ?? i?.lineTotal ?? i?.total ?? 0).replace('GHS ', '')),
   ]);
 
@@ -53,9 +52,9 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
     ${section(
       allocations.length ? 'Items paid for by this receipt' : 'Payment details',
       table({
-        head: ['Item paid for', 'Type', 'Qty', 'Amount paid'],
-        widths: ['54%', '18%', '10%', '18%'],
-        align: [undefined, undefined, 'c', 'r'],
+        head: ['Item paid for', 'Type', 'Amount paid'],
+        widths: ['62%', '18%', '20%'],
+        align: [undefined, undefined, 'r'],
         rows,
         foot: [],
         empty: 'No item-level allocation was recorded for this payment',
