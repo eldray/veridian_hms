@@ -28,7 +28,7 @@ describe('pharmacist encounter read projection', () => {
 
     expect(projected.Medication).toEqual(encounter.Medication);
     expect(projected.Patient.surname).toBe('Example');
-    expect(projected.Patient.allergies).toBeUndefined();
+    expect(projected.Patient.allergies).toEqual(encounter.Patient.allergies);
     expect(projected.Patient.medicalHistories).toBeUndefined();
     expect(projected.AttendanceDiagnosis).toBeUndefined();
     expect(projected.Vitals).toBeUndefined();
