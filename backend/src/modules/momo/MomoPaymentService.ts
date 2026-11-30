@@ -149,11 +149,11 @@ export class MomoPaymentService {
         if (selectedIds.length) {
           const selectedLines = await tx.billLineItem.findMany({
             where: { id: { in: selectedIds }, billId: input.billId, isVoided: false },
-            include: { paymentAllocations: { where: { payment: { isVoided: false } }, select: { amount: true } } },
+            include: { paymentAllocations: { where: { payment: { isVoided: false } }, select: { amount: true, payment: { select: { amount: true, refunds: { select: { amount: true } } } } } } },
           });
           if (selectedLines.length !== selectedIds.length) throw Object.assign(new Error('One or more selected bill items are no longer available. Refresh the bill.'), { statusCode: 409 });
           const selectedOutstandingCents = selectedLines.reduce((sum: number, line: any) => {
-            const alreadyPaid = (line.paymentAllocations || []).reduce((total: number, allocation: any) => total + Math.round(money(allocation.amount) * 100), 0);
+            const alreadyPaid = (line.paymentAllocations || []).reduce((total: number, allocation: any) => { const paymentAmount = money(allocation.payment?.amount ?? 0); const refunded = (allocation.payment?.refunds || []).reduce((sum: number, refund: any) => sum + money(refund.amount), 0); const netRatio = paymentAmount > 0 ? Math.max(0, paymentAmount - refunded) / paymentAmount : 0; return total + Math.round(money(allocation.amount) * netRatio * 100); }, 0);
             return sum + Math.max(0, Math.round((money(line.patientPayableAmount ?? 0) + money(line.vatAmount ?? 0)) * 100) - alreadyPaid);
           }, 0);
           if (Math.round(amount * 100) > selectedOutstandingCents) throw Object.assign(new Error('Payment amount exceeds the selected items’ outstanding balance.'), { statusCode: 409 });
