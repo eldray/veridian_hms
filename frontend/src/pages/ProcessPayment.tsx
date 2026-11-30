@@ -160,6 +160,7 @@ export default function ProcessPayment() {
           amount,
           payerPhone: momoPhone.trim(),
           idempotencyKey: paymentAttemptKey.current,
+          selectedLineItemIds: (bill.BillLineItem || []).filter((item: any) => !item.isVoided && Number(item.patientPayableAmount || 0) + Number(item.vatAmount || 0) > Number(item.paidAmount || 0)).map((item: any) => item.id),
         });
         success('Payment request sent', 'Ask the patient to approve the MoMo prompt on their phone. Do not record a separate cash payment while this request is pending.');
         let finalStatus = intent;
@@ -200,6 +201,7 @@ export default function ProcessPayment() {
           transactionDate: new Date().toISOString(),
           receivedById: user.id,
           idempotencyKey: paymentAttemptKey.current,
+          selectedLineItemIds: (bill.BillLineItem || []).filter((item: any) => !item.isVoided && Number(item.patientPayableAmount || 0) + Number(item.vatAmount || 0) > Number(item.paidAmount || 0)).map((item: any) => item.id),
         });
       }
 
