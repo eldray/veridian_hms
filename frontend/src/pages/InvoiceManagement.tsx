@@ -47,8 +47,8 @@ const titleCase = (s: any) => String(s ?? '').toLowerCase().replace(/\b\w/g, (c)
 interface InvoiceItem { id?: string; stockItemId: string; quantity: number; unitCost: number; batchNumber?: string; expiryDate?: string; StockItem?: { name: string; unitOfMeasure: string; currentStock: number }; }
 interface Invoice {
   id: string; invoiceNumber: string; supplierName: string; supplierId?: string | null; invoiceDate: string; totalAmount: number; notes?: string;
-  createdById: string; createdAt: string; updatedAt: string; InvoiceItem?: InvoiceItem[];
-  User?: { fullName: string }; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
+  createdById: string; createdAt: string; updatedAt: string; InvoiceItem?: InvoiceItem[]; invoiceItems?: InvoiceItem[]; items?: InvoiceItem[];
+  User?: { fullName: string }; StockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string }>; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
   receivedAtWardId?: string; receivedAtWard?: { id: string; wardName: string };
 }
 
@@ -117,9 +117,22 @@ function SearchableStockItemSelect({ value, onChange, items, placeholder = 'Sear
   );
 }
 
+const getInvoiceItems = (invoice: Invoice | null | undefined): InvoiceItem[] => {
+  if (!invoice) return [];
+  const record = invoice as Invoice & { invoiceItems?: InvoiceItem[]; items?: InvoiceItem[] };
+  return record.InvoiceItem ?? record.invoiceItems ?? record.items ?? [];
+};
+
+const getInvoiceItemCount = (invoice: Invoice): number => {
+  const items = getInvoiceItems(invoice);
+  if (items.length) return items.length;
+  // Each received invoice line also creates one purchase stock movement.
+  return (invoice.StockTransaction || []).filter((movement) => movement.transactionType === 'purchase').length;
+};
+
 export default function InvoiceManagement() {
   const goBack = useSmartBack('/dashboard/stock');
-  const { purchaseInvoices, stockItems, getPurchaseInvoices, getStockItems, createPurchaseInvoice, updatePurchaseInvoice, deletePurchaseInvoice, isLoading } = useStockStore();
+  const { purchaseInvoices, stockItems, getPurchaseInvoices, getPurchaseInvoice, getStockItems, createPurchaseInvoice, updatePurchaseInvoice, deletePurchaseInvoice, isLoading } = useStockStore();
   const { departments, getDepartments } = useDepartmentStore();
   const { wards, getWards } = useWardStore();
   const { hasRole } = useAuthStore();
@@ -223,6 +236,20 @@ export default function InvoiceManagement() {
       setShowForm(false); setEditingInvoice(null); resetForm(); await loadData();
     } catch (err: any) { console.error('Failed to save invoice:', err); toastError('Save failed', err.message || 'Could not save invoice'); }
   };
+  const handleViewInvoice = async (invoice: Invoice) => {
+    // The paginated invoice list may omit nested lines in older/API-normalized responses.
+    // Always load the canonical invoice detail before rendering its item table.
+    setSelectedInvoice(invoice);
+    setShowDetailModal(true);
+    try {
+      const detailed = await getPurchaseInvoice(invoice.id);
+      setSelectedInvoice(detailed as Invoice);
+    } catch (err: any) {
+      console.error('Failed to load purchase invoice details:', err);
+      toastError('Details unavailable', err?.response?.data?.message || err?.message || 'Could not load the invoice items.');
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!(await confirmDialog({ title: 'Delete invoice', message: 'Delete this invoice? This will reverse all stock movements.', confirmText: 'Delete' }))) return;
     try { await deletePurchaseInvoice(id); success('Deleted', 'Invoice deleted and stock reversed'); await loadData(); }
@@ -449,11 +476,11 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
                     <td className={TD_MUTED}>{getReceivedAt(invoice)}</td>
                     <td className={TD}><div className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5 text-[var(--text-tertiary)]" /><span className="text-[var(--text-secondary)]">{new Date(invoice.invoiceDate).toLocaleDateString()}</span></div></td>
                     <td className={cn(TD, 'text-right font-bold text-[var(--icon-green-text)]')}>${invoice.totalAmount.toFixed(2)}</td>
-                    <td className={cn(TD, 'text-center')}><span className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]"><Package className="w-3 h-3" />{invoice.InvoiceItem?.length || 0} items</span></td>
+                    <td className={cn(TD, 'text-center')}><span className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]"><Package className="w-3 h-3" />{getInvoiceItemCount(invoice)} items</span></td>
                     <td className={TD_MUTED}>{getCreator(invoice)}</td>
                     <td className={cn(TD, 'text-center')}>
                       <div className="flex items-center justify-center gap-1.5">
-                        <Button size="xs" variant="ghost" iconOnly icon={Eye} className="text-[var(--icon-cyan-text)]" aria-label="View details" onClick={() => { setSelectedInvoice(invoice); setShowDetailModal(true); }} />
+                        <Button size="xs" variant="ghost" iconOnly icon={Eye} className="text-[var(--icon-cyan-text)]" aria-label="View details" onClick={() => handleViewInvoice(invoice)} />
                         <Button size="xs" variant="ghost" iconOnly icon={Printer} className="text-[var(--icon-purple-text)]" aria-label="Print invoice" onClick={() => printInvoice(invoice)} />
                         {canManageInvoices && <Button size="xs" variant="ghost" iconOnly icon={Edit} className="text-[var(--icon-yellow-text)]" aria-label="Edit invoice" onClick={() => handleEdit(invoice)} />}
                         {canDeleteInvoices && <Button size="xs" variant="ghost" iconOnly icon={Trash2} className="text-[var(--icon-red-text)]" aria-label="Delete invoice" onClick={() => handleDelete(invoice.id)} />}
@@ -656,10 +683,10 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
                   <table className="w-full text-sm">
                     <thead className={TH_ROW}><tr><th className={TH}>Item</th><th className={cn(TH, 'text-center')}>Quantity</th><th className={cn(TH, 'text-right')}>Unit Cost</th><th className={cn(TH, 'text-right')}>Total</th><th className={TH}>Batch #</th></tr></thead>
                     <tbody>
-                      {selectedInvoice.InvoiceItem?.map((item, idx) => (
+                      {getInvoiceItems(selectedInvoice).map((item, idx) => (
                         <tr key={idx} className={TR}>
-                          <td className={cn(TD, 'whitespace-normal')}>{getStockItemName(item.stockItemId)}</td>
-                          <td className={cn(TD, 'text-center')}>{item.quantity} {getStockItemUnit(item.stockItemId)}</td>
+                          <td className={cn(TD, 'whitespace-normal')}>{item.StockItem?.name || getStockItemName(item.stockItemId)}</td>
+                          <td className={cn(TD, 'text-center')}>{item.quantity} {item.StockItem?.unitOfMeasure || getStockItemUnit(item.stockItemId)}</td>
                           <td className={cn(TD, 'text-right')}>${item.unitCost.toFixed(2)}</td>
                           <td className={cn(TD, 'text-right font-medium text-[var(--icon-green-text)]')}>${(item.quantity * item.unitCost).toFixed(2)}</td>
                           <td className={TD_MUTED}>{item.batchNumber || '—'}</td>
