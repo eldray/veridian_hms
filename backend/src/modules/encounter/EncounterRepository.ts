@@ -1776,7 +1776,9 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         stockItemId, medicationId: medication.id, transactionType: 'adjustment',
         quantity: Math.abs(delta), balanceAfter, performedBy: actorId, departmentId,
         reference: `Medication ${medication.id}`,
-        notes: delta > 0 ? 'Additional stock issued for dispensed medication quantity correction' : 'Returned stock from dispensed medication quantity correction',
+        notes: delta > 0
+          ? 'Additional stock issued for dispensed medication quantity correction'
+          : `Returned stock from dispensed medication quantity correction: ${String(returnReason || '').trim()}`,
         adjustmentDirection: delta > 0 ? 'out' : 'in',
         batchAllocations: adjustmentAllocations as any,
       },
