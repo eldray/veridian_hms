@@ -878,6 +878,34 @@ describe('selected bill-item payment allocation', () => {
     }));
   });
 
+  it('replays a partial payment when the original selection includes an item that received no allocation', async () => {
+    const priorPayment = {
+      id: 'payment-partial-retry',
+      billId: 'bill-items',
+      amount: 5,
+      paymentMethod: 'cash',
+      reference: null,
+      isVoided: false,
+      selectedLineItemIds: ['line-a', 'line-b'],
+      allocations: [{ billLineItemId: 'line-a' }],
+    };
+    const tx: any = {
+      payment: { findUnique: vi.fn().mockResolvedValue(priorPayment) },
+      bill: { findUnique: vi.fn().mockResolvedValue({ id: 'bill-items', balance: 25 }) },
+    };
+    const prisma: any = { $transaction: vi.fn(async (callback: any) => callback(tx)) };
+    const repository = new BillRepository(prisma);
+
+    const result = await repository.addPayment('bill-items', {
+      amount: 5,
+      paymentMethod: 'cash' as any,
+      idempotencyKey: 'payment-attempt-key',
+      selectedLineItemIds: ['line-a', 'line-b'],
+    }, 'cashier-1');
+
+    expect(result).toEqual({ bill: { id: 'bill-items', balance: 25 }, payment: priorPayment, duplicate: true });
+  });
+
   it('rejects an amount greater than the selected items remaining patient liability', async () => {
     const billUpdateMany = vi.fn();
     const paymentCreate = vi.fn();
