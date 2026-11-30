@@ -135,7 +135,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   };
 
   const currentUnread = unreadCount || notifications?.filter(n => !n.isRead)?.length || 0;
-  const sidebarWidth = sidebarCollapsed ? 'w-[64px]' : 'w-[248px]';
+  const sidebarWidth = sidebarCollapsed ? 'w-[64px]' : 'w-[220px]';
   const displayName = user?.fullName || user?.username || 'User';
   const roleLabel = (user?.role || 'Staff').replace(/_/g, ' ');
   const avatarUrl = (user as any)?.avatarUrl || (user as any)?.profileImage || (user as any)?.imageUrl || '';
@@ -652,7 +652,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             location.pathname === '/dashboard/theatre'
               ? 'h-[calc(100dvh-60px)] min-h-0 overflow-hidden'
               : 'min-h-[calc(100vh-60px)]'
-          } ${sidebarCollapsed ? 'lg:ml-[64px]' : 'lg:ml-[248px]'}`}
+          } ${sidebarCollapsed ? 'lg:ml-[64px]' : 'lg:ml-[220px]'}`}
         >
 <div className={location.pathname === '/dashboard/theatre'
   ? 'h-full min-h-0 overflow-hidden p-2'
