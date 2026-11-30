@@ -1207,6 +1207,7 @@ model Payment {
   paymentMethod   PaymentMethod
   reference       String?
   idempotencyKey  String?       @unique
+  selectedLineItemIds Json?
   transactionDate DateTime      @default(now())
   receivedById    String
   notes           String?
