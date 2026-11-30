@@ -72,6 +72,7 @@ const TheatreProcedure = lazy(() => import('./pages/TheatreProcedure'));
 const AuditLogs = lazy(() => import('./pages/AuditLogs'));
 const Scans = lazy(() => import('./pages/Scans'));
 const InvoiceManagement = lazy(() => import('./pages/InvoiceManagement'));
+const SupplierManagement = lazy(() => import('./pages/SupplierManagement'));
 const RequisitionManagement = lazy(() => import('./pages/RequisitionManagement'));
 const StockTransactions = lazy(() => import('./pages/StockTransactions'));
 const StockReports = lazy(() => import('./pages/StockReports'));
@@ -257,6 +258,7 @@ function App() {
           <Route path="stock/transfers" element={<Navigate to="/dashboard/requisitions" replace />} />
 
           {/* Stock Management */}
+          <Route path="suppliers"           element={<ProtectedRoute><SupplierManagement /></ProtectedRoute>} />
           <Route path="invoices"            element={<ProtectedRoute><InvoiceManagement /></ProtectedRoute>} />
           <Route path="invoices/create"     element={<ProtectedRoute><InvoiceManagement /></ProtectedRoute>} />
           <Route path="invoices/:id"        element={<ProtectedRoute><InvoiceManagement /></ProtectedRoute>} />

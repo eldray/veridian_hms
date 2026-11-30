@@ -373,7 +373,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
             <Button variant="soft" accent="green" icon={Download} disabled={sortedInvoices.length === 0} onClick={exportToCSV}>Export CSV</Button>
             <Button icon={RefreshCw} loading={isLoading} onClick={loadData}>Refresh</Button>
             <Button variant={showFilters || hasActiveFilters ? 'soft' : 'secondary'} accent="cyan" icon={Filter} onClick={() => setShowFilters(!showFilters)}>Filters{hasActiveFilters && <span className="ml-1 w-2 h-2 bg-[var(--icon-red-text)] rounded-full"></span>}</Button>
-            {canManageInvoices && (<Button variant="soft" accent="purple" icon={Building} onClick={() => setShowSupplierModal(true)}>Manage Suppliers</Button>)}
+            {canManageInvoices && (<Button variant="soft" accent="purple" icon={Building} onClick={() => navigate('/dashboard/suppliers')}>Manage Suppliers</Button>)}
             {canManageInvoices && (<Button variant="soft" accent="cyan" icon={Plus} onClick={() => setShowForm(true)}>New Invoice</Button>)}
           </>
         )} />

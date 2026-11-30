@@ -42,7 +42,7 @@ export type PageKey =
   | 'laboratory' | 'scans'
   | 'pharmacy' | 'dispense_medication' | 'inventory' | 'stock_management'
   | 'stock_transactions' | 'stock_reports'
-  | 'requisitions' | 'invoices'
+  | 'requisitions' | 'invoices' | 'supplier_management'
   | 'billing' | 'billing_tax_summary' | 'insurance_claims' | 'insurance_providers' | 'corporate'
   | 'estimates' | 'counter'
   | 'user_management' | 'shifts' | 'leaves'
@@ -113,6 +113,8 @@ export const PAGES: PageDef[] = [
 
   // ── Revenue ────────────────────────────────────────────────────────────────
   { key: 'invoices', paths: ['/dashboard/invoices', '/dashboard/invoices/create'], patterns: ['/dashboard/invoices/:id'], roles: ['pharmacist', 'records'], label: 'Purchase Invoices', icon: FileText, group: 'Pharmacy' },
+  // Supplier management is opened from Purchase Invoices only; deliberately hidden from the sidebar.
+  { key: 'supplier_management', paths: ['/dashboard/suppliers'], roles: ['pharmacist', 'records'], navRoles: [] },
   { key: 'billing', paths: ['/dashboard/billing'], patterns: ['/dashboard/patients/:patientId/billing', '/dashboard/billing/:billId/payment'], roles: ['accounts', 'doctor'], navRoles: ['accounts'], label: 'Billing', icon: DollarSign, group: 'Revenue' },
   // Insurance is a single sidebar entry. The payer family and the section live in the URL
   // (/dashboard/insurance/<family>/<section>), so each tab is a deep link the guard can name.
