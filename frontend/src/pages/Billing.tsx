@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/Billing.tsx - COMPLETE CORRECTED VERSION
 import { getPatientName as resolvePatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -964,7 +965,7 @@ const handlePrintStatement = async (billId: string) => {
                       </td>
                       <td className={TD}>
                         <p className="font-medium text-[var(--text-primary)]">{formatCurrency(waiver.amountRequested)}</p>
-                        <p className="text-xs text-[var(--text-secondary)]">{new Date(waiver.createdAt).toLocaleDateString()}</p>
+                        <p className="text-xs text-[var(--text-secondary)]">{formatDate(waiver.createdAt)}</p>
                       </td>
                       <td className={TD}>
                         {waiver.status === 'approved' ? (
@@ -983,7 +984,7 @@ const handlePrintStatement = async (billId: string) => {
                       </td>
                       <td className={TD}>
                         <p className="text-sm text-[var(--text-primary)]">{waiver.requestedBy?.fullName}</p>
-                        <p className="text-xs text-[var(--text-secondary)]">{new Date(waiver.createdAt).toLocaleDateString()}</p>
+                        <p className="text-xs text-[var(--text-secondary)]">{formatDate(waiver.createdAt)}</p>
                       </td>
                       <td className={TD}>
                         <div className="flex items-center gap-2">
