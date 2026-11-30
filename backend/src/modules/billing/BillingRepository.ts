@@ -661,6 +661,7 @@ export class BillingRepository extends BaseRepository<any, any, any> {
       orderBy: { refundedAt: 'desc' },
       include: {
         processedBy: { select: { id: true, fullName: true, username: true } },
+        payment: { include: { allocations: { include: { billLineItem: true } } } },
         bill: { select: COLLECTION_BILL_SELECT },
       },
     });
