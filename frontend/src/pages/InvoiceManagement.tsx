@@ -48,7 +48,7 @@ interface InvoiceItem { id?: string; stockItemId: string; quantity: number; unit
 interface Invoice {
   id: string; invoiceNumber: string; supplierName: string; supplierId?: string | null; invoiceDate: string; totalAmount: number; notes?: string;
   createdById: string; createdAt: string; updatedAt: string; invoiceItem?: InvoiceItem[]; InvoiceItem?: InvoiceItem[]; invoiceItems?: InvoiceItem[]; items?: InvoiceItem[];
-  user?: { fullName: string }; User?: { fullName: string }; stockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string; quantity?: number; stockItem?: { name: string; drugCode?: string; unitOfMeasure?: string } }>; StockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string; quantity?: number; StockItem?: { name: string; drugCode?: string; unitOfMeasure?: string } }>; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
+  user?: { fullName: string }; User?: { fullName: string }; stockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string; quantity?: number; stockItem?: { name: string; drugCode?: string; unitOfMeasure?: string }; StockItem?: { name: string; drugCode?: string; unitOfMeasure?: string } }>; StockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string; quantity?: number; stockItem?: { name: string; drugCode?: string; unitOfMeasure?: string }; StockItem?: { name: string; drugCode?: string; unitOfMeasure?: string } }>; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
   receivedAtWardId?: string; receivedAtWard?: { id: string; wardName: string };
 }
 
