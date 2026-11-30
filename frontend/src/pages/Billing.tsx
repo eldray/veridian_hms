@@ -598,7 +598,7 @@ const handlePrintStatement = async (billId: string) => {
       </div>
 
       {/* Stat Cards */}
-      {activeTab !== 'collections' && (
+      {activeTab === 'bills' && (
         <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
           <StatCard label="Total Bills" value={stats.total} icon={FileText} accent="cyan" />
           <StatCard label="Collected" size="money" value={formatCurrency(stats.totalPaid)} icon={DollarSign} accent="green" />
