@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Edit, Plus, RefreshCw, Search, X } from 'lucide-react';
@@ -152,7 +153,7 @@ export default function SupplierManagement() {
                   <td className={TD_MUTED}>{supplier.email || '—'}</td>
                   <td className={cn(TD, 'text-center tabular-nums')}>{supplier.invoiceCount || 0}</td>
                   <td className={cn(TD, 'text-right tabular-nums font-medium')}>{money(supplier.totalPurchaseValue)}</td>
-                  <td className={TD_MUTED}>{supplier.lastPurchaseDate ? new Date(supplier.lastPurchaseDate).toLocaleDateString() : '—'}</td>
+                  <td className={TD_MUTED}>{supplier.lastPurchaseDate ? formatDate(supplier.lastPurchaseDate) : '—'}</td>
                   <td className={TD}><span className={supplier.isActive ? 'text-[var(--icon-green-text)]' : 'text-[var(--text-tertiary)]'}>{supplier.isActive ? 'Active' : 'Inactive'}</span></td>
                   <td className={cn(TD, 'text-center')}><Button size="xs" variant="ghost" icon={Edit} onClick={() => openEdit(supplier)}>Edit</Button></td>
                 </tr>
