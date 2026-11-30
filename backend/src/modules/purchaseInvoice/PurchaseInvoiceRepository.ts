@@ -49,7 +49,8 @@ export class PurchaseInvoiceRepository extends BaseRepository<any, any, any> {
         StockTransaction: true,
         User: { select: { fullName: true, username: true } },
         receivedAtDepartment: { select: { id: true, name: true } },
-        receivedAtWard: { select: { id: true, wardName: true } }
+        receivedAtWard: { select: { id: true, wardName: true } },
+        Supplier: { select: { id: true, name: true, contactPerson: true, phone: true, email: true, isActive: true } }
       }
     });
   }
