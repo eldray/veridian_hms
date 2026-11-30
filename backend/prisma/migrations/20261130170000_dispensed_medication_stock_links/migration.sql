@@ -1,9 +1,9 @@
 -- Link each medication dispensing movement to the prescription that caused it.
-ALTER TABLE "stock_transactions"
+ALTER TABLE "StockTransaction"
 ADD COLUMN "medicationId" TEXT;
 
-CREATE INDEX "stock_transactions_medicationId_idx"
-ON "stock_transactions"("medicationId");
+CREATE INDEX "StockTransaction_medicationId_idx"
+ON "StockTransaction"("medicationId");
 
 -- Backfill only unambiguous historical matches. The exact encounter, stock item,
 -- dispensing user, quantity and a narrow timestamp window must identify one sale
@@ -16,7 +16,7 @@ WITH candidate_pairs AS (
     COUNT(*) OVER (PARTITION BY medication.id) AS medication_match_count,
     COUNT(*) OVER (PARTITION BY movement.id) AS movement_match_count
   FROM "Medication" medication
-  JOIN "stock_transactions" movement
+  JOIN "StockTransaction" movement
     ON movement."stockItemId" = medication."stockItemId"
    AND movement."transactionType" = 'sale'
    AND movement."reference" = 'Encounter ' || medication."attendanceId"
@@ -36,7 +36,7 @@ unambiguous_pairs AS (
   WHERE medication_match_count = 1
     AND movement_match_count = 1
 )
-UPDATE "stock_transactions" movement
+UPDATE "StockTransaction" movement
 SET "medicationId" = pair."medicationId"
 FROM unambiguous_pairs pair
 WHERE movement.id = pair."stockTransactionId";
