@@ -2141,10 +2141,31 @@ model StockBatch {
   @@map("stock_batches")
 }
 
+model Supplier {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  contactPerson String?
+  phone         String?
+  email         String?
+  address       String?
+  notes         String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  invoices Invoice[]
+
+  @@index([name])
+  @@index([isActive])
+  @@map("suppliers")
+}
+
 model Invoice {
   id            String   @id @default(cuid())
   invoiceNumber String   @unique
   supplierName  String
+  supplierId    String?
+  Supplier      Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   invoiceDate   DateTime
   totalAmount   Decimal  @db.Decimal(15, 2)
   notes         String?
@@ -2168,6 +2189,7 @@ model Invoice {
   @@index([invoiceDate])
   @@index([invoiceNumber])
   @@index([supplierName])
+  @@index([supplierId])
   @@index([receivedAtDepartmentId])
   @@index([receivedAtWardId])
 }
