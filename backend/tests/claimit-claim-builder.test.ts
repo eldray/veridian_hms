@@ -111,6 +111,11 @@ describe('CLAIM-it claim payload', () => {
     });
   });
 
+  it('preserves zero for an undispensed prescription in the CLAIM-it payload', () => {
+    const raw = claimFixture({ items: claimFixture().items.map((item: any) => item.itemCategory === 'medicine' ? { ...item, quantity: 0 } : item) });
+    expect(buildClaimItClaim(raw).medicine[0].dispensedQty).toBe(0);
+  });
+
   it('translates the outcome this app records into the outcome CLAIM-it accepts', () => {
     expect(buildClaimItClaim(claimFixture({ serviceOutcome: 'DTH' })).serviceOutcome).toBe('DIED');
     expect(buildClaimItClaim(claimFixture({ serviceOutcome: 'REF' })).serviceOutcome).toBe('TFOT');
