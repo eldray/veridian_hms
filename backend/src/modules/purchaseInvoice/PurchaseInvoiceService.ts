@@ -88,7 +88,7 @@ export class PurchaseInvoiceService extends BaseService {
     if (data.supplierId) {
       resolvedSupplier = await this.repo.findSupplierById(data.supplierId);
       if (!resolvedSupplier) throw new Error('Selected supplier was not found');
-      if (!resolvedSupplier.isActive) throw new Error('This supplier is inactive and cannot be selected for a new purchase');
+      if (!resolvedSupplier.isActive && resolvedSupplier.id !== existing.supplierId) throw new Error('This supplier is inactive and cannot be selected for a new purchase');
     } else if (data.supplierName !== undefined) {
       if (!String(data.supplierName).trim()) throw new Error('Supplier name cannot be empty');
       resolvedSupplier = await this.repo.findSupplierByName(data.supplierName);
