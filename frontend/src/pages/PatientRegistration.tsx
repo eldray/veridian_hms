@@ -259,7 +259,7 @@ export default function PatientRegistration() {
             }
           : currentPatient.nhisNumber
             ? {
-                insuranceNumber: currentPatient.nhisNumber,
+                nhisNumber: currentPatient.nhisNumber,
                 startDate: '',
                 endDate: currentPatient.nhisExpiryDate
                   ? convertISODateToInputFormat(currentPatient.nhisExpiryDate)
