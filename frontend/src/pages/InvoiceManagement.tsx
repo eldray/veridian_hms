@@ -48,7 +48,7 @@ interface InvoiceItem { id?: string; stockItemId: string; quantity: number; unit
 interface Invoice {
   id: string; invoiceNumber: string; supplierName: string; supplierId?: string | null; invoiceDate: string; totalAmount: number; notes?: string;
   createdById: string; createdAt: string; updatedAt: string; InvoiceItem?: InvoiceItem[]; invoiceItems?: InvoiceItem[]; items?: InvoiceItem[];
-  User?: { fullName: string }; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
+  User?: { fullName: string }; StockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string }>; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
   receivedAtWardId?: string; receivedAtWard?: { id: string; wardName: string };
 }
 
@@ -121,6 +121,13 @@ const getInvoiceItems = (invoice: Invoice | null | undefined): InvoiceItem[] => 
   if (!invoice) return [];
   const record = invoice as Invoice & { invoiceItems?: InvoiceItem[]; items?: InvoiceItem[] };
   return record.InvoiceItem ?? record.invoiceItems ?? record.items ?? [];
+};
+
+const getInvoiceItemCount = (invoice: Invoice): number => {
+  const items = getInvoiceItems(invoice);
+  if (items.length) return items.length;
+  // Each received invoice line also creates one purchase stock movement.
+  return (invoice.StockTransaction || []).filter((movement) => movement.transactionType === 'purchase').length;
 };
 
 export default function InvoiceManagement() {
@@ -469,7 +476,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
                     <td className={TD_MUTED}>{getReceivedAt(invoice)}</td>
                     <td className={TD}><div className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5 text-[var(--text-tertiary)]" /><span className="text-[var(--text-secondary)]">{new Date(invoice.invoiceDate).toLocaleDateString()}</span></div></td>
                     <td className={cn(TD, 'text-right font-bold text-[var(--icon-green-text)]')}>${invoice.totalAmount.toFixed(2)}</td>
-                    <td className={cn(TD, 'text-center')}><span className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]"><Package className="w-3 h-3" />{getInvoiceItems(invoice).length} items</span></td>
+                    <td className={cn(TD, 'text-center')}><span className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]"><Package className="w-3 h-3" />{getInvoiceItemCount(invoice)} items</span></td>
                     <td className={TD_MUTED}>{getCreator(invoice)}</td>
                     <td className={cn(TD, 'text-center')}>
                       <div className="flex items-center justify-center gap-1.5">
