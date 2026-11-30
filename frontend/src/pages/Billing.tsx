@@ -545,18 +545,6 @@ const handlePrintStatement = async (billId: string) => {
       {/* Header */}
       {pageHeader}
 
-      {/* Stat Cards */}
-      {activeTab !== 'collections' && (
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          <StatCard label="Total Bills" value={stats.total} icon={FileText} accent="cyan" />
-          <StatCard label="Collected" size="money" value={formatCurrency(stats.totalPaid)} icon={DollarSign} accent="green" />
-          <StatCard label="Paid Bills" value={stats.paidCount} icon={CheckCircle} accent="green" />
-          <StatCard label="Pending" value={stats.pendingCount} icon={Clock} accent="yellow" />
-          <StatCard label="Outstanding" size="money" value={formatCurrency(stats.totalBalance)} icon={TrendingUp} accent="red" />
-          <StatCard label="Waivers" size="money" value={formatCurrency(stats.totalWaiverAmount)} icon={Gift} accent="purple" />
-        </div>
-      )}
-
       {/* Tabs */}
       <div className="flex gap-2 border-b border-[var(--border-color)]">
         <button
@@ -608,6 +596,27 @@ const handlePrintStatement = async (billId: string) => {
           </div>
         </button>
       </div>
+
+      {/* Statistics always sit directly below the tab navigation for the selected section. */}
+      {activeTab === 'bills' && (
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+          <StatCard label="Total Bills" value={stats.total} icon={FileText} accent="cyan" />
+          <StatCard label="Collected" size="money" value={formatCurrency(stats.totalPaid)} icon={DollarSign} accent="green" />
+          <StatCard label="Paid Bills" value={stats.paidCount} icon={CheckCircle} accent="green" />
+          <StatCard label="Pending" value={stats.pendingCount} icon={Clock} accent="yellow" />
+          <StatCard label="Outstanding" size="money" value={formatCurrency(stats.totalBalance)} icon={TrendingUp} accent="red" />
+          <StatCard label="Waivers" size="money" value={formatCurrency(stats.totalWaiverAmount)} icon={Gift} accent="purple" />
+        </div>
+      )}
+      {activeTab === 'waivers' && (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <StatCard label="Total Requests" value={waiverStatsData.total} icon={Gift} accent="cyan" />
+          <StatCard label="Pending" value={waiverStatsData.pending} icon={Clock} accent="yellow" />
+          <StatCard label="Approved" value={waiverStatsData.approved} icon={CheckCircle} accent="green" />
+          <StatCard label="Rejected" value={waiverStatsData.rejected} icon={X} accent="red" />
+          <StatCard label="Approved Amount" size="money" value={formatCurrency(waiverStatsData.totalApprovedAmount)} icon={DollarSign} accent="purple" />
+        </div>
+      )}
 
       {/* Unified period and status filters */}
       <Card padding={3}>
@@ -902,15 +911,6 @@ const handlePrintStatement = async (billId: string) => {
       {/* WAIVERS TABLE */}
       {activeTab === 'waivers' && (
         <>
-          {/* Waiver Stats Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <StatCard label="Total Requests" value={waiverStatsData.total} icon={Gift} accent="cyan" />
-            <StatCard label="Pending" value={waiverStatsData.pending} icon={Clock} accent="yellow" />
-            <StatCard label="Approved" value={waiverStatsData.approved} icon={CheckCircle} accent="green" />
-            <StatCard label="Rejected" value={waiverStatsData.rejected} icon={X} accent="red" />
-            <StatCard label="Approved Amount" size="money" value={formatCurrency(waiverStatsData.totalApprovedAmount)} icon={DollarSign} accent="purple" />
-          </div>
-
           {filteredWaivers.length === 0 ? (
             <Card className="text-center">
               <Gift className="w-12 h-12 text-[var(--text-tertiary)] mx-auto mb-4" />
