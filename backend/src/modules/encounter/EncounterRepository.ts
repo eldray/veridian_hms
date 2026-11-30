@@ -523,7 +523,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       }
       const currentClinicalRecord = await tx.attendance.findUnique({
         where: { id },
-        select: { id: true, finalizedAt: true },
+        select: { id: true, finalizedAt: true, attendanceType: true },
       });
       if (!currentClinicalRecord) throw new NotFoundError('Encounter', id);
       const clinicalKeys = [
@@ -546,6 +546,85 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
           where: { id: admission.id },
           data: { admissionType },
         });
+      }
+
+      // Record the consultation fee only when the clinician first saves substantive
+      // clinical documentation. Attendance registration itself remains uncharged.
+      // The Service Catalogue owns the amount; bill generation later applies its
+      // effective tariff and payer rules. The attendance row lock above makes this
+      // check-and-create idempotent under concurrent saves.
+      const consultationTypes = new Set([
+        'general_consultation', 'specialist_consultation',
+        'antenatal', 'emergency_acute', 'postnatal',
+      ]);
+      const clinicalDocumentationKeys = [
+        // Presenting complaints and nursing allergy reviews are captured separately;
+        // neither alone means the doctor has started the consultation.
+        'historyPresentingComplaint', 'reviewOfSystems',
+        'physicalExamination', 'physicalExamStructured', 'assessment',
+        'treatmentPlan', 'clinicalNotes', 'medicalNotes',
+      ];
+      const consultationStarted = clinicalDocumentationKeys.some((key) => {
+        if (!Object.prototype.hasOwnProperty.call(normalizedData, key)) return false;
+        const value = normalizedData[key];
+        if (value == null) return false;
+        if (typeof value === 'string') return value.trim().length > 0;
+        if (typeof value === 'object') return Object.keys(value).length > 0;
+        return true;
+      });
+
+      const attendanceType = String(currentClinicalRecord.attendanceType);
+      const consultationActor = consultationStarted && consultationTypes.has(attendanceType)
+        ? await tx.user.findUnique({ where: { id: actorId }, select: { role: true } })
+        : null;
+      const canRecordConsultationFee = consultationActor?.role === 'doctor'
+        || (['antenatal', 'postnatal'].includes(attendanceType) && consultationActor?.role === 'midwife');
+
+      if (consultationStarted && canRecordConsultationFee) {
+        const existingConsultation = await tx.serviceRendered.findFirst({
+          where: {
+            attendanceId: id,
+            ServiceCatalog: { serviceType: 'consultation' },
+          },
+          select: { id: true },
+        });
+        if (!existingConsultation) {
+          const subType = currentClinicalRecord.attendanceType === 'specialist_consultation'
+            ? 'specialist'
+            : 'general';
+          const consultationService = await tx.serviceCatalog.findFirst({
+            where: { isActive: true, serviceType: 'consultation', subType },
+            orderBy: [{ code: 'asc' }],
+            select: { id: true, name: true, code: true },
+          });
+          if (!consultationService) {
+            throw new ValidationError(
+              `No active ${subType} consultation service is configured in the Service Catalogue. Configure it before recording the consultation.`,
+            );
+          }
+          const rendered = await tx.serviceRendered.create({
+            data: {
+              attendanceId: id,
+              serviceItemId: consultationService.id,
+              quantity: 1,
+              date: new Date(),
+              performedById: actorId,
+              notes: 'Automatically recorded when clinical consultation documentation was first saved.',
+            },
+          });
+          await appendClinicalRecordAudit(tx, actorId, 'ServiceRendered', rendered.id, 'create', undefined, {
+            id: rendered.id,
+            attendanceId: id,
+            serviceItemId: rendered.serviceItemId,
+            quantity: rendered.quantity,
+            performedById: actorId,
+          }, {
+            workflow: 'consultation_fee_recorded',
+            attendanceType: currentClinicalRecord.attendanceType,
+            serviceCode: consultationService.code,
+            serviceName: consultationService.name,
+          });
+        }
       }
 
       return tx.attendance.update({
