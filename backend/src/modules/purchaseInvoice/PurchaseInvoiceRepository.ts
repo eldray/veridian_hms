@@ -74,6 +74,7 @@ export class PurchaseInvoiceRepository extends BaseRepository<any, any, any> {
         data: {
           invoiceNumber: data.invoiceNumber,
           supplierName: data.supplierName,
+          supplierId: data.supplierId || null,
           invoiceDate: new Date(data.invoiceDate),
           totalAmount: data.totalAmount,
           notes: data.notes,
@@ -302,6 +303,76 @@ export class PurchaseInvoiceRepository extends BaseRepository<any, any, any> {
       await tx.invoiceItem.deleteMany({ where: { invoiceId: id } });
       
       return tx.invoice.delete({ where: { id } });
+    });
+  }
+
+  async findSupplierById(id: string) {
+    return this.prisma.supplier.findUnique({ where: { id } });
+  }
+
+  async findSupplierByName(name: string) {
+    const normalized = String(name || '').trim();
+    if (!normalized) return null;
+    return this.prisma.supplier.findFirst({ where: { name: { equals: normalized, mode: 'insensitive' } } });
+  }
+
+  async listSuppliers() {
+    const suppliers = await this.prisma.supplier.findMany({
+      include: { invoices: { select: { totalAmount: true, invoiceDate: true } } },
+      orderBy: { name: 'asc' },
+    });
+    return suppliers.map((supplier: any) => {
+      const invoices = supplier.invoices || [];
+      const { invoices: _invoices, ...record } = supplier;
+      return {
+        ...record,
+        invoiceCount: invoices.length,
+        totalPurchaseValue: invoices.reduce((sum: number, invoice: any) => sum + Number(invoice.totalAmount || 0), 0),
+        lastPurchaseDate: invoices.reduce((latest: Date | null, invoice: any) =>
+          !latest || invoice.invoiceDate > latest ? invoice.invoiceDate : latest, null),
+      };
+    });
+  }
+
+  async createSupplier(data: { name: string; contactPerson?: string | null; phone?: string | null; email?: string | null; address?: string | null; notes?: string | null }) {
+    const name = String(data.name || '').trim();
+    if (!name) throw new Error('Supplier name is required');
+    const duplicate = await this.findSupplierByName(name);
+    if (duplicate) throw new Error('A supplier with this name already exists');
+    return this.prisma.supplier.create({
+      data: {
+        name,
+        contactPerson: data.contactPerson?.trim() || null,
+        phone: data.phone?.trim() || null,
+        email: data.email?.trim() || null,
+        address: data.address?.trim() || null,
+        notes: data.notes?.trim() || null,
+      },
+    });
+  }
+
+  async updateSupplier(id: string, data: { name?: string; contactPerson?: string | null; phone?: string | null; email?: string | null; address?: string | null; notes?: string | null; isActive?: boolean }) {
+    const existing = await this.findSupplierById(id);
+    if (!existing) throw new Error('Supplier not found');
+    const name = data.name === undefined ? undefined : String(data.name).trim();
+    if (name !== undefined && !name) throw new Error('Supplier name is required');
+    if (name) {
+      const duplicate = await this.prisma.supplier.findFirst({
+        where: { name: { equals: name, mode: 'insensitive' }, id: { not: id } },
+      });
+      if (duplicate) throw new Error('A supplier with this name already exists');
+    }
+    return this.prisma.supplier.update({
+      where: { id },
+      data: {
+        ...(name !== undefined ? { name } : {}),
+        ...(data.contactPerson !== undefined ? { contactPerson: data.contactPerson?.trim() || null } : {}),
+        ...(data.phone !== undefined ? { phone: data.phone?.trim() || null } : {}),
+        ...(data.email !== undefined ? { email: data.email?.trim() || null } : {}),
+        ...(data.address !== undefined ? { address: data.address?.trim() || null } : {}),
+        ...(data.notes !== undefined ? { notes: data.notes?.trim() || null } : {}),
+        ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+      },
     });
   }
 
