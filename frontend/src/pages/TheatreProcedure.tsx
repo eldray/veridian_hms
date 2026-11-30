@@ -79,7 +79,8 @@ const isTheatreRequiredProcedure = (procedure: any): boolean => {
   const name = String(procedure?.name || procedure?.ServiceCatalog?.name || '').toLowerCase();
   // Common bedside/minor work is explicitly kept out of the full theatre form.
   if (/\b(dressing|wound\s+toilet|sutur(e|ing)|suture\s+removal|incision\s+and\s+drainage|abscess\s+drainage|catheterisation|catheterization|urinary\s+catheter|cannulation|venepuncture|venipuncture|injection|aspiration|nail\s+avulsion|wound\s+care|packing|simple\s+biopsy|circumcision)\b/.test(name)) return false;
-  if (/\b(laparotom|laparoscop|craniotom|thoracotom|mastectom|hysterectom|caesarean|cesarean|appendectom|cholecystectom|resection|amputation|major\s+surgery|hernia\s+repair|internal\s+fixation|open\s+reduction|thyroidectom|prostatectom|nephrectom|colostom|ileostom|thoracostom|general\s+anaesthe|general\s+anesthe)\b/.test(name)) return true;
+  // These are word stems ("appendectom" → appendectomy), so the match must allow an ending.
+  if (/\b(laparotom|laparoscop|craniotom|thoracotom|mastectom|hysterectom|caesarean|cesarean|appendectom|cholecystectom|resection|amputation|major\s+surgery|hernia\s+repair|internal\s+fixation|open\s+reduction|thyroidectom|prostatectom|nephrectom|colostom|ileostom|thoracostom|general\s+anaesthe|general\s+anesthe)\w*/.test(name)) return true;
 
   const template = procedure?.ServiceCatalog?.ProcedureTemplate || procedure?.ProcedureTemplate || {};
   const classification = String(template.category || procedure?.ServiceCatalog?.department || '').toLowerCase();
@@ -152,7 +153,25 @@ const TDp: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <td className="px-3 py-2 text-[var(--text-primary)] text-xs font-medium">{children}</td>
 );
 
-type TheatreTabKey = 'procedures' | 'record' | 'narrative' | 'handover' | 'history';
+type RecordSectionKey = 'preop' | 'safety' | 'team' | 'anaesthesia' | 'operation' | 'outcome' | 'postop' | 'protocol'
+  | 'minor-details' | 'minor-note' | 'minor-care';
+
+const THEATRE_SECTIONS: Array<{ key: RecordSectionKey; label: string; icon: React.ReactNode }> = [
+  { key: 'preop', label: 'Pre-op & consent', icon: <Stethoscope className="w-3.5 h-3.5" /> },
+  { key: 'safety', label: 'Safety checks', icon: <AlertTriangle className="w-3.5 h-3.5" /> },
+  { key: 'team', label: 'Theatre team', icon: <User className="w-3.5 h-3.5" /> },
+  { key: 'anaesthesia', label: 'Anaesthesia', icon: <Syringe className="w-3.5 h-3.5" /> },
+  { key: 'operation', label: 'Operation', icon: <Scissors className="w-3.5 h-3.5" /> },
+  { key: 'outcome', label: 'Complications & outcome', icon: <CheckCircle className="w-3.5 h-3.5" /> },
+  { key: 'postop', label: 'Post-op & handover', icon: <Heart className="w-3.5 h-3.5" /> },
+  { key: 'protocol', label: 'Local protocol', icon: <Info className="w-3.5 h-3.5" /> },
+];
+
+const MINOR_SECTIONS: Array<{ key: RecordSectionKey; label: string; icon: React.ReactNode }> = [
+  { key: 'minor-details', label: 'Procedure details', icon: <ClipboardList className="w-3.5 h-3.5" /> },
+  { key: 'minor-note', label: 'Findings & procedure', icon: <Scissors className="w-3.5 h-3.5" /> },
+  { key: 'minor-care', label: 'Complications & aftercare', icon: <Heart className="w-3.5 h-3.5" /> },
+];
 
 // ─────────────────────────────────────────────────────────────
 // Main page
@@ -171,7 +190,8 @@ export default function TheatreProcedure() {
   const [selectedProcedureId, setSelectedProcedureId] = useState<string>('');
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [openTile, setOpenTile] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TheatreTabKey>('procedures');
+  const [activeSection, setActiveSection] = useState<RecordSectionKey>('preop');
+  const sectionScrollRef = useRef<HTMLDivElement>(null);
 
   // Theatre form state
   const [anesthesiaNotes, setAnesthesiaNotes] = useState('');
@@ -451,7 +471,12 @@ export default function TheatreProcedure() {
       resetForm();
     }
     setOpenTile(null);
+    if (selectedProcedure) setActiveSection(isTheatreRequiredProcedure(selectedProcedure) ? 'preop' : 'minor-details');
   }, [selectedProcedure?.id]);
+
+  useEffect(() => {
+    if (sectionScrollRef.current) sectionScrollRef.current.scrollTop = 0;
+  }, [activeSection]);
 
   useEffect(() => {
     setIsEditingCompletedProcedure(false);
@@ -620,8 +645,7 @@ export default function TheatreProcedure() {
         status: 'in_progress',
         performedById: user?.id || '',
       });
-      success('Procedure started', 'Operation in progress. Continue with the clinical record below.');
-      setActiveTab('record');
+      success('Procedure started', 'Operation in progress. Continue with the clinical record.');
       await getAttendance(selectedAttendanceId);
     } catch (error: any) {
       toastError('Update failed', error.message);
@@ -792,7 +816,6 @@ export default function TheatreProcedure() {
         setIsEditingCompletedProcedure(false);
       } else {
         success('Procedure saved', 'Minor procedure documentation has been recorded.');
-        setActiveTab('procedures');
         setSelectedProcedureId('');
         setMinorProcedureRecord({
           indication: '', site: '', findings: '', procedureDetails: '',
@@ -902,15 +925,34 @@ export default function TheatreProcedure() {
     { key: 'completed', label: 'Completed', items: completedProcedures },
   ].filter(g => g.items.length > 0);
 
-  const sections = [
-    { key: 'anesthesia', filled: !!anesthesiaType && (!!anesthesiaNotes || anesthesiaType !== 'none') },
-    { key: 'bloodLoss', filled: bloodLoss !== '' && bloodLoss !== null },
-    { key: 'intraOp', filled: !!intraOperativeNotes },
-    { key: 'complications', filled: !hasComplications || !!complications },
-    { key: 'postOp', filled: !!postOperativeNotes },
-    { key: 'outcome', filled: !!outcome },
-  ];
-  const filledCount = sections.filter(s => s.filled).length;
+  const selectedIsMajor = !!selectedProcedure && isTheatreRequiredProcedure(selectedProcedure);
+  const recordMenu = selectedIsMajor ? THEATRE_SECTIONS : MINOR_SECTIONS;
+
+  // Mirrors the completion checks in handleSubmitTheatreNotes / handleSubmitMinorProcedure.
+  const completionGaps: Array<{ label: string; section: RecordSectionKey }> = [];
+  const need = (missing: boolean, label: string, section: RecordSectionKey) => {
+    if (missing) completionGaps.push({ label, section });
+  };
+  const blank = (value: unknown) => !String(value || '').trim();
+  if (selectedIsMajor) {
+    const protocolFields: any[] = Array.isArray(clinicalRecord.customProtocolFields) ? clinicalRecord.customProtocolFields : [];
+    need(blank(clinicalRecord.indication), 'indication', 'preop');
+    need(blank(clinicalRecord.preOpDiagnosis), 'pre-op diagnosis', 'preop');
+    need(blank(clinicalRecord.operativeSite), 'operative site', 'preop');
+    need(!clinicalRecord.consentConfirmed && clinicalRecord.consentStatus !== 'emergency_exception', 'consent', 'preop');
+    need(clinicalRecord.consentStatus === 'emergency_exception' && blank(clinicalRecord.consentNotes), 'emergency exception details', 'preop');
+    need(!clinicalRecord.identityConfirmed || !clinicalRecord.procedureAndSiteConfirmed, 'identity and site checks', 'safety');
+    need(!clinicalRecord.allergyStatusReviewed || !clinicalRecord.preOpAssessmentCompleted, 'allergy and pre-op review', 'safety');
+    need(clinicalRecord.instrumentCountsStatus !== 'correct' && !(clinicalRecord.instrumentCountsStatus === 'not_applicable' && !blank(clinicalRecord.instrumentCountNotes)), 'instrument counts', 'operation');
+    need(!blank(clinicalRecord.specimens) && clinicalRecord.specimenLabelled !== true, 'specimen labelling', 'operation');
+    need(!outcomeOptions.some(option => option.value === outcome), 'outcome', 'outcome');
+    need(blank(clinicalRecord.postOpDestination) || blank(clinicalRecord.postOpPlan), 'post-op destination and plan', 'postop');
+    need(blank(clinicalRecord.handoverNotes), 'handover notes', 'postop');
+    need(protocolFields.some(field => blank(field.label)), 'protocol field name', 'protocol');
+    need(protocolFields.some(field => field.required === true && (field.type === 'checkbox' ? field.value !== true : String(field.value ?? '').trim() === '')), 'required protocol field', 'protocol');
+  } else {
+    need(!minorProcedureRecord.procedureDetails.trim(), 'procedure performed', 'minor-note');
+  }
 
   const setCR = (patch: any) => setClinicalRecord((p: any) => ({ ...p, ...patch }));
 
@@ -1020,36 +1062,19 @@ export default function TheatreProcedure() {
             )}
           </div>
 
-          {/* ── STATS STRIP ───────────────────────────────────── */}
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { count: scheduledProcedures.length, label: 'Scheduled', Icon: Clock, bg: 'bg-[var(--icon-blue-bg)]', color: 'text-[var(--icon-blue-text)]' },
-              { count: inProgressProcedures.length, label: 'In Progress', Icon: Activity, bg: 'bg-[var(--icon-yellow-bg)]', color: 'text-[var(--icon-yellow-text)]' },
-              { count: completedProcedures.length, label: 'Completed', Icon: CheckCircle, bg: 'bg-[var(--icon-green-bg)]', color: 'text-[var(--icon-green-text)]' },
-            ].map(s => {
-              const Icon = s.Icon;
-              return (
-                <div key={s.label} className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-2 sm:px-3">
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${s.bg}`}>
-                    <Icon className={`h-3.5 w-3.5 ${s.color}`} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className={`block text-lg font-bold leading-none tabular-nums ${s.color}`}>{s.count}</span>
-                    <span className="mt-1 block truncate text-[10px] leading-tight text-[var(--text-secondary)] sm:text-[11px]">{s.label}</span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* ── THEATRE PROCEDURES AND OPERATIVE RECORD ─────────── */}
-          {/* ── WORKSPACE CARD WITH TABS ──────────────────────── */}
-          {selectedProcedure || activeTab === 'procedures' ? (
-            <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
-              {selectedProcedure && (
-                <>
-              {/* Procedure header strip */}
-              <div className="px-5 py-4 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-start justify-between gap-3 flex-wrap">
+          {/* ── RECORD PANEL + PROCEDURE LIST ───────────────────────── */}
+<div className="flex flex-col-reverse lg:flex-row gap-3 items-stretch lg:items-start">
+<div className="flex-1 min-w-0 flex flex-col overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] lg:h-[calc(100vh-180px)] lg:min-h-[480px]">
+{!selectedProcedure ? (
+<div className="flex flex-1 flex-col items-center justify-center p-12 text-center">
+<ClipboardList className="w-10 h-10 text-[var(--text-tertiary)] mb-3 opacity-40" />
+<h3 className="text-base font-semibold text-[var(--text-primary)] mb-1">No procedure selected</h3>
+<p className="text-sm text-[var(--text-secondary)]">{procedures.length ? 'Pick a procedure from the list to record the operation notes.' : 'Schedule a procedure to start documenting.'}</p>
+</div>
+) : (
+<>
+{/* Procedure header strip */}
+              <div className="px-4 py-3 border-b flex-shrink-0 border-[var(--border-color)] bg-[var(--bg-main)] flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-[var(--text-primary)] truncate">{selectedProcedure.name}</h2>
                   <div className="flex items-center gap-2 mt-1 flex-wrap text-xs text-[var(--text-secondary)]">
@@ -1110,162 +1135,44 @@ export default function TheatreProcedure() {
                   </div>
                 </div>
               </div>
-                </>
-              )}
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 p-3">
-              <div className="min-w-0">
-                        <SectionCard
-            icon={<ClipboardList className="w-4 h-4 text-[var(--icon-purple-text)]" />}
-            title={`Procedures for this visit (${procedures.length})`}
-            action={canAddEntries ? <AddBtn onClick={() => setShowScheduleModal(true)} label="Schedule" /> : undefined}
-            maxH="max-h-none"
-          >
-            {procedures.length === 0 ? (
-              <EmptySlate
-                icon={<Scissors className="w-9 h-9" />}
-                label="No procedures scheduled for this visit"
-                action={canAddEntries ? (
-                  <button
-                    onClick={() => setShowScheduleModal(true)}
-                    className="mt-1 inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)] rounded-lg text-xs font-medium hover:opacity-90 hover:text-white transition-all"
-                  >
-                    <Plus className="w-3 h-3" /> Schedule first procedure
-                  </button>
-                ) : undefined}
-              />
-            ) : (
-              <div className="divide-y divide-[var(--border-color)]">
-                {groupedProcedures.map(group => (
-                  <div key={group.key}>
-                    <div className="px-3 py-1.5 bg-[var(--bg-main)]/60 border-y border-[var(--border-color)] first:border-t-0 flex items-center justify-between">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">
-                        {group.label} ({group.items.length})
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 p-2">
-                      {group.items.map((procedure: any) => {
-                        const isSelected = selectedProcedureId === procedure.id;
-                        return (
-                          <button
-                            key={procedure.id}
-                            onClick={() => { setSelectedProcedureId(procedure.id); setOpenTile(null); setActiveTab('record'); }}
-                            className={`text-left rounded-md border p-2 transition-all ${
-                              isSelected
-                                ? 'border-[var(--icon-purple-text)] bg-[var(--icon-purple-bg)] ring-1 ring-[var(--icon-purple-text)]'
-                                : 'border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--icon-purple-text)]/40 hover:bg-[var(--bg-main)]'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2 mb-1">
-                              {getStatusDot(procedure.status)}
-                              <span className="font-semibold text-xs text-[var(--text-primary)] truncate flex-1">
-                                {procedure.name}
-                              </span>
-                              <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${isTheatreRequiredProcedure(procedure) ? 'bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)]' : 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]'}`}>
-                                {isTheatreRequiredProcedure(procedure) ? 'Major · Theatre' : 'Minor'}
-                              </span>
-                            </div>
-                            {procedure.scheduledDate && (
-                              <p className="text-[10px] text-[var(--text-secondary)] flex items-center gap-1">
-                                <Calendar className="w-2.5 h-2.5" />
-                                {new Date(procedure.scheduledDate).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                              </p>
-                            )}
-                            {procedure.performedAt && procedure.status === 'completed' && (
-                              <p className="text-[10px] text-[var(--icon-green-text)] flex items-center gap-1 mt-0.5">
-                                <CheckCircle className="w-2.5 h-2.5" />
-                                {new Date(procedure.performedAt).toLocaleDateString()}
-                              </p>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </SectionCard>
-              </div>
-              <div className="min-w-0">
-                <SectionCard
-                  icon={<CheckCircle className="w-4 h-4 text-[var(--icon-green-text)]" />}
-                  title={`Procedure Results (${completedProcedures.length})`}
-                  maxH="max-h-none"
-                >
-                  {completedProcedures.length === 0 ? (
-                    <EmptySlate icon={<CheckCircle className="w-8 h-8" />} label="No completed procedures yet" />
-                  ) : (
-                    <div className="divide-y divide-[var(--border-color)]">
-                      {completedProcedures.map((procedure: any) => (
-                        <button
-                          key={procedure.id}
-                          type="button"
-                          onClick={() => { setSelectedProcedureId(procedure.id); setActiveTab('record'); setOpenTile(null); }}
-                          className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left hover:bg-[var(--bg-main)]"
-                        >
-                          <span className="min-w-0">
-                            <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">{procedure.name}</span>
-                            <span className="mt-1 block text-[10px] text-[var(--text-secondary)]">
-                              {procedure.performedAt ? new Date(procedure.performedAt).toLocaleString() : 'Completed'}
-                            </span>
-                          </span>
-                          {getStatusBadge(procedure.status || 'completed')}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </SectionCard>
-              </div>
-              </div>
-
-              {selectedProcedure?.status === 'scheduled' && (
-                <div className="mx-3 mb-3 flex flex-col gap-3 rounded-xl border border-[var(--icon-yellow-text)]/40 bg-[var(--icon-yellow-bg)] p-4 sm:flex-row sm:items-center sm:justify-between">
+{selectedProcedure.status === 'scheduled' && (
+<div className="m-3 flex flex-col gap-3 rounded-xl border border-[var(--icon-yellow-text)]/40 bg-[var(--icon-yellow-bg)] p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[var(--icon-yellow-text)] text-[var(--icon-yellow-text)]">Procedure is scheduled — documentation is not started</p>
                     <p className="mt-1 text-xs text-[var(--icon-yellow-text)] text-[var(--icon-yellow-text)]">Confirm the team is ready, then select <strong>Start procedure</strong> above. The clinical documentation will unlock when the status changes to In Progress.</p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-[var(--icon-yellow-text)] px-3 py-1 text-[10px] font-semibold text-[var(--icon-yellow-text)] text-[var(--icon-yellow-text)]">Step 1 of 3 · Scheduled</span>
+                  <span className="shrink-0 rounded-full border border-[var(--icon-yellow-text)] px-3 py-1 text-[10px] font-semibold text-[var(--icon-yellow-text)]">Step 1 of 3 · Scheduled</span>
                 </div>
-              )}
-
-              {/* ── TAB: PERI-OPERATIVE RECORD ─────────────────── */}
-              {procedureDocumentationUnlocked && (
-              <fieldset disabled={!procedureRecordEditable} className="contents">
-              {procedureDocumentationUnlocked && isTheatreRequiredProcedure(selectedProcedure) && (
-                <div className="space-y-4">
-                  <div className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
-                    <div className="flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-[var(--text-primary)]">Theatre documentation</p>
-                        <p className="truncate text-xs text-[var(--text-secondary)]">{selectedProcedure.name}</p>
-                      </div>
-                    </div>
-                    <div className="p-3 sm:p-4 space-y-4">
-                  {/* Allergy reminder inside record */}
-                  <div className={`rounded-lg border p-3 ${Array.isArray(patient.allergies) && patient.allergies.length ? 'border-[var(--icon-red-text)]/40 bg-[var(--icon-red-bg)]' : 'border-[var(--icon-yellow-text)]/40 bg-[var(--icon-yellow-bg)]'}`}>
-                    <p className={`text-xs font-bold ${Array.isArray(patient.allergies) && patient.allergies.length ? 'text-[var(--icon-red-text)]' : 'text-[var(--icon-yellow-text)]'}`}>
-                      Known allergy record — verify directly with the patient
-                    </p>
-                    {Array.isArray(patient.allergies) && patient.allergies.length > 0 ? (
-                      <ul className="mt-1 list-disc pl-5 text-xs text-[var(--icon-red-text)]">
-                        {patient.allergies.map((allergy: any, index: number) => (
-                          <li key={allergy.id || index}>
-                            {allergy.allergen}
-                            {allergy.reaction ? ` — reaction: ${allergy.reaction}` : ''}
-                            {allergy.severity ? ` (${allergy.severity})` : ''}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-1 text-xs text-[var(--icon-yellow-text)]">
-                        No allergy entries are available on this patient record. Confirm and document the patient's allergy status rather than assuming there are no allergies.
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Pre-operative safety & team */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <SectionCard
+)}
+{selectedProcedure.status === 'cancelled' && (
+<p className="p-6 text-center text-sm text-[var(--text-secondary)]">This procedure was cancelled. There is no documentation to enter.</p>
+)}
+{procedureDocumentationUnlocked && (
+<div className="flex flex-col md:flex-row flex-1 min-h-0">
+<nav aria-label="Procedure sections" className="flex md:flex-col gap-0.5 overflow-auto md:w-48 flex-shrink-0 border-b md:border-b-0 md:border-r border-[var(--border-color)] bg-[var(--bg-main)] p-1.5">
+{recordMenu.map(item => {
+const isActive = activeSection === item.key;
+return (
+<button key={item.key} type="button" onClick={() => setActiveSection(item.key)} aria-current={isActive ? 'page' : undefined}
+className={`flex shrink-0 items-center gap-2 whitespace-nowrap md:whitespace-normal rounded-md px-2.5 py-2 text-left text-xs font-semibold ${isActive ? 'bg-[var(--icon-purple-text)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)]'}`}>
+{item.icon}
+<span className="flex-1">{item.label}</span>
+{procedureRecordEditable && completionGaps.some(gap => gap.section === item.key) ? <span title="Needed to complete" className="h-2 w-2 rounded-full bg-[var(--icon-yellow-text)]" /> : null}
+</button>
+);
+})}
+</nav>
+<div className="flex-1 min-w-0 flex flex-col">
+<div className="border-b border-[var(--border-color)] px-3 py-2">
+<h2 className="text-sm font-bold text-[var(--text-primary)]">{recordMenu.find(item => item.key === activeSection)?.label}</h2>
+</div>
+<div ref={sectionScrollRef} className="flex-1 min-h-0 overflow-y-auto p-3">
+<fieldset disabled={!procedureRecordEditable} className="min-w-0 space-y-3">
+{selectedIsMajor ? (
+<>
+{activeSection === 'preop' && (
+<>
+<SectionCard
                       icon={<Stethoscope className="w-4 h-4 text-[var(--icon-purple-text)]" />}
                       title="Clinical & operative details"
                     >
@@ -1322,47 +1229,35 @@ export default function TheatreProcedure() {
                         </FormField>
                       </div>
                     </SectionCard>
-
-                    <SectionCard
-                      icon={<User className="w-4 h-4 text-[var(--icon-purple-text)]" />}
-                      title="Theatre team"
-                    >
-                      <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {[
-                          ['surgeonName', 'Surgeon / lead operator'],
-                          ['assistantName', 'Assistant'],
-                          ['anaesthetistName', 'Anaesthetist / anaesthesia provider'],
-                          ['scrubNurseName', 'Scrub nurse'],
-                          ['circulatingNurseName', 'Circulating nurse'],
-                        ].map(([key, label]) => (
-                          <FormField key={key} label={label}>
-                            <input
-                              value={clinicalRecord[key] || ''}
-                              onChange={(e) => setCR({ [key]: e.target.value })}
-                              maxLength={500}
-                              className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
-                            />
-                          </FormField>
+</>
+)}
+{activeSection === 'safety' && (
+<>
+<div className={`rounded-lg border p-3 ${Array.isArray(patient.allergies) && patient.allergies.length ? 'border-[var(--icon-red-text)]/40 bg-[var(--icon-red-bg)]' : 'border-[var(--icon-yellow-text)]/40 bg-[var(--icon-yellow-bg)]'}`}>
+                    <p className={`text-xs font-bold ${Array.isArray(patient.allergies) && patient.allergies.length ? 'text-[var(--icon-red-text)]' : 'text-[var(--icon-yellow-text)]'}`}>
+                      Known allergy record — verify directly with the patient
+                    </p>
+                    {Array.isArray(patient.allergies) && patient.allergies.length > 0 ? (
+                      <ul className="mt-1 list-disc pl-5 text-xs text-[var(--icon-red-text)]">
+                        {patient.allergies.map((allergy: any, index: number) => (
+                          <li key={allergy.id || index}>
+                            {allergy.allergen}
+                            {allergy.reaction ? ` — reaction: ${allergy.reaction}` : ''}
+                            {allergy.severity ? ` (${allergy.severity})` : ''}
+                          </li>
                         ))}
-                        <FormField label="Allergy review notes" className="md:col-span-2">
-                          <input
-                            value={clinicalRecord.allergyNotes || ''}
-                            onChange={(e) => setCR({ allergyNotes: e.target.value })}
-                            className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
-                          />
-                        </FormField>
-                      </div>
-                    </SectionCard>
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-xs text-[var(--icon-yellow-text)]">
+                        No allergy entries are available on this patient record. Confirm and document the patient's allergy status rather than assuming there are no allergies.
+                      </p>
+                    )}
                   </div>
-
-                  {/* Safety + anaesthesia: paired clinical sections, matching Antenatal layout */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {/* Safety time-out checks */}
-                  <SectionCard
+<SectionCard
                     icon={<AlertTriangle className="w-4 h-4 text-[var(--icon-purple-text)]" />}
                     title="Safety time-out checks"
                   >
-                    <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    <div className="p-4 grid grid-cols-1 xl:grid-cols-2 gap-2">
                       <TickBox
                         checked={clinicalRecord.identityConfirmed === true}
                         onChange={(v) => setCR({ identityConfirmed: v })}
@@ -1389,10 +1284,48 @@ export default function TheatreProcedure() {
                         label="Pre-operative assessment reviewed"
                       />
                     </div>
-                  </SectionCard>
-
-                  {/* Anaesthesia */}
-                  <SectionCard
+                  <div className="px-4 pb-4">
+<FormField label="Allergy review notes">
+                          <input
+                            value={clinicalRecord.allergyNotes || ''}
+                            onChange={(e) => setCR({ allergyNotes: e.target.value })}
+                            className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
+                          />
+                        </FormField>
+</div>
+</SectionCard>
+</>
+)}
+{activeSection === 'team' && (
+<>
+<SectionCard
+                      icon={<User className="w-4 h-4 text-[var(--icon-purple-text)]" />}
+                      title="Theatre team"
+                    >
+                      <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {[
+                          ['surgeonName', 'Surgeon / lead operator'],
+                          ['assistantName', 'Assistant'],
+                          ['anaesthetistName', 'Anaesthetist / anaesthesia provider'],
+                          ['scrubNurseName', 'Scrub nurse'],
+                          ['circulatingNurseName', 'Circulating nurse'],
+                        ].map(([key, label]) => (
+                          <FormField key={key} label={label}>
+                            <input
+                              value={clinicalRecord[key] || ''}
+                              onChange={(e) => setCR({ [key]: e.target.value })}
+                              maxLength={500}
+                              className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
+                            />
+                          </FormField>
+                        ))}
+                      </div>
+                    </SectionCard>
+</>
+)}
+{activeSection === 'anaesthesia' && (
+<>
+<SectionCard
                     icon={<Syringe className="w-4 h-4 text-[var(--icon-purple-text)]" />}
                     title="Anaesthesia"
                   >
@@ -1433,12 +1366,11 @@ export default function TheatreProcedure() {
                       </FormField>
                     </div>
                   </SectionCard>
-                  </div>
-
-                  {/* Intra-operative + local protocol: paired clinical sections */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {/* Intra-operative */}
-                  <SectionCard
+</>
+)}
+{activeSection === 'operation' && (
+<>
+<SectionCard
                     icon={<Scissors className="w-4 h-4 text-[var(--icon-purple-text)]" />}
                     title="Intra-operative"
                   >
@@ -1509,9 +1441,119 @@ export default function TheatreProcedure() {
                       />
                     </div>
                   </SectionCard>
-
-                  {/* Hospital-specific protocol fields */}
-                  <SectionCard
+</>
+)}
+{activeSection === 'outcome' && (
+<>
+<SectionCard
+                    icon={<AlertTriangle className="w-4 h-4 text-[var(--icon-red-text)]" />}
+                    title="Complications"
+                  >
+                    <div className="p-4 space-y-3">
+                      <TickBox
+                        checked={hasComplications}
+                        onChange={setHasComplications}
+                        label="Complications were encountered"
+                      />
+                      {hasComplications && (
+                        <FormField label="Describe complications and management">
+                          <textarea
+                            value={complications}
+                            onChange={(e) => setComplications(e.target.value)}
+                            rows={6}
+                            placeholder="Describe complications and how they were managed…"
+                            className="w-full px-3 py-2 rounded-lg border border-[var(--icon-red-text)]/40 bg-[var(--bg-main)] text-sm resize-none focus:ring-2 focus:ring-[var(--icon-red-text)]/30 focus:border-[var(--icon-red-text)]"
+                          />
+                        </FormField>
+                      )}
+                    </div>
+                  </SectionCard>
+<SectionCard
+                    icon={<CheckCircle className="w-4 h-4 text-[var(--icon-green-text)]" />}
+                    title="Procedure outcome"
+                  >
+                    <div className="p-4">
+                      <FormField label="Select outcome">
+                        <select
+                          value={outcome}
+                          onChange={(e) => setOutcome(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
+                        >
+                          <option value="">Select outcome…</option>
+                          {outcomeOptions.map(o => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                          ))}
+                        </select>
+                      </FormField>
+                    </div>
+                  </SectionCard>
+</>
+)}
+{activeSection === 'postop' && (
+<>
+<SectionCard
+                    icon={<Heart className="w-4 h-4 text-[var(--icon-purple-text)]" />}
+                    title="Post-operative notes"
+                  >
+                    <div className="p-4">
+                      <FormField label="Recovery & post-op care">
+                        <textarea
+                          value={postOperativeNotes}
+                          onChange={(e) => setPostOperativeNotes(e.target.value)}
+                          rows={8}
+                          placeholder="Recovery status, immediate post-op care, discharge instructions…"
+                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm resize-none"
+                        />
+                        <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">
+                          {countWords(postOperativeNotes)} word{countWords(postOperativeNotes) !== 1 ? 's' : ''}
+                        </p>
+                      </FormField>
+                    </div>
+                  </SectionCard>
+<SectionCard
+                    icon={<Save className="w-4 h-4 text-[var(--icon-purple-text)]" />}
+                    title="Post-operative handover"
+                  >
+                    <div className="p-4 space-y-3">
+                      <FormField label="Post-operative destination" hint="Recovery, ward, HDU/ICU, referral…">
+                        <textarea
+                          value={clinicalRecord.postOpDestination || ''}
+                          onChange={(e) => setCR({ postOpDestination: e.target.value })}
+                          rows={2}
+                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
+                        />
+                      </FormField>
+                      <FormField label="Post-operative plan / monitoring / analgesia / escalation criteria">
+                        <textarea
+                          value={clinicalRecord.postOpPlan || ''}
+                          onChange={(e) => setCR({ postOpPlan: e.target.value })}
+                          rows={4}
+                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
+                        />
+                      </FormField>
+                    </div>
+                  </SectionCard>
+<SectionCard
+                    icon={<FileText className="w-4 h-4 text-[var(--icon-purple-text)]" />}
+                    title="Clinical handover notes"
+                  >
+                    <div className="p-4">
+                      <FormField label="Key information handed over to the receiving recovery or ward team">
+                        <textarea
+                          value={clinicalRecord.handoverNotes || ''}
+                          onChange={(e) => setCR({ handoverNotes: e.target.value })}
+                          rows={10}
+                          placeholder="Critical findings, equipment in situ, drains, catheters, blood products, next-review plan…"
+                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm resize-none"
+                        />
+                      </FormField>
+                    </div>
+                  </SectionCard>
+</>
+)}
+{activeSection === 'protocol' && (
+<>
+<SectionCard
                     icon={<Info className="w-4 h-4 text-[var(--icon-purple-text)]" />}
                     title="Hospital-specific theatre protocol"
                     action={
@@ -1638,24 +1680,17 @@ export default function TheatreProcedure() {
                       </p>
                     </div>
                   </SectionCard>
-                  </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* ── TAB: MINOR PROCEDURE DOCUMENTATION MODAL ─────── */}
-              {procedureDocumentationUnlocked && !isTheatreRequiredProcedure(selectedProcedure) && (
-                <SectionCard
-                  icon={<ClipboardList className="w-4 h-4 text-[var(--icon-purple-text)]" />}
-                  title="Minor procedure documentation"
-                >
-                  <div className="space-y-4 p-4">
-                    <p className="text-xs text-[var(--text-secondary)]">Documenting: <strong className="text-[var(--text-primary)]">{selectedProcedure.name}</strong></p>
-                      <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-3 text-xs text-[var(--text-secondary)]">
-                        This procedure is documented using a short clinical record. Theatre safety, anaesthesia and operative forms are not required for this workflow.
-                      </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+</>
+)}
+</>
+) : (
+<>
+{activeSection === 'minor-details' && (
+<>
+<SectionCard icon={<ClipboardList className="w-4 h-4 text-[var(--icon-purple-text)]" />} title="Procedure details">
+<div className="space-y-3 p-4">
+<p className="text-xs text-[var(--text-secondary)]">Short clinical record: theatre safety, anaesthesia and operative forms are not required for this procedure.</p>
+<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <FormField label="Indication / reason">
                           <input value={minorProcedureRecord.indication} onChange={(e) => setMinorProcedureRecord((v) => ({ ...v, indication: e.target.value }))} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm" />
                         </FormField>
@@ -1673,196 +1708,173 @@ export default function TheatreProcedure() {
                           </select>
                         </FormField>
                       </div>
-                      <FormField label="Findings">
+</div>
+</SectionCard>
+</>
+)}
+{activeSection === 'minor-note' && (
+<>
+<SectionCard icon={<Scissors className="w-4 h-4 text-[var(--icon-purple-text)]" />} title="Findings & procedure performed">
+<div className="space-y-3 p-4">
+<FormField label="Findings">
                         <textarea rows={2} value={minorProcedureRecord.findings} onChange={(e) => setMinorProcedureRecord((v) => ({ ...v, findings: e.target.value }))} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm" />
                       </FormField>
                       <FormField label="Procedure performed *">
                         <textarea rows={4} value={minorProcedureRecord.procedureDetails} onChange={(e) => setMinorProcedureRecord((v) => ({ ...v, procedureDetails: e.target.value }))} placeholder="Describe the technique, key steps and materials used…" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm" />
                       </FormField>
-                      <FormField label="Complications / events">
+</div>
+</SectionCard>
+</>
+)}
+{activeSection === 'minor-care' && (
+<>
+<SectionCard icon={<Heart className="w-4 h-4 text-[var(--icon-purple-text)]" />} title="Complications & aftercare">
+<div className="space-y-3 p-4">
+<FormField label="Complications / events">
                         <textarea rows={2} value={minorProcedureRecord.complications} onChange={(e) => setMinorProcedureRecord((v) => ({ ...v, complications: e.target.value }))} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm" />
                       </FormField>
                       <FormField label="Aftercare / advice / follow-up">
                         <textarea rows={3} value={minorProcedureRecord.aftercare} onChange={(e) => setMinorProcedureRecord((v) => ({ ...v, aftercare: e.target.value }))} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm" />
                       </FormField>
-                      <p className="text-[11px] text-[var(--text-tertiary)]">On save, the system records the authenticated user and exact save time in the procedure audit log.</p>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 border-t border-[var(--border-color)] pt-3">
-                      <span className="text-[11px] text-[var(--text-tertiary)]">
-                        {autosaveStatus === 'saving' ? 'Saving draft…' : autosaveStatus === 'saved' ? 'Draft saved automatically' : autosaveStatus === 'error' ? 'Auto-save failed — check connection' : 'Changes save automatically'}
-                      </span>
-                      <button type="button" disabled={isSubmitting} onClick={handleSubmitMinorProcedure} className="rounded-lg bg-[var(--icon-purple-text)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{isSubmitting ? 'Saving…' : selectedProcedure.status === 'completed' ? 'Save changes' : 'Complete procedure'}</button>
-                    </div>
-                </SectionCard>
-              )}
+<p className="text-[11px] text-[var(--text-tertiary)]">On save, the system records the authenticated user and exact save time in the procedure audit log.</p>
+</div>
+</SectionCard>
+</>
+)}
+</>
+)}
+</fieldset>
+</div>
+</div>
+</div>
+)}
+</>
+)}
+</div>
 
-              {/* ── TAB: NARRATIVE NOTES ─────────────────────────── */}
-              {procedureDocumentationUnlocked && (
-                <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {/* Complications */}
-                  <SectionCard
-                    icon={<AlertTriangle className="w-4 h-4 text-[var(--icon-red-text)]" />}
-                    title="Complications"
+{/* Procedure list */}
+<aside aria-label="Procedures for this visit" className="w-full lg:w-72 xl:w-80 flex-shrink-0 max-h-80 lg:max-h-none lg:h-[calc(100vh-180px)] lg:min-h-[480px] flex flex-col overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
+<div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex-shrink-0">
+<span className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+<ClipboardList className="w-4 h-4 text-[var(--icon-purple-text)]" />
+Procedures
+{procedures.length > 0 && <span className="rounded-full bg-[var(--icon-purple-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--icon-purple-text)]">{procedures.length}</span>}
+</span>
+{canAddEntries && <AddBtn onClick={() => setShowScheduleModal(true)} label="Schedule" />}
+</div>
+<div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+{procedures.length === 0 ? (
+              <EmptySlate
+                icon={<Scissors className="w-9 h-9" />}
+                label="No procedures scheduled for this visit"
+                action={canAddEntries ? (
+                  <button
+                    onClick={() => setShowScheduleModal(true)}
+                    className="mt-1 inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)] rounded-lg text-xs font-medium hover:opacity-90 hover:text-white transition-all"
                   >
-                    <div className="p-4 space-y-3">
-                      <TickBox
-                        checked={hasComplications}
-                        onChange={setHasComplications}
-                        label="Complications were encountered"
-                      />
-                      {hasComplications && (
-                        <FormField label="Describe complications and management">
-                          <textarea
-                            value={complications}
-                            onChange={(e) => setComplications(e.target.value)}
-                            rows={6}
-                            placeholder="Describe complications and how they were managed…"
-                            className="w-full px-3 py-2 rounded-lg border border-[var(--icon-red-text)]/40 bg-[var(--bg-main)] text-sm resize-none focus:ring-2 focus:ring-[var(--icon-red-text)]/30 focus:border-[var(--icon-red-text)]"
-                          />
-                        </FormField>
-                      )}
+                    <Plus className="w-3 h-3" /> Schedule first procedure
+                  </button>
+                ) : undefined}
+              />
+            ) : (
+              <div className="divide-y divide-[var(--border-color)]">
+                {groupedProcedures.map(group => (
+                  <div key={group.key}>
+                    <div className="px-3 py-1.5 bg-[var(--bg-main)]/60 border-y border-[var(--border-color)] first:border-t-0 flex items-center justify-between">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">
+                        {group.label} ({group.items.length})
+                      </p>
                     </div>
-                  </SectionCard>
-
-                  {/* Post-op notes */}
-                  <SectionCard
-                    icon={<Heart className="w-4 h-4 text-[var(--icon-purple-text)]" />}
-                    title="Post-operative notes"
-                  >
-                    <div className="p-4">
-                      <FormField label="Recovery & post-op care">
-                        <textarea
-                          value={postOperativeNotes}
-                          onChange={(e) => setPostOperativeNotes(e.target.value)}
-                          rows={8}
-                          placeholder="Recovery status, immediate post-op care, discharge instructions…"
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm resize-none"
-                        />
-                        <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">
-                          {countWords(postOperativeNotes)} word{countWords(postOperativeNotes) !== 1 ? 's' : ''}
-                        </p>
-                      </FormField>
-                    </div>
-                  </SectionCard>
-
-                  {/* Outcome */}
-                  <SectionCard
-                    icon={<CheckCircle className="w-4 h-4 text-[var(--icon-green-text)]" />}
-                    title="Procedure outcome"
-                  >
-                    <div className="p-4">
-                      <FormField label="Select outcome">
-                        <select
-                          value={outcome}
-                          onChange={(e) => setOutcome(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
-                        >
-                          <option value="">Select outcome…</option>
-                          {outcomeOptions.map(o => (
-                            <option key={o.value} value={o.value}>{o.label}</option>
-                          ))}
-                        </select>
-                      </FormField>
-                    </div>
-                  </SectionCard>
-                </div>
-              )}
-
-              {/* ── TAB: HANDOVER ─────────────────────────────────── */}
-              {procedureDocumentationUnlocked && (
-                <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <SectionCard
-                    icon={<Save className="w-4 h-4 text-[var(--icon-purple-text)]" />}
-                    title="Post-operative handover"
-                  >
-                    <div className="p-4 space-y-3">
-                      <FormField label="Post-operative destination" hint="Recovery, ward, HDU/ICU, referral…">
-                        <textarea
-                          value={clinicalRecord.postOpDestination || ''}
-                          onChange={(e) => setCR({ postOpDestination: e.target.value })}
-                          rows={2}
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
-                        />
-                      </FormField>
-                      <FormField label="Post-operative plan / monitoring / analgesia / escalation criteria">
-                        <textarea
-                          value={clinicalRecord.postOpPlan || ''}
-                          onChange={(e) => setCR({ postOpPlan: e.target.value })}
-                          rows={4}
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm"
-                        />
-                      </FormField>
-                    </div>
-                  </SectionCard>
-
-                  <SectionCard
-                    icon={<FileText className="w-4 h-4 text-[var(--icon-purple-text)]" />}
-                    title="Clinical handover notes"
-                  >
-                    <div className="p-4">
-                      <FormField label="Key information handed over to the receiving recovery or ward team">
-                        <textarea
-                          value={clinicalRecord.handoverNotes || ''}
-                          onChange={(e) => setCR({ handoverNotes: e.target.value })}
-                          rows={10}
-                          placeholder="Critical findings, equipment in situ, drains, catheters, blood products, next-review plan…"
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm resize-none"
-                        />
-                      </FormField>
-                    </div>
-                  </SectionCard>
-                </div>
-              )}
-
-              </fieldset>
-              )}
-
-              {/* ── COMPLETION BAR + ACTION BUTTONS ────────────── */}
-              {procedureDocumentationUnlocked && (
-              <div className="border-t border-[var(--border-color)] bg-[var(--bg-main)] p-4">
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-[var(--text-primary)]">
-                        {filledCount} of 6
-                      </span>
-                      <span className="text-xs text-[var(--text-secondary)]">sections completed</span>
-                    </div>
-                    <div className="w-24 h-1.5 bg-[var(--bg-card)] rounded-full overflow-hidden border border-[var(--border-color)]">
-                      <div
-                        className="h-full bg-[var(--icon-purple-text)] rounded-full transition-all"
-                        style={{ width: `${(filledCount / 6) * 100}%` }}
-                      />
+                    <div className="grid grid-cols-1 gap-1.5 p-2">
+                      {group.items.map((procedure: any) => {
+                        const isSelected = selectedProcedureId === procedure.id;
+                        return (
+                          <button
+                            key={procedure.id}
+                            onClick={() => { setSelectedProcedureId(procedure.id); setOpenTile(null); }}
+                            aria-pressed={isSelected}
+                            className={`text-left rounded-md border p-2 transition-all ${
+                              isSelected
+                                ? 'border-[var(--icon-purple-text)] bg-[var(--icon-purple-bg)] ring-1 ring-[var(--icon-purple-text)]'
+                                : 'border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--icon-purple-text)]/40 hover:bg-[var(--bg-main)]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 mb-1">
+                              {getStatusDot(procedure.status)}
+                              <span className="font-semibold text-xs text-[var(--text-primary)] truncate flex-1">
+                                {procedure.name}
+                              </span>
+                              <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${isTheatreRequiredProcedure(procedure) ? 'bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)]' : 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]'}`}>
+                                {isTheatreRequiredProcedure(procedure) ? 'Major · Theatre' : 'Minor'}
+                              </span>
+                            </div>
+                            {procedure.scheduledDate && (
+                              <p className="text-[10px] text-[var(--text-secondary)] flex items-center gap-1">
+                                <Calendar className="w-2.5 h-2.5" />
+                                {new Date(procedure.scheduledDate).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                              </p>
+                            )}
+                            {procedure.performedAt && procedure.status === 'completed' && (
+                              <p className="text-[10px] text-[var(--icon-green-text)] flex items-center gap-1 mt-0.5">
+                                <CheckCircle className="w-2.5 h-2.5" />
+                                {new Date(procedure.performedAt).toLocaleDateString()}
+                              </p>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {(selectedProcedure.status === 'scheduled' || selectedProcedure.status === 'in_progress' || canEditCompletedProcedure) && (canUpdateProcedure || canEditCompletedProcedure) && (
-                      <>
-                        {(selectedProcedure.status === 'scheduled' || selectedProcedure.status === 'in_progress') && (
-                          <button
+                ))}
+              </div>
+            )}
+</div>
+</aside>
+</div>
+
+{/* ── SAVE / COMPLETE BAR ─────────────────────────────────── */}
+{selectedProcedure && procedureDocumentationUnlocked && (
+<div className="flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] py-1.5 pl-3 pr-3 lg:pr-20 flex-wrap lg:flex-nowrap">
+{procedureRecordEditable && completionGaps.length > 0 && (
+<div className="flex min-w-0 flex-1 basis-full lg:basis-0 items-center gap-1 overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
+<span className="shrink-0 text-xs font-bold text-[var(--text-primary)]">{completionGaps.length} left to complete:</span>
+{completionGaps.map(gap => (
+<button key={gap.label} type="button" onClick={() => setActiveSection(gap.section)}
+className="shrink-0 whitespace-nowrap rounded-full border border-[var(--icon-yellow-text)] bg-[var(--icon-yellow-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--icon-yellow-text)]">{gap.label}</button>
+))}
+</div>
+)}
+{selectedProcedure.status === 'completed' && (
+<span className="text-xs text-[var(--text-tertiary)] italic">
+{isEditingCompletedProcedure ? 'Editing completed record — save changes when finished.' : 'This procedure is completed. Use Edit entries to make an amendment.'}
+</span>
+)}
+<div className="ml-auto flex items-center gap-2 flex-wrap lg:flex-nowrap">
+{procedureRecordEditable && (
+<span role="status" className={`text-[11px] ${autosaveStatus === 'error' ? 'font-semibold text-[var(--icon-red-text)]' : 'text-[var(--text-secondary)]'}`}>{autosaveStatus === 'saving' ? 'Saving draft…' : autosaveStatus === 'saved' ? 'Draft saved automatically' : autosaveStatus === 'error' ? 'Auto-save failed — check connection' : 'Changes save automatically'}</span>
+)}
+{selectedProcedure.status === 'in_progress' && canUpdateProcedure && (
+<button
                             onClick={() => handleCancelProcedure(selectedProcedure.id)}
-                            className="px-4 py-2 border border-[var(--icon-red-text)]/40 text-[var(--icon-red-text)] rounded-lg hover:bg-[var(--icon-red-bg)] text-sm font-medium transition-all"
+                            className="px-4 py-1.5 border border-[var(--icon-red-text)]/40 text-[var(--icon-red-text)] rounded-lg hover:bg-[var(--icon-red-bg)] text-xs font-medium transition-all"
                           >
                             Cancel Procedure
                           </button>
-                        )}
-                        {(selectedProcedure.status === 'in_progress' || canEditCompletedProcedure) && (
-                          <>
-                            <span className="self-center text-[11px] text-[var(--text-tertiary)]">
-                              {autosaveStatus === 'saving' ? 'Saving draft…' : autosaveStatus === 'saved' ? 'Draft saved automatically' : autosaveStatus === 'error' ? 'Auto-save failed — check connection' : 'Changes save automatically'}
-                            </span>
-                            <button
+)}
+{selectedIsMajor && procedureRecordEditable && (canUpdateProcedure || canEditCompletedProcedure) && (
+<>
+<button
                               onClick={() => handleSubmitTheatreNotes(false)}
                               disabled={isSubmitting}
-                              className="px-4 py-2 border border-[var(--icon-purple-text)]/40 text-[var(--icon-purple-text)] rounded-lg hover:bg-[var(--icon-purple-bg)] disabled:opacity-50 text-sm font-semibold transition-all"
+                              className="px-4 py-1.5 border border-[var(--icon-purple-text)]/40 text-[var(--icon-purple-text)] rounded-lg hover:bg-[var(--icon-purple-bg)] disabled:opacity-50 text-xs font-semibold transition-all"
                             >
                               {selectedProcedure.status === 'completed' ? 'Save changes' : 'Save now'}
                             </button>
-                            {selectedProcedure.status === 'in_progress' && (
-                              <button
+{selectedProcedure.status === 'in_progress' && (
+<button
                                 onClick={() => handleSubmitTheatreNotes(true)}
                                 disabled={isSubmitting}
-                                className="px-4 py-2 bg-[var(--icon-purple-text)] text-white rounded-lg hover:opacity-90 disabled:opacity-50 text-sm font-semibold transition-all flex items-center gap-2"
+                                className="px-4 py-1.5 bg-[var(--icon-purple-text)] text-white rounded-lg hover:opacity-90 disabled:opacity-50 text-xs font-semibold transition-all flex items-center gap-2"
                               >
                                 {isSubmitting ? (
                                   <>
@@ -1876,30 +1888,15 @@ export default function TheatreProcedure() {
                                   </>
                                 )}
                               </button>
-                            )}
-                          </>
-                        )}
-                      </>
-                    )}
-                    {selectedProcedure.status === 'completed' && (
-                      <span className="text-xs text-[var(--text-tertiary)] italic">
-                        {isEditingCompletedProcedure ? 'Editing completed record — save changes when finished.' : 'This procedure is completed. Use Edit entries to make an amendment.'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-              )}
-            </div>
-          ) : procedures.length > 0 ? (
-            <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-12 text-center">
-              <ClipboardList className="w-10 h-10 text-[var(--text-tertiary)] mx-auto mb-3 opacity-40" />
-              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-1">No Procedure Selected</h3>
-              <p className="text-sm text-[var(--text-secondary)]">
-                Pick a procedure tile above to record the operation notes.
-              </p>
-            </div>
-          ) : null}
+)}
+</>
+)}
+{!selectedIsMajor && procedureRecordEditable && (
+<button type="button" disabled={isSubmitting} onClick={handleSubmitMinorProcedure} className="rounded-lg bg-[var(--icon-purple-text)] px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{isSubmitting ? 'Saving…' : selectedProcedure.status === 'completed' ? 'Save changes' : 'Complete procedure'}</button>
+)}
+</div>
+</div>
+)}
         </>
       )}
 

@@ -128,25 +128,26 @@ export const ScanReportCard: React.FC<{ scan: any }> = ({ scan }) => {
           <Lock className="h-3 w-3" /> Locked
         </span>
       </header>
-      <div className="space-y-2 p-3">
+      <div className="flex flex-wrap items-start gap-3 p-3">
+        <div className="min-w-0 flex-[999_1_320px] space-y-2">
         {rows.length > 0 && (
           <div className="overflow-x-auto rounded-lg border border-[var(--border-color)]">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--bg-main)] text-[var(--text-secondary)]">
                 <tr>
-                  <th className="w-1/3 px-3 py-1.5 font-semibold">Finding</th>
-                  <th className="px-3 py-1.5 font-semibold">Result</th>
-                  {hasUnit && <th className="px-3 py-1.5 font-semibold">Unit</th>}
-                  {hasReference && <th className="px-3 py-1.5 font-semibold">Reference</th>}
+                  <th className="w-1/4 px-2.5 py-1.5 font-semibold">Finding</th>
+                  <th className="w-1/2 px-2.5 py-1.5 font-semibold">Result</th>
+                  {hasUnit && <th className="px-2.5 py-1.5 font-semibold">Unit</th>}
+                  {hasReference && <th className="px-2.5 py-1.5 font-semibold">Reference</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-color)]">
                 {rows.map((row) => (
                   <tr key={row.key} className="align-top">
-                    <th scope="row" className="px-3 py-1.5 font-medium text-[var(--text-secondary)]">{row.label}</th>
-                    <td className="whitespace-pre-wrap break-words px-3 py-1.5 font-semibold text-[var(--text-primary)]">{row.value}</td>
-                    {hasUnit && <td className="px-3 py-1.5 text-[var(--text-secondary)]">{row.unit || '—'}</td>}
-                    {hasReference && <td className="px-3 py-1.5 text-[var(--text-secondary)]">{row.reference || '—'}</td>}
+                    <th scope="row" className="px-2.5 py-1.5 font-medium text-[var(--text-secondary)]">{row.label}</th>
+                    <td className="whitespace-pre-wrap break-words px-2.5 py-1.5 font-semibold text-[var(--text-primary)]">{row.value}</td>
+                    {hasUnit && <td className="px-2.5 py-1.5 text-[var(--text-secondary)]">{row.unit || '—'}</td>}
+                    {hasReference && <td className="px-2.5 py-1.5 text-[var(--text-secondary)]">{row.reference || '—'}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -159,14 +160,15 @@ export const ScanReportCard: React.FC<{ scan: any }> = ({ scan }) => {
         {rows.length === 0 && !findings && !impression && notes.length === 0 && (
           <p className="text-xs text-[var(--text-secondary)]">No written report has been recorded.</p>
         )}
+        </div>
         {images.length > 0 && (
-          <div>
+          <div className="min-w-0 flex-[1_1_200px]">
             <h5 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">Images ({images.length})</h5>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col gap-2">
               {images.map((url, index) => (
                 <button key={`${url}-${index}`} type="button" onClick={() => setPreview(url)} aria-label={`Open image ${index + 1}`}
-                  className="h-20 w-28 overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)]">
-                  <img src={url} alt={`Scan attachment ${index + 1}`} className="h-full w-full object-cover" />
+                  className="aspect-[4/3] w-full max-w-sm overflow-hidden rounded-lg border border-[var(--border-color)] bg-black hover:border-[var(--icon-cyan-text)]">
+                  <img src={url} alt={`Scan attachment ${index + 1}`} className="h-full w-full object-contain" />
                 </button>
               ))}
             </div>
