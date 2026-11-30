@@ -407,19 +407,24 @@ export default function StockManagement() {
                 <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Reorder Level *</label><input type="number" min="0" required value={formData.reorderLevel} onChange={e => setFormData({ ...formData, reorderLevel: parseInt(e.target.value) || 0 })} className={cn(INPUT, 'w-full')} /></div>
                 <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Cost Price *</label><input type="number" step="0.01" min="0" required value={formData.costPrice} onChange={e => setFormData({ ...formData, costPrice: parseFloat(e.target.value) || 0 })} className={cn(INPUT, 'w-full')} /></div>
                 <div className="md:col-span-2"><p className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Patient prices (₵) <span className="font-normal">— leave NHIS / Corporate blank to bill at the cash price</span></p><div className="grid grid-cols-2 md:grid-cols-4 gap-3">{([['cashPrice', 'Cash'], ['nhisPrice', 'NHIS'], ['insurancePrice', 'Insurance'], ['corporatePrice', 'Corporate']] as const).map(([key, label]) => (<div key={key}><label className="block text-[11px] text-[var(--text-secondary)] mb-1">{label}</label><input type="number" step="0.01" min="0" value={formData[key]} onChange={e => setFormData({ ...formData, [key]: e.target.value })} className={cn(INPUT, 'w-full')} /></div>))}</div></div>
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Department / Store for Opening Stock</label>
-                  {canChooseStockDepartment ? (
-                    <select value={formData.departmentId} onChange={e => setFormData({ ...formData, departmentId: e.target.value })} className={cn(SELECT, 'w-full')}>
-                      <option value="">Select receiving department...</option>
-                      {departments.filter((department: any) => department.isActive !== false).map((department: any) => <option key={department.id} value={department.id}>{department.name}</option>)}
-                    </select>
-                  ) : (
-                    <div className={cn(INPUT, 'w-full flex items-center')}>{departments.find((department: any) => department.id === (user as any)?.departmentId)?.name || 'Your assigned department'}</div>
-                  )}
-                  <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">Opening stock is posted to this location. If no opening quantity is entered, the medicine is added to the catalogue only.</p>
-                </div>
-                <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Opening Quantity</label><input type="number" min="0" step="1" value={formData.quantityReceived} onChange={e => setFormData({ ...formData, quantityReceived: Number.parseInt(e.target.value, 10) || 0 })} className={cn(INPUT, 'w-full')} /><p className="mt-1 text-[11px] text-[var(--text-tertiary)]">Leave at 0 if stock will be received later by purchase invoice.</p></div>
+                {!editingItem && (
+                  <>
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Department / Store for Opening Stock</label>
+                    {canChooseStockDepartment ? (
+                      <select value={formData.departmentId} onChange={e => setFormData({ ...formData, departmentId: e.target.value })} className={cn(SELECT, 'w-full')}>
+                        <option value="">Select receiving department...</option>
+                        {departments.filter((department: any) => department.isActive !== false).map((department: any) => <option key={department.id} value={department.id}>{department.name}</option>)}
+                      </select>
+                    ) : (
+                      <div className={cn(INPUT, 'w-full flex items-center')}>{departments.find((department: any) => department.id === (user as any)?.departmentId)?.name || 'Your assigned department'}</div>
+                    )}
+                    <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">Opening stock is posted to this location. If no opening quantity is entered, the medicine is added to the catalogue only.</p>
+                  </div>
+                  <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Opening Quantity</label><input type="number" min="0" step="1" value={formData.quantityReceived} onChange={e => setFormData({ ...formData, quantityReceived: Number.parseInt(e.target.value, 10) || 0 })} className={cn(INPUT, 'w-full')} /><p className="mt-1 text-[11px] text-[var(--text-tertiary)]">Leave at 0 if stock will be received later by purchase invoice.</p></div>
+  
+                  </>
+                )}
                 <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Supplier</label><input type="text" placeholder="Supplier name" value={formData.supplier} onChange={e => setFormData({ ...formData, supplier: e.target.value })} className={cn(INPUT, 'w-full')} /></div>
                 <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Batch Number {Number(formData.quantityReceived) > 0 ? '*' : ''}</label><input type="text" required={Number(formData.quantityReceived) > 0} placeholder="Batch/Lot number" value={formData.batchNumber} onChange={e => setFormData({ ...formData, batchNumber: e.target.value })} className={cn(INPUT, 'w-full')} /></div>
                 <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Expiry Date {Number(formData.quantityReceived) > 0 ? '*' : ''}</label><input type="date" required={Number(formData.quantityReceived) > 0} value={formData.expiryDate} onChange={e => setFormData({ ...formData, expiryDate: e.target.value })} className={cn(INPUT, 'w-full')} /></div>
