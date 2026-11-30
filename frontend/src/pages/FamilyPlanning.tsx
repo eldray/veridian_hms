@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/FamilyPlanning.tsx — Enhanced UI/UX
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -431,7 +432,7 @@ const FamilyPlanningServiceModal: React.FC<{
                         <option value="">Not linked / delivery at another facility</option>
                         {maternalEvents.deliveries.map((event: any) => (
                           <option key={event.id} value={event.id}>
-                            {new Date(event.deliveryDate).toLocaleDateString()} — {String(event.deliveryType || 'Delivery').replace(/_/g, ' ')} ({String(event.deliveryOutcome || 'Outcome not recorded').replace(/_/g, ' ')})
+                            {formatDate(event.deliveryDate)} — {String(event.deliveryType || 'Delivery').replace(/_/g, ' ')} ({String(event.deliveryOutcome || 'Outcome not recorded').replace(/_/g, ' ')})
                           </option>
                         ))}
                       </select>
@@ -444,7 +445,7 @@ const FamilyPlanningServiceModal: React.FC<{
                         <option value="">Not linked</option>
                         {maternalEvents.postnatalRecords.map((event: any) => (
                           <option key={event.id} value={event.id}>
-                            {new Date(event.examinationDate).toLocaleDateString()} — Postnatal visit{event.familyPlanningMethodAccepted ? '; FP: ' + event.familyPlanningMethodAccepted : ''}
+                            {formatDate(event.examinationDate)} — Postnatal visit{event.familyPlanningMethodAccepted ? '; FP: ' + event.familyPlanningMethodAccepted : ''}
                           </option>
                         ))}
                       </select>
@@ -472,7 +473,7 @@ const FamilyPlanningServiceModal: React.FC<{
                       <option value="">Not linked / event at another facility</option>
                       {maternalEvents.abortions.map((event: any) => (
                         <option key={event.id} value={event.id}>
-                          {new Date(event.abortionDate).toLocaleDateString()} — {String(event.abortionType || 'Abortion').replace(/_/g, ' ')}
+                          {formatDate(event.abortionDate)} — {String(event.abortionType || 'Abortion').replace(/_/g, ' ')}
                           {event.postAbortionFPAccepted ? '; accepted ' + (event.fpMethodAccepted || 'method') : ''}
                         </option>
                       ))}
@@ -1102,7 +1103,7 @@ export default function FamilyPlanning() {
                   ) : paginatedServices.map(service => (
                     <tr key={service.id} className={TR}>
                       <td className={cn(TD, 'text-[var(--text-secondary)]')}>
-                        {new Date(service.serviceDate).toLocaleDateString()}
+                        {formatDate(service.serviceDate)}
                       </td>
                       <td className={TD}>
                         <div className="flex items-center gap-2.5">
@@ -1127,7 +1128,7 @@ export default function FamilyPlanning() {
                       </td>
                       <td className={TD}>{service.providedBy?.fullName || '—'}</td>
                       <td className={cn(TD, 'text-[var(--text-secondary)]')}>
-                        {service.nextFollowUpDate ? new Date(service.nextFollowUpDate).toLocaleDateString() : '—'}
+                        {service.nextFollowUpDate ? formatDate(service.nextFollowUpDate) : '—'}
                       </td>
                       <td className={cn(TD, 'text-center')}>
                         <div className="flex gap-1 justify-center">
