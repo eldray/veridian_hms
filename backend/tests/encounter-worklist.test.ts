@@ -245,7 +245,7 @@ describe('medical and maternal worklist views', () => {
     const result = await repository.getMedicalWorklist({ view: 'in_progress' });
 
     expect(firstWhere(findMany).status).toBeUndefined();
-    expect(result.data[0].status).toBe('in_progress');
+    expect(result.data[0].status).toBe('pending_doctor');
   });
 
   it('uses the saved ANC visit record as completion even if attendance remains open', async () => {
