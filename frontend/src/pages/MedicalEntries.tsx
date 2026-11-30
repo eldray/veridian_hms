@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/MedicalEntries.tsx - UPDATED with Tab View like Antenatal
 import { useLiveRefresh } from '../api/realtime';
@@ -242,7 +243,7 @@ style={{ boxShadow: 'var(--shadow-md)' }}>
 <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
 Modality: {humanScanModality(scan)}
 {scan.bodyPart && <span> · Body part: {scan.bodyPart}</span>} ·
-Requested by {scan.requestedBy?.fullName || 'Unknown'} on {new Date(scan.requestedAt).toLocaleDateString()}
+Requested by {scan.requestedBy?.fullName || 'Unknown'} on {formatDate(scan.requestedAt)}
 </p>
 </div>
 </div>
@@ -1799,7 +1800,7 @@ Condition: <strong className="text-[var(--text-primary)]">{history.condition}</s
 {selectedPatient?.surgicalHistories?.map((history) => (
 <span key={history.id || history.procedure} className="rounded-md bg-[var(--bg-card)] px-2 py-1 text-[11px] text-[var(--text-secondary)]">
 Surgery: <strong className="text-[var(--text-primary)]">{history.procedure}</strong>
-{history.surgeryDate ? ` (${new Date(history.surgeryDate).toLocaleDateString()})` : ''}
+{history.surgeryDate ? ` (${formatDate(history.surgeryDate)})` : ''}
 </span>
 ))}
 {selectedPatient?.familyHistories?.map((history) => (
@@ -1833,7 +1834,7 @@ aria-label="Active inpatient admission">
 {getBedNumber(currentAttendance, linkedAdmission)
   ? `Bed ${getBedNumber(currentAttendance, linkedAdmission)}`
   : 'Bed not assigned'}
-{linkedAdmission?.admissionDate ? ` · Admitted ${new Date(linkedAdmission.admissionDate).toLocaleDateString()}` : ''}
+{linkedAdmission?.admissionDate ? ` · Admitted ${formatDate(linkedAdmission.admissionDate)}` : ''}
 </p>
 <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
 Continue documenting progress, diagnoses, medications, investigations and treatment here. Use Admission Details for the stay overview and nursing/bed coordination.
@@ -2250,7 +2251,7 @@ onEdit={canAddEntries && !isClinicalFinalized ? () => handleEditNote('assessment
                                                     {proc.ServiceCatalog?.name || proc.ProcedureTemplate?.name || proc.name}
                                                 </TdPrimary>
                                                 <Td />
-                                                <Td>{proc.createdAt ? new Date(proc.createdAt).toLocaleDateString() : '—'}</Td>
+                                                <Td>{proc.createdAt ? formatDate(proc.createdAt) : '—'}</Td>
                                                 <Td><StatusBadge status={proc.status} /></Td>
                                                 <Td />
                                                 <Td>{proc.User_Procedure_createdByIdToUser?.fullName || proc.createdBy?.fullName || 'Unknown user'}</Td>
