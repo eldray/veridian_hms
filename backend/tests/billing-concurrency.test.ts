@@ -863,6 +863,7 @@ describe('selected bill-item payment allocation', () => {
 
     expect(paymentCreate).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
+        selectedLineItemIds: ['line-a', 'line-b'],
         allocations: {
           create: [
             { billLineItemId: 'line-a', amount: 10 },
