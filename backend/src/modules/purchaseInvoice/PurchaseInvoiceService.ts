@@ -37,15 +37,6 @@ export class PurchaseInvoiceService extends BaseService {
   async createInvoice(data: CreatePurchaseInvoiceDTO, createdById: string) {
     this.logInfo('Creating purchase invoice', { supplier: data.supplierName, amount: data.totalAmount });
 
-    const supplier = data.supplierId
-      ? await this.repo.findSupplierById(data.supplierId)
-      : await this.repo.findSupplierByName(data.supplierName);
-    if (data.supplierId && !supplier) throw new Error('Selected supplier was not found');
-    if (supplier && !supplier.isActive) throw new Error('This supplier is inactive and cannot be selected for a new purchase');
-    const resolvedSupplier = supplier || await this.repo.createSupplier({ name: data.supplierName });
-    data.supplierId = resolvedSupplier.id;
-    data.supplierName = resolvedSupplier.name;
-
     const existing = await this.repo.getModel().findUnique({ where: { invoiceNumber: data.invoiceNumber } });
     if (existing) throw new Error('Invoice number already exists');
 
@@ -62,6 +53,17 @@ export class PurchaseInvoiceService extends BaseService {
       if (!Number.isFinite(item.unitCost) || item.unitCost < 0) throw new Error('Unit cost must be a valid non-negative amount');
     }
     this.assertInvoiceTotalMatchesItems(data.totalAmount, data.invoiceItems);
+
+    // Resolve the supplier only after invoice validation, so an invalid or duplicate
+    // invoice cannot leave an unintended supplier record behind.
+    const supplier = data.supplierId
+      ? await this.repo.findSupplierById(data.supplierId)
+      : await this.repo.findSupplierByName(data.supplierName);
+    if (data.supplierId && !supplier) throw new Error('Selected supplier was not found');
+    if (supplier && !supplier.isActive) throw new Error('This supplier is inactive and cannot be selected for a new purchase');
+    const resolvedSupplier = supplier || await this.repo.createSupplier({ name: data.supplierName });
+    data.supplierId = resolvedSupplier.id;
+    data.supplierName = resolvedSupplier.name;
 
     return this.repo.create(data, createdById);
   }
