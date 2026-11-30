@@ -373,7 +373,7 @@ export class BillRepository extends BaseRepository<any, any, any> {
       });
     } catch (error: any) {
       if (idempotencyKey && error?.code === 'P2002') {
-        const priorPayment = await this.prisma.payment.findUnique({ where: { idempotencyKey } });
+        const priorPayment = await this.prisma.payment.findUnique({ where: { idempotencyKey }, include: { allocations: { select: { billLineItemId: true } } } });
         if (priorPayment && priorPayment.billId !== billId) {
           throw new ValidationError('Payment request key has already been used for another bill.');
         }
@@ -388,7 +388,9 @@ export class BillRepository extends BaseRepository<any, any, any> {
           const priorAmount = Math.round(toNumber(priorPayment.amount) * 100) / 100;
           const requestedReference = paymentData.reference || null;
           const priorReference = priorPayment.reference || null;
-          if (priorAmount !== requestedAmount || priorPayment.paymentMethod !== paymentData.paymentMethod || priorReference !== requestedReference) {
+          const requestedIds = Array.isArray(paymentData.selectedLineItemIds) ? [...new Set(paymentData.selectedLineItemIds.map(String))].sort() : [];
+          const priorIds = (priorPayment.allocations || []).map((allocation: any) => allocation.billLineItemId).sort();
+          if (priorAmount !== requestedAmount || priorPayment.paymentMethod !== paymentData.paymentMethod || priorReference !== requestedReference || JSON.stringify(requestedIds) !== JSON.stringify(priorIds)) {
             throw new ValidationError('Payment idempotency key was already used with different payment details.');
           }
           const priorBill = await this.prisma.bill.findUnique({ where: { id: billId } });
