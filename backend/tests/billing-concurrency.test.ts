@@ -830,3 +830,79 @@ describe('cross-channel payment idempotency', () => {
     await assertManualPaymentRejectsMoMoAttemptKey(true);
   });
 });
+
+
+describe('selected bill-item payment allocation', () => {
+  it('persists the payment against only the selected items and supports a partial item payment', async () => {
+    const paymentCreate = vi.fn().mockResolvedValue({ id: 'payment-items-1', amount: 15, allocations: [] });
+    const billLineFindMany = vi.fn().mockResolvedValue([
+      { id: 'line-a', patientPayableAmount: 10, vatAmount: 0, paymentAllocations: [] },
+      { id: 'line-b', patientPayableAmount: 20, vatAmount: 0, paymentAllocations: [] },
+    ]);
+    const billFindUnique = vi.fn()
+      .mockResolvedValueOnce({ id: 'bill-items', balance: 30, paidAmount: 0, totalAmount: 30, attendanceId: 'attendance-items' })
+      .mockResolvedValueOnce({ id: 'bill-items', balance: 15, paidAmount: 15, totalAmount: 30, attendanceId: 'attendance-items' });
+    const tx: any = {
+      bill: {
+        findUnique: billFindUnique,
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        update: vi.fn().mockResolvedValue({ id: 'bill-items', balance: 15, status: 'partial' }),
+      },
+      billLineItem: { findMany: billLineFindMany },
+      payment: { create: paymentCreate },
+      attendance: { update: vi.fn() },
+    };
+    const prisma: any = { $transaction: vi.fn(async (callback: any) => callback(tx)) };
+    const repository = new BillRepository(prisma);
+
+    await repository.addPayment('bill-items', {
+      amount: 15,
+      paymentMethod: 'cash' as any,
+      selectedLineItemIds: ['line-a', 'line-b'],
+    }, 'cashier-1');
+
+    expect(paymentCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        allocations: {
+          create: [
+            { billLineItemId: 'line-a', amount: 10 },
+            { billLineItemId: 'line-b', amount: 5 },
+          ],
+        },
+      }),
+      include: { allocations: { include: { billLineItem: true } } },
+    }));
+    expect(billLineFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: { in: ['line-a', 'line-b'] }, billId: 'bill-items', isVoided: false },
+    }));
+  });
+
+  it('rejects an amount greater than the selected items remaining patient liability', async () => {
+    const billUpdateMany = vi.fn();
+    const paymentCreate = vi.fn();
+    const tx: any = {
+      bill: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'bill-items', balance: 50, paidAmount: 0, attendanceId: 'attendance-items' }),
+        updateMany: billUpdateMany,
+        update: vi.fn(),
+      },
+      billLineItem: {
+        findMany: vi.fn().mockResolvedValue([
+          { id: 'line-a', patientPayableAmount: 10, vatAmount: 0, paymentAllocations: [] },
+        ]),
+      },
+      payment: { create: paymentCreate },
+    };
+    const prisma: any = { $transaction: vi.fn(async (callback: any) => callback(tx)) };
+    const repository = new BillRepository(prisma);
+
+    await expect(repository.addPayment('bill-items', {
+      amount: 15,
+      paymentMethod: 'cash' as any,
+      selectedLineItemIds: ['line-a'],
+    }, 'cashier-1')).rejects.toThrow(/selected items' outstanding amount/i);
+
+    expect(billUpdateMany).not.toHaveBeenCalled();
+    expect(paymentCreate).not.toHaveBeenCalled();
+  });
+});
