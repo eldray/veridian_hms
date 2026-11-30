@@ -621,58 +621,39 @@ const handlePrintStatement = async (billId: string) => {
       {/* Unified period and status filters */}
       <Card padding={3}>
         <div className="flex flex-wrap xl:flex-nowrap items-center gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 shrink-0 pr-1">
-              <Calendar className="w-4 h-4 text-[var(--icon-cyan-text)]" />
-              <span className="text-sm font-semibold text-[var(--text-primary)]">Period</span>
-            </div>
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
-              {(['today', 'yesterday', 'week', 'month'] as DateFilterType[]).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => { setDateFilter(f); setShowDatePicker(false); }}
-                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
-                    dateFilter === f
-                      ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] shadow-sm'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {f === 'week' ? 'This Week' : f === 'month' ? 'This Month' : f.charAt(0).toUpperCase() + f.slice(1)}
-                </button>
-              ))}
-              <button
-                onClick={() => { setDateFilter('custom'); setShowDatePicker(true); }}
-                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
-                  dateFilter === 'custom'
-                    ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] shadow-sm'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Custom
-              </button>
-            </div>
-          </div>
+          {activeTab !== 'collections' && (            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2 shrink-0 pr-1">
+                          <Calendar className="w-4 h-4 text-[var(--icon-cyan-text)]" />
+                          <span className="text-sm font-semibold text-[var(--text-primary)]">Period</span>
+                        </div>
+                        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+                          {(['today', 'yesterday', 'week', 'month'] as DateFilterType[]).map((f) => (
+                            <button
+                              key={f}
+                              onClick={() => { setDateFilter(f); setShowDatePicker(false); }}
+                              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
+                                dateFilter === f
+                                  ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] shadow-sm'
+                                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {f === 'week' ? 'This Week' : f === 'month' ? 'This Month' : f.charAt(0).toUpperCase() + f.slice(1)}
+                            </button>
+                          ))}
+                          <button
+                            onClick={() => { setDateFilter('custom'); setShowDatePicker(true); }}
+                            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
+                              dateFilter === 'custom'
+                                ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] shadow-sm'
+                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            Custom
+                          </button>
+                        </div>
+                      </div>)}
 
-          {activeTab === 'collections' && showDatePicker && dateFilter === 'custom' && (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">Custom date range</span>
-              <input
-                type="date"
-                aria-label="Custom period start date"
-                value={customStartDate}
-                onChange={(e) => setCustomStartDate(e.target.value)}
-                className={cn(INPUT, 'w-auto')}
-              />
-              <span className="text-sm text-[var(--text-secondary)]">to</span>
-              <input
-                type="date"
-                aria-label="Custom period end date"
-                value={customEndDate}
-                onChange={(e) => setCustomEndDate(e.target.value)}
-                className={cn(INPUT, 'w-auto')}
-              />
-            </div>
-          )}
+
 
           {activeTab !== 'collections' && (
             <>
@@ -756,6 +737,11 @@ const handlePrintStatement = async (billId: string) => {
           dateFrom={collectionsRange.from}
           dateTo={collectionsRange.to}
           periodLabel={getDateFilterDisplay()}
+          period={dateFilter}
+          onPeriodChange={(period) => {
+            setDateFilter(period);
+            setShowDatePicker(period === 'custom');
+          }}
           onRangeChange={(from, to) => {
             setCustomStartDate(from);
             setCustomEndDate(to);

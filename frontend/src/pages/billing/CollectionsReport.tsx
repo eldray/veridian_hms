@@ -63,6 +63,8 @@ export interface CollectionsReportProps {
   dateTo: string;
   onRangeChange: (from: string, to: string) => void;
   periodLabel: string;
+  period: 'today' | 'yesterday' | 'week' | 'month' | 'custom';
+  onPeriodChange: (period: 'today' | 'yesterday' | 'week' | 'month' | 'custom') => void;
   onRefresh: () => void;
   onClose: () => void;
   onExported: (count: number) => void;
@@ -70,7 +72,7 @@ export interface CollectionsReportProps {
 }
 
 export default function CollectionsReport({
-  report, loading, dateFrom, dateTo, onRangeChange, periodLabel, onRefresh, onClose, onExported, onExportFailed,
+  report, loading, dateFrom, dateTo, onRangeChange, periodLabel, period, onPeriodChange, onRefresh, onClose, onExported, onExportFailed,
 }: CollectionsReportProps) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -182,8 +184,34 @@ export default function CollectionsReport({
           </>
         )}
       >
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="space-y-1">
+        <div className="flex flex-nowrap items-end gap-3 overflow-x-auto pb-1">
+          <div className="shrink-0 space-y-1">
+            <span className="block text-xs font-medium text-[var(--text-secondary)]">Period</span>
+            <div className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+              {([
+                ['today', 'Today'],
+                ['yesterday', 'Yesterday'],
+                ['week', 'This Week'],
+                ['month', 'This Month'],
+                ['custom', 'Custom'],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => onPeriodChange(value)}
+                  className={cn(
+                    'whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+                    period === value
+                      ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="shrink-0 space-y-1">
             <span className="block text-xs font-medium text-[var(--text-secondary)]">Starting date</span>
             <input
               type="date"
@@ -193,7 +221,7 @@ export default function CollectionsReport({
               className={cn(INPUT, 'w-auto')}
             />
           </label>
-          <label className="space-y-1">
+          <label className="shrink-0 space-y-1">
             <span className="block text-xs font-medium text-[var(--text-secondary)]">Ending date</span>
             <input
               type="date"
@@ -204,7 +232,7 @@ export default function CollectionsReport({
             />
           </label>
           <SearchInput
-            className="w-full sm:max-w-sm flex-1"
+            className="min-w-[220px] flex-1"
             value={search}
             onChange={(value) => { setSearch(value); setPage(1); }}
             placeholder="Search receipt, patient, folder, bill, claim or collector..."
@@ -255,8 +283,8 @@ export default function CollectionsReport({
         )}
       </Card>
 
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 items-start">
-        <Card title="Financial Breakdown" description="What the receipts were spent on, grouped by the service catalog each line was charged against" icon={Layers} accent="cyan" padded={false} className="xl:col-span-3 min-w-0">
+      <div className="grid grid-cols-1 xl:grid-cols-4 gap-4 items-start">
+        <Card title="Financial Breakdown" description="What the receipts were spent on, grouped by the service catalog each line was charged against" icon={Layers} accent="cyan" padded={false} className="xl:col-span-1 min-w-0">
           <div className={cn(TABLE_SHELL, "overflow-x-auto")}>
             <table className="w-full text-sm">
               <thead className={TH_ROW}>
@@ -280,7 +308,7 @@ export default function CollectionsReport({
           </p>
         </Card>
 
-        <Card title="Details" description={`${details.length} receipt(s), reversal(s) and refund(s) behind the totals`} icon={Receipt} accent="green" padded={false} className="xl:col-span-2 min-w-0">
+        <Card title="Details" description={`${details.length} receipt(s), reversal(s) and refund(s) behind the totals`} icon={Receipt} accent="green" padded={false} className="xl:col-span-3 min-w-0">
           {loading ? (
             <div className="space-y-2 p-4">
               {[1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-10 bg-[var(--bg-main)] rounded-lg animate-pulse" />)}
