@@ -39,7 +39,7 @@ describe('dispensed medication stock corrections', () => {
 
     await expect((repository as any).correctDispensedMedicationStock(
       tx, dispensedMedication, 1, 'pharmacist-1', false, '',
-    )).rejects.toThrow(/physically been returned unopened/i);
+    )).rejects.toThrow(/physical medicine has been returned unopened/i);
 
     expect(tx.stockTransaction.findMany).toHaveBeenCalled();
     expect(tx.stockTransaction.create).toBeUndefined();
