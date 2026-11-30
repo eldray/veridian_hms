@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/components/antenatal/ANCBookingModal.tsx
 import React, { useState } from 'react';
 import { X, Calendar, Heart, Ruler, Weight, Syringe, AlertTriangle } from 'lucide-react';
@@ -326,8 +327,8 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
                   // Edit mode - show readonly info
                   <div className="bg-[var(--bg-main)] rounded-lg p-4 border">
                     <p className="text-sm text-[var(--text-secondary)]">
-                      <strong>LMP:</strong> {formData.lmp ? new Date(formData.lmp).toLocaleDateString() : 'Not recorded'} | 
-                      <strong> EDD:</strong> {formData.edd ? new Date(formData.edd).toLocaleDateString() : 'N/A'} |
+                      <strong>LMP:</strong> {formData.lmp ? formatDate(formData.lmp) : 'Not recorded'} | 
+                      <strong> EDD:</strong> {formData.edd ? formatDate(formData.edd) : 'N/A'} |
                       <strong> Gestation:</strong> {formData.gestationalAgeWeeks || '?'} weeks
                     </p>
                     <p className="text-xs text-[var(--text-tertiary)] mt-2">LMP and EDD are locked after the first complete booking</p>
