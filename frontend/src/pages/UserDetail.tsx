@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/UserDetail.tsx - Admin editing a single user
 import { useState, useEffect } from 'react';
 import { confirmDialog } from '../context/ConfirmDialog';
@@ -109,7 +110,7 @@ const DocumentsTab: React.FC<{ userId: string }> = ({ userId }) => {
     }
   };
 
-  const fmtDate = (d: any) => (d ? new Date(d).toLocaleDateString() : '—');
+  const fmtDate = (d: any) => (d ? formatDate(d) : '—');
 
   const daysUntilExpiry = (d: any): number | null => {
     if (!d) return null;
