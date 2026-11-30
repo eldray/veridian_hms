@@ -1740,7 +1740,6 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       }
       let remaining = Math.abs(delta);
       const batchAvailable = batchLedger.reduce((sum, allocation) => sum + Math.max(0, allocation.quantity), 0);
-      const returnFromBatches = Math.min(remaining, batchAvailable);
       for (let index = batchLedger.length - 1; index >= 0 && remaining > 0; index -= 1) {
         const issued = batchLedger[index];
         if (issued.quantity <= 0) continue;
@@ -1864,6 +1863,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         if (med.administeredAt || await tx.medicationDose.count({ where: { medicationId, status: 'administered' } }) > 0) {
           throw new ConflictError('A medication with administered doses cannot have its dispensed quantity changed.');
         }
+        await this.requireUnfinalizedClinicalEncounter(encounterId, tx);
         await this.requirePharmacyCorrectionRole(tx, actorId);
         await this.ensureClinicalOrderNotClaimed(tx, 'medicationId', medicationId);
         await this.ensureMedicationBillUnpaid(tx, encounterId, medicationId);
