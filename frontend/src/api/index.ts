@@ -1839,8 +1839,15 @@ export const dispenseMedication = async (
   return response.data;
 };
 
-export const removeMedicationFromEncounter = async (encounterId: string, medicationId: string) => {
-  const response = await api.delete(`/encounters/${encounterId}/medications/${medicationId}`);
+export const removeMedicationFromEncounter = async (
+  encounterId: string,
+  medicationId: string,
+  options?: { returnConfirmed?: boolean; returnReason?: string }
+) => {
+  const response = await api.delete(
+    `/encounters/${encounterId}/medications/${medicationId}`,
+    options ? { data: options } : undefined
+  );
   return response.data;
 };
 
