@@ -72,6 +72,10 @@ export function projectEncounterForRole<T extends object>(record: T, role?: stri
   } else if (normalizedRole === 'sonographer') {
     if (Array.isArray(source.Scan)) projected.Scan = source.Scan;
     if (Array.isArray(source.scans)) projected.scans = source.scans;
+  } else if (normalizedRole === 'pharmacist') {
+    // Dispensing needs the prescription and its stock-item details, not the patient's wider clinical record.
+    if (Array.isArray(source.Medication)) projected.Medication = source.Medication;
+    if (Array.isArray(source.medications)) projected.medications = source.medications;
   }
 
   return projected as T;
