@@ -171,7 +171,7 @@ export default function Pharmacy() {
 
   if (isLoading || worklistLoading) {
     return (
-      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-3 overflow-x-hidden">
+      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-6 overflow-x-hidden">
         {queueHeader}
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl py-8 text-center">
           <div className="w-12 h-12 border-4 border-[var(--icon-green-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -182,7 +182,7 @@ export default function Pharmacy() {
   }
 
   return (
-    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-3 overflow-x-hidden">
+    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-6 overflow-x-hidden">
       {queueHeader}
 
       {worklistError && (
@@ -192,7 +192,7 @@ export default function Pharmacy() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[
           { label: 'Patients', value: stats.patients, Icon: Users, color: 'text-[var(--icon-cyan-text)]' },
           { label: 'Open Prescriptions', value: stats.openItems, Icon: Pill, color: 'text-[var(--icon-purple-text)]' },
