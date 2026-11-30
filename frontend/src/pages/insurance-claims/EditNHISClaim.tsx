@@ -1044,8 +1044,8 @@ export default function EditNHISClaim() {
     }
   }, [id]);
 
-  // The claim's own billable medicines. The server applies the payer rule, so what arrives here is
-  // exactly what the save accepts, at the amount the save prices it at.
+  // The claim's prescription lines. Every active prescription is retained; the server supplies
+  // the actual quantity dispensed and prices only the NHIS-covered share.
   useEffect(() => {
     // Wait until the claim and its saved lines have been initialized. Otherwise the
     // quote can resolve before fillMedicinesFromQuote is set, leaving a blank form.
@@ -1288,8 +1288,8 @@ export default function EditNHISClaim() {
     } else if (meta.medicines?.length) {
       setMedicines(meta.medicines);
     } else {
-      // Filled from the payer quote below, which lists only the dispensed medicines NHIS pays for
-      // and already carries their amounts. The raw shelf is not a claim source.
+      // Filled from the payer quote below, which lists every active prescription and its actual
+      // dispensed quantity. The raw shelf is not a claim source.
       setMedicines([]);
       fillMedicinesFromQuote.current = true;
     }
