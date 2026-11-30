@@ -5,10 +5,11 @@ import { AuthService } from '../src/modules/auth/AuthService';
 import { UserService } from '../src/modules/user/UserService';
 
 describe('password policy', () => {
-  it('requires exactly eight characters', () => {
-    expect(passwordPolicyError('1234567')).toMatch(/exactly 8/);
-    expect(passwordPolicyError('123456789')).toMatch(/exactly 8/);
-    expect(passwordPolicyError('Ward2026')).toBeNull();
+  it('requires at least eight characters and accepts longer passwords', () => {
+    expect(passwordPolicyError('1234567')).toMatch(/at least 8/);
+    expect(passwordPolicyError('12345678')).toBeNull();
+    expect(passwordPolicyError('123456789')).toBeNull();
+    expect(passwordPolicyError('SecurePass123!')).toBeNull();
   });
 
   it('rejects whitespace-only passwords', () => {
