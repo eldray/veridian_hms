@@ -1870,6 +1870,20 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         await this.ensureClinicalOrderNotClaimed(tx, 'medicationId', medicationId);
         await this.ensureMedicationBillUnpaid(tx, encounterId, medicationId);
         const nextQuantity = Number(data.quantity);
+        // Claim the expected current quantity first. Concurrent correction requests
+        // cannot both adjust the stock ledgers from the same previous quantity.
+        const quantityClaim = await tx.medication.updateMany({
+          where: {
+            id: medicationId,
+            attendanceId: encounterId,
+            status: 'dispensed',
+            dispensedQuantity: med.dispensedQuantity,
+          },
+          data: { dispensedQuantity: nextQuantity },
+        });
+        if (quantityClaim.count !== 1) {
+          throw new ConflictError('The dispensed quantity was changed by another user. Refresh the visit before correcting it again.');
+        }
         await this.correctDispensedMedicationStock(
           tx, med, nextQuantity, actorId, data.returnConfirmed === true, data.returnReason,
         );
@@ -2283,9 +2297,12 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       } else {
         throw new ConflictError('Only a prescribed or safely returned dispensed medication can be removed.');
       }
-      const deleted = await tx.medication.deleteMany({
-        where: { id: medicationId, attendanceId: encounterId, status: medication.status },
-      });
+      const deleteWhere: any = { id: medicationId, attendanceId: encounterId, status: medication.status };
+      if (medication.status === 'dispensed') {
+        deleteWhere.dispensedQuantity = medication.dispensedQuantity;
+        deleteWhere.administeredAt = null;
+      }
+      const deleted = await tx.medication.deleteMany({ where: deleteWhere });
       if (deleted.count !== 1) throw new ConflictError('Prescription status changed; refresh and try again');
       await appendClinicalRecordAudit(tx, actorId, 'Medication', medicationId, 'delete', {
         id: medication.id, status: medication.status, quantity: medication.quantity,
