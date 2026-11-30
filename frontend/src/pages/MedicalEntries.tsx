@@ -568,6 +568,14 @@ Cancel
 );
 };
 
+type AssessmentEntry = { author: string; authorId?: string | null; date: string; text: string; editedBy?: string; editedById?: string | null; editedAt?: string };
+
+// The `assessment` column feeds signing, printing and the consulting room register,
+// so it carries every entry and a later one never replaces an earlier one.
+const composeAssessment = (entries: AssessmentEntry[]) => entries.length === 1
+? entries[0].text
+: entries.map(entry => `${new Date(entry.date).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}, ${entry.author}: ${entry.text}`).join('\n\n');
+
 const PhysicianNoteInput: React.FC<{
 attendanceId: string;
 userName: string;
@@ -685,7 +693,8 @@ const [treatmentPlanEntries, setTreatmentPlanEntries] = useState<{ author: strin
 const [isEditingTreatmentPlan, setIsEditingTreatmentPlan] = useState(false);
 const [savingTreatmentPlan, setSavingTreatmentPlan] = useState(false);
 const [treatmentNoteDraft, setTreatmentNoteDraft] = useState('');
-const [treatmentEntryMode, setTreatmentEntryMode] = useState<'plan' | 'progress'>('progress');
+const [treatmentEntryMode, setTreatmentEntryMode] = useState<'plan' | 'progress' | 'assessment'>('progress');
+const [assessmentEntries, setAssessmentEntries] = useState<AssessmentEntry[]>([]);
 const [followUpDate, setFollowUpDate] = useState('');
 const [referringFacility, setReferringFacility] = useState('');
 const [referralDirection, setReferralDirection] = useState<'from' | 'to'>('from');
@@ -710,7 +719,7 @@ const [consumableUses, setConsumableUses] = useState<any[]>([]);
 const [editingConsumable, setEditingConsumable] = useState<any | null>(null);
 const [editingEntry, setEditingEntry] = useState<{ type: MedicalEntryEditType; entry: any } | null>(null);
 const [savingEntry, setSavingEntry] = useState(false);
-const [editingNote, setEditingNote] = useState<{ type: 'treatment' | 'physician' | 'plan'; index: number } | null>(null);
+const [editingNote, setEditingNote] = useState<{ type: 'treatment' | 'physician' | 'plan' | 'assessment'; index: number } | null>(null);
 const [editingNoteText, setEditingNoteText] = useState('');
 const [savingNote, setSavingNote] = useState(false);
 const currentAttendanceRef = useRef(currentAttendance);
@@ -844,7 +853,13 @@ setPresentedComplaints(att.complaints || '');
 setHpc((att as any).historyPresentingComplaint ?? clinicalNotes.historyPresentingComplaint ?? '');
 setOdq(clinicalNotes.onsetDurationQuality || (att as any).onsetDurationQuality || '');
 setPhysicalExam(att.physicalExamination ?? clinicalNotes.physicalExamination ?? '');
-setAssessment(att.assessment ?? clinicalNotes.assessment ?? '');
+const savedAssessment: string = att.assessment ?? clinicalNotes.assessment ?? '';
+setAssessment(savedAssessment);
+const savedAssessmentEntries: AssessmentEntry[] = Array.isArray(clinicalNotes.assessmentEntries) ? clinicalNotes.assessmentEntries : [];
+const entriesAreCurrent = savedAssessmentEntries.length > 0 && clinicalNotes.assessmentSummary === savedAssessment;
+setAssessmentEntries(entriesAreCurrent || !savedAssessment.trim()
+? (savedAssessment.trim() ? savedAssessmentEntries : [])
+: [{ author: 'Previously recorded', authorId: null, date: (att as any).updatedAt || (att as any).createdAt || new Date().toISOString(), text: savedAssessment }]);
 setReviewOfSystems((att.reviewOfSystems || clinicalNotes.reviewOfSystems || {}) as Record<string, string>);
 setPhysicalExamStructured((att.physicalExamStructured || clinicalNotes.physicalExamStructured || {}) as Record<string, string>);
 setAllergyReviewStatus(att.allergyReviewStatus || 'not_reviewed');
@@ -1030,7 +1045,7 @@ setSelectedPatientId(''); setSelectedAttendanceId('');
 setPresentedComplaints(''); setHpc(''); setOdq('');
 setPhysicalExam(''); setAssessment(''); setReviewOfSystems({}); setPhysicalExamStructured({});
 setAllergyReviewStatus('not_reviewed'); setAllergyReviewNotes(''); setClinicalOutcome('');
-setTreatmentPlan(''); setTreatmentPlanEntries([]); setTreatmentNoteDraft(''); setFollowUpDate('');
+setTreatmentPlan(''); setTreatmentPlanEntries([]); setAssessmentEntries([]); setTreatmentNoteDraft(''); setFollowUpDate('');
 setReferringFacility(''); setReferralDirection('from');
 setTreatmentNotes([]); setPhysicianNotes([]);
 };
@@ -1143,6 +1158,16 @@ toastError('Could not complete attendance',
 err?.response?.data?.message || err.message || 'Please refresh and try again.');
 }
 };
+const persistAssessment = async (entries: AssessmentEntry[], existingClinicalNotes: Record<string, any>) => {
+const composed = composeAssessment(entries);
+await updateAttendance(selectedAttendanceId, {
+assessment: composed,
+clinicalNotes: { ...existingClinicalNotes, assessment: composed, assessmentEntries: entries, assessmentSummary: composed },
+updatedById: user?.id,
+});
+setAssessmentEntries(entries);
+setAssessment(composed);
+};
 const handleSaveTreatmentNote = async () => {
 if (!selectedAttendanceId || !treatmentNoteDraft.trim()) return;
 setSavingTreatmentPlan(true);
@@ -1152,7 +1177,10 @@ try {
 const existingClinicalNotes = currentAttendance?.clinicalNotes && typeof currentAttendance.clinicalNotes === 'object' && !Array.isArray(currentAttendance.clinicalNotes)
 ? currentAttendance.clinicalNotes as Record<string, any>
 : {};
-if (treatmentEntryMode === 'plan') {
+if (treatmentEntryMode === 'assessment') {
+await persistAssessment([...assessmentEntries, { author: actorName, authorId: user?.id || null, date: now, text: treatmentNoteDraft.trim() }], existingClinicalNotes);
+success('Clinical assessment added', `Entered by ${actorName}`);
+} else if (treatmentEntryMode === 'plan') {
 const newPlanEntry = { author: actorName, authorId: user?.id || null, date: now, text: treatmentNoteDraft.trim() };
 const updatedPlanEntries = [...treatmentPlanEntries, newPlanEntry];
 const treatmentPlanAudit = { updatedById: user?.id || null, updatedByName: actorName, updatedAt: now };
@@ -1207,8 +1235,8 @@ await getAttendance(selectedAttendanceId);
 await calculateBill(selectedAttendanceId);
 } catch (err: any) { toastError('Delete failed', err.message); }
 };
-const handleEditNote = (type: 'treatment' | 'physician' | 'plan', index: number) => {
-const note = (type === 'treatment' ? treatmentNotes : type === 'plan' ? treatmentPlanEntries : physicianNotes)[index];
+const handleEditNote = (type: 'treatment' | 'physician' | 'plan' | 'assessment', index: number) => {
+const note = (type === 'assessment' ? assessmentEntries : type === 'treatment' ? treatmentNotes : type === 'plan' ? treatmentPlanEntries : physicianNotes)[index];
 if (!note) return;
 setEditingNote({ type, index });
 setEditingNoteText(note.text || '');
@@ -1217,7 +1245,13 @@ const handleSaveNoteEdit = async () => {
 if (!selectedAttendanceId || !editingNote || !editingNoteText.trim()) return;
 setSavingNote(true);
 try {
-if (editingNote.type === 'plan') {
+if (editingNote.type === 'assessment') {
+const updatedEntries = assessmentEntries.map((entry, i) => i === editingNote.index ? { ...entry, text: editingNoteText.trim(), editedById: user?.id || null, editedBy: user?.fullName || user?.username || 'Unknown user', editedAt: new Date().toISOString() } : entry);
+const existingClinicalNotes = currentAttendance?.clinicalNotes && typeof currentAttendance.clinicalNotes === 'object' && !Array.isArray(currentAttendance.clinicalNotes)
+? currentAttendance.clinicalNotes as Record<string, any>
+: {};
+await persistAssessment(updatedEntries, existingClinicalNotes);
+} else if (editingNote.type === 'plan') {
 const updatedPlans = treatmentPlanEntries.map((note, i) => i === editingNote.index ? { ...note, text: editingNoteText.trim(), editedById: user?.id || null, editedBy: user?.fullName || user?.username || 'Unknown user', editedAt: new Date().toISOString() } : note);
 const latestPlan = updatedPlans[updatedPlans.length - 1]?.text || '';
 const clinicalNotes = { ...(currentAttendance && typeof currentAttendance.clinicalNotes === 'object' && !Array.isArray(currentAttendance.clinicalNotes) ? currentAttendance.clinicalNotes : {}), treatmentPlanEntries: updatedPlans, treatmentPlanAudit: { updatedById: user?.id || null, updatedByName: user?.fullName || user?.username || 'Unknown user', updatedAt: new Date().toISOString() } };
@@ -1906,13 +1940,24 @@ note={recordedSystems(physicalExamStructured) ? `${recordedSystems(physicalExamS
 )}
 {activeSection === 'assessment' && (
 <>
-<div>
-<label htmlFor="clinical-assessment-text" className="mb-1 block text-xs font-semibold text-[var(--text-primary)]">Clinical assessment <span className="font-normal text-[var(--text-secondary)]">(required to sign)</span></label>
-<textarea id="clinical-assessment-text" rows={4} value={assessment} disabled={editLocked}
-onChange={e => { setAssessment(e.target.value); setAssessmentDirty(true); setAssessmentSaveStatus('idle'); }}
-placeholder="Your clinical impression for this visit…"
-className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)] disabled:opacity-60" />
+<section className="overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)]">
+<header className="flex items-center gap-2 border-b border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-1.5">
+<h3 className="text-xs font-bold text-[var(--text-primary)]">Clinical assessment</h3>
+<span className="text-[10px] text-[var(--text-secondary)]">required to sign</span>
+{canAddEntries && !isClinicalFinalized && (
+<button type="button" onClick={() => { setTreatmentEntryMode('assessment'); setTreatmentNoteDraft(''); setIsEditingTreatmentPlan(true); }}
+className="ml-auto inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] px-3 py-1.5 text-[11px] font-semibold text-[var(--icon-cyan-on-text)] hover:opacity-90">
+<Plus className="h-3.5 w-3.5" /> Add assessment
+</button>
+)}
+</header>
+<div className="space-y-2 p-3">
+{assessmentEntries.length ? assessmentEntries.map((entry, i) => (
+<NoteCard key={`${entry.date}-${i}`} author={entry.author || 'Unknown user'} date={entry.date} text={entry.text} editedBy={entry.editedBy} editedAt={entry.editedAt}
+onEdit={canAddEntries && !isClinicalFinalized ? () => handleEditNote('assessment', i) : undefined} />
+)) : <p className="py-2 text-center text-[11px] text-[var(--text-tertiary)]">No assessment recorded for this visit.</p>}
 </div>
+</section>
 <SectionCard
  maxH="max-h-none"
                         icon={<Stethoscope className="w-4 h-4 text-[var(--icon-cyan-text)]" />}
@@ -2450,7 +2495,7 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 p
                     <div className="flex items-center gap-2">
                         <FileText className="h-4 w-4 text-[var(--icon-cyan-text)]" />
                         <div>
-                            <h3 id="treatment-note-modal-title" className="text-sm font-bold text-[var(--text-primary)]">{treatmentEntryMode === 'plan' ? 'Add Treatment Plan Entry' : 'Add Clinical Note'}</h3>
+                            <h3 id="treatment-note-modal-title" className="text-sm font-bold text-[var(--text-primary)]">{treatmentEntryMode === 'plan' ? 'Add Treatment Plan Entry' : treatmentEntryMode === 'assessment' ? 'Add Clinical Assessment' : 'Add Clinical Note'}</h3>
                             <p className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">This entry will be saved with the staff user and date/time.</p>
                         </div>
                     </div>
@@ -2461,10 +2506,10 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 p
                     </button>
                 </div>
                 <div className="max-h-[70vh] space-y-2 overflow-y-auto p-5">
-                    <label htmlFor="treatment-note-draft" className="block text-xs font-semibold text-[var(--text-secondary)]">{treatmentEntryMode === 'plan' ? 'Planned management and instructions' : 'Clinical note'}</label>
+                    <label htmlFor="treatment-note-draft" className="block text-xs font-semibold text-[var(--text-secondary)]">{treatmentEntryMode === 'plan' ? 'Planned management and instructions' : treatmentEntryMode === 'assessment' ? 'Your impression and reasoning' : 'Clinical note'}</label>
                     <textarea id="treatment-note-draft" value={treatmentNoteDraft} onChange={e => setTreatmentNoteDraft(e.target.value)}
                         rows={8} autoFocus
-                        placeholder={treatmentEntryMode === 'plan' ? 'Enter the planned management and patient instructions…' : 'Enter the clinical note for this visit…'}
+                        placeholder={treatmentEntryMode === 'plan' ? 'Enter the planned management and patient instructions…' : treatmentEntryMode === 'assessment' ? 'What do you think is going on, and why?' : 'Enter the clinical note for this visit…'}
                         className="w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-3 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)]" />
                 </div>
                 <div className="flex flex-col-reverse gap-2 border-t border-[var(--border-color)] p-4 sm:flex-row sm:justify-end">
@@ -2473,7 +2518,7 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 p
                         className="rounded-lg border border-[var(--border-color)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] disabled:opacity-50">Cancel</button>
                     <button type="button" onClick={handleSaveTreatmentNote} disabled={savingTreatmentPlan || !treatmentNoteDraft.trim()}
                         className="rounded-lg bg-[var(--icon-cyan-text)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50">
-                        {savingTreatmentPlan ? 'Saving…' : treatmentEntryMode === 'plan' ? 'Save Treatment Plan' : 'Save Clinical Note'}
+                        {savingTreatmentPlan ? 'Saving…' : treatmentEntryMode === 'plan' ? 'Save Treatment Plan' : treatmentEntryMode === 'assessment' ? 'Save Assessment' : 'Save Clinical Note'}
                     </button>
                 </div>
             </div>
@@ -2488,7 +2533,7 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 p
         field={assessmentField}
     />
     {/* ── MODALS ─────────────────────────────────────────────────────────── */}
-    {editingNote && <div className="fixed inset-0 z-[60] flex items-center justify-center p-4"><div className="absolute inset-0 bg-black/50" onClick={() => !savingNote && setEditingNote(null)} /><div className="relative w-full max-w-lg rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-xl"><div className="flex items-center justify-between p-4 border-b border-[var(--border-color)]"><h3 className="text-sm font-bold text-[var(--text-primary)]">{editingNote?.type === 'plan' ? 'Edit Treatment Plan Entry' : 'Edit Clinical Note'}</h3><button disabled={savingNote} onClick={() => setEditingNote(null)} className="text-[var(--text-tertiary)]"><XCircle className="w-4 h-4" /></button></div><div className="p-4"><textarea value={editingNoteText} onChange={e => setEditingNoteText(e.target.value)} rows={6} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)]" /></div><div className="flex gap-2 p-4 border-t border-[var(--border-color)]"><button disabled={savingNote || !editingNoteText.trim()} onClick={handleSaveNoteEdit} className="flex-1 rounded-lg bg-[var(--icon-cyan-text)] text-[var(--icon-cyan-on-text)] py-2 text-sm font-semibold disabled:opacity-50">{savingNote ? 'Saving…' : editingNote?.type === 'plan' ? 'Save plan entry' : 'Save note'}</button><button disabled={savingNote} onClick={() => setEditingNote(null)} className="px-4 rounded-lg border border-[var(--border-color)] text-sm">Cancel</button></div></div></div>}
+    {editingNote && <div className="fixed inset-0 z-[60] flex items-center justify-center p-4"><div className="absolute inset-0 bg-black/50" onClick={() => !savingNote && setEditingNote(null)} /><div className="relative w-full max-w-lg rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-xl"><div className="flex items-center justify-between p-4 border-b border-[var(--border-color)]"><h3 className="text-sm font-bold text-[var(--text-primary)]">{editingNote?.type === 'plan' ? 'Edit Treatment Plan Entry' : editingNote?.type === 'assessment' ? 'Edit Clinical Assessment' : 'Edit Clinical Note'}</h3><button disabled={savingNote} onClick={() => setEditingNote(null)} className="text-[var(--text-tertiary)]"><XCircle className="w-4 h-4" /></button></div><div className="p-4"><textarea value={editingNoteText} onChange={e => setEditingNoteText(e.target.value)} rows={6} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)]" /></div><div className="flex gap-2 p-4 border-t border-[var(--border-color)]"><button disabled={savingNote || !editingNoteText.trim()} onClick={handleSaveNoteEdit} className="flex-1 rounded-lg bg-[var(--icon-cyan-text)] text-[var(--icon-cyan-on-text)] py-2 text-sm font-semibold disabled:opacity-50">{savingNote ? 'Saving…' : editingNote?.type === 'plan' ? 'Save plan entry' : editingNote?.type === 'assessment' ? 'Save assessment' : 'Save note'}</button><button disabled={savingNote} onClick={() => setEditingNote(null)} className="px-4 rounded-lg border border-[var(--border-color)] text-sm">Cancel</button></div></div></div>}
     {editingEntry && <MedicalEntryEditModal type={editingEntry.type} entry={editingEntry.entry} saving={savingEntry} onClose={() => setEditingEntry(null)} onSave={handleSaveEntryEdit} />}
     <DiagnosisModal isOpen={modalType === 'diagnosis'} onClose={() => setModalType(null)} onSuccess={afterModal}
         attendanceId={selectedAttendanceId} diagnoses={diagnoses} canAdd={canAddEntries}
