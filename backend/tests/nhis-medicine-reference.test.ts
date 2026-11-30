@@ -45,7 +45,7 @@ describe('NHIS 2025 medicine reference metadata', () => {
       expect(medicine.prescribingLevel).toBeTruthy();
       expect(validPrescribingLevels.has(medicine.prescribingLevel!)).toBe(true);
       expect(medicine.prescribingLevelSource).toBe('WHO-hosted NHIA NHIS Medicines List 2025, Section 10');
-      expect(medicine).toHaveProperty('nhisRequiresAuth', null);
+      expect(medicine).toHaveProperty('nhisRequiresAuth', false);
       expect(medicine.sourceVersion).toBe('NHIS Medicines List 2025 Version 1.0');
       expect(medicine.effectiveFrom).toBe('2025-03-01');
     }

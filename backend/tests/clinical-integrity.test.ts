@@ -1486,7 +1486,7 @@ describe('investigation and procedure status integrity', () => {
     } as any);
 
     await expect(repository.updateScanStatus('scan-1', 'in_progress', {}, 'staff-1'))
-      .rejects.toThrow(/completed scan report is locked/i);
+      .rejects.toThrow(/completed scan report can only be corrected while remaining completed/i);
     expect(scanUpdate).not.toHaveBeenCalled();
   });
 });

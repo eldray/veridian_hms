@@ -826,15 +826,15 @@ export default function UserManagement() {
               <div className="flex items-center gap-3 mb-4"><div className="w-10 h-10 bg-[var(--icon-orange-bg)] rounded-xl flex items-center justify-center"><KeyRound className="w-5 h-5 text-[var(--icon-orange-text)]" /></div><div><h3 className="text-lg font-bold text-[var(--text-primary)]">Reset password</h3><p className="text-xs text-[var(--text-secondary)]">{resettingUser.fullName} · @{resettingUser.username}</p></div><button onClick={() => setResettingUser(null)} className="ml-auto p-1.5 rounded-lg hover:bg-[var(--bg-main)]"><X className="w-4 h-4 text-[var(--text-secondary)]" /></button></div>
               <label htmlFor="admin-new-password" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">New password</label>
               <div className="relative">
-                <input id="admin-new-password" type={showNewPassword ? 'text' : 'password'} autoComplete="new-password" value={newPassword} maxLength={8} onChange={(e) => setNewPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && newPassword.length === 8) handlePasswordReset(); }} className="w-full px-3 py-2 pr-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm text-[var(--text-primary)]" />
+                <input id="admin-new-password" type={showNewPassword ? 'text' : 'password'} autoComplete="new-password" value={newPassword}  onChange={(e) => setNewPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && newPassword.length >= 8) handlePasswordReset(); }} className="w-full px-3 py-2 pr-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-sm text-[var(--text-primary)]" />
                 <button type="button" onClick={() => setShowNewPassword(v => !v)} className="absolute inset-y-0 right-2 flex items-center px-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]" aria-label={showNewPassword ? 'Hide password' : 'Show password'} title={showNewPassword ? 'Hide password' : 'Show password'}>
                   {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="mt-2 text-xs text-[var(--text-secondary)]">Enter exactly 8 characters. The account is signed out on every machine after reset. Give the password directly to the staff member.</p>
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">Enter at least 8 characters. The account is signed out on every machine after reset. Give the password directly to the staff member.</p>
               <div className="flex gap-3 pt-4 mt-5 border-t border-[var(--border-color)]">
                 <button onClick={() => setResettingUser(null)} className="flex-1 px-5 py-2.5 border border-[var(--border-color)] text-[var(--text-primary)] rounded-lg text-sm font-medium">Cancel</button>
-                <button onClick={handlePasswordReset} disabled={isLoading || newPassword.length !== 8} className="flex-1 px-5 py-2.5 bg-[var(--icon-orange-bg)] text-[var(--icon-orange-text)] rounded-lg hover:opacity-90 text-sm font-medium disabled:opacity-50">{isLoading ? 'Resetting…' : 'Reset password'}</button>
+                <button onClick={handlePasswordReset} disabled={isLoading || newPassword.length < 8} className="flex-1 px-5 py-2.5 bg-[var(--icon-orange-bg)] text-[var(--icon-orange-text)] rounded-lg hover:opacity-90 text-sm font-medium disabled:opacity-50">{isLoading ? 'Resetting…' : 'Reset password'}</button>
               </div>
             </div>
           </div>

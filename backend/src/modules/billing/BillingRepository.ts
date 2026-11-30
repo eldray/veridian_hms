@@ -322,7 +322,7 @@ export class BillingRepository extends BaseRepository<any, any, any> {
         // Persist the cashier's exact item selection. A partial collection is applied in
         // selection order and cannot spill into unselected or insurer-covered bill lines.
         const selectedIds: string[] | undefined = Array.isArray(paymentData.selectedLineItemIds)
-          ? [...new Set(paymentData.selectedLineItemIds.map((value: unknown) => String(value)))]
+          ? [...new Set<string>((paymentData.selectedLineItemIds as unknown[]).map((value) => String(value)))]
           : undefined;
         let itemAllocations: { billLineItemId: string; amount: number }[] = [];
         if (selectedIds) {
