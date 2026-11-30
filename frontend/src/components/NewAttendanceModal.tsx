@@ -253,8 +253,8 @@ export default function NewAttendanceModal({
     if (paymentMode === 'nhis') {
       const memberNumber = String(
         patientRecord?.nhisNumber ||
-        patientRecord?.insuranceDetails?.memberId ||
-        patientRecord?.insuranceDetails?.insuranceNumber ||
+        patientRecord?.insuranceDetails?.nhisNumber ||
+        (patientRecord?.paymentMode === 'nhis' ? (patientRecord?.insuranceDetails?.memberId || patientRecord?.insuranceDetails?.insuranceNumber) : '') ||
         ''
       ).trim();
       const expiry = nhisExpiryInput || patientRecord?.nhisExpiryDate || patientRecord?.insuranceDetails?.endDate;
@@ -461,9 +461,9 @@ export default function NewAttendanceModal({
 
   // ✅ FIXED: currentInsuranceProvider uses resolvedPatient + fallback object when list is loading
   const resolvedProviderId = resolveInsuranceProviderId(resolvedPatient);
-  const resolvedNhisNumber = resolvedPatient?.nhisNumber || resolvedPatient?.insuranceDetails?.memberId || resolvedPatient?.insuranceDetails?.insuranceNumber || '';
-  const resolvedNhisActive = resolvedPatient?.nhisActive ?? resolvedPatient?.insuranceDetails?.isActive;
-  const resolvedNhisExpiry = resolvedPatient?.nhisExpiryDate || resolvedPatient?.insuranceDetails?.endDate;
+  const resolvedNhisNumber = resolvedPatient?.nhisNumber || resolvedPatient?.insuranceDetails?.nhisNumber || (resolvedPatient?.paymentMode === 'nhis' ? (resolvedPatient?.insuranceDetails?.memberId || resolvedPatient?.insuranceDetails?.insuranceNumber) : '') || '';
+  const resolvedNhisActive = resolvedPatient?.nhisActive ?? (resolvedPatient?.paymentMode === 'nhis' ? resolvedPatient?.insuranceDetails?.isActive : undefined);
+  const resolvedNhisExpiry = resolvedPatient?.nhisExpiryDate || (resolvedPatient?.paymentMode === 'nhis' ? resolvedPatient?.insuranceDetails?.endDate : undefined);
   const effectiveNhisExpiry = nhisExpiryInput || resolvedNhisExpiry;
   const resolvedNhisExpiryDate = effectiveNhisExpiry
     ? new Date(`${String(effectiveNhisExpiry).slice(0, 10)}T23:59:59`)
@@ -625,11 +625,7 @@ export default function NewAttendanceModal({
               <div className="mx-4 mb-4 rounded-lg border border-[var(--icon-purple-text)]/25 bg-[var(--icon-purple-bg)] px-3 py-2">
                 <p className="text-xs font-semibold text-[var(--icon-purple-text)]">Insurance: {currentInsuranceProvider.name}</p>
                 <p className="mt-0.5 text-[11px] text-[var(--icon-purple-text)]">
-                  {/\bpremier\s+health\b/i.test(String(currentInsuranceProvider.name || ''))
-                    ? 'Benefit caps'
-                    : currentInsuranceProvider.coveragePercentage !== '—'
-                      ? `Coverage: ${currentInsuranceProvider.coveragePercentage}%`
-                      : ''}
+                  {/\bpremier\s+health\b/i.test(String(currentInsuranceProvider.name || '')) ? 'Benefit caps' : 'Provider selected'}
                   {currentInsuranceProvider.isActive ? ' · Active' : ' · Inactive'}
                 </p>
               </div>
