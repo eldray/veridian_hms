@@ -161,8 +161,8 @@ export default function Login() {
 
   const handleCompleteReset = async (e: FormEvent) => {
     e.preventDefault();
-    if (!resetCode.trim() || newResetPassword.length !== 8) {
-      toastError('Check your details', 'Enter the one-time code and a password of exactly 8 characters.');
+    if (!resetCode.trim() || newResetPassword.length < 8) {
+      toastError('Check your details', 'Enter the one-time code and a password of at least 8 characters.');
       return;
     }
     if (newResetPassword !== confirmResetPassword) {
