@@ -2635,6 +2635,29 @@ export const updatePurchaseInvoice = (id: string, data: any) =>
 export const deletePurchaseInvoice = (id: string) =>
   api.delete(`/purchase-invoices/${id}`).then(r => r.data);
 
+export interface SupplierRecord {
+  id: string;
+  name: string;
+  contactPerson?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  notes?: string | null;
+  isActive: boolean;
+  invoiceCount: number;
+  totalPurchaseValue: number;
+  lastPurchaseDate?: string | null;
+}
+
+export const getSuppliers = () =>
+  api.get('/purchase-invoices/suppliers').then(r => r.data?.data || r.data);
+
+export const createSupplier = (data: Partial<SupplierRecord>) =>
+  api.post('/purchase-invoices/suppliers', data).then(r => r.data?.data || r.data);
+
+export const updateSupplier = (id: string, data: Partial<SupplierRecord>) =>
+  api.put(`/purchase-invoices/suppliers/${id}`, data).then(r => r.data?.data || r.data);
+
 // ──────────────────────────────────────────────
 // STOCK MANAGEMENT
 // ──────────────────────────────────────────────
