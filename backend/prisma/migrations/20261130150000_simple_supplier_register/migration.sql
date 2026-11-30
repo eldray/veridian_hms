@@ -1,5 +1,7 @@
 -- Create a simple supplier directory and link existing purchase invoices.
-CREATE TABLE "suppliers" (
+-- Keep this migration safe to retry if PostgreSQL applied some statements before
+-- a previous attempt failed.
+CREATE TABLE IF NOT EXISTS "suppliers" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "contactPerson" TEXT,
@@ -13,11 +15,13 @@ CREATE TABLE "suppliers" (
     CONSTRAINT "suppliers_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX "suppliers_name_key" ON "suppliers"("name");
-CREATE INDEX "suppliers_name_idx" ON "suppliers"("name");
-CREATE INDEX "suppliers_isActive_idx" ON "suppliers"("isActive");
+CREATE UNIQUE INDEX IF NOT EXISTS "suppliers_name_key" ON "suppliers"("name");
+CREATE INDEX IF NOT EXISTS "suppliers_name_idx" ON "suppliers"("name");
+CREATE INDEX IF NOT EXISTS "suppliers_isActive_idx" ON "suppliers"("isActive");
 
-ALTER TABLE "invoices" ADD COLUMN "supplierId" TEXT;
+-- Prisma's Invoice model has no @@map, so PostgreSQL stores it as "Invoice",
+-- not the lowercase plural name "invoices".
+ALTER TABLE "Invoice" ADD COLUMN IF NOT EXISTS "supplierId" TEXT;
 
 -- Preserve historical supplier names by creating one supplier record per
 -- distinct non-empty name, then linking the old invoices to those records.
@@ -27,19 +31,29 @@ SELECT
     MIN(BTRIM("supplierName")),
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
-FROM "invoices"
+FROM "Invoice"
 WHERE BTRIM(COALESCE("supplierName", '')) <> ''
 GROUP BY LOWER(BTRIM("supplierName"))
 ON CONFLICT ("name") DO NOTHING;
 
-UPDATE "invoices" AS invoice
+UPDATE "Invoice" AS invoice
 SET "supplierId" = supplier."id"
 FROM "suppliers" AS supplier
-WHERE LOWER(BTRIM(invoice."supplierName")) = LOWER(supplier."name");
+WHERE LOWER(BTRIM(invoice."supplierName")) = LOWER(BTRIM(supplier."name"))
+  AND invoice."supplierId" IS NULL;
 
-CREATE INDEX "invoices_supplierId_idx" ON "invoices"("supplierId");
+CREATE INDEX IF NOT EXISTS "Invoice_supplierId_idx" ON "Invoice"("supplierId");
 
-ALTER TABLE "invoices"
-ADD CONSTRAINT "invoices_supplierId_fkey"
-FOREIGN KEY ("supplierId") REFERENCES "suppliers"("id")
-ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Invoice_supplierId_fkey'
+      AND conrelid = '"Invoice"'::regclass
+  ) THEN
+    ALTER TABLE "Invoice"
+    ADD CONSTRAINT "Invoice_supplierId_fkey"
+    FOREIGN KEY ("supplierId") REFERENCES "suppliers"("id")
+    ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
