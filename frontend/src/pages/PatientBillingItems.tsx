@@ -1362,21 +1362,24 @@ export default function PatientBillingItems() {
                                     <tfoot>
                                       <tr className="bg-[var(--bg-main)] border-t-2 border-[var(--border-color)]">
                                         <td />
-                                        <td colSpan={!isCashPayment ? 5 : 3} className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">
+                                        <td colSpan={3} className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">
                                           Category Total
+                                        </td>
+                                        <td className="px-3 py-2.5 text-right text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                                          {formatCurrency(items.reduce((s, i) => s + Number(i.lineTotal || 0), 0))}
                                         </td>
                                         {!isCashPayment && (
                                           <>
                                             <td className="px-3 py-2.5 text-right text-sm font-bold text-[var(--icon-green-text)] tabular-nums">
-                                              {formatCurrency(items.reduce((s, i) => s + i.insuranceCoveredAmount, 0))}
+                                              {formatCurrency(items.reduce((s, i) => s + Number(i.insuranceCoveredAmount || 0), 0))}
                                             </td>
                                             <td className="px-3 py-2.5 text-right text-sm font-bold text-[var(--text-primary)] tabular-nums">
-                                              {formatCurrency(items.reduce((s, i) => s + i.patientPayableAmount, 0))}
+                                              {formatCurrency(items.reduce((s, i) => s + Number(i.patientPayableAmount || 0), 0))}
                                             </td>
                                           </>
                                         )}
                                         <td className="px-3 py-2.5 text-right text-sm font-bold text-[var(--icon-green-text)] tabular-nums">
-                                          {formatCurrency(items.reduce((s, i) => s + (i.paidAmount || 0), 0))}
+                                          {formatCurrency(items.reduce((s, i) => s + Number(i.paidAmount || 0), 0))}
                                         </td>
                                         <td className={cn(
                                           'px-3 py-2.5 text-right text-sm font-bold tabular-nums',
