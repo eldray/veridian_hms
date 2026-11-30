@@ -283,8 +283,8 @@ export default function CollectionsReport({
         )}
       </Card>
 
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 items-start">
-        <Card title="Financial Breakdown" description="What the receipts were spent on, grouped by the service catalog each line was charged against" icon={Layers} accent="cyan" padded={false} className="xl:col-span-2 min-w-0">
+      <div className="grid grid-cols-1 xl:grid-cols-4 gap-4 items-start">
+        <Card title="Financial Breakdown" description="What the receipts were spent on, grouped by the service catalog each line was charged against" icon={Layers} accent="cyan" padded={false} className="xl:col-span-1 min-w-0">
           <div className={cn(TABLE_SHELL, "overflow-x-auto")}>
             <table className="w-full text-sm">
               <thead className={TH_ROW}>
