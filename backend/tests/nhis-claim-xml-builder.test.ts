@@ -126,6 +126,15 @@ describe('NHIS claim XML itemization safeguards', () => {
     expect(xml).toContain('<includesPharmacy>1</includesPharmacy>');
   });
 
+  it('exports an undispensed prescription with a zero dispensed quantity', () => {
+    const xml = builder.buildSingleClaimXml(exportableClaim({ items: [
+      ...exportableClaim().items,
+      { itemCategory: 'medicine', code: 'PARACETA01', quantity: 0, serviceDate: new Date('2026-10-01T10:00:00Z'), prescriptionText: '500mg bd x 3 days', lineTotal: 0, unitPrice: 0 },
+    ] }), hospital);
+    expect(xml).toContain('<medicineCode>PARACETA01</medicineCode>');
+    expect(xml).toContain('<dispensedQty>0</dispensedQty>');
+  });
+
   it('blocks an investigation without its own service date instead of using claim creation date', () => {
     const claim = exportableClaim({ items: [
       ...exportableClaim().items,
