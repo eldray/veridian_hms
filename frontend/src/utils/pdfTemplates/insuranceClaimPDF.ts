@@ -22,9 +22,9 @@ export const generateInsuranceClaimHTML = (claim: any, patient: any, hospital: a
   const att = claim?.Attendance || {};
   const diagnoses = diagnosesOf(att);
   const claimDiagnoses = [...diagnoses, ...(Array.isArray(claim?.items) ? claim.items.filter((item: any) => String(item.itemCategory || "").toLowerCase() === "diagnosis").map((item: any) => ({ name: String(item.description || item.name || "").trim(), code: String(item.code || item.icd10 || "").trim(), type: String(item.diagnosisType || item.type || "").replace(/_/g, " ").trim() })) : [])].filter((d: any, index: number, list: any[]) => list.findIndex((x: any) => x.code === d.code && x.name === d.name) === index);
-  const labTests: any[] = att.LabTest || [];
-  const scans: any[] = att.Scan || [];
-  const medications: any[] = att.Medication || [];
+  const labTests: any[] = (att.LabTest || []).filter((item: any) => item.status !== 'cancelled');
+  const scans: any[] = (att.Scan || []).filter((item: any) => item.status !== 'cancelled');
+  const medications: any[] = (att.Medication || []).filter((item: any) => item.status !== 'cancelled');
   const procedures: any[] = att.Procedure || [];
   const services: any[] = att.ServiceRendered || [];
 
@@ -60,8 +60,8 @@ export const generateInsuranceClaimHTML = (claim: any, patient: any, hospital: a
 
   // ── Line items ────────────────────────────────────────────────────────────────
   const medItems = medications.map((m) => {
-    const unit = n(m.unitPrice ?? m.dispensedUnitCost);
-    const qty = n(m.quantity) || 1;
+    const qty = m.status === 'prescribed' ? 0 : n(m.dispensedQuantity ?? (['dispensed', 'administered'].includes(String(m.status)) || !m.status ? m.quantity : 0));
+    const unit = qty > 0 ? n(m.unitPrice ?? m.dispensedUnitCost) : 0;
     return {
       code: m.StockItem?.drugCode || m.code || '',
       name: m.name || m.ServiceCatalog?.name || 'Medicine',

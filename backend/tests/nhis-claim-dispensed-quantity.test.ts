@@ -6,8 +6,16 @@ describe('NHIS medicine claim quantity', () => {
     expect(nhisClaimMedicineQuantity({ quantity: 30, dispensedQuantity: 12 })).toBe(12);
   });
 
-  it('uses the prescribed quantity for legacy records without a dispense quantity', () => {
-    expect(nhisClaimMedicineQuantity({ quantity: 30, dispensedQuantity: null })).toBe(30);
+  it('keeps an undispensed prescription at zero even when the prescribed quantity is positive', () => {
+    expect(nhisClaimMedicineQuantity({ status: 'prescribed', quantity: 30, dispensedQuantity: null })).toBe(0);
+  });
+
+  it('preserves legacy dispensed quantities when the dispense field was not yet recorded', () => {
+    expect(nhisClaimMedicineQuantity({ status: 'dispensed', quantity: 30, dispensedQuantity: null })).toBe(30);
+  });
+
+  it('does not count cancelled prescriptions', () => {
+    expect(nhisClaimMedicineQuantity({ status: 'cancelled', quantity: 30, dispensedQuantity: 30 })).toBe(0);
   });
 
   it('does not turn an explicitly recorded zero dispense into a full-quantity claim', () => {

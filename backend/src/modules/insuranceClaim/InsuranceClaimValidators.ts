@@ -22,9 +22,9 @@ export const UpdateClaimDraftSchema = z.object({
 const ClaimItemSchema = z.object({
   itemCategory: z.enum(['diagnosis', 'investigation', 'medicine', 'procedure', 'service', 'gdrg']),
   itemType: z.string().max(4).nullable().optional(),
-  code: z.string().min(1),
+  code: z.string(),
   description: z.string().min(1),
-  quantity: z.number().int().positive().optional(),
+  quantity: z.number().int().nonnegative().optional(),
   noOfDays: z.number().int().positive().nullable().optional(),
   unitPrice: z.number().nonnegative().optional(),
   lineTotal: z.number().nonnegative().optional(),
@@ -43,6 +43,14 @@ const ClaimItemSchema = z.object({
   scanId: z.string().nullable().optional(),
   procedureId: z.string().nullable().optional(),
   medicationId: z.string().nullable().optional(),
+}).superRefine((item, ctx) => {
+  // Zero is valid only for a prescribed medicine not supplied by the hospital.
+  if (item.quantity === 0 && item.itemCategory !== 'medicine') {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['quantity'], message: 'Only medicine claim lines may have zero quantity.' });
+  }
+  if (!item.code.trim() && !(item.itemCategory === 'medicine' && item.quantity === 0)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['code'], message: 'A code is required for every billable claim item.' });
+  }
 });
 
 export const ReplaceClaimItemsSchema = z.object({
