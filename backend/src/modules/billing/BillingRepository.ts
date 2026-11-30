@@ -135,7 +135,10 @@ export class BillingRepository extends BaseRepository<any, any, any> {
         CorporateAccount: { select: { id: true, companyName: true, creditLimit: true, currentBalance: true, discountPercentage: true } },
         Payment: {
           orderBy: { transactionDate: 'desc' },
-          include: { refunds: { orderBy: { refundedAt: 'asc' } } }
+          include: {
+            refunds: { orderBy: { refundedAt: 'asc' } },
+            allocations: { include: { billLineItem: true } },
+          }
         },
         Refund: {
           orderBy: { refundedAt: 'desc' },
@@ -311,6 +314,38 @@ export class BillingRepository extends BaseRepository<any, any, any> {
         if (!bill) throw new Error('Bill not found');
         const amount = Math.round(toNumber(paymentData.amount) * 100) / 100;
         if (!Number.isFinite(amount) || amount <= 0) throw new Error('Payment amount must be greater than zero.');
+
+        // Persist the cashier's exact item selection. A partial collection is applied in
+        // selection order and cannot spill into unselected or insurer-covered bill lines.
+        const selectedIds: string[] | undefined = Array.isArray(paymentData.selectedLineItemIds)
+          ? [...new Set(paymentData.selectedLineItemIds.map((value: unknown) => String(value)))]
+          : undefined;
+        let itemAllocations: { billLineItemId: string; amount: number }[] = [];
+        if (selectedIds) {
+          if (!selectedIds.length) throw Object.assign(new Error('Select at least one bill item for this payment.'), { statusCode: 400 });
+          const lines = await tx.billLineItem.findMany({
+            where: { id: { in: selectedIds }, billId: id, isVoided: false },
+            include: { paymentAllocations: { where: { payment: { isVoided: false } }, select: { amount: true } } },
+          });
+          if (lines.length !== selectedIds.length) throw Object.assign(new Error('One or more selected bill items are no longer available. Refresh the bill and try again.'), { statusCode: 409 });
+          const byId = new Map(lines.map((line: any) => [line.id, line]));
+          let remaining = Math.round(amount * 100);
+          const available = selectedIds.map((lineId) => {
+            const line: any = byId.get(lineId);
+            const alreadyPaid = (line.paymentAllocations || []).reduce((sum: number, allocation: any) => sum + Math.round(toNumber(allocation.amount) * 100), 0);
+            const liability = Math.max(0, Math.round((toNumber(line.patientPayableAmount) + toNumber(line.vatAmount)) * 100) - alreadyPaid);
+            return { billLineItemId: lineId, remainingCents: liability };
+          });
+          const selectedOutstanding = available.reduce((sum, line) => sum + line.remainingCents, 0);
+          if (remaining > selectedOutstanding) throw Object.assign(new Error(`Payment exceeds the selected items' outstanding amount (${(selectedOutstanding / 100).toFixed(2)}).`), { statusCode: 409 });
+          for (const line of available) {
+            if (remaining <= 0) break;
+            const allocatedCents = Math.min(remaining, line.remainingCents);
+            if (allocatedCents > 0) itemAllocations.push({ billLineItemId: line.billLineItemId, amount: allocatedCents / 100 });
+            remaining -= allocatedCents;
+          }
+        }
+
         const changed = await tx.bill.updateMany({
           where: { id, balance: { gte: amount }, status: { not: 'cancelled' } },
           data: { paidAmount: { increment: amount }, balance: { decrement: amount } }
@@ -327,7 +362,13 @@ export class BillingRepository extends BaseRepository<any, any, any> {
           include: { Patient: { select: { surname: true, otherNames: true, folderNumber: true, contact: true } }, Attendance: { select: { attendanceNumber: true, attendanceType: true } }, CorporateAccount: true }
         });
         const payment = await tx.payment.create({
-          data: { billId: id, amount, paymentMethod: paymentData.paymentMethod, reference: paymentData.reference || null, idempotencyKey, receivedById: paymentData.userId, notes: paymentData.notes, transactionDate: new Date() }
+          data: {
+            billId: id, amount, paymentMethod: paymentData.paymentMethod,
+            reference: paymentData.reference || null, idempotencyKey,
+            receivedById: paymentData.userId, notes: paymentData.notes, transactionDate: new Date(),
+            ...(itemAllocations.length ? { allocations: { create: itemAllocations } } : {}),
+          },
+          include: { allocations: { include: { billLineItem: true } } },
         });
         await appendPaymentFinancialAudit(tx, paymentData.userId, payment, bill, updatedBill, 'billing_repository_manual_or_confirmed_payment');
         if (current.attendanceId) await this.syncAttendanceFinancials(tx, current.attendanceId, { ...current, balance: newBalance });
@@ -598,6 +639,7 @@ export class BillingRepository extends BaseRepository<any, any, any> {
       orderBy: { transactionDate: 'desc' },
       include: {
         User: { select: { id: true, fullName: true, username: true } },
+        allocations: { include: { billLineItem: { select: { id: true, description: true, quantity: true, lineTotal: true, patientPayableAmount: true, serviceType: true, serviceCatalog: { select: { serviceCategory: true, subType: true, StockItem: { select: { isMedication: true, category: true } } } }, wardChargeRecord: { select: { ward: { select: { wardName: true } } } } } } } },
         Bill: { select: COLLECTION_BILL_SELECT }
       }
     });
