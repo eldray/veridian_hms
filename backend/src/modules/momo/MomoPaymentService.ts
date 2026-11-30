@@ -144,6 +144,18 @@ export class MomoPaymentService {
           }
         }
         if (amount > money(lockedBill.balance)) throw Object.assign(new Error('Payment amount exceeds the outstanding balance.'), { statusCode: 409 });
+        const selectedIds = [...new Set(input.selectedLineItemIds || [])];
+        if (!selectedIds.length) throw Object.assign(new Error('Select at least one bill item for this payment.'), { statusCode: 400 });
+        const selectedLines = await tx.billLineItem.findMany({
+          where: { id: { in: selectedIds }, billId: input.billId, isVoided: false },
+          include: { paymentAllocations: { where: { payment: { isVoided: false } }, select: { amount: true } } },
+        });
+        if (selectedLines.length !== selectedIds.length) throw Object.assign(new Error('One or more selected bill items are no longer available. Refresh the bill.'), { statusCode: 409 });
+        const selectedOutstandingCents = selectedLines.reduce((sum: number, line: any) => {
+          const alreadyPaid = (line.paymentAllocations || []).reduce((total: number, allocation: any) => total + Math.round(money(allocation.amount) * 100), 0);
+          return sum + Math.max(0, Math.round((money(line.patientPayableAmount) + money(line.vatAmount)) * 100) - alreadyPaid);
+        }, 0);
+        if (Math.round(amount * 100) > selectedOutstandingCents) throw Object.assign(new Error('Payment amount exceeds the selected items’ outstanding balance.'), { statusCode: 409 });
         const pending = tx.momoPaymentIntent.findFirst
           ? await tx.momoPaymentIntent.findFirst({
               where: { billId: input.billId, status: { in: ['initiating', 'pending'] } },
