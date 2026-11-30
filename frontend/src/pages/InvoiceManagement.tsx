@@ -44,11 +44,11 @@ const getDefaultInvoiceDateRange = () => {
 
 const titleCase = (s: any) => String(s ?? '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 
-interface InvoiceItem { id?: string; stockItemId: string; quantity: number; unitCost: number; batchNumber?: string; expiryDate?: string; StockItem?: { name: string; unitOfMeasure: string; currentStock: number }; }
+interface InvoiceItem { id?: string; stockItemId: string; quantity: number; unitCost: number | null; batchNumber?: string; expiryDate?: string; recoveredFromMovement?: boolean; StockItem?: { name: string; unitOfMeasure: string; currentStock?: number }; }
 interface Invoice {
   id: string; invoiceNumber: string; supplierName: string; supplierId?: string | null; invoiceDate: string; totalAmount: number; notes?: string;
   createdById: string; createdAt: string; updatedAt: string; InvoiceItem?: InvoiceItem[]; invoiceItems?: InvoiceItem[]; items?: InvoiceItem[];
-  User?: { fullName: string }; StockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string }>; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
+  User?: { fullName: string }; StockTransaction?: Array<{ id: string; transactionType?: string; stockItemId?: string; quantity?: number; StockItem?: { name: string; drugCode?: string; unitOfMeasure?: string } }>; receivedAtDepartmentId?: string; receivedAtDepartment?: { id: string; name: string };
   receivedAtWardId?: string; receivedAtWard?: { id: string; wardName: string };
 }
 
@@ -120,7 +120,22 @@ function SearchableStockItemSelect({ value, onChange, items, placeholder = 'Sear
 const getInvoiceItems = (invoice: Invoice | null | undefined): InvoiceItem[] => {
   if (!invoice) return [];
   const record = invoice as Invoice & { invoiceItems?: InvoiceItem[]; items?: InvoiceItem[] };
-  return record.InvoiceItem ?? record.invoiceItems ?? record.items ?? [];
+  const savedItems = record.InvoiceItem ?? record.invoiceItems ?? record.items ?? [];
+  if (savedItems.length) return savedItems;
+  // Legacy invoices may have purchase movements but no InvoiceItem rows.
+  // Recover item identity and received quantity only; historic unit cost and
+  // batch data are not stored on StockTransaction and must never be guessed.
+  return (invoice.StockTransaction || [])
+    .filter((movement) => movement.transactionType === 'purchase' && movement.stockItemId)
+    .map((movement) => ({
+      id: movement.id,
+      stockItemId: movement.stockItemId as string,
+      quantity: Number(movement.quantity || 0),
+      unitCost: null,
+      batchNumber: undefined,
+      recoveredFromMovement: true,
+      StockItem: movement.StockItem,
+    }));
 };
 
 const getInvoiceItemCount = (invoice: Invoice): number => {
@@ -679,6 +694,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-3">Invoice Items</h3>
+                {getInvoiceItems(selectedInvoice).some(item => item.recoveredFromMovement) && <div className="mb-3 rounded-lg border border-[var(--icon-yellow-bg)] bg-[var(--icon-yellow-bg)]/20 px-3 py-2 text-xs text-[var(--text-secondary)]">These item names and received quantities were recovered from the stock receipt ledger. Original unit costs and batch details were not stored for these lines, so they are intentionally not estimated.</div>}
                 <div className="border border-[var(--border-color)] rounded-lg overflow-hidden">
                   <table className="w-full text-sm">
                     <thead className={TH_ROW}><tr><th className={TH}>Item</th><th className={cn(TH, 'text-center')}>Quantity</th><th className={cn(TH, 'text-right')}>Unit Cost</th><th className={cn(TH, 'text-right')}>Total</th><th className={TH}>Batch #</th></tr></thead>
@@ -687,8 +703,8 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
                         <tr key={idx} className={TR}>
                           <td className={cn(TD, 'whitespace-normal')}>{item.StockItem?.name || getStockItemName(item.stockItemId)}</td>
                           <td className={cn(TD, 'text-center')}>{item.quantity} {item.StockItem?.unitOfMeasure || getStockItemUnit(item.stockItemId)}</td>
-                          <td className={cn(TD, 'text-right')}>${item.unitCost.toFixed(2)}</td>
-                          <td className={cn(TD, 'text-right font-medium text-[var(--icon-green-text)]')}>${(item.quantity * item.unitCost).toFixed(2)}</td>
+                          <td className={cn(TD, 'text-right')}>{item.unitCost == null ? '—' : `${Number(item.unitCost).toFixed(2)}`}</td>
+                          <td className={cn(TD, 'text-right font-medium text-[var(--icon-green-text)]')}>{item.unitCost == null ? '—' : `${(item.quantity * Number(item.unitCost)).toFixed(2)}`}</td>
                           <td className={TD_MUTED}>{item.batchNumber || '—'}</td>
                         </tr>
                       ))}
