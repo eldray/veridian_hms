@@ -47,8 +47,8 @@ async function resolvePostgresTool(
       process.env.ProgramW6432,
       process.env.ProgramFiles,
       process.env['ProgramFiles(x86)'],
-      'C:\\\\Program Files',
-      'C:\\\\Program Files (x86)',
+      'C:\\Program Files',
+      'C:\\Program Files (x86)',
     ].filter((value): value is string => Boolean(value));
 
     for (const root of roots) {
