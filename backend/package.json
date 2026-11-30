@@ -5,7 +5,7 @@
   "main": "src/server.ts",
   "type": "module",
   "scripts": {
-    "prestart": "prisma generate --schema=prisma/schema.prisma",
+    "prestart": "prisma migrate deploy --schema=prisma/schema.prisma && prisma generate --schema=prisma/schema.prisma",
     "start": "tsx src/server.ts",
     "predev": "prisma generate --schema=prisma/schema.prisma",
     "dev": "tsx watch src/server.ts",
