@@ -86,7 +86,10 @@ export class AuthService {
     return {
       id: user.id, username: user.username, fullName: user.fullName, role: user.role,
       seniority: user.seniority, email: user.email, phone: user.phone, imageUrl: user.imageUrl,
-      departmentId: user.departmentId, department: user.department, isActive: user.isActive,
+      departmentId: user.departmentId,
+      department: user.department || (Array.isArray(user.departments) && user.departments.length === 1 ? user.departments[0] : null),
+      departments: user.departments || [],
+      isActive: user.isActive,
       version: user.version,
       createdAt: user.createdAt,
     };

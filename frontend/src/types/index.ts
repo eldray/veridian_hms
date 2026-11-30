@@ -320,6 +320,7 @@ export interface User {
   specialization?: string;
   departmentId?: string;
   department?: Department;
+  departments?: Department[];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
