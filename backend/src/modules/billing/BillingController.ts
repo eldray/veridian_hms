@@ -71,6 +71,8 @@ export class BillingController extends BaseController {
     body('amount').isFloat({ min: 0.01 }).withMessage('Valid amount is required'),
     body('paymentMethod').isIn(['cash', 'card', 'bank_transfer', 'cheque']).withMessage('Valid payment method is required'),
     body('idempotencyKey').isUUID().withMessage('A valid payment idempotency key is required'),
+    body('selectedLineItemIds').optional().isArray({ min: 1 }).withMessage('Select at least one bill item.'),
+    body('selectedLineItemIds.*').optional().isString().notEmpty(),
 
     this.asyncHandler(async (req: AuthRequest, res: Response) => {
       const errors = validationResult(req);
