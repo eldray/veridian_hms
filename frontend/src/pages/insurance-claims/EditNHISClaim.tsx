@@ -1076,14 +1076,28 @@ export default function EditNHISClaim() {
           })));
           return;
         }
-        // A line saved before it carried an amount is quoted the way the save would price it.
-        const byCode = new Map(quotes.map(q => [String(q.code), q]));
-        setMedicines(prev => prev.map(m => {
-          if (m.unitPrice != null || m.lineTotal != null) return m;
-          const quote = byCode.get(String(m.code));
-          if (!quote) return m;
-          return { ...m, unitPrice: quote.unitPrice, lineTotal: Math.round(quote.unitPrice * (Number(m.quantity) || 1) * 100) / 100 };
-        }));
+        // Refresh each saved line from the attendance's actual dispensed quantity and
+        // append prescriptions that were not present when an older draft was first created.
+        const byMedicationId = new Map(quotes.filter(q => q.medicationId).map(q => [String(q.medicationId), q]));
+        const byCode = new Map(quotes.filter(q => q.code).map(q => [String(q.code), q]));
+        const toMedicine = (q: NhisMedicineQuote): MedicineItem => ({
+          code: q.code, medicationId: q.medicationId, description: q.description,
+          quantity: q.quantity, date: q.date, prescription: q.prescription,
+          stockItemId: q.stockItemId, serviceCatalogId: q.serviceCatalogId ?? undefined,
+          unitPrice: q.unitPrice, lineTotal: q.lineTotal, sourceStatus: q.sourceStatus,
+          authorizationRequired: q.authorizationRequired === true,
+        });
+        setMedicines(prev => {
+          const existingIds = new Set(prev.map(m => m.medicationId).filter(Boolean).map(String));
+          const refreshed = prev.map(m => {
+            const quote = (m.medicationId ? byMedicationId.get(String(m.medicationId)) : undefined)
+              ?? byCode.get(String(m.code));
+            if (!quote) return m;
+            return { ...m, quantity: quote.quantity, unitPrice: quote.unitPrice, lineTotal: quote.lineTotal, sourceStatus: quote.sourceStatus };
+          });
+          const additions = quotes.filter(q => q.medicationId && !existingIds.has(String(q.medicationId))).map(toMedicine);
+          return [...refreshed, ...additions];
+        });
       })
       .catch(() => { if (!cancelled) { setNhisQuotes([]); setNhisUnclaimable([]); } });
     return () => { cancelled = true; };
