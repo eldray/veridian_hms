@@ -1812,6 +1812,8 @@ export const updateMedicationStatus = async (
     quantity?: number;
     dispensedUnitCost?: number;
     batchNumber?: string;
+    returnConfirmed?: boolean;
+    returnReason?: string;
   }
 ) => {
   const response = await api.patch(`/encounters/${encounterId}/medications/${medicationId}`, data);
