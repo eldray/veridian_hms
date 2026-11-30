@@ -1163,6 +1163,7 @@ model BillLineItem {
   voidedBy         User?                @relation("BillLineItem_voidedBy", fields: [voidedById], references: [id])
   wardChargeRecord WardChargeRecord? // NEW: Linked to Ward Charges
   claimItems       InsuranceClaimItem[]
+  paymentAllocations PaymentAllocation[]
 
   @@index([billId])
   @@index([serviceCatalogId])
@@ -1220,6 +1221,7 @@ model Payment {
   User     User  @relation("Payment_receivedBy", fields: [receivedById], references: [id])
   voidedBy User? @relation("Payment_voidedBy", fields: [voidedById], references: [id])
   refunds  Refund[]
+  allocations PaymentAllocation[]
 
   @@index([billId])
   @@index([transactionDate])
