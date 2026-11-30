@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/UserManagement.tsx — THE ONLY User Management page.
 // MERGED: this file now contains everything that used to live in two places:
@@ -650,7 +651,7 @@ export default function UserManagement() {
                       <tr key={d.id} className="hover:bg-[var(--bg-main)]">
                         <td className="px-3 py-3 font-medium text-[var(--text-primary)]">{d.staff?.user.fullName || '—'}</td>
                         <td className="px-3 py-3 text-[var(--text-primary)] font-medium">{d.title || d.type}</td>
-                        <td className="px-3 py-3 text-[var(--text-secondary)]">{d.expiryDate ? new Date(d.expiryDate).toLocaleDateString() : '—'}</td>
+                        <td className="px-3 py-3 text-[var(--text-secondary)]">{d.expiryDate ? formatDate(d.expiryDate) : '—'}</td>
                         <td className="px-3 py-3 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${d.isVerified ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]'}`}>{d.isVerified ? 'Verified' : 'Pending'}</span></td>
                       </tr>
                     ))}
@@ -763,8 +764,8 @@ export default function UserManagement() {
                             <td className="px-3 py-3 font-medium text-[var(--text-primary)] whitespace-nowrap">{u?.fullName || 'Unknown'}</td>
                             <td className="px-3 py-3 whitespace-nowrap"><span className="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-[var(--bg-main)] text-[var(--text-secondary)]">{l.leaveType?.toUpperCase()}</span></td>
                             <td className="px-3 py-3 whitespace-nowrap">{renderLeaveStatusBadge(l.status)}</td>
-                            <td className="px-3 py-3 whitespace-nowrap">{new Date(l.startDate).toLocaleDateString()}</td>
-                            <td className="px-3 py-3 whitespace-nowrap">{new Date(l.endDate).toLocaleDateString()}</td>
+                            <td className="px-3 py-3 whitespace-nowrap">{formatDate(l.startDate)}</td>
+                            <td className="px-3 py-3 whitespace-nowrap">{formatDate(l.endDate)}</td>
                             <td className="px-3 py-3 whitespace-nowrap">{l.totalDays} day{l.totalDays !== 1 ? 's' : ''}</td>
                             <td className="px-3 py-3 text-[var(--text-secondary)]">{l.reason || '—'}</td>
                             <td className="px-3 py-3 text-[var(--icon-green-text)] whitespace-nowrap">{l.approver?.fullName || '—'}</td>
