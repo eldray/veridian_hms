@@ -174,6 +174,7 @@ const normalizeBillForDisplay = (bill: ProcessedBill): ProcessedBill => ({
   ...bill,
   BillLineItem: (bill.BillLineItem || []).map((item: any) => {
     const patientLiability = Number(item.patientPayableAmount ?? item.lineTotal ?? 0);
+    const totalPatientLiability = patientLiability + Number(item.vatAmount || 0);
     const allocatedCollected = (bill.Payment || bill.payments || []).filter((payment: any) => !payment.isVoided)
       .reduce((paymentSum: number, payment: any) => {
         const allocated = (payment.allocations || [])
@@ -184,14 +185,14 @@ const normalizeBillForDisplay = (bill: ProcessedBill): ProcessedBill => ({
         return paymentSum + allocated * netRatio;
       }, 0);
     const actualCollected = allocatedCollected > 0 ? allocatedCollected : Number(item.paidAmount ?? 0);
-    const coveredByInsurer = Number(item.insuranceCoveredAmount ?? 0) > 0 && patientLiability <= 0;
+    const coveredByInsurer = Number(item.insuranceCoveredAmount ?? 0) > 0 && totalPatientLiability <= 0;
     // "Paid" means money actually collected from the patient, never insurer coverage.
-    const actuallyPaid = !coveredByInsurer && patientLiability > 0 &&
-      actualCollected >= patientLiability - 0.01 && actualCollected > 0;
+    const actuallyPaid = !coveredByInsurer && totalPatientLiability > 0 &&
+      actualCollected >= totalPatientLiability - 0.01 && actualCollected > 0;
     return {
       ...item,
       paidAmount: actualCollected,
-      balance: item.balance ?? Math.max(0, patientLiability - actualCollected),
+      balance: item.balance ?? Math.max(0, totalPatientLiability - actualCollected),
       isFullyPaid: coveredByInsurer || actuallyPaid,
       isCoveredByInsurance: coveredByInsurer,
       serviceCategory: item.serviceCategory || item.serviceType || 'miscellaneous',
