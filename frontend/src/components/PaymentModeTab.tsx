@@ -1008,13 +1008,13 @@ function PrivateForm({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <FormRow>
-        <FormField label="Insurance number *">
+        <FormField label="Private insurance policy number *">
           <input
             type="text"
             required
             value={safeInsurance.insuranceNumber}
             onChange={(e) => updateInsuranceField('insuranceNumber', e.target.value)}
-            placeholder="e.g. MEM-00098765"
+            placeholder="Enter private insurer policy/member number"
             style={inputStyle}
           />
         </FormField>
