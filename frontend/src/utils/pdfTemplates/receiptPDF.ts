@@ -37,12 +37,7 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
     esc(money(i?.receiptAmount ?? i?.lineTotal ?? i?.total ?? 0).replace('GHS ', '')),
   ]);
 
-  const totals: string[][] = [
-    ['', '', '', '', 'Bill total', `<b>${esc(money(total))}</b>`],
-  ];
-  if (discount > 0) totals.push(['', '', '', '', 'Discount / waiver', `− ${esc(money(discount))}`]);
-  if (tax > 0) totals.push(['', '', '', '', 'VAT / levies', esc(money(tax))]);
-  if (insurance > 0) totals.push(['', '', '', '', 'Covered by insurer', `− ${esc(money(insurance))}`]);
+  // A payment receipt lists only the amount allocated to this payment; gross bill and insurer totals belong on the bill statement.
 
   const body = `
     ${docTitle('Payment receipt', { ref: receiptNo, refLabel: 'Receipt no.', date: paidAt, dateLabel: 'Date', status: balance <= 0 ? 'PAID IN FULL' : 'PART PAYMENT' })}
@@ -64,7 +59,7 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
         widths: ['11%', '37%', '13%', '7%', '16%', '16%'],
         align: [undefined, undefined, undefined, 'c', 'r', 'r'],
         rows,
-        foot: totals,
+        foot: [],
         empty: 'No item-level allocation was recorded for this payment',
       }),
     )}
