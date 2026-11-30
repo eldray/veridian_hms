@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/InvoiceManagement.tsx - COMPLETE UPDATED VERSION WITH SEARCHABLE ITEMS
 // Consistency fixes vs pasted version:
@@ -345,7 +346,7 @@ export default function InvoiceManagement() {
 
   const exportToCSV = () => {
     const headers = ['Invoice Number', 'Supplier', 'Date', 'Total Amount', 'Items Count', 'Created By'];
-    const csvData = sortedInvoices.map(inv => [inv.invoiceNumber, inv.supplierName, new Date(inv.invoiceDate).toLocaleDateString(), inv.totalAmount.toFixed(2), getInvoiceItemCount(inv), getCreator(inv)]);
+    const csvData = sortedInvoices.map(inv => [inv.invoiceNumber, inv.supplierName, formatDate(inv.invoiceDate), inv.totalAmount.toFixed(2), getInvoiceItemCount(inv), getCreator(inv)]);
     const csvContent = [headers, ...csvData].map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `invoices-${new Date().toISOString().split('T')[0]}.csv`;
@@ -492,7 +493,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
                     <td className={TD_MONO}>{invoice.invoiceNumber}</td>
                     <td className={TD}><div className="flex items-center gap-2"><Building className="w-3.5 h-3.5 text-[var(--text-tertiary)]" /><span className="text-[var(--text-primary)]">{invoice.supplierName}</span></div></td>
                     <td className={TD_MUTED}>{getReceivedAt(invoice)}</td>
-                    <td className={TD}><div className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5 text-[var(--text-tertiary)]" /><span className="text-[var(--text-secondary)]">{new Date(invoice.invoiceDate).toLocaleDateString()}</span></div></td>
+                    <td className={TD}><div className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5 text-[var(--text-tertiary)]" /><span className="text-[var(--text-secondary)]">{formatDate(invoice.invoiceDate)}</span></div></td>
                     <td className={cn(TD, 'text-right font-bold text-[var(--icon-green-text)]')}>${invoice.totalAmount.toFixed(2)}</td>
                     <td className={cn(TD, 'text-center')}><span className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]"><Package className="w-3 h-3" />{getInvoiceItemCount(invoice)} items</span></td>
                     <td className={TD_MUTED}>{getCreator(invoice)}</td>
@@ -650,7 +651,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
                         <td className={TD_MUTED}>{supplier.phone || '—'}</td>
                         <td className={cn(TD, 'text-center tabular-nums')}>{supplier.invoiceCount || 0}</td>
                         <td className={cn(TD, 'text-right font-medium tabular-nums')}>GHS {Number(supplier.totalPurchaseValue || 0).toFixed(2)}</td>
-                        <td className={TD_MUTED}>{supplier.lastPurchaseDate ? new Date(supplier.lastPurchaseDate).toLocaleDateString() : '—'}</td>
+                        <td className={TD_MUTED}>{supplier.lastPurchaseDate ? formatDate(supplier.lastPurchaseDate) : '—'}</td>
                         <td className={TD}><span className={supplier.isActive ? 'text-[var(--icon-green-text)]' : 'text-[var(--text-tertiary)]'}>{supplier.isActive ? 'Active' : 'Inactive'}</span></td>
                         <td className={cn(TD, 'text-center')}><Button size="xs" variant="ghost" icon={Edit} onClick={() => openEditSupplier(supplier)}>Edit</Button></td>
                       </tr>
@@ -691,7 +692,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div><p className="text-xs text-[var(--text-secondary)]">Supplier</p><p className="text-sm font-medium text-[var(--text-primary)] mt-0.5">{selectedInvoice.supplierName}</p></div>
                 <div><p className="text-xs text-[var(--text-secondary)]">Received At</p><p className="text-sm font-medium text-[var(--text-primary)] mt-0.5">{getReceivedAt(selectedInvoice)}</p></div>
-                <div><p className="text-xs text-[var(--text-secondary)]">Invoice Date</p><p className="text-sm text-[var(--text-primary)] mt-0.5">{new Date(selectedInvoice.invoiceDate).toLocaleDateString()}</p></div>
+                <div><p className="text-xs text-[var(--text-secondary)]">Invoice Date</p><p className="text-sm text-[var(--text-primary)] mt-0.5">{formatDate(selectedInvoice.invoiceDate)}</p></div>
                 <div><p className="text-xs text-[var(--text-secondary)]">Created By</p><p className="text-sm text-[var(--text-primary)] mt-0.5">{getCreator(selectedInvoice)}</p></div>
                 <div><p className="text-xs text-[var(--text-secondary)]">Created At</p><p className="text-sm text-[var(--text-primary)] mt-0.5">{new Date(selectedInvoice.createdAt).toLocaleString()}</p></div>
               </div>

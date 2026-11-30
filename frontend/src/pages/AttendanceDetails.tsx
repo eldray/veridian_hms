@@ -1,3 +1,4 @@
+import { formatDateTime as formatDisplayDateTime } from '../utils/dateFormat';
 // src/pages/AttendanceDetails.tsx - COMPLETE WITH MEDICAL ENTRIES, BILLING, AND VITALS DATA
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
@@ -790,13 +791,7 @@ export default function AttendanceDetails() {
       const date = new Date(dateString);
       if (isNaN(date.getTime())) return 'Invalid Date';
       
-      return date.toLocaleDateString('en-GH', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      return formatDisplayDateTime(date);
     } catch {
       return 'Invalid Date';
     }
@@ -1315,7 +1310,7 @@ export default function AttendanceDetails() {
                       <Td>{med.duration || '—'}</Td>
                       <Td><StatusBadge status={med.status || 'prescribed'} /></Td>
                       <Td>{med.prescribedBy?.fullName || med.User_Medication_prescribedByIdToUser?.fullName || med.createdBy?.fullName || '—'}</Td>
-                      <Td>{new Date(med.createdAt).toLocaleDateString()}</Td>
+                      <Td>{formatDate(med.createdAt)}</Td>
                     </tr>
                   ))}
                 </Table>
@@ -1372,7 +1367,7 @@ export default function AttendanceDetails() {
                       </Td>
                       <Td><StatusBadge status={test.status} /></Td>
                       <Td>{test.User_LabTest_performedByIdToUser?.fullName || test.requestedBy?.fullName || '—'}</Td>
-                      <Td>{new Date(test.requestedAt || test.createdAt).toLocaleDateString()}</Td>
+                      <Td>{formatDate(test.requestedAt || test.createdAt)}</Td>
                       <Td>
                         {test.result ? (
                           <button
@@ -1442,7 +1437,7 @@ export default function AttendanceDetails() {
                         </span>
                       </Td>
                       <Td><StatusBadge status={scan.status} /></Td>
-                      <Td>{new Date(scan.requestedAt || scan.createdAt).toLocaleDateString()}</Td>
+                      <Td>{formatDate(scan.requestedAt || scan.createdAt)}</Td>
                       <Td>
                         {scan.findings || scan.impression || scan.result ? (
                           <button

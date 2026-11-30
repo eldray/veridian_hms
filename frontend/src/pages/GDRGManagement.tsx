@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/GDRGManagement.tsx - UPDATED with consistent UI theme
 // DENSITY PASS (2026-11-15): page was the tallest Settings tab — space-y-6 p-6,
 // text-2xl stat cards, p-8 loading/empty states, p-6 modals, gap-6 main grid.
@@ -680,7 +681,7 @@ export default function GDRGManagement() {
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <div><span className="text-[var(--text-secondary)]">NHIA Tariff:</span><p className="font-medium text-[var(--icon-green-text)] mt-0.5">GHS {selectedTariff.nhiaTariff.toFixed(2)}</p></div>
                 <div><span className="text-[var(--text-secondary)]">Age Split:</span><p className="font-medium text-[var(--text-primary)] mt-0.5">{selectedTariff.ageSplit === 'A' ? 'Adult (≥12)' : 'Child (<12)'}</p></div>
-                <div><span className="text-[var(--text-secondary)]">Effective From:</span><p className="font-medium text-[var(--text-primary)] mt-0.5">{new Date(selectedTariff.effectiveFrom).toLocaleDateString()}</p></div>
+                <div><span className="text-[var(--text-secondary)]">Effective From:</span><p className="font-medium text-[var(--text-primary)] mt-0.5">{formatDate(selectedTariff.effectiveFrom)}</p></div>
                 <div><span className="text-[var(--text-secondary)]">Provider Levels:</span><p className="font-medium text-[var(--text-primary)] mt-0.5">{selectedTariff.applicableLevels?.join(', ') || 'All'}</p></div>
               </div>
             </div>

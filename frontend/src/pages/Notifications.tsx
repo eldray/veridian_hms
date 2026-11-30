@@ -1,3 +1,4 @@
+import { formatDate as formatDisplayDate } from '../utils/dateFormat';
 // src/pages/Notifications.tsx - REDESIGNED & RESPONSIVE 2-COLUMN
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -60,7 +61,7 @@ const PRIORITY_CONFIG: Record<string, { tone: BadgeTone; label: string }> = {
   low:    { tone: 'green',  label: 'Low'    },
 };
 
-const formatDate = (dateString: string) => {
+const relativeDate = (dateString: string) => {
   if (!dateString) return '—';
   const date = new Date(dateString);
   const diffMs = Date.now() - date.getTime();
@@ -72,7 +73,7 @@ const formatDate = (dateString: string) => {
   if (hours < 24) return `${hours}h ago`;
   if (days === 1) return 'Yesterday';
   if (days < 7)   return `${days}d ago`;
-  return date.toLocaleDateString();
+  return formatDisplayDate(date);
 };
 
 const getNotificationDestination = (notification: any): string | null => {
@@ -558,7 +559,7 @@ export default function Notifications() {
                       {notif.message}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 mt-auto">
-                      <span className="text-[10px] text-[var(--text-tertiary)] flex items-center gap-1"><Clock className="w-3 h-3" />{formatDate(notif.createdAt)}</span>
+                      <span className="text-[10px] text-[var(--text-tertiary)] flex items-center gap-1"><Clock className="w-3 h-3" />{relativeDate(notif.createdAt)}</span>
                       <Badge tone={pc.tone} size="xs">{pc.label}</Badge>
                       <Badge size="xs">{tc.label}</Badge>
                       {notif.sender && (

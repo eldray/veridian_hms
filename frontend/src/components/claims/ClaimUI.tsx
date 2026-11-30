@@ -2,6 +2,7 @@
 // Layout follows the NHIA "UPDATE CLAIM" form: teal section cards, underlined fields,
 // numbered teal bars for Diagnoses / Investigations / Medicines, Cancel / SAVE footer.
 import React from 'react';
+import { formatDate } from '../../utils/dateFormat';
 import { ChevronsDown, Lock, X, Check, Search, Calendar, RefreshCw } from 'lucide-react';
 
 export const TEAL = '#009688';
@@ -156,5 +157,5 @@ export const ATTENDANCE_OPTIONS: { code: string; label: string }[] = [
 export const fmtDate = (d?: string | Date | null) => {
   if (!d) return '';
   const x = new Date(d);
-  return Number.isNaN(+x) ? String(d) : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return Number.isNaN(+x) ? String(d) : formatDate(x);
 };

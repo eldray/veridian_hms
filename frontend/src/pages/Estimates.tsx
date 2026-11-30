@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/Estimates.tsx - Proforma invoices (patient/corporate estimates) list
 // Aligned to Patients / Attendance shell. Fixes vs the pasted version:
 // 1. Patient / Company was ONE combined cell — split into Patient, Folder #, Company,
@@ -202,7 +203,7 @@ export default function Estimates() {
                   <td className={TD}>
                     <Badge tone={estimateBadgeTone(e.status)} dot size="sm">{humanStatus(e.status)}</Badge>
                   </td>
-                  <td className={TD_MUTED}>{e.createdAt ? new Date(e.createdAt).toLocaleDateString() : '—'}</td>
+                  <td className={TD_MUTED}>{e.createdAt ? formatDate(e.createdAt) : '—'}</td>
                   <td className={cn(TD, 'text-right')}>
                     <Button
                       size="sm"

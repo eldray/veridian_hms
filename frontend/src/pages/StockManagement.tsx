@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/StockManagement.tsx - SPLIT COLUMNS + NICER
 // List view: one data point per column (was: Item / Category / Dept+Hospital stacked / Reorder / Cost / Actions).
@@ -18,7 +19,7 @@ import type { BadgeTone } from '../components/ui';
 
 type StockItem = ReturnType<typeof useStockStore.getState>['stockItems'][number];
 const titleCase = (s: any) => String(s ?? '').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (x) => x.toUpperCase()).trim();
-const fmtDate = (d?: string | null) => d ? new Date(d).toLocaleDateString() : '—';
+const fmtDate = (d?: string | null) => d ? formatDate(d) : '—';
 const currentMonthHistoryRange = () => { const now = new Date(); const year = now.getFullYear(); const month = String(now.getMonth() + 1).padStart(2, '0'); const day = String(now.getDate()).padStart(2, '0'); return { startDate: `${year}-${month}-01`, endDate: `${year}-${month}-${day}` }; };
 
 export default function StockManagement() {

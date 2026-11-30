@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/components/dashboard/DashboardPanels.tsx - COMPLETE
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -1122,7 +1123,7 @@ export function ExpiringStockPanel() {
                     {it.name || it.itemName || 'Unnamed'}
                   </p>
                   <p className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
-                    Qty {it.quantity ?? it.currentStock ?? 0} · Expires {new Date(it.expiryDate).toLocaleDateString()}
+                    Qty {it.quantity ?? it.currentStock ?? 0} · Expires {formatDate(it.expiryDate)}
                   </p>
                 </div>
                 <span
@@ -1447,7 +1448,7 @@ export function HRWorklistPanel() {
                 </span>
               </div>
               <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-                {new Date(leave.startDate).toLocaleDateString()} – {new Date(leave.endDate).toLocaleDateString()}
+                {formatDate(leave.startDate)} – {formatDate(leave.endDate)}
               </p>
             </Link>
           ))}

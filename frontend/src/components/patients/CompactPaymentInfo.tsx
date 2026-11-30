@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/components/patients/CompactPaymentInfo.tsx
 import { Link } from 'react-router-dom';
 import { CreditCard, Shield, DollarSign, Plus } from 'lucide-react';
@@ -119,13 +120,13 @@ export const CompactPaymentInfo: React.FC<CompactPaymentInfoProps> = ({ patient,
             <div className="flex justify-between">
               <span className="text-[var(--text-secondary)]">Start Date:</span>
               <span className="font-medium">
-                {patient.insuranceDetails.startDate ? new Date(patient.insuranceDetails.startDate).toLocaleDateString() : 'Not provided'}
+                {patient.insuranceDetails.startDate ? formatDate(patient.insuranceDetails.startDate) : 'Not provided'}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-[var(--text-secondary)]">End Date:</span>
               <span className="font-medium">
-                {patient.insuranceDetails.endDate ? new Date(patient.insuranceDetails.endDate).toLocaleDateString() : 'Not provided'}
+                {patient.insuranceDetails.endDate ? formatDate(patient.insuranceDetails.endDate) : 'Not provided'}
               </span>
             </div>
           </div>

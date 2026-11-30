@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/components/vitals/PatientAttendanceSelector.tsx - FIXED VERSION
 import { getPatientName, getPatientFolderNumber as resolvePatientFolderNumber, getAttendanceNumber } from '../../utils/patient';
 import React, { useState, useEffect, useRef } from 'react';
@@ -452,7 +453,7 @@ export const PatientAttendanceSelector: React.FC<PatientAttendanceSelectorProps>
                             </span>
                           </div>
                           <div className="flex items-center gap-3 mt-1 text-xs text-[var(--text-secondary)]">
-                            <span>📅 {new Date(att.dateTime || att.createdAt).toLocaleDateString()}</span>
+                            <span>📅 {formatDate(att.dateTime || att.createdAt)}</span>
                             <span>🏥 {att.attendanceType?.replace(/_/g, ' ') || 'General'}</span>
                           </div>
                           {att.complaints && (

@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 import { useEffect, useMemo, useState } from 'react';
 import api from '../../api/api';
 import { Syringe, Plus, RefreshCw, AlertCircle, CalendarClock } from 'lucide-react';
@@ -9,7 +10,7 @@ type VaccineBatchAvailability = { stockItem: { id: string; name: string; current
 type RecordRow = { id: string; doseNumber: string; administeredAt: string; doseVolume?: string | null; route?: string | null; administrationSite?: string | null; batchNumber?: string | null; expiryDate?: string | null; nextDoseDue?: string | null; adverseReaction?: string | null; notes?: string | null; stockTransactionId?: string | null; StockTransaction?: { id: string; transactionType: string; quantity: number } | null; Vaccine?: Vaccine; Attendance?: { attendanceNumber?: string; dateTime?: string }; AdministeredBy?: { fullName?: string } };
 type Visit = { id: string; attendanceType?: string; attendanceNumber?: string; dateTime?: string; createdAt?: string; status?: string };
 const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const dateLabel = (v?: string | null) => v ? new Date(v).toLocaleDateString() : '—';
+const dateLabel = (v?: string | null) => v ? formatDate(v) : '—';
 
 export default function ImmunizationPanel({ patientId, attendances, initialAttendanceId, canRecord, canManageCatalogue, onCreateAttendance }: { patientId: string; attendances: Visit[]; initialAttendanceId?: string; canRecord: boolean; canManageCatalogue: boolean; onCreateAttendance: () => void }) {
   const [vaccines, setVaccines] = useState<Vaccine[]>([]);

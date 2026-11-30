@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/RequisitionManagement.tsx
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
@@ -710,7 +711,7 @@ export default function RequisitionsPage() {
                             <div className="flex items-center gap-1.5 whitespace-nowrap">
                               <Calendar className={cn('w-3 h-3 shrink-0', overdue ? 'text-[var(--icon-red-text)]' : 'text-[var(--text-tertiary)]')} />
                               <span className={cn(overdue ? 'text-[var(--icon-red-text)] font-semibold' : 'text-[var(--text-secondary)]')}>
-                                {requiredBy.toLocaleDateString()}
+                                {formatDate(requiredBy)}
                               </span>
                             </div>
                           ) : (
@@ -728,7 +729,7 @@ export default function RequisitionsPage() {
                           <div className="flex items-center gap-1.5 whitespace-nowrap">
                             <Clock className="w-3 h-3 text-[var(--text-tertiary)] shrink-0" />
                             <span className="text-[var(--text-secondary)]">
-                              {new Date(requisition.createdAt).toLocaleDateString()}
+                              {formatDate(requisition.createdAt)}
                             </span>
                           </div>
                         </td>

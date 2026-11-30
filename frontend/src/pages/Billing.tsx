@@ -31,12 +31,9 @@ type DateFilterType = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
 // Helper functions
 const formatDate = (dateString: string) => {
   try {
-    return new Date(dateString).toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Invalid Date';
+    return `${formatDateOnly(dateString)} ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
   } catch {
     return 'Invalid Date';
   }
@@ -44,11 +41,9 @@ const formatDate = (dateString: string) => {
 
 const formatDateOnly = (dateString: string) => {
   try {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Invalid Date';
+    return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
   } catch {
     return 'Invalid Date';
   }
@@ -964,7 +959,7 @@ const handlePrintStatement = async (billId: string) => {
                       </td>
                       <td className={TD}>
                         <p className="font-medium text-[var(--text-primary)]">{formatCurrency(waiver.amountRequested)}</p>
-                        <p className="text-xs text-[var(--text-secondary)]">{new Date(waiver.createdAt).toLocaleDateString()}</p>
+                        <p className="text-xs text-[var(--text-secondary)]">{formatDate(waiver.createdAt)}</p>
                       </td>
                       <td className={TD}>
                         {waiver.status === 'approved' ? (
@@ -983,7 +978,7 @@ const handlePrintStatement = async (billId: string) => {
                       </td>
                       <td className={TD}>
                         <p className="text-sm text-[var(--text-primary)]">{waiver.requestedBy?.fullName}</p>
-                        <p className="text-xs text-[var(--text-secondary)]">{new Date(waiver.createdAt).toLocaleDateString()}</p>
+                        <p className="text-xs text-[var(--text-secondary)]">{formatDate(waiver.createdAt)}</p>
                       </td>
                       <td className={TD}>
                         <div className="flex items-center gap-2">

@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/Patients.tsx - REDESIGNED: every detail in its own column + responsive viewports
 import { getPatientName as resolvePatientName } from '../utils/patient';
 import { getPatients } from '../api';
@@ -284,7 +285,7 @@ export default function Patients() {
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-xs">
                   <div><dt className="text-[var(--text-tertiary)]">Contact</dt><dd className="font-medium text-[var(--text-primary)]">{patient.contact || '—'}</dd></div>
                   <div><dt className="text-[var(--text-tertiary)]">Payment</dt><dd><Badge tone={getPaymentModeTone(patient.paymentMode)} size="sm">{getPaymentModeLabel(patient.paymentMode)}</Badge></dd></div>
-                  <div><dt className="text-[var(--text-tertiary)]">Last Visit</dt><dd className="font-medium text-[var(--text-primary)]">{last ? new Date(last.dateTime).toLocaleDateString() : 'Never'}</dd></div>
+                  <div><dt className="text-[var(--text-tertiary)]">Last Visit</dt><dd className="font-medium text-[var(--text-primary)]">{last ? formatDate(last.dateTime) : 'Never'}</dd></div>
                   <div><dt className="text-[var(--text-tertiary)]">Type</dt><dd className="font-medium text-[var(--text-primary)]">{last ? formatVisitType(last.attendanceType) : '—'}</dd></div>
                   <div><dt className="text-[var(--text-tertiary)]">Balance</dt><dd className={`font-semibold ${bal > 0 ? 'text-[var(--icon-red-text)]' : 'text-[var(--text-primary)]'}`}>{formatMoney(bal)}</dd></div>
                 </dl>
@@ -308,7 +309,7 @@ export default function Patients() {
                 <td className={TD}><div className="flex items-center gap-2.5"><PatientAvatar patient={patient} size="sm" /><p className="font-semibold text-[var(--text-primary)]">{getPatientFullName(patient)}</p></div></td>
                 <td className={TD}>{getAgeLabel(patient)}</td>
                 <td className={TD}><Badge tone={getSexTone(patient)} size="sm">{getSexLabel(patient)}</Badge></td>
-                <td className={TD_MUTED}>{last ? new Date(last.dateTime).toLocaleDateString() : 'Never'}</td>
+                <td className={TD_MUTED}>{last ? formatDate(last.dateTime) : 'Never'}</td>
                 <td className={TD}><Badge tone={st.tone} size="sm">{st.label}</Badge></td>
                 <td className={TD}><Badge tone={getPaymentModeTone(patient.paymentMode)} size="sm">{getPaymentModeLabel(patient.paymentMode)}</Badge></td>
                 <td className={TD}><span className={bal > 0 ? 'font-semibold text-[var(--icon-red-text)]' : ''}>{formatMoney(bal)}</span></td>
@@ -334,7 +335,7 @@ export default function Patients() {
                 <td className={TD}>{getAgeLabel(patient)}</td>
                 <td className={TD}><Badge tone={getSexTone(patient)} size="sm">{getSexLabel(patient)}</Badge></td>
                 <td className={TD}><a href={`tel:${patient.contact}`} className="flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--icon-cyan-text)] whitespace-nowrap"><Phone className="w-3.5 h-3.5" />{patient.contact || '—'}</a></td>
-                <td className={TD_MUTED}>{last ? new Date(last.dateTime).toLocaleDateString() : 'Never'}</td>
+                <td className={TD_MUTED}>{last ? formatDate(last.dateTime) : 'Never'}</td>
                 <td className={TD}>{last ? formatVisitType(last.attendanceType) : '—'}</td>
                 <td className={TD}><Badge tone={st.tone} size="sm">{st.label}</Badge></td>
                 <td className={TD}><Badge tone={getPaymentModeTone(patient.paymentMode)} size="sm">{getPaymentModeLabel(patient.paymentMode)}</Badge></td>
@@ -361,7 +362,7 @@ export default function Patients() {
                 <dl className="grid grid-cols-2 gap-2 text-xs">
                   <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Age / Sex</dt><dd className="font-semibold text-[var(--text-primary)]">{getAgeLabel(patient)} • {getSexLabel(patient)}</dd></div>
                   <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Contact</dt><dd className="font-medium text-[var(--text-primary)] truncate">{patient.contact || '—'}</dd></div>
-                  <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Last Visit</dt><dd className="font-medium text-[var(--text-primary)]">{last ? new Date(last.dateTime).toLocaleDateString() : 'Never'}</dd></div>
+                  <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Last Visit</dt><dd className="font-medium text-[var(--text-primary)]">{last ? formatDate(last.dateTime) : 'Never'}</dd></div>
                   <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Balance</dt><dd className={`font-semibold ${bal > 0 ? 'text-[var(--icon-red-text)]' : ''}`}>{formatMoney(bal)}</dd></div>
                 </dl>
                 <div className="flex items-center gap-2 mt-3"><Badge tone={getPaymentModeTone(patient.paymentMode)}>{getPaymentModeLabel(patient.paymentMode)}</Badge><span className="text-xs text-[var(--text-secondary)] ml-auto">{last ? formatVisitType(last.attendanceType) : ''}</span></div>

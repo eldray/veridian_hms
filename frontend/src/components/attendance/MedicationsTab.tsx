@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/components/attendance/MedicationsTab.tsx
 import { Pill } from 'lucide-react';
 
@@ -56,7 +57,7 @@ export const MedicationsTab: React.FC<MedicationsTabProps> = ({ attendance }) =>
             {med.dispensedAt && (
               <div className="mt-2 pt-2 border-t border-[var(--border-color)]">
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Dispensed on <span className="font-semibold">{new Date(med.dispensedAt).toLocaleDateString()}</span>
+                  Dispensed on <span className="font-semibold">{formatDate(med.dispensedAt)}</span>
                   {med.dispensedBy && (
                     <> by <span className="font-semibold">{med.dispensedBy}</span></>
                   )}

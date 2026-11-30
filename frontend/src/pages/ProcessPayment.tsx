@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/ProcessPayment.tsx - FIXED VERSION
 import { getPatientName as getPatientName, getPatientFolderNumber } from '../utils/patient';
 import { useState, FormEvent, useEffect, useRef } from 'react'; 
@@ -445,7 +446,7 @@ export default function ProcessPayment() {
                     <div key={payment.id} className="flex flex-wrap justify-between items-center gap-3 bg-[var(--bg-main)] rounded-xl p-4 border border-[var(--border-color)]">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[var(--text-primary)]">
-                          {new Date(payment.transactionDate).toLocaleDateString()} - {payment.paymentMethod?.replace('_', ' ')}
+                          {formatDate(payment.transactionDate)} - {payment.paymentMethod?.replace('_', ' ')}
                         </p>
                         <p className="text-xs text-[var(--text-secondary)] mt-1">
                           {payment.reference ? `Ref: ${payment.reference}` : 'No reference'}
@@ -486,7 +487,7 @@ export default function ProcessPayment() {
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-[var(--text-primary)]">{refund.refundNumber} · {refund.reason}</p>
                             <p className="text-xs text-[var(--text-secondary)]">
-                              {new Date(refund.refundedAt).toLocaleDateString()} · {String(refund.refundMethod || '').replace(/_/g, ' ')}
+                              {formatDate(refund.refundedAt)} · {String(refund.refundMethod || '').replace(/_/g, ' ')}
                               {refund.reference ? ` · Ref: ${refund.reference}` : ''}
                               {(refund.processedBy?.fullName || refund.processedBy?.username) ? ` · By ${refund.processedBy.fullName || refund.processedBy.username}` : ''}
                             </p>

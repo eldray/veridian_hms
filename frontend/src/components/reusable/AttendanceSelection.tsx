@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 import React from 'react';
 import type { Attendance, Patient } from '../../types';
 import { Calendar, Edit } from 'lucide-react';
@@ -74,7 +75,7 @@ export const AttendanceSelection: React.FC<AttendanceSelectionProps> = ({
                 if (!aid) return null;
                 return (
                   <option key={aid} value={aid}>
-                    {attendance.attendanceNumber} - {new Date(attendance.dateTime).toLocaleDateString()} - {attendance.status}
+                    {attendance.attendanceNumber} - {formatDate(attendance.dateTime)} - {attendance.status}
                   </option>
                 );
               })}
@@ -120,7 +121,7 @@ const AttendanceDetails: React.FC<{
             {attendance.attendanceNumber}
           </div>
           <div className="text-xs text-[var(--text-secondary)] mt-1">
-            {new Date(attendance.dateTime).toLocaleDateString()}
+            {formatDate(attendance.dateTime)}
           </div>
           <div className="text-xs text-[var(--text-secondary)] capitalize">
             {attendance.attendanceType?.replace('_', ' ')}

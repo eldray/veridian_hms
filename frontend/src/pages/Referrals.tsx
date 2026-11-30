@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/Referrals.tsx — consistent with Patients / Shift / Leave:
 // shared PageHeader + SearchInput + FilterSelect + Segmented + Pagination
@@ -153,7 +154,7 @@ const ageFromDob = (dob: any): string => {
 const fmtDate = (v: any) => {
   if (!v) return '';
   const d = new Date(v);
-  return Number.isFinite(d.getTime()) ? d.toLocaleDateString() : String(v);
+  return Number.isFinite(d.getTime()) ? formatDate(d) : String(v);
 };
 
 export default function Referrals() {
@@ -708,7 +709,7 @@ export default function Referrals() {
                     </td>
                     <td className={TD}><UrgencyBadge urgency={ref.urgency} /></td>
                     <td className={TD}><StatusBadge status={ref.status} /></td>
-                    <td className={`${TD} whitespace-nowrap text-xs text-[var(--text-secondary)]`}>{new Date(ref.referralDate).toLocaleDateString()}</td>
+                    <td className={`${TD} whitespace-nowrap text-xs text-[var(--text-secondary)]`}>{formatDate(ref.referralDate)}</td>
                     <td className={TD}>{rowActions(ref)}</td>
                   </tr>
                 ))}
@@ -754,7 +755,7 @@ export default function Referrals() {
                     <p className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider font-semibold mb-1">Reason</p>
                     <p className="text-xs text-[var(--text-secondary)] line-clamp-2">{ref.referralReason}</p>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] text-[var(--text-tertiary)] pt-2"><Calendar className="w-3 h-3" />{new Date(ref.referralDate).toLocaleDateString()}</div>
+                  <div className="flex items-center gap-2 text-[11px] text-[var(--text-tertiary)] pt-2"><Calendar className="w-3 h-3" />{formatDate(ref.referralDate)}</div>
                 </div>
                 <div className="px-4 py-3 bg-[var(--bg-main)] border-t border-[var(--border-color)] flex items-center justify-between gap-2">
                   <StatusBadge status={ref.status} />
@@ -852,7 +853,7 @@ export default function Referrals() {
                     <p className="text-xs font-semibold text-[var(--icon-cyan-text)] mb-2 flex items-center gap-1.5"><Stethoscope className="w-3.5 h-3.5" /> Current Visit</p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                       <div><span className="text-[var(--text-tertiary)] block">Visit #</span><b className="text-[var(--text-primary)]">{getAttendanceNumber(selectedAttendance) || '—'}</b></div>
-                      <div><span className="text-[var(--text-tertiary)] block">Date</span><b className="text-[var(--text-primary)]">{new Date(selectedAttendance.dateTime).toLocaleDateString()}</b></div>
+                      <div><span className="text-[var(--text-tertiary)] block">Date</span><b className="text-[var(--text-primary)]">{formatDate(selectedAttendance.dateTime)}</b></div>
                       <div><span className="text-[var(--text-tertiary)] block">Type</span><b className="text-[var(--text-primary)] capitalize">{selectedAttendance.attendanceType}</b></div>
                       <div><span className="text-[var(--text-tertiary)] block">Status</span><b className="text-[var(--text-primary)] capitalize">{selectedAttendance.status}</b></div>
                     </div>

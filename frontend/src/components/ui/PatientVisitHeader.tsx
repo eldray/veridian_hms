@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { User } from 'lucide-react';
@@ -99,7 +100,7 @@ const visitDate = (attendance: any): string => {
   const raw = attendance?.dateTime || attendance?.createdAt;
   if (!raw) return '—';
   const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleDateString();
+  return Number.isNaN(parsed.getTime()) ? '—' : formatDate(parsed);
 };
 
 const initialsOf = (name: string) =>

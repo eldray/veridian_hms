@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/Scans.tsx — Scans queue on the shared UI primitives
 import { useEffect, useMemo, useState } from 'react';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
@@ -353,7 +354,7 @@ export default function ScansWaitingList() {
                               <p className="font-medium text-[var(--text-primary)]">{scanName(next)}</p>
                               <p className="text-[var(--text-secondary)]">
                                 {next.status === 'in_progress' ? 'In progress' : 'Requested'}{' '}
-                                {next.requestedAt ? new Date(next.requestedAt).toLocaleDateString() : ''}
+                                {next.requestedAt ? formatDate(next.requestedAt) : ''}
                               </p>
                             </div>
                           ) : (

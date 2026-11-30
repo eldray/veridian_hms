@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/Inventory.tsx - SPLIT COLUMNS + NICER
 // Table: one data point per column (was: name+strength stacked, stock+unit stacked, no Code).
 // Now: Item | Code | Category | Strength | Unit | Current Stock | Reorder | Cost | Expiry | Status
@@ -170,7 +171,7 @@ export default function Inventory() {
                   <td className={cn(TD, 'text-right font-bold', (isOutOfStock || status.label === 'LOW STOCK') ? 'text-[var(--icon-red-text)]' : 'text-[var(--text-primary)]')}>{item.currentStock}</td>
                   <td className={cn(TD, 'text-center text-[var(--text-secondary)]')}>{item.reorderLevel}</td>
                   <td className={cn(TD, 'text-right font-medium')}>₵{Number(item.costPrice || 0).toFixed(2)}</td>
-                  <td className={TD}>{item.expiryDate ? (<span className={`inline-flex items-center gap-1 text-sm ${expiring ? 'text-[var(--icon-yellow-text)] font-medium' : 'text-[var(--text-secondary)]'}`}>{new Date(item.expiryDate).toLocaleDateString()}{expiring && <Clock className="w-3 h-3" />}</span>) : (<span className="text-sm text-[var(--text-tertiary)]">—</span>)}</td>
+                  <td className={TD}>{item.expiryDate ? (<span className={`inline-flex items-center gap-1 text-sm ${expiring ? 'text-[var(--icon-yellow-text)] font-medium' : 'text-[var(--text-secondary)]'}`}>{formatDate(item.expiryDate)}{expiring && <Clock className="w-3 h-3" />}</span>) : (<span className="text-sm text-[var(--text-tertiary)]">—</span>)}</td>
                   <td className={cn(TD, 'text-center')}><Badge tone={status.tone} size="sm"><StatusIcon className="w-3 h-3" />{status.label}</Badge></td>
                 </tr>
               );

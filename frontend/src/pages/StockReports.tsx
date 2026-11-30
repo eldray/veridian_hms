@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/StockReports.tsx — Tabbed report viewer, no long scroll
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
@@ -456,20 +457,20 @@ export default function StockReports() {
         const rows = [
           ...(reportData.expiringBatches || []).map((batch: any) => [
             batch.stockItem?.name || 'Unknown item', batch.stockItem?.category || 'Uncategorized',
-            batch.batchNumber || '', batch.expiryDate ? new Date(batch.expiryDate).toLocaleDateString() : '',
+            batch.batchNumber || '', batch.expiryDate ? formatDate(batch.expiryDate) : '',
             batch.quantity, 'Expiring soon',
           ]),
           ...(reportData.expired || []).flatMap((item: any) => {
             const batches = batchesOf(item).filter((batch: any) => Number(batch.quantity) > 0);
             if (batches.length) return batches.map((batch: any) => [
               item.name, item.category || 'Uncategorized', batch.batchNumber || '',
-              batch.expiryDate ? new Date(batch.expiryDate).toLocaleDateString() : '', batch.quantity, 'Expired',
+              batch.expiryDate ? formatDate(batch.expiryDate) : '', batch.quantity, 'Expired',
             ]);
-            return item.expiryDate ? [[item.name, item.category || 'Uncategorized', 'Legacy item expiry', new Date(item.expiryDate).toLocaleDateString(), item.currentStock, 'Expired']] : [];
+            return item.expiryDate ? [[item.name, item.category || 'Uncategorized', 'Legacy item expiry', formatDate(item.expiryDate), item.currentStock, 'Expired']] : [];
           }),
           ...(reportData.expiringSoon || []).filter((item: any) => !batchesOf(item).length && item.expiryDate).map((item: any) => [
             item.name, item.category || 'Uncategorized', 'Legacy item expiry',
-            new Date(item.expiryDate).toLocaleDateString(), item.currentStock, 'Expiring soon',
+            formatDate(item.expiryDate), item.currentStock, 'Expiring soon',
           ]),
         ];
         return { headers: ['Item Name', 'Category', 'Batch', 'Expiry Date', 'Quantity', 'Status'], rows };
@@ -479,7 +480,7 @@ export default function StockReports() {
           headers: ['Supplier', 'Total Spent', 'Invoices', 'Last Order'],
           rows: (reportData.suppliers || []).map((s: any) => [
             s.name, (s.totalSpent || 0).toFixed(2), s.invoiceCount || 0,
-            s.lastOrderDate ? new Date(s.lastOrderDate).toLocaleDateString() : 'N/A',
+            s.lastOrderDate ? formatDate(s.lastOrderDate) : 'N/A',
           ]),
         };
       case 'requisition':
@@ -789,7 +790,7 @@ export default function StockReports() {
                 name: <span className="font-medium">{s.name}</span>,
                 spent: <span style={{ color: 'var(--icon-green-text)', fontWeight: 600 }}>₵{Number(s.totalSpent || 0).toFixed(2)}</span>,
                 invoices: s.invoiceCount || 0,
-                last: s.lastOrderDate ? new Date(s.lastOrderDate).toLocaleDateString() : 'N/A',
+                last: s.lastOrderDate ? formatDate(s.lastOrderDate) : 'N/A',
               }))}
             />
           );
@@ -1027,7 +1028,7 @@ export default function StockReports() {
               rows={recent.map((item: any) => ({
                 number: <span className="font-medium">{item.requisitionNumber}</span>,
                 department: item.department || 'Unassigned',
-                date: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '—',
+                date: item.createdAt ? formatDate(item.createdAt) : '—',
                 status: <span className="capitalize">{item.status}</span>,
                 urgency: <span className="capitalize">{item.urgency}</span>,
                 items: item.itemCount || 0,
@@ -1276,7 +1277,7 @@ function ExpiryTab({ reportData, variant }: { reportData: any; variant: 'expirin
         name: <span className="font-medium">{item.name}</span>,
         category: <span className="capitalize">{item.category || 'Uncategorized'}</span>,
         batch: item.batch,
-        expiry: <span className="whitespace-nowrap">{item.expiryDate ? new Date(item.expiryDate).toLocaleDateString() : '—'}</span>,
+        expiry: <span className="whitespace-nowrap">{item.expiryDate ? formatDate(item.expiryDate) : '—'}</span>,
         quantity: item.quantity,
       }))}
     />

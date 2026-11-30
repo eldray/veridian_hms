@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 import { getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 // src/pages/Reports.tsx
@@ -189,7 +190,7 @@ function IDSRSurveillanceRegister({ startDate, endDate, diseases }: { startDate:
     <div className="overflow-x-auto"><table className="w-full text-xs">
       <thead className="bg-[var(--bg-main)]"><tr>{['Date','Disease','Suspected','Confirmed','Deaths','Acknowledgement','Action'].map(label => <th key={label} className="px-3 py-2 text-left text-[10px] font-bold uppercase text-[var(--text-tertiary)]">{label}</th>)}</tr></thead>
       <tbody className="divide-y divide-[var(--border-color)]">
-        {visibleRecords.map(record => <tr key={record.id}><td className="px-3 py-2">{record.alertDate ? new Date(record.alertDate).toLocaleDateString() : '—'}</td><td className="px-3 py-2">{record.diseaseName} ({record.diseaseCode})</td><td className="px-3 py-2">{record.suspectedCases}</td><td className="px-3 py-2">{record.confirmedCases}</td><td className="px-3 py-2">{record.deaths}</td><td className="px-3 py-2">{record.alertAcknowledged ? 'Acknowledged' : 'Awaiting acknowledgement'}</td><td className="px-3 py-2">{!record.alertAcknowledged && <button type="button" onClick={() => acknowledge(record.id)} className="text-[var(--icon-cyan-text)] font-semibold">Acknowledge</button>}</td></tr>)}
+        {visibleRecords.map(record => <tr key={record.id}><td className="px-3 py-2">{record.alertDate ? formatDate(record.alertDate) : '—'}</td><td className="px-3 py-2">{record.diseaseName} ({record.diseaseCode})</td><td className="px-3 py-2">{record.suspectedCases}</td><td className="px-3 py-2">{record.confirmedCases}</td><td className="px-3 py-2">{record.deaths}</td><td className="px-3 py-2">{record.alertAcknowledged ? 'Acknowledged' : 'Awaiting acknowledgement'}</td><td className="px-3 py-2">{!record.alertAcknowledged && <button type="button" onClick={() => acknowledge(record.id)} className="text-[var(--icon-cyan-text)] font-semibold">Acknowledge</button>}</td></tr>)}
         {records.length === 0 && <tr><td colSpan={7} className="px-4 py-6 text-center text-[var(--text-tertiary)]">No manual surveillance tallies recorded for this period.</td></tr>}
       </tbody>
     </table></div>
@@ -999,7 +1000,7 @@ export default function Reports() {
               <tbody className="divide-y divide-[var(--border-color)]">
                 {paginatedDeliveries.map((d: any, index: number) => (
                   <tr key={d.id || index} className="hover:bg-[var(--bg-main)]">
-                    <td className={TEXT_TD}>{d.deliveryDate ? new Date(d.deliveryDate).toLocaleDateString() : "—"}</td>
+                    <td className={TEXT_TD}>{d.deliveryDate ? formatDate(d.deliveryDate) : "—"}</td>
                     <td className={TEXT_TD}>{getPatientFolderNumber(d) || '—'}</td>
                     <td className={TEXT_TD}>{humanizeKey(d.deliveryType || "—")}</td>
                     <td className={TEXT_TD}>{humanizeKey(d.deliveryOutcome || "—")}</td>

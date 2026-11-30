@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // components/WorklistPanel.tsx
 import React, { useEffect } from 'react';
 import { useLiveRefresh } from '../../api/realtime';
@@ -274,7 +275,7 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
                     <div className="ml-4 flex flex-col items-end space-y-2">
                       <TrendingUp className="w-5 h-5 text-[var(--text-tertiary)]" />
                       <span className="text-xs text-[var(--text-secondary)]">
-                        {item.attendanceDateTime ? new Date(item.attendanceDateTime).toLocaleDateString() :
+                        {item.attendanceDateTime ? formatDate(item.attendanceDateTime) :
                          (item as any).admittedAt ? new Date((item as any).admittedAt).toLocaleDateString() :
                          (item as any).requestedAt ? new Date((item as any).requestedAt).toLocaleDateString() :
                          (item as any).scheduledDate ? new Date((item as any).scheduledDate).toLocaleDateString() : 'N/A'}

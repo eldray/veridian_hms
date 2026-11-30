@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 import React from 'react';
 import { Edit2, Trash2, Weight, Ruler } from 'lucide-react';
 import type { Vitals } from '../../types';
@@ -117,7 +118,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
                 {/* Time */}
                 <td className="px-3 py-3 whitespace-nowrap">
                   <div className="text-sm text-[var(--text-primary)]">
-                    {new Date(vitalsRecord.recordedAt).toLocaleDateString()}
+                    {formatDate(vitalsRecord.recordedAt)}
                   </div>
                   <div className="text-xs text-[var(--text-secondary)]">
                     {new Date(vitalsRecord.recordedAt).toLocaleTimeString([], { 
