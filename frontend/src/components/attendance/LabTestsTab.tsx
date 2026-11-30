@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/components/attendance/LabTestsTab.tsx
 import { FlaskConical } from 'lucide-react';
 
@@ -46,7 +47,7 @@ export const LabTestsTab: React.FC<LabTestsTabProps> = ({ attendance }) => {
                 <div className="bg-[var(--bg-card)] rounded p-2 border border-[var(--border-color)]">
                   <p className="text-xs text-[var(--text-secondary)] font-medium">Requested</p>
                   <p className="font-semibold text-[var(--text-primary)] text-xs">
-                    {new Date(test.requestedAt).toLocaleDateString()}
+                    {formatDate(test.requestedAt)}
                   </p>
                 </div>
               )}
@@ -54,7 +55,7 @@ export const LabTestsTab: React.FC<LabTestsTabProps> = ({ attendance }) => {
                 <div className="bg-[var(--bg-card)] rounded p-2 border border-[var(--border-color)]">
                   <p className="text-xs text-[var(--text-secondary)] font-medium">Completed</p>
                   <p className="font-semibold text-[var(--text-primary)] text-xs">
-                    {new Date(test.completedAt).toLocaleDateString()}
+                    {formatDate(test.completedAt)}
                   </p>
                 </div>
               )}
