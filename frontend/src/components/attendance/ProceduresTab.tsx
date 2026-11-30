@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/components/attendance/ProceduresTab.tsx
 import { Scissors } from 'lucide-react';
 
@@ -46,7 +47,7 @@ export const ProceduresTab: React.FC<ProceduresTabProps> = ({ attendance }) => {
                 <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
                   <p className="text-xs text-[var(--text-secondary)] font-medium mb-1">Performed</p>
                   <p className="text-sm font-medium text-[var(--text-primary)]">
-                    {new Date(procedure.performedAt).toLocaleDateString()}
+                    {formatDate(procedure.performedAt)}
                   </p>
                 </div>
               )}
