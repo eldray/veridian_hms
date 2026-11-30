@@ -18,7 +18,6 @@ import { useWorklistStore } from '../store/worklistStore';
 import { AllergyBanner } from '../components/patients/AllergyBanner';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
-import { MedicationModal } from '../components/medical-entries/modals/MedicationModal';
 import { ConsumableModal } from '../components/medical-entries/modals/ConsumableModal';
 import { ConsumableUsesPanel } from '../components/medical-entries/ConsumableUsesPanel';
 import { deleteEncounterConsumableUse, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing, updateMedicationStatus, removeMedicationFromEncounter } from '../api';
@@ -28,7 +27,7 @@ import { getPatientName } from '../utils/patient';
 import { pickVisit } from '../utils/visitSelection';
 import {
   Pill, CheckCircle, Package, Printer, RefreshCw,
-  AlertCircle, User, X, Plus, FileText, Zap, History,
+  AlertCircle, User, X, FileText, Zap, History,
   Clock, MessageSquare, Pencil, Trash2,
 } from 'lucide-react';
 import SendDocumentModal from '../components/SendDocumentModal';
@@ -291,7 +290,6 @@ export default function DispensePatient() {
   const [correctingMedicationId, setCorrectingMedicationId] = useState<string | null>(null);
   const [printingId, setPrintingId] = useState<string | null>(null);
   const [showSendRx, setShowSendRx] = useState(false);
-  const [isPrescribeModalOpen, setIsPrescribeModalOpen] = useState(false);
   const [isConsumableModalOpen, setIsConsumableModalOpen] = useState(false);
   const [medicationSectionTab, setMedicationSectionTab] = useState<'medications' | 'consumables'>('medications');
   const [editingConsumable, setEditingConsumable] = useState<any | null>(null);
@@ -625,8 +623,12 @@ export default function DispensePatient() {
     finally { setPrintingId(null); }
   };
 
-  const canDispense = attendance && ['pending', 'admitted'].includes(attendance.status);
-  const canCorrectDispensed = canDispense && ['admin', 'super_admin', 'pharmacist'].includes(String(user?.role || '').toLowerCase());
+  // This screen is a pharmacy workflow. The route guard already limits it to pharmacists
+  // and administrator overrides; repeat the check here so mutation controls remain safe
+  // if this component is ever embedded or reused outside its normal route.
+  const isPharmacyOperator = ['admin', 'super_admin', 'pharmacist'].includes(String(user?.role || '').toLowerCase());
+  const canDispense = isPharmacyOperator && attendance && ['pending', 'admitted'].includes(attendance.status);
+  const canCorrectDispensed = !!canDispense;
   const refreshConsumableUses = async () => {
     if (!selectedAttendanceId) return;
     const response = await getEncounterConsumableUses(selectedAttendanceId);
@@ -710,11 +712,6 @@ export default function DispensePatient() {
         onBack={handleBack}
         actions={(
           <>
-            {canDispense && (
-              <Button variant="soft" accent="purple" size="sm" icon={Plus} onClick={() => setIsPrescribeModalOpen(true)}>
-                Add Prescription
-              </Button>
-            )}
             {prescribedMeds.length > 0 && <PrintFormatToggle doc="prescription" />}
             {prescribedMeds.length > 0 && (
               <Button size="sm" icon={Printer} disabled={printingId === 'all'} onClick={() => handlePrint()}>
@@ -895,11 +892,6 @@ export default function DispensePatient() {
               <div className="flex flex-col items-center justify-center py-12 gap-3">
                 <div className="opacity-20"><Package className="w-10 h-10" /></div>
                 <p className="text-xs text-[var(--text-tertiary)]">No pending prescriptions for this visit</p>
-                {canDispense && (
-                  <Button variant="soft" accent="purple" size="sm" icon={Plus} onClick={() => setIsPrescribeModalOpen(true)}>
-                    Add Prescription
-                  </Button>
-                )}
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-color)]">
@@ -1229,29 +1221,6 @@ export default function DispensePatient() {
         />
       )}
 
-      {attendance && (
-        <MedicationModal
-          isOpen={isPrescribeModalOpen}
-          onClose={() => setIsPrescribeModalOpen(false)}
-          onSuccess={async () => {
-            setIsPrescribeModalOpen(false);
-            // loadData() re-reads this patient's visits, stock and bill below, so the
-            // live visit list must not be walked a second time here.
-            await Promise.all([
-              getAttendance(attendance?.id),
-              calculateBill(attendance?.id),
-            ]);
-            success('Added', 'Prescription added successfully');
-            await loadData();
-          }}
-          attendanceId={attendance.id}
-          stockItems={stockItems}
-          canAdd={!!canDispense}
-          allergies={patient?.allergies}
-          userId={user?.id}
-          userName={user?.fullName}
-        />
-      )}
       {attendance && (
         <ConsumableModal
           isOpen={isConsumableModalOpen}
