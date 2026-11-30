@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api/api';
@@ -66,7 +67,7 @@ export default function ImmunizationEntries() {
           <h2 className="text-base font-semibold text-[var(--text-primary)]">{name}</h2>
           <p className="text-sm text-[var(--text-secondary)]">
             Folder {getPatientFolderNumber(patient) || '—'}
-            {patient.dateOfBirth ? ' · DOB ' + new Date(patient.dateOfBirth).toLocaleDateString() : ''}
+            {patient.dateOfBirth ? ' · DOB ' + formatDate(patient.dateOfBirth) : ''}
             {patient.gender ? ' · ' + patient.gender : ''}
           </p>
         </div>
