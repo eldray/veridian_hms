@@ -3,8 +3,8 @@
  *
  * Admins and clinical staff may read the complete encounter. Operational desks
  * receive only the patient/visit fields and the departmental result queue they
- * need; they never receive the clinical narrative, diagnoses, vitals, medication
- * orders, allergies, or unrelated diagnostic records.
+ * need. Pharmacists additionally receive prescriptions and allergy information
+ * required for safe dispensing, but not the wider clinical narrative or diagnoses.
  */
 const CLINICAL_READ_ROLES = new Set(['admin', 'super_admin', 'doctor', 'nurse', 'midwife']);
 
@@ -40,7 +40,7 @@ export function projectEncounterForRole<T extends object>(record: T, role?: stri
   const patient = projected.Patient ?? projected.patient;
   if (patient && typeof patient === 'object') {
     const safePatient = { ...patient };
-    delete safePatient.allergies;
+    if (normalizedRole !== 'pharmacist') delete safePatient.allergies;
     delete safePatient.medicalHistories;
     delete safePatient.surgicalHistories;
     delete safePatient.familyHistories;
