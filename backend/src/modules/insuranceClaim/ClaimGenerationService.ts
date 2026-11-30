@@ -38,11 +38,11 @@ export async function buildNHISClaimItems(
         },
       },
       LabTest: {
-        where: { status: 'completed' },
+        where: { status: { not: 'cancelled' } },
         include: { LabTestTemplate: true, ServiceCatalog: { include: { pricing: { where: { isActive: true }, orderBy: { effectiveDate: 'desc' }, take: 1 } } } },
       },
       Scan: {
-        where: { status: 'completed' },
+        where: { status: { not: 'cancelled' } },
         include: { ScanTemplate: true, ServiceCatalog: { include: { pricing: { where: { isActive: true }, orderBy: { effectiveDate: 'desc' }, take: 1 } } } },
       },
       Procedure: {
@@ -50,9 +50,8 @@ export async function buildNHISClaimItems(
         include: { ProcedureTemplate: true, ServiceCatalog: { include: { pricing: { where: { isActive: true }, orderBy: { effectiveDate: 'desc' }, take: 1 } } } },
       },
       Medication: {
-        // NHIS claims may include only medicines physically dispensed to the patient.
-        // An administered dose (e.g. an injection given in the facility) is not a dispensed item.
-        where: { status: 'dispensed' },
+        // Preserve every active prescription in the claim; quantity and value are zero until supplied.
+        where: { status: { not: 'cancelled' } },
         include: {
           StockItem: { include: { payerRules: true } },
           ServiceCatalog: { include: { pricing: { where: { isActive: true }, orderBy: { effectiveDate: 'desc' }, take: 1 } } },
@@ -154,7 +153,7 @@ export async function buildNHISClaimItems(
     ).trim().toUpperCase();
     if (!/^INVE[0-9]/.test(investigationCode)) {
       throw new ValidationError(
-        `Completed lab test "${lab.LabTestTemplate?.name ?? lab.id}" has no valid NHIS INVE investigation code.`,
+        `Requested lab test "${lab.LabTestTemplate?.name ?? lab.id}" has no valid NHIS INVE investigation code.`,
       );
     }
     push(
@@ -170,7 +169,7 @@ export async function buildNHISClaimItems(
         clinician: primaryPhysicianLicense,
         prescriberNo: primaryPhysicianLicense,
       },
-      extractNHISPrice(lab.ServiceCatalog),
+      0,
     );
   }
   for (const scan of att.Scan) {
@@ -179,7 +178,7 @@ export async function buildNHISClaimItems(
     ).trim().toUpperCase();
     if (!/^INVE[0-9]/.test(investigationCode)) {
       throw new ValidationError(
-        `Completed scan "${scan.ScanTemplate?.name ?? scan.id}" has no valid NHIS INVE investigation code.`,
+        `Requested scan "${scan.ScanTemplate?.name ?? scan.id}" has no valid NHIS INVE investigation code.`,
       );
     }
     push(
@@ -195,7 +194,7 @@ export async function buildNHISClaimItems(
         clinician: primaryPhysicianLicense,
         prescriberNo: primaryPhysicianLicense,
       },
-      extractNHISPrice(scan.ServiceCatalog),
+      0,
     );
   }
 
@@ -227,13 +226,43 @@ export async function buildNHISClaimItems(
   }
 
   // 4. Medications
-  // Only a medicine explicitly listed as covered for this NHIS provider and
-  // effective on the service date may enter the claim. Missing/unverified rules
-  // are treated as not listed; patient-pay medicines stay off the NHIS XML.
+  // Every non-cancelled prescription is represented. Only actual dispensing or
+  // administration contributes a quantity and NHIS medicine amount.
   for (const med of att.Medication) {
+    const dispensedQuantity = ['dispensed', 'administered'].includes(String(med.status))
+      ? Number(med.dispensedQuantity ?? med.quantity ?? 0)
+      : 0;
+    if (!Number.isSafeInteger(dispensedQuantity) || dispensedQuantity < 0) {
+      throw new ValidationError(`Medicine "${med.name ?? med.id}" has an invalid supplied quantity.`);
+    }
+    if (dispensedQuantity === 0) {
+      push(
+        {
+          medication: { connect: { id: med.id } },
+          serviceCatalog: med.serviceCatalogId ? { connect: { id: med.serviceCatalogId } } : undefined,
+          itemCategory: 'medicine', itemType: 'N',
+          code: med.StockItem?.drugCode ?? '',
+          description: med.name ?? med.StockItem?.name ?? 'Prescribed medicine',
+          quantity: 0,
+          serviceDate: med.prescribedAt,
+          prescriptionText: formatPrescription({ dosage: med.dosage, frequency: med.frequency, duration: med.duration }),
+          prescriptionSnapshot: {
+            medicationId: med.id, name: med.name ?? med.StockItem?.name ?? null,
+            stockItemId: med.stockItemId, prescribedQuantity: med.quantity,
+            dispensedQuantity: 0, prescribedAt: med.prescribedAt?.toISOString?.() ?? null,
+            dosageText: med.dosage ?? null, frequencyText: med.frequency ?? null,
+            durationText: med.duration ?? null, route: med.route ?? null,
+          },
+          prescriptionSnapshotAt: new Date(),
+          prescriptionSnapshotVersion: med.prescriptionVersion ?? 1,
+          clinician: primaryPhysicianLicense,
+          prescriberNo: primaryPhysicianLicense,
+        },
+        0,
+      );
+      continue;
+    }
     if (med.status !== 'dispensed' && med.status !== 'administered') continue;
-    const dispensedQuantity = Number(med.dispensedQuantity ?? med.quantity ?? 0);
-    if (!Number.isSafeInteger(dispensedQuantity) || dispensedQuantity <= 0) continue;
     const medicineServiceDate = med.dispensedAt ?? med.prescribedAt;
     const payerRule = med.StockItem?.payerRules?.find(
       (rule: any) => rule.insuranceProviderId === att.insuranceProviderId,

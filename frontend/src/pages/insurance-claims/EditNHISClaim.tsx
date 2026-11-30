@@ -208,7 +208,7 @@ const buildItemPayload = (args: {
   }
 
   for (const m of args.medicines) {
-    if (!m.code) continue;
+    if (!m.code && Number(m.quantity) > 0) continue;
     out.push({
       itemCategory: 'medicine',
       medicationId: m.medicationId,
@@ -1044,8 +1044,8 @@ export default function EditNHISClaim() {
     }
   }, [id]);
 
-  // The claim's own billable medicines. The server applies the payer rule, so what arrives here is
-  // exactly what the save accepts, at the amount the save prices it at.
+  // The claim's prescription lines. Every active prescription is retained; the server supplies
+  // the actual quantity dispensed and prices only the NHIS-covered share.
   useEffect(() => {
     // Wait until the claim and its saved lines have been initialized. Otherwise the
     // quote can resolve before fillMedicinesFromQuote is set, leaving a blank form.
@@ -1076,14 +1076,28 @@ export default function EditNHISClaim() {
           })));
           return;
         }
-        // A line saved before it carried an amount is quoted the way the save would price it.
-        const byCode = new Map(quotes.map(q => [String(q.code), q]));
-        setMedicines(prev => prev.map(m => {
-          if (m.unitPrice != null || m.lineTotal != null) return m;
-          const quote = byCode.get(String(m.code));
-          if (!quote) return m;
-          return { ...m, unitPrice: quote.unitPrice, lineTotal: Math.round(quote.unitPrice * (Number(m.quantity) || 1) * 100) / 100 };
-        }));
+        // Refresh each saved line from the attendance's actual dispensed quantity and
+        // append prescriptions that were not present when an older draft was first created.
+        const byMedicationId = new Map(quotes.filter(q => q.medicationId).map(q => [String(q.medicationId), q]));
+        const byCode = new Map(quotes.filter(q => q.code).map(q => [String(q.code), q]));
+        const toMedicine = (q: NhisMedicineQuote): MedicineItem => ({
+          code: q.code, medicationId: q.medicationId, description: q.description,
+          quantity: q.quantity, date: q.date, prescription: q.prescription,
+          stockItemId: q.stockItemId, serviceCatalogId: q.serviceCatalogId ?? undefined,
+          unitPrice: q.unitPrice, lineTotal: q.lineTotal, sourceStatus: q.sourceStatus,
+          authorizationRequired: q.authorizationRequired === true,
+        });
+        setMedicines(prev => {
+          const existingIds = new Set(prev.map(m => m.medicationId).filter(Boolean).map(String));
+          const refreshed = prev.map(m => {
+            const quote = (m.medicationId ? byMedicationId.get(String(m.medicationId)) : undefined)
+              ?? byCode.get(String(m.code));
+            if (!quote) return m;
+            return { ...m, quantity: quote.quantity, unitPrice: quote.unitPrice, lineTotal: quote.lineTotal, sourceStatus: quote.sourceStatus };
+          });
+          const additions = quotes.filter(q => q.medicationId && !existingIds.has(String(q.medicationId))).map(toMedicine);
+          return [...refreshed, ...additions];
+        });
       })
       .catch(() => { if (!cancelled) { setNhisQuotes([]); setNhisUnclaimable([]); } });
     return () => { cancelled = true; };
@@ -1274,8 +1288,8 @@ export default function EditNHISClaim() {
     } else if (meta.medicines?.length) {
       setMedicines(meta.medicines);
     } else {
-      // Filled from the payer quote below, which lists only the dispensed medicines NHIS pays for
-      // and already carries their amounts. The raw shelf is not a claim source.
+      // Filled from the payer quote below, which lists every active prescription and its actual
+      // dispensed quantity. The raw shelf is not a claim source.
       setMedicines([]);
       fillMedicinesFromQuote.current = true;
     }
