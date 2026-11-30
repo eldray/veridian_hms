@@ -358,6 +358,8 @@ export interface InsuranceDetails {
   providerId?: string;
   providerName?: string;
   memberId?: string;
+  /** NHIS membership number; stored independently from a private insurer's policy number. */
+  nhisNumber?: string;
   insuranceNumber?: string;
   policyNumber?: string;
   groupNumber?: string;
