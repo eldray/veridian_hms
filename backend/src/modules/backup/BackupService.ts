@@ -10,7 +10,76 @@ import fs from 'fs/promises';
 import { createReadStream } from 'fs';
 
 const execFilePromise = util.promisify(execFile);
+
 const PG_OPERATION_TIMEOUT_MS = 30 * 60 * 1000;
+
+/**
+ * Resolve PostgreSQL client binaries on Windows installations where PostgreSQL
+ * is installed but its bin directory was not added to PATH. Explicit per-tool
+ * paths take precedence, followed by PG_BIN / POSTGRES_BIN and standard
+ * Program Files installations. On Unix, PATH lookup remains the default.
+ */
+async function resolvePostgresTool(
+  executable: 'pg_dump' | 'pg_restore' | 'psql',
+  explicitPath: string | undefined,
+  preferredBinDir?: string,
+): Promise<string> {
+  const executableName = process.platform === 'win32' ? `${executable}.exe` : executable;
+  const candidates: string[] = [];
+
+  const addCandidate = (value?: string) => {
+    if (!value) return;
+    const expanded = value.trim().replace(/^["']|["']$/g, '');
+    if (!expanded) return;
+    candidates.push(path.extname(expanded).toLowerCase() === '.exe' || path.basename(expanded) === executable
+      ? expanded
+      : path.join(expanded, executableName));
+  };
+
+  // A configured path may point either to the executable or its containing bin directory.
+  addCandidate(explicitPath);
+  addCandidate(process.env.PG_BIN);
+  addCandidate(process.env.POSTGRES_BIN);
+  addCandidate(preferredBinDir);
+
+  if (process.platform === 'win32') {
+    const roots = [
+      process.env.ProgramW6432,
+      process.env.ProgramFiles,
+      process.env['ProgramFiles(x86)'],
+      'C:\\\\Program Files',
+      'C:\\\\Program Files (x86)',
+    ].filter((value): value is string => Boolean(value));
+
+    for (const root of roots) {
+      const installRoot = path.join(root, 'PostgreSQL');
+      try {
+        const versions = await fs.readdir(installRoot, { withFileTypes: true });
+        const directories = versions
+          .filter(entry => entry.isDirectory())
+          .map(entry => entry.name)
+          .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+        for (const version of directories) {
+          addCandidate(path.join(installRoot, version, 'bin'));
+        }
+      } catch {
+        // This installation root is optional; continue with other locations.
+      }
+    }
+  }
+
+  for (const candidate of [...new Set(candidates)]) {
+    try {
+      await fs.access(candidate);
+      return candidate;
+    } catch {
+      // Try the next known installation path.
+    }
+  }
+
+  // Keep normal PATH lookup available for packaged and non-Windows deployments.
+  return executableName;
+}
 
 function checksumFile(filePath: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -57,7 +126,7 @@ export class BackupService extends BaseService {
 
       // pg_dump is invoked directly with an argument array: no shell, so a
       // password or database name containing spaces/metacharacters is safe.
-      const pgDumpCmd = process.env.PG_DUMP_PATH || 'pg_dump';
+      const pgDumpCmd = await resolvePostgresTool('pg_dump', process.env.PG_DUMP_PATH);
       const args = [
         '-h', host, '-p', port, '-U', user, '-d', dbName,
         '-f', filePath, '--format=custom', '--no-owner', '--no-privileges',
@@ -74,7 +143,7 @@ export class BackupService extends BaseService {
       } catch (error: any) {
         stderr = error.stderr || '';
         if (error.code === 'ENOENT') {
-          throw new Error('pg_dump was not found. Install the PostgreSQL client tools or set PG_DUMP_PATH.');
+          throw new Error('pg_dump was not found. Install PostgreSQL Command Line Tools, add the PostgreSQL\\bin folder to PATH, or set PG_DUMP_PATH to the full pg_dump.exe path (for example: C:\\Program Files\\PostgreSQL\\17\\bin\\pg_dump.exe).');
         }
         throw error;
       }
@@ -88,13 +157,13 @@ export class BackupService extends BaseService {
 
       // Validate the custom archive before reporting a successful backup. This catches
       // truncated/invalid pg_dump output rather than storing a file that cannot restore.
-      const pgRestoreCmd = process.env.PG_RESTORE_PATH || 'pg_restore';
+      const pgRestoreCmd = await resolvePostgresTool('pg_restore', process.env.PG_RESTORE_PATH, path.dirname(pgDumpCmd));
       try {
         await execFilePromise(pgRestoreCmd, ['--list', filePath], {
           env, timeout: PG_OPERATION_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024,
         });
       } catch (error: any) {
-        if (error.code === 'ENOENT') throw new Error('pg_restore was not found. Install PostgreSQL client tools or set PG_RESTORE_PATH to validate backups.');
+        if (error.code === 'ENOENT') throw new Error('pg_restore was not found. Install PostgreSQL Command Line Tools, add the PostgreSQL\\bin folder to PATH, or set PG_RESTORE_PATH to the full pg_restore.exe path.');
         throw new Error(`Backup archive validation failed: ${error.message}`);
       }
 
@@ -147,13 +216,13 @@ export class BackupService extends BaseService {
       // Validate custom-format archives before running pg_restore with --clean,
       // which otherwise begins destructive work against the target database.
       if (extension !== '.sql') {
-        const pgRestoreCmd = process.env.PG_RESTORE_PATH || 'pg_restore';
+        const pgRestoreCmd = await resolvePostgresTool('pg_restore', process.env.PG_RESTORE_PATH);
         try {
           await execFilePromise(pgRestoreCmd, ['--list', backupFilePath], {
             env, timeout: PG_OPERATION_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024,
           });
         } catch (error: any) {
-          if (error.code === 'ENOENT') throw new Error('pg_restore was not found. Install PostgreSQL client tools or set PG_RESTORE_PATH.');
+          if (error.code === 'ENOENT') throw new Error('pg_restore was not found. Install PostgreSQL Command Line Tools, add the PostgreSQL\\bin folder to PATH, or set PG_RESTORE_PATH to the full pg_restore.exe path.');
           throw new Error(`Backup archive validation failed; database was not modified: ${error.message}`);
         }
       }
@@ -162,7 +231,7 @@ export class BackupService extends BaseService {
       try {
         if (extension === '.sql') {
           // Plain SQL dumps cannot be read by pg_restore.
-          const psqlCmd = process.env.PG_PSQL_PATH || 'psql';
+          const psqlCmd = await resolvePostgresTool('psql', process.env.PG_PSQL_PATH);
           await execFilePromise(psqlCmd, [
             '-h', host, '-p', port, '-U', user, '-d', dbName,
             '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-f', backupFilePath,
@@ -179,7 +248,7 @@ export class BackupService extends BaseService {
         if (error.code === 'ENOENT') {
           throw new Error(
             extension === '.sql'
-              ? 'psql was not found. Install the PostgreSQL client tools or set PG_PSQL_PATH.'
+              ? 'psql was not found. Install PostgreSQL Command Line Tools, add the PostgreSQL\\bin folder to PATH, or set PG_PSQL_PATH to the full psql.exe path.'
               : 'pg_restore was not found. Install the PostgreSQL client tools or set PG_RESTORE_PATH.',
           );
         }
