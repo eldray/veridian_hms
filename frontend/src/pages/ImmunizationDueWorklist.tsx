@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/api';
@@ -69,7 +70,7 @@ export default function ImmunizationDueWorklist() {
                 <td className={TD}><div className="font-semibold text-[var(--text-primary)]">{patientName(record.Patient)}</div><div className="mt-0.5 text-xs text-[var(--text-tertiary)]">{record.Patient?.gender || '—'}</div></td>
                 <td className={TD_MONO}>{getPatientFolderNumber(record) || '—'}</td>
                 <td className={TD}><div className="font-medium text-[var(--text-primary)]">{record.Vaccine?.name || 'Vaccine'}</div><div className="mt-0.5 text-xs text-[var(--text-tertiary)]">{record.Vaccine?.code || '—'} · Dose {record.doseNumber}</div></td>
-                <td className={cn(TD, 'text-xs text-[var(--text-secondary)]')}>{new Date(record.nextDoseDue).toLocaleDateString()}</td>
+                <td className={cn(TD, 'text-xs text-[var(--text-secondary)]')}>{formatDate(record.nextDoseDue)}</td>
                 <td className={TD}>{record.Patient?.phoneNumber || '—'}</td>
                 <td className={cn(TD, 'text-center')}><Badge tone={isOverdue ? 'danger' : 'success'} dot size="sm">{isOverdue ? 'Overdue' : 'Upcoming'}</Badge></td>
                 <td className={cn(TD, 'text-right')}><Button size="sm" variant="soft" accent="cyan" icon={ArrowRight} onClick={() => navigate('/dashboard/immunization/entries/' + record.patientId)}>Open Patient</Button></td>
