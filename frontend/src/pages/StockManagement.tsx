@@ -53,15 +53,25 @@ export default function StockManagement() {
   const canAllocateStock = hasRole(['admin', 'super_admin']);
   const canChooseStockDepartment = hasRole(['admin', 'super_admin']);
   const canDisposeStock = hasRole(['admin', 'super_admin']);
+  // Auth responses can contain the department relation without the scalar departmentId.
+  // Resolve both shapes (and the department name) against the loaded department list.
+  const userDepartment = (user as any)?.department;
+  const assignedDepartmentId = String(
+    (user as any)?.departmentId ||
+    (userDepartment && typeof userDepartment === 'object' ? userDepartment.id : '') ||
+    departments.find((department: any) => String(department.name || '').trim().toLowerCase() ===
+      String(typeof userDepartment === 'string' ? userDepartment : userDepartment?.name || '').trim().toLowerCase())?.id ||
+    ''
+  );
   const apiError = (err: any, fallback: string): string => err?.response?.data?.message || err?.message || fallback;
   const [formData, setFormData] = useState({ name: '', drugCode: '', category: 'medication', description: '', strength: '', unitOfMeasure: '', reorderLevel: 10, costPrice: 0, cashPrice: '', nhisPrice: '', insurancePrice: '', corporatePrice: '', supplier: '', departmentId: '', quantityReceived: 0, batchNumber: '', expiryDate: '', isMedication: true, isActive: true });
-  const [transactionData, setTransactionData] = useState({ transactionType: 'purchase' as 'purchase' | 'adjustment' | 'requisition' | 'sale' | 'write_off', quantity: 0, adjustmentDirection: 'increase' as 'increase' | 'decrease', reference: '', notes: '', batchNumber: '', departmentId: (user as any)?.departmentId || '' });
+  const [transactionData, setTransactionData] = useState({ transactionType: 'purchase' as 'purchase' | 'adjustment' | 'requisition' | 'sale' | 'write_off', quantity: 0, adjustmentDirection: 'increase' as 'increase' | 'decrease', reference: '', notes: '', batchNumber: '', departmentId: assignedDepartmentId });
 
   useEffect(() => { loadAllData(); }, []);
   useEffect(() => {
     if (!showForm || editingItem) return;
     const pharmacyId = departments.find((department: any) => String(department.name || '').trim().toLowerCase() === 'pharmacy')?.id || '';
-    const defaultDepartmentId = canChooseStockDepartment ? pharmacyId : String((user as any)?.departmentId || '');
+    const defaultDepartmentId = canChooseStockDepartment ? pharmacyId : assignedDepartmentId;
     setFormData(current => current.departmentId ? current : { ...current, departmentId: defaultDepartmentId });
   }, [showForm, editingItem, departments, canChooseStockDepartment, user]);
   const loadAllData = async () => {
@@ -193,7 +203,7 @@ export default function StockManagement() {
     }
     const adminView = hasRole(['admin', 'super_admin']);
     const hospitalTotal = adminView && balances.length > 0 ? ledgerTotal : Math.max(0, Number(item.currentStock) || 0);
-    const departmentId = (user as any)?.departmentId;
+    const departmentId = assignedDepartmentId;
     const currentDepartment = departmentId ? [...locations.values()].filter(l => l.departmentId === String(departmentId)).reduce((s, l) => s + l.quantity, 0) : null;
     return { hospitalTotal, currentDepartment, departments: [...locations.values()].sort((a, b) => a.name.localeCompare(b.name)), hasDepartmentBatches: locations.size > 0 };
   };
@@ -417,7 +427,7 @@ export default function StockManagement() {
                         {departments.filter((department: any) => department.isActive !== false).map((department: any) => <option key={department.id} value={department.id}>{department.name}</option>)}
                       </select>
                     ) : (
-                      <div className={cn(INPUT, 'w-full flex items-center')}>{departments.find((department: any) => department.id === (user as any)?.departmentId)?.name || 'Your assigned department'}</div>
+                      <div className={cn(INPUT, 'w-full flex items-center')}>{departments.find((department: any) => department.id === assignedDepartmentId)?.name || 'Your assigned department'}</div>
                     )}
                     <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">Opening stock is posted to this location. If no opening quantity is entered, the medicine is added to the catalogue only.</p>
                   </div>
