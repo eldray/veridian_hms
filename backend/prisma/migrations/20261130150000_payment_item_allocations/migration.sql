@@ -19,3 +19,7 @@ ALTER TABLE "payment_allocations"
   FOREIGN KEY ("billLineItemId") REFERENCES "bill_line_items"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 -- Mobile Money must carry the selected bill lines across the asynchronous provider callback.
 ALTER TABLE "MomoPaymentIntent" ADD COLUMN "selectedLineItemIds" JSONB;
+
+-- Keep the cashier's original selection separately from the lines that
+-- received money, so partial-payment retries remain idempotent.
+ALTER TABLE "Payment" ADD COLUMN "selectedLineItemIds" JSONB;
