@@ -145,6 +145,18 @@ export class StockItemService extends BaseService {
       throw new ValidationError('Batch number and expiry date are required when an opening batch quantity is supplied');
     }
     const hasOpeningBatch = Boolean(data.batchNumber && data.expiryDate && hasOpeningQuantity);
+    const hasOpeningStock = initialStock > 0 || hasOpeningQuantity;
+    if (hasOpeningStock && !data.departmentId) {
+      throw new ValidationError('Select a receiving department for opening stock');
+    }
+    if (data.departmentId) {
+      const department = await this.prisma.department.findUnique({
+        where: { id: String(data.departmentId) },
+        select: { id: true, isActive: true },
+      });
+      if (!department) throw new ValidationError('Selected stock department does not exist');
+      if (department.isActive === false) throw new ValidationError('Selected stock department is inactive');
+    }
     let openingBatchExpiryDate: Date | undefined;
     let openingBatchReceivedDate: Date | undefined;
     if (hasOpeningBatch) {
@@ -163,10 +175,6 @@ export class StockItemService extends BaseService {
       if (!Number.isFinite(openingBatchReceivedDate.getTime())) throw new ValidationError('A valid received date is required');
       if (openingBatchExpiryDate <= openingBatchReceivedDate) throw new ValidationError('Batch expiry date must be after its received date');
       if (openingBatchReceivedDate.getTime() > Date.now()) throw new ValidationError('Received date cannot be in the future');
-      if (data.departmentId) {
-        const department = await this.prisma.department.findUnique({ where: { id: String(data.departmentId) }, select: { id: true } });
-        if (!department) throw new ValidationError('Selected stock department does not exist');
-      }
     }
 
     // drugCode is required + unique in the schema: use the one supplied, otherwise generate it
