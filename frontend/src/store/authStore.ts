@@ -41,6 +41,7 @@ const sanitizeUser = (user: any): Partial<User> => ({
   fullName: user.fullName,
   department: user.department,
   departmentId: user.departmentId,
+  departments: Array.isArray(user.departments) ? user.departments : [],
   isActive: user.isActive,
   // Keep every supported avatar field in the auth store so the global
   // dashboard navbar reflects profile photo uploads immediately and after refresh.
