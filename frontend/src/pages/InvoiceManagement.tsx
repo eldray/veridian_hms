@@ -343,7 +343,7 @@ export default function InvoiceManagement() {
 
   const exportToCSV = () => {
     const headers = ['Invoice Number', 'Supplier', 'Date', 'Total Amount', 'Items Count', 'Created By'];
-    const csvData = sortedInvoices.map(inv => [inv.invoiceNumber, inv.supplierName, new Date(inv.invoiceDate).toLocaleDateString(), inv.totalAmount.toFixed(2), inv.InvoiceItem?.length || 0, getCreator(inv)]);
+    const csvData = sortedInvoices.map(inv => [inv.invoiceNumber, inv.supplierName, new Date(inv.invoiceDate).toLocaleDateString(), inv.totalAmount.toFixed(2), getInvoiceItemCount(inv), getCreator(inv)]);
     const csvContent = [headers, ...csvData].map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `invoices-${new Date().toISOString().split('T')[0]}.csv`;
@@ -354,12 +354,13 @@ export default function InvoiceManagement() {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
     const escape = (value: unknown) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    const items = invoice.InvoiceItem || [];
+    const items = getInvoiceItems(invoice);
     const total = Number(invoice.totalAmount) || items.reduce((sum, item) => sum + (Number(item.quantity) || 0) * (Number(item.unitCost) || 0), 0);
     const rows = items.map((item, index) => {
       const quantity = Number(item.quantity) || 0;
-      const unitCost = Number(item.unitCost) || 0;
-      return `<tr><td class="muted">${index + 1}</td><td>${escape(getStockItemName(item.stockItemId))}</td><td class="num">${quantity.toLocaleString('en-GH')}</td><td class="num">GHS ${unitCost.toFixed(2)}</td><td class="num">GHS ${(quantity * unitCost).toFixed(2)}</td><td>${escape(item.batchNumber || '—')}</td></tr>`;
+      const unitCost = item.unitCost == null ? null : Number(item.unitCost);
+      const itemName = item.StockItem?.name || getStockItemName(item.stockItemId);
+      return `<tr><td class="muted">${index + 1}</td><td>${escape(itemName)}</td><td class="num">${quantity.toLocaleString('en-GH')}</td><td class="num">${unitCost == null ? '—' : `GHS ${unitCost.toFixed(2)}`}</td><td class="num">${unitCost == null ? '—' : `GHS ${(quantity * unitCost).toFixed(2)}`}</td><td>${escape(item.batchNumber || '—')}</td></tr>`;
     }).join('') || '<tr><td colspan="6" class="empty">No invoice items recorded.</td></tr>';
     const hospitalName = hospital?.name || 'Hospital';
     const hospitalMeta = [hospital?.address, hospital?.phone && `Tel: ${hospital.phone}`, hospital?.email].filter(Boolean).map(escape).join(' · ');
