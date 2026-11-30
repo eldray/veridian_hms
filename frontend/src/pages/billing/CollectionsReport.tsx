@@ -160,6 +160,15 @@ export default function CollectionsReport({
 
   return (
     <section className="space-y-4">
+      {/* Collections statistics align directly below the Billing section tabs. */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <StatCard label="Collections" size="money" value={money(report.totalAmount)} icon={ArrowDownToLine} accent="green" hint={`${report.paymentCount} receipt(s)`} />
+        <StatCard label="Reversals" size="money" value={money(report.totalReversals)} icon={Undo2} accent="red" hint={`${report.reversalCount} voided payment(s) or refund(s)`} />
+        <StatCard label="Net taken" size="money" value={money(report.netCollected)} icon={Receipt} accent="cyan" hint="Collections less reversals" />
+        <StatCard label="Cash at hand" size="money" value={money(report.cashAtHand)} icon={Banknote} accent="yellow" hint="Cash receipts only — not mobile money, card, transfer or cheque" />
+        <StatCard label="Cashiers" value={report.cashiers.length} icon={Users} accent="purple" hint="Staff who received money in this period" />
+      </div>
+
       <Card
         title="Collections report"
         description={`Receipts, reversals, refunds and direct Premier claim collections · ${periodLabel}`}
@@ -202,14 +211,6 @@ export default function CollectionsReport({
           />
         </div>
       </Card>
-
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <StatCard label="Collections" size="money" value={money(report.totalAmount)} icon={ArrowDownToLine} accent="green" hint={`${report.paymentCount} receipt(s)`} />
-        <StatCard label="Reversals" size="money" value={money(report.totalReversals)} icon={Undo2} accent="red" hint={`${report.reversalCount} voided payment(s) or refund(s)`} />
-        <StatCard label="Net taken" size="money" value={money(report.netCollected)} icon={Receipt} accent="cyan" hint="Collections less reversals" />
-        <StatCard label="Cash at hand" size="money" value={money(report.cashAtHand)} icon={Banknote} accent="yellow" hint="Cash receipts only — not mobile money, card, transfer or cheque" />
-        <StatCard label="Cashiers" value={report.cashiers.length} icon={Users} accent="purple" hint="Staff who received money in this period" />
-      </div>
 
       <Card title="Cashier Collections" icon={Users} accent="purple" padded={false}>
         {report.cashiers.length === 0 ? (
@@ -254,8 +255,8 @@ export default function CollectionsReport({
         )}
       </Card>
 
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-4">
-        <Card title="Financial Breakdown" description="What the receipts were spent on, grouped by the service catalog each line was charged against" icon={Layers} accent="cyan" padded={false} className="xl:col-span-2">
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 items-start">
+        <Card title="Financial Breakdown" description="What the receipts were spent on, grouped by the service catalog each line was charged against" icon={Layers} accent="cyan" padded={false} className="xl:col-span-3 min-w-0">
           <div className={cn(TABLE_SHELL, "overflow-x-auto")}>
             <table className="w-full text-sm">
               <thead className={TH_ROW}>
@@ -279,7 +280,7 @@ export default function CollectionsReport({
           </p>
         </Card>
 
-        <Card title="Details" description={`${details.length} receipt(s), reversal(s) and refund(s) behind the totals`} icon={Receipt} accent="green" padded={false} className="xl:col-span-3">
+        <Card title="Details" description={`${details.length} receipt(s), reversal(s) and refund(s) behind the totals`} icon={Receipt} accent="green" padded={false} className="xl:col-span-2 min-w-0">
           {loading ? (
             <div className="space-y-2 p-4">
               {[1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-10 bg-[var(--bg-main)] rounded-lg animate-pulse" />)}
