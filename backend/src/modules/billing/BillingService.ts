@@ -48,6 +48,7 @@ type CollectionRow = {
   attendanceNumber?: string | null;
   providerName?: string | null;
   User: { id: string; fullName: string; username: string } | null;
+  allocations?: { amount: unknown; billLineItem: CollectionRow['Bill']['BillLineItem'][number] }[];
   Bill: {
     id: string;
     billNumber: string;
@@ -138,13 +139,13 @@ function collectionPlacement(
     return { group: 'claims', row: 'premier_patient_share', label: 'Premier patient share' };
   }
   if (line.serviceType === 'medication') {
-    if (!stock) return { group: 'drugs', row: 'unsorted', label: 'Not on a stock card' };
+    if (!stock) return { group: 'drugs', row: rowSlug(line.description), label: line.description || 'Unsorted pharmacy line' };
     const isConsumable = CONSUMABLE_STOCK_CATEGORIES.has((stock.category || '').toLowerCase()) || !stock.isMedication;
-    const subType = line.serviceCatalog?.subType || stock.category;
+    const label = line.description || 'Unsorted pharmacy line';
     return {
       group: isConsumable ? 'consumables' : 'drugs',
-      row: rowSlug(subType),
-      label: subType ? humanRowLabel(subType) : 'Unsorted pharmacy line',
+      row: rowSlug(label),
+      label,
     };
   }
   const group = COLLECTION_GROUP_BY_SERVICE_TYPE[line.serviceType] || 'other';
@@ -173,33 +174,13 @@ const toCents = (value: unknown) => Math.round(Number(value) * 100);
  * cashbook and its breakdown disagree.
  */
 function allocateCollection(payment: CollectionRow) {
-  const lineItems = payment.Bill.BillLineItem;
-  const payableAmounts = lineItems.map((item) => Number(item.patientPayableAmount));
-  const payableTotal = payableAmounts.reduce((sum, amount) => sum + amount, 0);
-  const lineTotals = lineItems.map((item) => Number(item.lineTotal));
-  const allocationBasis = payableTotal > 0 ? payableAmounts : lineTotals;
-  const allocationTotal = allocationBasis.reduce((sum, amount) => sum + amount, 0);
   const paymentCents = toCents(payment.amount);
-  const itemAmounts = allocationTotal > 0
-    ? allocationBasis.map((amount) => Math.floor(paymentCents * amount / allocationTotal))
-    : [];
-  const remainingCents = allocationTotal > 0
-    ? paymentCents - itemAmounts.reduce((sum, amount) => sum + amount, 0)
-    : 0;
-  const remainderOrder = allocationTotal > 0
-    ? allocationBasis
-        .map((amount, index) => ({
-          index,
-          remainder: paymentCents * amount / allocationTotal - itemAmounts[index]
-        }))
-        .sort((a, b) => b.remainder - a.remainder)
-    : [];
-  for (let index = 0; index < remainingCents; index += 1) {
-    itemAmounts[remainderOrder[index].index] += 1;
-  }
-
-  const items = allocationTotal > 0
-    ? lineItems.map((item, index) => {
+  const persisted = Array.isArray(payment.allocations) ? payment.allocations : [];
+  // New receipts use their persisted item allocations. Historical payments have no
+  // item-level evidence, so never fabricate a proportional drug/service breakdown.
+  const allocatedItems = persisted.length
+    ? persisted.map((allocation) => {
+        const item = allocation.billLineItem;
         const placement = collectionPlacement(item);
         return {
           id: item.id,
@@ -209,17 +190,17 @@ function allocateCollection(payment: CollectionRow) {
           serviceType: item.serviceType,
           breakdownRow: `${placement.group}:${placement.row}`,
           breakdownLabel: placement.label,
-          amount: itemAmounts[index] / 100,
+          amount: Number(allocation.amount),
         };
       })
     : [{
         id: payment.id,
-        description: 'Uncategorized collection',
+        description: 'Historical payment — item allocation not recorded',
         quantity: 1,
         serviceCategory: 'other',
         serviceType: 'miscellaneous',
-        breakdownRow: 'other:unallocated',
-        breakdownLabel: 'Payment not tied to a charged line',
+        breakdownRow: 'other:historical_unallocated',
+        breakdownLabel: 'Historical unallocated payment',
         amount: paymentCents / 100,
       }];
 
@@ -242,11 +223,9 @@ function allocateCollection(payment: CollectionRow) {
     bill: {
       id: payment.Bill.id,
       billNumber: payment.Bill.billNumber,
-      // One field for whoever handed over the money. A counter ticket has no Patient
-      // row, so the report must not assume the payer is in the patient register.
       customer: collectCustomerLabel(payment.Bill.Patient, payment.Bill.CounterClient),
     },
-    items,
+    items: allocatedItems,
   };
 }
 
