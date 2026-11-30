@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 import React from 'react';
 import type { Vitals } from '../../types';
 import { Activity, Gauge, Thermometer, Heart, Wind, Droplets, Scale, Ruler } from 'lucide-react';
@@ -45,7 +46,7 @@ export const VitalsDisplay: React.FC<VitalsDisplayProps> = ({ vitals }) => {
       </div>
       {vitals.bmi && (
         <div className="mt-2 text-xs text-[var(--text-secondary)] text-center">
-          Recorded: {new Date(vitals.recordedAt).toLocaleDateString()} • BMI: {vitals.bmi}
+          Recorded: {formatDate(vitals.recordedAt)} • BMI: {vitals.bmi}
         </div>
       )}
     </div>
