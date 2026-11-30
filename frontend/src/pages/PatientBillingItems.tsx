@@ -174,7 +174,11 @@ const normalizeBillForDisplay = (bill: ProcessedBill): ProcessedBill => ({
   ...bill,
   BillLineItem: (bill.BillLineItem || []).map((item: any) => {
     const patientLiability = Number(item.patientPayableAmount ?? item.lineTotal ?? 0);
-    const actualCollected = Number(item.paidAmount ?? 0);
+    const allocatedCollected = (bill.Payment || bill.payments || []).filter((payment: any) => !payment.isVoided)
+      .flatMap((payment: any) => payment.allocations || [])
+      .filter((allocation: any) => allocation.billLineItemId === item.id || allocation.billLineItem?.id === item.id)
+      .reduce((sum: number, allocation: any) => sum + Number(allocation.amount || 0), 0);
+    const actualCollected = allocatedCollected > 0 ? allocatedCollected : Number(item.paidAmount ?? 0);
     const coveredByInsurer = Number(item.insuranceCoveredAmount ?? 0) > 0 && patientLiability <= 0;
     // "Paid" means money actually collected from the patient, never insurer coverage.
     const actuallyPaid = !coveredByInsurer && patientLiability > 0 &&
@@ -726,6 +730,7 @@ export default function PatientBillingItems() {
           amount: paymentAmount,
           payerPhone: momoPhone.trim(),
           idempotencyKey: attemptKey,
+          selectedLineItemIds: [...selectedItems],
         });
         let finalStatus = intent;
         const waitBudgetMs = 60_000;
@@ -753,6 +758,7 @@ export default function PatientBillingItems() {
           reference: paymentReference.trim() || undefined,
           notes: paymentNotes || `Payment for selected items (${selectedItems.size} items)`,
           idempotencyKey: attemptKey,
+          selectedLineItemIds: [...selectedItems],
         });
       }
 
