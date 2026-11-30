@@ -165,7 +165,7 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
 
   const medicines = byCategory('medicine').map((item) => ({
     medicineCode: String(item?.code ?? ''),
-    dispensedQty: Number(item?.quantity ?? 1) || 1,
+    dispensedQty: Number(item?.quantity ?? 1),
     serviceDate: isoDate(item?.serviceDate ?? claim?.createdAt),
     prescription: { unparsed: String(item?.prescriptionText ?? '') },
   }));
