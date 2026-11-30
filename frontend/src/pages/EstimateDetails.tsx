@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/EstimateDetails.tsx - Proforma invoice (estimate) detail + actions
 // DESIGN: the screen mirrors the printed proforma (utils/pdfTemplates/proformaInvoicePDF.ts). One full A4-style page, not a
@@ -155,9 +156,9 @@ export default function EstimateDetails() {
             </div>
             <div className="text-right shrink-0">
               <p className="text-[11px] tracking-[2px] text-[var(--text-tertiary)]">DATE ISSUED</p>
-              <p className="mt-1.5">{new Date(est.createdAt).toLocaleDateString()}</p>
+              <p className="mt-1.5">{formatDate(est.createdAt)}</p>
               <p className="text-[11px] tracking-[2px] text-[var(--text-tertiary)] mt-4">VALID UNTIL</p>
-              <p className={expired ? 'mt-1.5 text-[var(--danger)] font-medium' : 'mt-1.5'}>{est.expiresAt ? new Date(est.expiresAt).toLocaleDateString() : `${est.validityDays} days`}{expired ? ' · Expired' : ''}</p>
+              <p className={expired ? 'mt-1.5 text-[var(--danger)] font-medium' : 'mt-1.5'}>{est.expiresAt ? formatDate(est.expiresAt) : `${est.validityDays} days`}{expired ? ' · Expired' : ''}</p>
             </div>
           </div>
 
