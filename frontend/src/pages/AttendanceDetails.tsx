@@ -1,4 +1,4 @@
-import { formatDate } from '../utils/dateFormat';
+import { formatDateTime as formatDisplayDateTime } from '../utils/dateFormat';
 // src/pages/AttendanceDetails.tsx - COMPLETE WITH MEDICAL ENTRIES, BILLING, AND VITALS DATA
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
@@ -791,13 +791,14 @@ export default function AttendanceDetails() {
       const date = new Date(dateString);
       if (isNaN(date.getTime())) return 'Invalid Date';
       
-      return date.toLocaleDateString('en-GH', {
+      return formatDisplayDateTime(date); /* day-first date and time */
+      /* return date.toLocaleDateString('en-GH', {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit'
-      });
+      }); */
     } catch {
       return 'Invalid Date';
     }
