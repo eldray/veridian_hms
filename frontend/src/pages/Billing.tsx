@@ -609,123 +609,114 @@ const handlePrintStatement = async (billId: string) => {
         </button>
       </div>
 
-      {/* Filters Bar */}
-      <Card>
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[var(--text-secondary)]" />
-            <span className="text-sm font-medium text-[var(--text-primary)]">Period:</span>
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            {(['today', 'yesterday', 'week', 'month'] as DateFilterType[]).map((f) => (
+      {/* Unified period and status filters */}
+      <Card padding={3}>
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0 pr-1">
+              <Calendar className="w-4 h-4 text-[var(--icon-cyan-text)]" />
+              <span className="text-sm font-semibold text-[var(--text-primary)]">Period</span>
+            </div>
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+              {(['today', 'yesterday', 'week', 'month'] as DateFilterType[]).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => { setDateFilter(f); setShowDatePicker(false); }}
+                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
+                    dateFilter === f
+                      ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {f === 'week' ? 'This Week' : f === 'month' ? 'This Month' : f.charAt(0).toUpperCase() + f.slice(1)}
+                </button>
+              ))}
               <button
-                key={f}
-                onClick={() => { setDateFilter(f); setShowDatePicker(false); }}
-                className={`px-3 py-1.5 text-sm rounded-lg transition-all capitalize ${
-                  dateFilter === f
-                    ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]'
-                    : 'bg-[var(--bg-main)] text-[var(--text-secondary)] hover:bg-[var(--border-color)]'
+                onClick={() => { setDateFilter('custom'); setShowDatePicker(true); }}
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
+                  dateFilter === 'custom'
+                    ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {f === 'week' ? 'This Week' : f === 'month' ? 'This Month' : f.charAt(0).toUpperCase() + f.slice(1)}
+                Custom
               </button>
-            ))}
-            <button
-              onClick={() => { setDateFilter('custom'); setShowDatePicker(true); }}
-              className={`px-3 py-1.5 text-sm rounded-lg transition-all ${
-                dateFilter === 'custom'
-                  ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]'
-                  : 'bg-[var(--bg-main)] text-[var(--text-secondary)] hover:bg-[var(--border-color)]'
-              }`}
-            >
-              Custom
-            </button>
-          </div>
-          {showDatePicker && dateFilter === 'custom' && (
-            <div className="flex items-center gap-3 ml-auto flex-wrap">
-              <input
-                type="date"
-                aria-label="Custom period start date"
-                value={customStartDate}
-                onChange={(e) => setCustomStartDate(e.target.value)}
-                className={cn(INPUT, 'w-auto')}
-              />
-              <span className="text-[var(--text-secondary)]">to</span>
-              <input
-                type="date"
-                aria-label="Custom period end date"
-                value={customEndDate}
-                onChange={(e) => setCustomEndDate(e.target.value)}
-                className={cn(INPUT, 'w-auto')}
-              />
             </div>
+          </div>
+
+          {activeTab !== 'collections' && (
+            <>
+              <div className="hidden xl:block h-9 w-px shrink-0 bg-[var(--border-color)]" />
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0 pr-1">
+                  <Filter className="w-4 h-4 text-[var(--text-secondary)]" />
+                  <span className="text-sm font-semibold text-[var(--text-primary)]">Status</span>
+                </div>
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+                  {(activeTab === 'bills'
+                    ? [
+                        { val: 'all', label: 'All', active: 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' },
+                        { val: 'paid', label: 'Paid', active: 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' },
+                        { val: 'pending', label: 'Pending', active: 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]' },
+                        { val: 'partial', label: 'Partial', active: 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]' },
+                      ]
+                    : [
+                        { val: 'all', label: 'All', active: 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' },
+                        { val: 'pending', label: 'Pending', active: 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]' },
+                        { val: 'approved', label: 'Approved', active: 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' },
+                        { val: 'rejected', label: 'Rejected', active: 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]' },
+                      ]
+                  ).map((option) => (
+                    <button
+                      key={option.val}
+                      onClick={() => setStatusFilter(option.val)}
+                      className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
+                        statusFilter === option.val
+                          ? `${option.active} shadow-sm`
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="min-w-[220px] flex-1 xl:max-w-xs xl:ml-auto">
+                <SearchInput
+                  className="w-full"
+                  value={searchQuery}
+                  onChange={(value) => { setSearchQuery(value); setCurrentPage(1); }}
+                  placeholder={activeTab === 'bills'
+                    ? "Search by bill #, patient name, or folder number..."
+                    : "Search by patient name or reason..."}
+                />
+              </div>
+            </>
           )}
         </div>
+
+        {showDatePicker && dateFilter === 'custom' && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border-color)] pt-3">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">Custom date range</span>
+            <input
+              type="date"
+              aria-label="Custom period start date"
+              value={customStartDate}
+              onChange={(e) => setCustomStartDate(e.target.value)}
+              className={cn(INPUT, 'w-auto')}
+            />
+            <span className="text-sm text-[var(--text-secondary)]">to</span>
+            <input
+              type="date"
+              aria-label="Custom period end date"
+              value={customEndDate}
+              onChange={(e) => setCustomEndDate(e.target.value)}
+              className={cn(INPUT, 'w-auto')}
+            />
+          </div>
+        )}
       </Card>
 
-
-      {/* Status Filter & Search */}
-      {activeTab !== 'collections' && <Card>
-        <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm text-[var(--text-secondary)] flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5" />
-              Status:
-            </span>
-            {activeTab === 'bills' ? (
-              <>
-                {[
-                  { val: 'all', label: 'All', active: 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' },
-                  { val: 'paid', label: 'Paid', active: 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' },
-                  { val: 'pending', label: 'Pending', active: 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]' },
-                  { val: 'partial', label: 'Partial', active: 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]' },
-                ].map((s) => (
-                  <button
-                    key={s.val}
-                    onClick={() => setStatusFilter(s.val)}
-                    className={`px-3 py-1.5 text-sm rounded-lg transition-all ${
-                      statusFilter === s.val
-                        ? s.active
-                        : 'bg-[var(--bg-main)] text-[var(--text-secondary)] hover:bg-[var(--border-color)]'
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </>
-            ) : (
-              <>
-                {[
-                  { val: 'all', label: 'All', active: 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' },
-                  { val: 'pending', label: 'Pending', active: 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]' },
-                  { val: 'approved', label: 'Approved', active: 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' },
-                  { val: 'rejected', label: 'Rejected', active: 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]' },
-                ].map((s) => (
-                  <button
-                    key={s.val}
-                    onClick={() => setStatusFilter(s.val)}
-                    className={`px-3 py-1.5 text-sm rounded-lg transition-all ${
-                      statusFilter === s.val
-                        ? s.active
-                        : 'bg-[var(--bg-main)] text-[var(--text-secondary)] hover:bg-[var(--border-color)]'
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </>
-            )}
-          </div>
-          <SearchInput
-            className="w-full sm:max-w-sm"
-            value={searchQuery}
-            onChange={(value) => { setSearchQuery(value); setCurrentPage(1); }}
-            placeholder={activeTab === 'bills'
-              ? "Search by bill #, patient name, or folder number..."
-              : "Search by patient name or reason..."}
-          />
-        </div>
-      </Card>}
 
       {/* PAYMENT COLLECTIONS */}
       {activeTab === 'collections' && (
