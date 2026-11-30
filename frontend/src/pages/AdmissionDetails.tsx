@@ -244,7 +244,7 @@ export default function AdmissionDetails() {
   const attendanceId = attendance?.id || admission?.attendanceId;
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="space-y-6 p-4 sm:p-6">
       <PageHeader
         title="Admission Details"
         subtitle="Admission record and inpatient care overview"

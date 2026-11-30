@@ -619,11 +619,11 @@ export default function Dashboard() {
           background: 'var(--bg-main)',
           display: 'grid',
           gridTemplateRows: 'auto auto 1fr auto',
-          gap: '0.75rem',
-          padding: '0.75rem',
+          gap: '1.5rem',
+          padding: '1rem',
           overflow: 'hidden',
         }}
-        className="lg:p-4"
+        className="lg:p-6"
       >
         {/* ── HEADER ───────────────────────────────────────────── */}
         <PageHeader

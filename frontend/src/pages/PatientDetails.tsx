@@ -407,7 +407,7 @@ export default function PatientDetails() {
 
   // ============ MAIN ============
   return (
-    <div className="space-y-4 p-4 lg:p-6 max-w-[1600px] mx-auto">
+    <div className="space-y-6 p-4 sm:p-6 max-w-[1600px] mx-auto">
       <PageHeader
         title="Patient Details"
         meta={`Record #${getPatientFolderNumber(patient) || patient.id?.slice(-8)}`}
