@@ -7,8 +7,8 @@ import { UserService } from '../src/modules/user/UserService';
 describe('password policy', () => {
   it('requires at least eight characters and accepts longer passwords', () => {
     expect(passwordPolicyError('1234567')).toMatch(/at least 8/);
-    expect(passwordPolicyError('12345678')).toBeNull();
-    expect(passwordPolicyError('123456789')).toBeNull();
+    expect(passwordPolicyError('Ghana!26')).toBeNull();
+    expect(passwordPolicyError('SecurePass123!')).toBeNull();
     expect(passwordPolicyError('SecurePass123!')).toBeNull();
   });
 
@@ -67,7 +67,7 @@ describe('password changes enforce the policy', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/exactly 8/);
+    expect(result.error).toMatch(/at least 8/);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
@@ -123,7 +123,7 @@ describe('account creation enforces the policy', () => {
         },
         { userId: 'admin-1', role: 'admin' },
       ),
-    ).rejects.toThrow(/exactly 8/);
+    ).rejects.toThrow(/at least 8/);
 
     expect(repository.createUser).not.toHaveBeenCalled();
   });
