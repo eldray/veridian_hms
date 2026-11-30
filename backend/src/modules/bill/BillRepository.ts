@@ -96,7 +96,7 @@ export class BillRepository extends BaseRepository<any, any, any> {
         // A payment carries its own refunds so the bill screen can show what is still refundable.
         Payment: {
           orderBy: { transactionDate: 'desc' },
-          include: { refunds: { orderBy: { refundedAt: 'asc' } } }
+          include: { refunds: { orderBy: { refundedAt: 'asc' } }, allocations: { include: { billLineItem: true } } }
         },
         Refund: {
           orderBy: { refundedAt: 'desc' },
@@ -266,7 +266,7 @@ export class BillRepository extends BaseRepository<any, any, any> {
           await tx.$queryRaw`SELECT "id" FROM "Bill" WHERE "id" = ${lockedBillId} FOR UPDATE`;
         }
         if (idempotencyKey) {
-          const priorPayment = await tx.payment.findUnique({ where: { idempotencyKey } });
+          const priorPayment = await tx.payment.findUnique({ where: { idempotencyKey }, include: { allocations: { select: { billLineItemId: true } } } });
           if (priorPayment) {
             if (priorPayment.isVoided) {
               throw Object.assign(
@@ -279,7 +279,9 @@ export class BillRepository extends BaseRepository<any, any, any> {
             const priorAmount = Math.round(toNumber(priorPayment.amount) * 100) / 100;
             const requestedReference = paymentData.reference || null;
             const priorReference = priorPayment.reference || null;
-            if (priorAmount !== requestedAmount || priorPayment.paymentMethod !== paymentData.paymentMethod || priorReference !== requestedReference) {
+            const requestedIds = Array.isArray(paymentData.selectedLineItemIds) ? [...new Set(paymentData.selectedLineItemIds.map(String))].sort() : [];
+            const priorIds = (priorPayment.allocations || []).map((allocation: any) => allocation.billLineItemId).sort();
+            if (priorAmount !== requestedAmount || priorPayment.paymentMethod !== paymentData.paymentMethod || priorReference !== requestedReference || JSON.stringify(requestedIds) !== JSON.stringify(priorIds)) {
               throw new ValidationError('Payment idempotency key was already used with different payment details.');
             }
             const priorBill = await tx.bill.findUnique({ where: { id: billId } });
@@ -310,6 +312,37 @@ export class BillRepository extends BaseRepository<any, any, any> {
         const amount = Math.round(Number(paymentData.amount) * 100) / 100;
         if (!Number.isFinite(amount) || amount <= 0) throw new ValidationError('Payment amount must be greater than zero.');
 
+        // Save the cashier's explicit item selection with the payment. A partial
+        // payment is allocated in selection order and cannot spill onto other lines.
+        const selectedIds: string[] | undefined = Array.isArray(paymentData.selectedLineItemIds)
+          ? [...new Set(paymentData.selectedLineItemIds.map((value: unknown) => String(value)))]
+          : undefined;
+        let itemAllocations: { billLineItemId: string; amount: number }[] = [];
+        if (selectedIds) {
+          if (!selectedIds.length) throw Object.assign(new ValidationError('Select at least one bill item for this payment.'), { statusCode: 400 });
+          const lines = await tx.billLineItem.findMany({
+            where: { id: { in: selectedIds }, billId, isVoided: false },
+            include: { paymentAllocations: { where: { payment: { isVoided: false } }, select: { amount: true } } },
+          });
+          if (lines.length !== selectedIds.length) throw Object.assign(new ValidationError('One or more selected bill items are no longer available. Refresh the bill and try again.'), { statusCode: 409 });
+          const byId = new Map(lines.map((line: any) => [line.id, line]));
+          let remaining = Math.round(amount * 100);
+          const available = selectedIds.map((lineId) => {
+            const line: any = byId.get(lineId);
+            const alreadyPaid = (line.paymentAllocations || []).reduce((sum: number, allocation: any) => sum + Math.round(toNumber(allocation.amount) * 100), 0);
+            const liability = Math.max(0, Math.round((toNumber(line.patientPayableAmount) + toNumber(line.vatAmount)) * 100) - alreadyPaid);
+            return { billLineItemId: lineId, remainingCents: liability };
+          });
+          const selectedOutstanding = available.reduce((sum, line) => sum + line.remainingCents, 0);
+          if (remaining > selectedOutstanding) throw Object.assign(new ValidationError(`Payment exceeds the selected items' outstanding amount (${(selectedOutstanding / 100).toFixed(2)}).`), { statusCode: 409 });
+          for (const line of available) {
+            if (remaining <= 0) break;
+            const allocatedCents = Math.min(remaining, line.remainingCents);
+            if (allocatedCents > 0) itemAllocations.push({ billLineItemId: line.billLineItemId, amount: allocatedCents / 100 });
+            remaining -= allocatedCents;
+          }
+        }
+
         const balanceUpdate = await tx.bill.updateMany({
           where: { id: billId, balance: { gte: amount }, status: { not: 'cancelled' } },
           data: { paidAmount: { increment: amount }, balance: { decrement: amount } }
@@ -329,8 +362,10 @@ export class BillRepository extends BaseRepository<any, any, any> {
           data: {
             billId, amount, paymentMethod: paymentData.paymentMethod as PaymentMethod,
             reference: paymentData.reference || null, idempotencyKey, notes: paymentData.notes,
-            receivedById, transactionDate: new Date()
-          }
+            receivedById, transactionDate: new Date(),
+            ...(itemAllocations.length ? { allocations: { create: itemAllocations } } : {}),
+          },
+          include: { allocations: { include: { billLineItem: true } } },
         });
         await appendPaymentFinancialAudit(tx, receivedById, payment, bill, updatedBill, 'bill_repository_manual_or_confirmed_payment');
         if (currentBill.attendanceId) await this.syncAttendanceFinancials(tx, currentBill.attendanceId, { ...currentBill, balance: newBalance });
