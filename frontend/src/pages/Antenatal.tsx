@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/Antenatal.tsx — restructured
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -494,7 +495,7 @@ const prescribedMeds = medicationsList.filter((m: any) => m.status === 'prescrib
     if (!currentRecord?.edd) return 'N/A';
     const edd = new Date(currentRecord.edd);
     const daysLeft = Math.ceil((edd.getTime() - Date.now()) / 864e5);
-    return `${edd.toLocaleDateString()} (${daysLeft}d left)`;
+    return `${formatDate(edd)} (${daysLeft}d left)`;
   };
 
   // Reference lists (stock, diagnoses, templates, all patients) are big and only needed when a
@@ -998,7 +999,7 @@ useEffect(() => {
                   <TD className="font-mono">{item.Diagnosis?.icdCode || '—'}</TD>
                   <TD><span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.cls}`}>{c.label}</span></TD>
                   <TD>{item.createdBy?.fullName || '—'}</TD>
-                  <TD>{new Date(item.createdAt).toLocaleDateString()}</TD>
+                  <TD>{formatDate(item.createdAt)}</TD>
                   <TD>{canAddEntries && <DelBtn onClick={() => handleDeleteItem('diagnosis', item.id)} />}</TD>
                 </tr>
               );
@@ -1130,7 +1131,7 @@ useEffect(() => {
                       {[
                         { l: 'Gravida / Para', v: `${currentRecord?.gravida ?? 0} / ${currentRecord?.para ?? 0}` },
                         { l: 'Gestation', v: currentRecord?.gestationalAgeWeeks ? `${currentRecord.gestationalAgeWeeks} wks` : 'N/A' },
-                        { l: 'LMP', v: currentRecord?.lmp ? new Date(currentRecord.lmp).toLocaleDateString() : 'N/A' },
+                        { l: 'LMP', v: currentRecord?.lmp ? formatDate(currentRecord.lmp) : 'N/A' },
                         { l: 'EDD', v: getEDDDisplay() },
                         { l: 'Blood Group', v: currentRecord?.bloodGroup || 'Not recorded' },
                         { l: 'Prev. C-Section', v: currentRecord?.previousCSection ? 'Yes' : 'No' },
@@ -1149,7 +1150,7 @@ useEffect(() => {
                         return (
                           <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
                             <p className="text-[10px] font-bold text-[var(--icon-cyan-text)] uppercase tracking-wider mb-2">
-                              Last Visit (#{last.visitNumber}, {new Date(last.visitDate).toLocaleDateString()})
+                              Last Visit (#{last.visitNumber}, {formatDate(last.visitDate)})
                             </p>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                               <div><span className="text-[var(--text-tertiary)]">Weight:</span> <span className="font-semibold text-[var(--text-primary)]">{last.weight ? `${last.weight}kg` : '—'}</span></div>
@@ -1316,7 +1317,7 @@ useEffect(() => {
                                   : t.priority === 'urgent' ? 'bg-[var(--icon-orange-bg)] text-[var(--icon-orange-text)]'
                                     : 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]'}`}>{t.priority || 'routine'}</span></TD>
                                 <TD><StatusBadge status={t.status} /></TD>
-                                <TD>{t.requestedAt ? new Date(t.requestedAt).toLocaleDateString() : t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '—'}</TD>
+                                <TD>{t.requestedAt ? formatDate(t.requestedAt) : t.createdAt ? formatDate(t.createdAt) : '—'}</TD>
                                 <TD>{canAddEntries && t.status === 'requested' && <DelBtn onClick={() => handleDeleteItem('lab', t.id)} />}</TD>
                               </tr>
                             ))}
@@ -1346,7 +1347,7 @@ useEffect(() => {
                                     <TDp>{test.ServiceCatalog?.name || test.name}</TDp>
                                     <TD className={`font-mono ${abn ? 'font-bold text-[var(--icon-red-text)]' : ''}`}>{String(val)}</TD>
                                     <TD><span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${flagCls}`}>{flag}</span></TD>
-                                    <TD>{test.completedAt ? new Date(test.completedAt).toLocaleDateString() : '—'}</TD>
+                                    <TD>{test.completedAt ? formatDate(test.completedAt) : '—'}</TD>
                                   </tr>
                                 );
                               })}
@@ -1436,7 +1437,7 @@ useEffect(() => {
                 GHS {((m.dispensedUnitCost ?? m.unitCost ?? 0) * (m.quantity || 0)).toFixed(2)}
               </TD>
               <TD>
-                {m.dispensedAt ? new Date(m.dispensedAt).toLocaleDateString() : '—'}
+                {m.dispensedAt ? formatDate(m.dispensedAt) : '—'}
               </TD>
             </tr>
           ))}
@@ -1460,7 +1461,7 @@ useEffect(() => {
                               <tr key={s.id} className="hover:bg-[var(--bg-main)] transition-colors">
                                 <TDp>{getScanDisplayName(s)}<p className="text-[10px] text-[var(--text-tertiary)]">{humanScanModality(s)}</p></TDp><TD>{s.bodyPart || '—'}</TD>
                                 <TD><StatusBadge status={s.status} /></TD>
-                                <TD>{new Date(s.requestedAt).toLocaleDateString()}</TD>
+                                <TD>{formatDate(s.requestedAt)}</TD>
                                 <TD>{canAddEntries && (s.status === 'requested' || s.status === 'scheduled') && <DelBtn onClick={() => handleDeleteItem('scan', s.id)} />}</TD>
                               </tr>
                             ))}
@@ -1481,7 +1482,7 @@ useEffect(() => {
                               <tr key={s.id} className="hover:bg-[var(--bg-main)] transition-colors">
                                 <TDp>{getScanDisplayName(s)}{s.bodyPart && <p className="text-[10px] text-[var(--text-tertiary)]">{s.bodyPart}</p>}<p className="text-[10px] text-[var(--text-tertiary)]">{humanScanModality(s)}</p></TDp>
                                 <TD className="max-w-[160px] truncate">{s.findings || '—'}</TD>
-                                <TD>{s.completedAt ? new Date(s.completedAt).toLocaleDateString() : '—'}</TD>
+                                <TD>{s.completedAt ? formatDate(s.completedAt) : '—'}</TD>
                               </tr>
                             ))}
                           </tbody>
@@ -1547,7 +1548,7 @@ useEffect(() => {
                                   <div className="flex items-center gap-2 min-w-0">
                                     <span className="text-xs font-bold text-[var(--text-primary)]">Visit #{v.visitNumber}</span>
                                     <span className="text-[11px] text-[var(--text-tertiary)]">·</span>
-                                    <span className="text-[11px] text-[var(--text-secondary)]">{new Date(v.visitDate).toLocaleDateString()}</span>
+                                    <span className="text-[11px] text-[var(--text-secondary)]">{formatDate(v.visitDate)}</span>
                                     {isCurrent && <span className="text-[9px] font-bold text-[var(--icon-cyan-text)]">(now)</span>}
                                   </div>
                                   <div className="flex gap-0.5 shrink-0">
@@ -1651,7 +1652,7 @@ useEffect(() => {
                           <div key={d.id} className="p-4 hover:bg-[var(--bg-main)] transition-colors">
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex-1 min-w-0">
-                                <p className="text-xs font-bold text-[var(--text-primary)]">Delivery — {new Date(d.deliveryDate).toLocaleDateString()}</p>
+                                <p className="text-xs font-bold text-[var(--text-primary)]">Delivery — {formatDate(d.deliveryDate)}</p>
                                 <div className="flex flex-wrap gap-2 mt-1.5">
                                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]">{d.deliveryType?.replace(/_/g, ' ')}</span>
                                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]">{d.deliveryOutcome?.replace(/_/g, ' ')}</span>
@@ -2102,7 +2103,7 @@ onSuccess={async () => {
               <div className="mt-2">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1">Next Visit</p>
                 <p className="text-xs text-[var(--text-primary)]">
-                  {new Date(selectedPostnatal.nextVisitDate).toLocaleDateString()}
+                  {formatDate(selectedPostnatal.nextVisitDate)}
                   {selectedPostnatal.nextVisitType && ` (${selectedPostnatal.nextVisitType.replace(/_/g, ' ')})`}
                 </p>
               </div>
