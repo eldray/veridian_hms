@@ -556,7 +556,7 @@ export default function PatientBillingItems() {
     let total = 0;
     selectedBill.BillLineItem?.forEach((item) => {
       if (!item.isVoided && selectedItems.has(item.id) && !item.isFullyPaid)
-        total += Number(item.patientPayableAmount || 0) + Number(item.vatAmount || 0);
+        total += Number(item.balance ?? (Number(item.patientPayableAmount || 0) + Number(item.vatAmount || 0)));
     });
     return total;
   }, [selectedBill, selectedItems]);
@@ -579,7 +579,7 @@ export default function PatientBillingItems() {
       (i) => !i.isVoided && !i.isFullyPaid && i.patientPayableAmount > 0
     );
     setSelectedItems(new Set(unpaid.map((i) => i.id)));
-    setPaymentAmount(unpaid.reduce((s, i) => s + Number(i.patientPayableAmount || 0) + Number(i.vatAmount || 0), 0));
+    setPaymentAmount(unpaid.reduce((s, i) => s + Number(i.balance ?? (Number(i.patientPayableAmount || 0) + Number(i.vatAmount || 0))), 0));
   }, [selectedBill]);
 
   const deselectAll = useCallback(() => {
