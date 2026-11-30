@@ -174,7 +174,7 @@ export default function MedicalWaitingList() {
 
   if (isLoading || worklistLoading) {
     return (
-      <div className="space-y-4 p-3 sm:p-4">
+      <div className="space-y-6 p-4 sm:p-6">
         {queueHeader}
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl py-6 text-center">
           <div className="w-8 h-8 border-4 border-[var(--icon-green-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -185,7 +185,7 @@ export default function MedicalWaitingList() {
   }
 
   return (
-    <div className="space-y-4 p-3 sm:p-4">
+    <div className="space-y-6 p-4 sm:p-6">
       {queueHeader}
 
       {/* Stats Cards */}
