@@ -1587,6 +1587,13 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
    * carry medicationId. For legacy rows, link only when encounter, item, user,
    * timestamp and uniqueness identify exactly one sale; never guess between orders.
    */
+  private async requirePharmacyCorrectionRole(tx: any, actorId: string) {
+    const actor = await tx.user.findUnique({ where: { id: actorId }, select: { role: true } });
+    if (!['admin', 'super_admin', 'pharmacist'].includes(String(actor?.role || '').toLowerCase())) {
+      throw new ConflictError('Only pharmacy staff or administrators can correct stock after dispensing.');
+    }
+  }
+
   private async getMedicationStockMovements(tx: any, medication: any) {
     let movements = await tx.stockTransaction.findMany({
       where: { medicationId: medication.id },
@@ -1857,6 +1864,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         if (med.administeredAt || await tx.medicationDose.count({ where: { medicationId, status: 'administered' } }) > 0) {
           throw new ConflictError('A medication with administered doses cannot have its dispensed quantity changed.');
         }
+        await this.requirePharmacyCorrectionRole(tx, actorId);
         await this.ensureClinicalOrderNotClaimed(tx, 'medicationId', medicationId);
         await this.ensureMedicationBillUnpaid(tx, encounterId, medicationId);
         const nextQuantity = Number(data.quantity);
@@ -2248,15 +2256,13 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         },
       });
       if (!medication) throw new NotFoundError('Medication', medicationId);
-      if (medication.dispensingStartedAt) {
-        throw new ConflictError('A prescription with pharmacy dispensing in progress cannot be deleted; resolve the pharmacy task first');
-      }
       if (medication.status === 'administered' || medication.administeredAt) {
         throw new ConflictError('An administered medication cannot be deleted. Use the documented clinical correction workflow.');
       }
       await this.requireUnfinalizedClinicalEncounter(encounterId, tx);
       await this.ensureClinicalOrderNotClaimed(tx, 'medicationId', medicationId);
       if (medication.status === 'dispensed') {
+        await this.requirePharmacyCorrectionRole(tx, actorId!);
         const administeredDoses = await tx.medicationDose.count({ where: { medicationId, status: 'administered' } });
         if (administeredDoses > 0) throw new ConflictError('A medication with administered doses cannot be deleted.');
         if (options.returnConfirmed !== true || !String(options.returnReason || '').trim()) {
