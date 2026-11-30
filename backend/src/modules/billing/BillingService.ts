@@ -544,20 +544,38 @@ export class BillingService extends BaseService {
     // A refund reverses the collection it came from, so it is fed through the same
     // allocator as a voided payment. Unlike a void, the original payment row stays
     // in `payments`; the refund appears only in `reversals`.
-    const refundRowsAsReversals = refundRows.map((refund) => ({
-      id: refund.id,
-      transactionDate: refund.refundedAt,
-      amount: refund.amount,
-      paymentMethod: refund.refundMethod,
-      reference: refund.refundNumber,
-      notes: refund.reason,
-      isVoided: true,
-      voidedAt: refund.refundedAt,
-      voidReason: refund.reason,
-      isRefund: true,
-      User: refund.processedBy,
-      Bill: refund.bill,
-    } as unknown as CollectionRow));
+    const refundRowsAsReversals = refundRows.map((refund: any) => {
+      const original = refund.payment?.allocations || [];
+      const totalOriginalCents = original.reduce((sum: number, allocation: any) => sum + toCents(allocation.amount), 0);
+      const refundCents = toCents(refund.amount);
+      const cents = totalOriginalCents > 0
+        ? original.map((allocation: any) => Math.floor(refundCents * toCents(allocation.amount) / totalOriginalCents))
+        : [];
+      let remainder = refundCents - cents.reduce((sum: number, amount: number) => sum + amount, 0);
+      const order = original.map((allocation: any, index: number) => ({
+        index,
+        remainder: totalOriginalCents > 0 ? refundCents * toCents(allocation.amount) / totalOriginalCents - cents[index] : 0,
+      })).sort((a: any, b: any) => b.remainder - a.remainder);
+      for (let index = 0; index < remainder && index < order.length; index += 1) cents[order[index].index] += 1;
+      return {
+        id: refund.id,
+        transactionDate: refund.refundedAt,
+        amount: refund.amount,
+        paymentMethod: refund.refundMethod,
+        reference: refund.refundNumber,
+        notes: refund.reason,
+        isVoided: true,
+        voidedAt: refund.refundedAt,
+        voidReason: refund.reason,
+        isRefund: true,
+        User: refund.processedBy,
+        allocations: original.map((allocation: any, index: number) => ({
+          amount: (cents[index] || 0) / 100,
+          billLineItem: allocation.billLineItem,
+        })).filter((allocation: any) => allocation.amount > 0),
+        Bill: refund.bill,
+      } as unknown as CollectionRow;
+    });
     // Premier patient shares are real collections, but deliberately have no Bill or Payment.
     // Give the cashbook a claim-labelled line so totals reconcile without duplicate bills.
     const claimRowsAsCollections = claimPaymentRows.map((payment: any) => ({
