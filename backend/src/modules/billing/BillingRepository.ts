@@ -13,6 +13,19 @@ import { latestSubmissionEvent, withSubmissionDate } from '../insuranceClaim/hel
 const toNumber = (val: any): number => val ? parseFloat(val.toString()) : 0;
 const CLAIMS_ONLY_PAYMENT_MODES: PaymentMode[] = [PaymentMode.private_insurance, PaymentMode.corporate];
 
+/** What the cashbook needs to know about each item a receipt paid for. */
+const COLLECTION_ALLOCATIONS = {
+  include: {
+    billLineItem: {
+      select: {
+        id: true, description: true, quantity: true, lineTotal: true, patientPayableAmount: true, serviceType: true,
+        serviceCatalog: { select: { serviceCategory: true, subType: true, StockItem: { select: { isMedication: true, category: true } } } },
+        wardChargeRecord: { select: { ward: { select: { wardName: true } } } },
+      },
+    },
+  },
+} as const;
+
 /**
  * The bill shape the cashbook needs to allocate money to the services it bought.
  * Shared by payment and refund rows so a reversal lands on the same lines the
@@ -648,7 +661,7 @@ export class BillingRepository extends BaseRepository<any, any, any> {
       orderBy: { transactionDate: 'desc' },
       include: {
         User: { select: { id: true, fullName: true, username: true } },
-        allocations: { include: { billLineItem: { select: { id: true, description: true, quantity: true, lineTotal: true, patientPayableAmount: true, serviceType: true, serviceCatalog: { select: { serviceCategory: true, subType: true, StockItem: { select: { isMedication: true, category: true } } } }, wardChargeRecord: { select: { ward: { select: { wardName: true } } } } } } } },
+        allocations: COLLECTION_ALLOCATIONS,
         Bill: { select: COLLECTION_BILL_SELECT }
       }
     });
@@ -668,7 +681,8 @@ export class BillingRepository extends BaseRepository<any, any, any> {
       orderBy: { refundedAt: 'desc' },
       include: {
         processedBy: { select: { id: true, fullName: true, username: true } },
-        payment: { include: { allocations: { include: { billLineItem: true } } } },
+        // Same item detail as a receipt, so a refund lands on the line it reverses.
+        payment: { include: { allocations: COLLECTION_ALLOCATIONS } },
         bill: { select: COLLECTION_BILL_SELECT },
       },
     });

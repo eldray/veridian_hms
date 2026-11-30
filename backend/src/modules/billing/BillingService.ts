@@ -533,10 +533,10 @@ export class BillingService extends BaseService {
    * The cashbook for a period: what was taken, what was reversed, who took it, and which
    * services the money bought.
    *
-   * `payments` stays the money actually banked (voided rows excluded) so every existing
-   * consumer of this endpoint keeps the same totals. `reversals` carries the voided ones,
-   * and `groups`/`cashiers` are computed from both so the grids on the screen always tie to
-   * the same figure.
+   * `payments` is every receipt that still stands (voided rows excluded) and `reversals`
+   * is the money handed back by refunds, so collections less reversals is the net taken.
+   * A voided receipt is already outside `payments`; it is listed in `voids` for the audit
+   * trail and never subtracted again. `groups`/`cashiers` follow the same rule.
    */
   async getCollections(dateFrom: Date, dateTo: Date) {
     this.logInfo('Fetching payment collections', { dateFrom, dateTo });
@@ -546,8 +546,8 @@ export class BillingService extends BaseService {
       this.repository.findPremierClaimPatientCollections(dateFrom, dateTo),
     ]);
     // A refund reverses the collection it came from, so it is fed through the same
-    // allocator as a voided payment. Unlike a void, the original payment row stays
-    // in `payments`; the refund appears only in `reversals`.
+    // allocator as a receipt. The original payment stays in `payments`; the refund
+    // appears only in `reversals`.
     const refundRowsAsReversals = refundRows.map((refund: any) => {
       const original = refund.payment?.allocations || [];
       const totalOriginalCents = original.reduce((sum: number, allocation: any) => sum + toCents(allocation.amount), 0);
@@ -616,8 +616,10 @@ export class BillingService extends BaseService {
     } as unknown as CollectionRow));
     const allocated = [...rows, ...claimRowsAsCollections, ...refundRowsAsReversals].map(allocateCollection);
 
+    // Refund rows carry `isVoided` only so they are never mistaken for a receipt.
     const payments = allocated.filter((payment) => !payment.isVoided);
-    const reversals = allocated.filter((payment) => payment.isVoided);
+    const reversals = allocated.filter((payment) => payment.isRefund);
+    const voids = allocated.filter((payment) => payment.isVoided && !payment.isRefund);
 
     const reversalCentsByRow = new Map<string, number>();
     for (const reversal of reversals) {
@@ -669,7 +671,7 @@ export class BillingService extends BaseService {
     // rather than from a fixed chart — a ward or a lab discipline added next month appears here
     // without this report being edited to make room for it.
     const rowLabels = new Map<string, string>();
-    for (const payment of allocated) {
+    for (const payment of [...payments, ...reversals]) {
       for (const item of payment.items) rowLabels.set(item.breakdownRow, item.breakdownLabel);
     }
 
@@ -717,12 +719,15 @@ export class BillingService extends BaseService {
       totalReversals,
       reversalCount: reversals.length,
       reversals,
+      voidCount: voids.length,
+      totalVoided: sumAmounts(voids.map((payment) => payment.amount)),
+      voids,
       netCollected: Math.round((totalCollections - totalReversals) * 100) / 100,
-      cashAtHand: sumAmounts(
-        payments.filter((payment) => payment.paymentMethod === 'cash').map((payment) => payment.amount)
-      ) - sumAmounts(
-        reversals.filter((reversal) => reversal.paymentMethod === 'cash').map((reversal) => reversal.amount)
-      ),
+      // Added in whole cents, so the drawer figure never carries a float remainder.
+      cashAtHand: sumAmounts([
+        ...payments.filter((payment) => payment.paymentMethod === 'cash').map((payment) => payment.amount),
+        ...reversals.filter((reversal) => reversal.paymentMethod === 'cash').map((reversal) => -reversal.amount),
+      ]),
       groups,
       cashiers: [...cashiers.values()]
         .map((cashier) => ({
