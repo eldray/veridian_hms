@@ -24,12 +24,12 @@ ALTER TABLE "invoices" ADD COLUMN "supplierId" TEXT;
 INSERT INTO "suppliers" ("id", "name", "createdAt", "updatedAt")
 SELECT
     'sup_' || SUBSTRING(MD5(LOWER(BTRIM("supplierName"))), 1, 24),
-    BTRIM("supplierName"),
+    MIN(BTRIM("supplierName")),
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
 FROM "invoices"
 WHERE BTRIM(COALESCE("supplierName", '')) <> ''
-GROUP BY BTRIM("supplierName")
+GROUP BY LOWER(BTRIM("supplierName"))
 ON CONFLICT ("name") DO NOTHING;
 
 UPDATE "invoices" AS invoice
