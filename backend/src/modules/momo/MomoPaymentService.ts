@@ -97,7 +97,7 @@ export class MomoPaymentService {
     throw Object.assign(new Error('Enter a valid Ghana mobile number, for example 0241234567 or 233241234567.'), { statusCode: 400 });
   }
 
-  async initiate(input: { billId: string; amount: number; payerPhone: string; idempotencyKey: string; userId: string }) {
+  async initiate(input: { billId: string; amount: number; payerPhone: string; idempotencyKey: string; selectedLineItemIds: string[]; userId: string }) {
     const amount = money(input.amount);
     if (!Number.isFinite(amount) || amount <= 0) throw Object.assign(new Error('Payment amount must be greater than zero.'), { statusCode: 400 });
     if (!input.idempotencyKey || input.idempotencyKey.length > 100) throw Object.assign(new Error('A valid idempotency key is required.'), { statusCode: 400 });
@@ -112,7 +112,7 @@ export class MomoPaymentService {
       if (existing.initiatedById !== input.userId) {
         throw Object.assign(new Error('This payment attempt key belongs to another staff member.'), { statusCode: 403 });
       }
-      if (existing.billId !== input.billId || money(existing.amount) !== amount || existing.payerPhone !== payerPhone) {
+      if (existing.billId !== input.billId || money(existing.amount) !== amount || existing.payerPhone !== payerPhone || JSON.stringify(existing.selectedLineItemIds || []) !== JSON.stringify(input.selectedLineItemIds || [])) {
         throw Object.assign(new Error('This payment attempt key was already used with different payment details.'), { statusCode: 409 });
       }
       return { intent: this.publicIntent(existing), reused: true };
@@ -160,6 +160,7 @@ export class MomoPaymentService {
             providerReference,
             idempotencyKey: input.idempotencyKey,
             paymentIdempotencyKey: randomUUID(),
+            selectedLineItemIds: [...new Set(input.selectedLineItemIds)],
             initiatedById: input.userId,
             status: 'initiating'
           }
@@ -175,7 +176,7 @@ export class MomoPaymentService {
           if (raced.initiatedById !== input.userId) {
             throw Object.assign(new Error('This payment attempt key belongs to another staff member.'), { statusCode: 403 });
           }
-          if (raced.billId !== input.billId || money(raced.amount) !== amount || raced.payerPhone !== payerPhone) {
+          if (raced.billId !== input.billId || money(raced.amount) !== amount || raced.payerPhone !== payerPhone || JSON.stringify(raced.selectedLineItemIds || []) !== JSON.stringify(input.selectedLineItemIds || [])) {
             throw Object.assign(new Error('This payment attempt key was already used with different payment details.'), { statusCode: 409 });
           }
           return { intent: this.publicIntent(raced), reused: true };
@@ -261,7 +262,8 @@ export class MomoPaymentService {
           amount: money(intent.amount),
           paymentMethod: 'mobile_money',
           reference: `MTN-MOMO:${intent.providerReference}`,
-          idempotencyKey: intent.paymentIdempotencyKey
+          idempotencyKey: intent.paymentIdempotencyKey,
+          selectedLineItemIds: Array.isArray(intent.selectedLineItemIds) ? intent.selectedLineItemIds as string[] : undefined,
         }, intent.initiatedById, intent.id);
         const payment = result?.payment ?? result?.data?.payment ?? result?.Payment;
         // Never mark the intent terminal-successful unless the billing workflow
