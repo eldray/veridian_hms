@@ -625,11 +625,7 @@ export default function NewAttendanceModal({
               <div className="mx-4 mb-4 rounded-lg border border-[var(--icon-purple-text)]/25 bg-[var(--icon-purple-bg)] px-3 py-2">
                 <p className="text-xs font-semibold text-[var(--icon-purple-text)]">Insurance: {currentInsuranceProvider.name}</p>
                 <p className="mt-0.5 text-[11px] text-[var(--icon-purple-text)]">
-                  {/\bpremier\s+health\b/i.test(String(currentInsuranceProvider.name || ''))
-                    ? 'Benefit caps'
-                    : currentInsuranceProvider.coveragePercentage !== '—'
-                      ? `Coverage: ${currentInsuranceProvider.coveragePercentage}%`
-                      : ''}
+                  {/\bpremier\s+health\b/i.test(String(currentInsuranceProvider.name || '')) ? 'Benefit caps' : 'Provider selected'}
                   {currentInsuranceProvider.isActive ? ' · Active' : ' · Inactive'}
                 </p>
               </div>
