@@ -29,11 +29,9 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
   const previous = Math.max(0, billPaid - paid);
 
   const rows = items.map((i) => [
-    orDash(i?.itemCode || i?.code),
     esc(i?.description || i?.itemDescription || 'Item'),
     `<span class="muted">${human(i?.serviceType || i?.category)}</span>`,
     String(Number(i?.quantity) || 1),
-    esc(money(i?.unitPrice ?? i?.price ?? 0).replace('GHS ', '')),
     esc(money(i?.receiptAmount ?? i?.lineTotal ?? i?.total ?? 0).replace('GHS ', '')),
   ]);
 
@@ -55,9 +53,9 @@ export const generateReceiptHTML = (bill: any, patient: any, payment: any, hospi
     ${section(
       allocations.length ? 'Items paid for by this receipt' : 'Payment details',
       table({
-        head: ['Code', 'Description', 'Type', 'Qty', 'Unit price', 'Amount paid'],
-        widths: ['11%', '37%', '13%', '7%', '16%', '16%'],
-        align: [undefined, undefined, undefined, 'c', 'r', 'r'],
+        head: ['Item paid for', 'Type', 'Qty', 'Amount paid'],
+        widths: ['54%', '18%', '10%', '18%'],
+        align: [undefined, undefined, 'c', 'r'],
         rows,
         foot: [],
         empty: 'No item-level allocation was recorded for this payment',
