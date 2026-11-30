@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/pages/NursingPatientWorkspace.tsx
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -412,7 +413,7 @@ export default function NursingPatientWorkspace() {
         fields={[
           ...(activeAdmission ? [
             { label: 'Admission No.', value: activeAdmission.admissionNumber || '—', mono: true },
-            { label: 'Admitted', value: admittedAt ? new Date(admittedAt).toLocaleDateString() : '—' },
+            { label: 'Admitted', value: admittedAt ? formatDate(admittedAt) : '—' },
             { label: 'Ward Stay', value: daysOnWard ? `${daysOnWard} day${daysOnWard === 1 ? '' : 's'}` : '—' },
           ] : []),
           { label: 'Ward', value: wardName || '—' },
