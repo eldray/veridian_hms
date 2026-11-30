@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/dateFormat';
 // src/pages/insurance-claims/EditCorporateClaim.tsx
 import { useEffect, useState, useRef } from 'react';
 import { confirmDialog } from '../../context/ConfirmDialog';
@@ -692,7 +693,7 @@ export default function EditCorporateClaim() {
   }
 
   const patient = p(currentClaim);
-  const dobStr = patient?.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString() : '';
+  const dobStr = patient?.dateOfBirth ? formatDate(patient.dateOfBirth) : '';
   const ageStr = (() => {
     if (!patient?.dateOfBirth) return '';
     const b = new Date(patient.dateOfBirth), t = new Date();
