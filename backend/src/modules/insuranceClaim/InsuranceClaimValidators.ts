@@ -22,7 +22,7 @@ export const UpdateClaimDraftSchema = z.object({
 const ClaimItemSchema = z.object({
   itemCategory: z.enum(['diagnosis', 'investigation', 'medicine', 'procedure', 'service', 'gdrg']),
   itemType: z.string().max(4).nullable().optional(),
-  code: z.string().min(1),
+  code: z.string(),
   description: z.string().min(1),
   quantity: z.number().int().nonnegative().optional(),
   noOfDays: z.number().int().positive().nullable().optional(),
