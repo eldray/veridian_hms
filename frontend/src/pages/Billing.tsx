@@ -545,18 +545,6 @@ const handlePrintStatement = async (billId: string) => {
       {/* Header */}
       {pageHeader}
 
-      {/* Stat Cards */}
-      {activeTab !== 'collections' && (
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          <StatCard label="Total Bills" value={stats.total} icon={FileText} accent="cyan" />
-          <StatCard label="Collected" size="money" value={formatCurrency(stats.totalPaid)} icon={DollarSign} accent="green" />
-          <StatCard label="Paid Bills" value={stats.paidCount} icon={CheckCircle} accent="green" />
-          <StatCard label="Pending" value={stats.pendingCount} icon={Clock} accent="yellow" />
-          <StatCard label="Outstanding" size="money" value={formatCurrency(stats.totalBalance)} icon={TrendingUp} accent="red" />
-          <StatCard label="Waivers" size="money" value={formatCurrency(stats.totalWaiverAmount)} icon={Gift} accent="purple" />
-        </div>
-      )}
-
       {/* Tabs */}
       <div className="flex gap-2 border-b border-[var(--border-color)]">
         <button
@@ -608,6 +596,18 @@ const handlePrintStatement = async (billId: string) => {
           </div>
         </button>
       </div>
+
+      {/* Stat Cards */}
+      {activeTab !== 'collections' && (
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+          <StatCard label="Total Bills" value={stats.total} icon={FileText} accent="cyan" />
+          <StatCard label="Collected" size="money" value={formatCurrency(stats.totalPaid)} icon={DollarSign} accent="green" />
+          <StatCard label="Paid Bills" value={stats.paidCount} icon={CheckCircle} accent="green" />
+          <StatCard label="Pending" value={stats.pendingCount} icon={Clock} accent="yellow" />
+          <StatCard label="Outstanding" size="money" value={formatCurrency(stats.totalBalance)} icon={TrendingUp} accent="red" />
+          <StatCard label="Waivers" size="money" value={formatCurrency(stats.totalWaiverAmount)} icon={Gift} accent="purple" />
+        </div>
+      )}
 
       {/* Filters Bar */}
       <Card>
