@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/dateFormat';
 // src/layouts/DashboardLayout.tsx
 import { ReactNode, Suspense, useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -131,7 +132,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     if (diffMin < 60) return `${diffMin}m ago`;
     if (diffH < 24) return `${diffH}h ago`;
     if (diffD === 1) return 'Yesterday';
-    return date.toLocaleDateString();
+    return formatDate(date);
   };
 
   const currentUnread = unreadCount || notifications?.filter(n => !n.isRead)?.length || 0;
