@@ -435,12 +435,6 @@ export default function CounterTicket() {
               <AlertCircle className="w-4 h-4 text-[var(--text-secondary)]" /> This ticket is {label(ticket.status)}. Selling, ordering, billing and closing are switched off — open a new one for anything else.
             </p>
           ) : null}
-          {canDispense && !hasStore ? (
-            <p className="text-sm text-[var(--icon-orange-text)] flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>Your account has no department, so this screen cannot hand goods over — dispensing takes the stock from your own store. Ask an administrator to assign you to the pharmacy or issuing store.</span>
-            </p>
-          ) : null}
           {detailError || catalogError ? (
             <div role="alert" className="flex items-center gap-2 rounded-lg border border-[var(--icon-red-text)] bg-[var(--icon-red-bg)] px-3 py-2 text-sm text-[var(--icon-red-text)]">
               <AlertCircle className="h-4 w-4 shrink-0" /> {detailError || catalogError}
