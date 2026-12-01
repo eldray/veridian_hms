@@ -1928,12 +1928,8 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         const stockItem = med.StockItem;
         const activePricing = med.ServiceCatalog?.pricing?.[0];
         if (!activePricing) throw new ValidationError('No active selling price is configured for this medicine. Update its pricing before dispensing.');
-        const priceField = med.Attendance?.paymentMode === 'nhis' && med.ServiceCatalog?.isNHISCovered === true ? 'nhisPrice'
-          : med.Attendance?.paymentMode === 'private_insurance' ? 'insurancePrice'
-            : med.Attendance?.paymentMode === 'corporate' ? 'corporatePrice' : 'cashPrice';
-        const configuredPrice = Number(activePricing[priceField]);
-        const dispensedUnitPrice = ['private_insurance', 'corporate'].includes(String(med.Attendance?.paymentMode)) && configuredPrice <= 0
-          ? Number(activePricing.cashPrice) : configuredPrice;
+        const priceField = med.Attendance?.paymentMode === 'nhis' && med.ServiceCatalog?.isNHISCovered === true ? 'nhisPrice' : 'cashPrice';
+        const dispensedUnitPrice = Number(activePricing[priceField]);
         if (!Number.isFinite(dispensedUnitPrice) || dispensedUnitPrice < 0) {
           throw new ValidationError('The configured selling price for this payer is invalid.');
         }
