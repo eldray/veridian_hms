@@ -8,6 +8,7 @@ import type {
   ClaimItBlockedClaim,
   ClaimItIssue,
   ClaimItOutcome,
+  ClaimItReportCounters,
   ClaimItStatus,
   ClaimItSubmissionRow,
 } from '../../api';
@@ -140,3 +141,124 @@ export const ClaimItBatchOutcomes: React.FC<{
     ))}
   </ul>
 );
+
+/** Batch-level rendering of the same overview and validation detail shown by CLAIM-it. */
+export const ClaimItBatchReport: React.FC<{
+  summary?: ClaimItReportCounters | null;
+  totals?: { passed?: number; warned?: number; failed?: number; unknown?: number; sent?: number } | null;
+  results: Array<{
+    claimNumber: string;
+    outcome: ClaimItOutcome;
+    errors: ClaimItIssue[];
+    warnings: ClaimItIssue[];
+    cost: string | null;
+    initCost?: string | null;
+    costDifference?: string | null;
+    attemptNo?: number;
+  }>;
+}> = ({ summary, totals, results }) => {
+  const passed = summary?.passedClaims ?? totals?.passed ?? results.filter((row) => row.outcome === 'passed').length;
+  const warned = summary?.warnedClaims ?? totals?.warned ?? results.filter((row) => row.outcome === 'warned').length;
+  const failed = summary?.failedClaims ?? totals?.failed ?? results.filter((row) => row.outcome === 'error').length;
+  const volume = summary?.totalVolume ?? totals?.sent ?? results.length;
+  const reportMoney = (value?: number | null) => value == null ? '—' : money(String(value));
+  return (
+    <div className="mt-3 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h5 className="text-sm font-semibold text-[var(--text-primary)]">CLAIM-it import report</h5>
+        {summary?.reportDate ? <span className="text-[11px] text-[var(--text-secondary)]">{summary.reportDate}</span> : null}
+      </div>
+      {(summary?.importMode || summary?.importOption) ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--text-secondary)]">
+          {summary.importMode ? <span>Import mode: {summary.importMode}</span> : null}
+          {summary.importOption ? <span>Import option: {summary.importOption}</span> : null}
+        </div>
+      ) : null}
+      {summary?.monthSummaries?.length ? (
+        <div className="overflow-x-auto border border-[var(--border-color)] rounded-md">
+          <table className="min-w-full text-[11px]">
+            <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)]">
+              <tr>
+                <th className="p-2 text-left">Claim month</th>
+                <th className="p-2 text-right">Passed</th>
+                <th className="p-2 text-right">Warning</th>
+                <th className="p-2 text-right">Failed</th>
+                <th className="p-2 text-right">Volume</th>
+                <th className="p-2 text-right">Cost (GHS)</th>
+                <th className="p-2 text-right">Updated cost diff. (GHS)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.monthSummaries.map((month) => (
+                <tr key={month.claimMonth} className="border-t border-[var(--border-color)]">
+                  <td className="p-2 text-[var(--text-primary)]">{month.claimMonth}</td>
+                  <td className="p-2 text-right">{month.passedClaims.toLocaleString()}</td>
+                  <td className="p-2 text-right">{month.warnedClaims.toLocaleString()}</td>
+                  <td className="p-2 text-right">{month.failedClaims.toLocaleString()}</td>
+                  <td className="p-2 text-right">{month.totalVolume.toLocaleString()}</td>
+                  <td className="p-2 text-right">{money(String(month.totalCost))}</td>
+                  <td className="p-2 text-right">{money(String(month.updatedCostDiff))}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-[var(--border-color)] font-semibold">
+                <td className="p-2">Totals</td>
+                <td className="p-2 text-right">{passed.toLocaleString()}</td>
+                <td className="p-2 text-right">{warned.toLocaleString()}</td>
+                <td className="p-2 text-right">{failed.toLocaleString()}</td>
+                <td className="p-2 text-right">{volume.toLocaleString()}</td>
+                <td className="p-2 text-right">{reportMoney(summary.totalCost)}</td>
+                <td className="p-2 text-right">{reportMoney(summary.totalUpdatedCostDiff)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {[
+            ['Passed', passed],
+            ['Warning', warned],
+            ['Failed', failed],
+            ['Total volume', volume],
+            ['Total cost (GHS)', reportMoney(summary?.totalCost)],
+            ['Updated cost diff. (GHS)', reportMoney(summary?.totalUpdatedCostDiff)],
+          ].map(([label, value]) => (
+            <div key={String(label)} className="rounded-md border border-[var(--border-color)] p-2">
+              <div className="text-[10px] text-[var(--text-secondary)]">{label}</div>
+              <div className="text-sm font-semibold text-[var(--text-primary)]">{value}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="overflow-x-auto border border-[var(--border-color)] rounded-md">
+        <table className="min-w-full text-[11px]">
+          <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)]">
+            <tr>
+              <th className="p-2 text-left">Claim ID</th>
+              <th className="p-2 text-left">Outcome</th>
+              <th className="p-2 text-right">Cost (GHS)</th>
+              <th className="p-2 text-right">Init. cost (GHS)</th>
+              <th className="p-2 text-right">Diff. (GHS)</th>
+              <th className="p-2 text-left">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {results.map((row) => (
+              <tr key={row.claimNumber} className="border-t border-[var(--border-color)] align-top">
+                <td className="p-2 font-medium text-[var(--text-primary)] whitespace-nowrap">{row.claimNumber}</td>
+                <td className="p-2"><ClaimItOutcomeBadge outcome={row.outcome} /></td>
+                <td className="p-2 text-right">{money(row.cost)}</td>
+                <td className="p-2 text-right">{money(row.initCost)}</td>
+                <td className="p-2 text-right">{money(row.costDifference)}</td>
+                <td className="p-2 min-w-[260px]">
+                  <ClaimItIssues issues={[...row.errors, ...row.warnings]} />
+                  {!row.errors.length && !row.warnings.length ? <span className="text-[var(--text-secondary)]">—</span> : null}
+                </td>
+              </tr>
+            ))}
+            {!results.length ? <tr><td colSpan={6} className="p-3 text-center text-[var(--text-secondary)]">No claim-level results in this submission attempt.</td></tr> : null}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
