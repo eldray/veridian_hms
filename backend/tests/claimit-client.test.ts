@@ -51,9 +51,9 @@ describe('CLAIM-it client configuration', () => {
     const readiness = await new ClaimItClient().getReadiness();
 
     expect(readiness.configured).toBe(false);
-    expect(readiness.message).toContain('CLAIMIT_BASE_URL');
-    expect(readiness.message).toContain('CLAIMIT_USERNAME');
-    expect(readiness.message).toContain('CLAIMIT_PASSWORD');
+    expect(readiness.message).toContain('server URL');
+    expect(readiness.message).toContain('username');
+    expect(readiness.message).toContain('password');
     expect(readiness.message).not.toContain('hms-secret');
   });
 
