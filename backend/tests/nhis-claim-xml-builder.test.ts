@@ -126,6 +126,29 @@ describe('NHIS claim XML itemization safeguards', () => {
     expect(xml).toContain('<includesPharmacy>1</includesPharmacy>');
   });
 
+  it('uses claim-level member details and excludes route/instructions from the download XML', () => {
+    const xml = builder.buildSingleClaimXml(exportableClaim({
+      claimCheckCode: '54321',
+      metadata: { nhisMemberDetails: {
+        surname: 'Updated Surname', otherNames: 'Updated Names', gender: 'female',
+        dateOfBirth: '1990-04-05', nhisNumber: '12345678', folderNumber: 'F-UPDATED',
+      } },
+      items: [
+        ...exportableClaim().items,
+        { itemCategory: 'medicine', code: 'MED-002', description: 'Amoxicillin', quantity: 2,
+          serviceDate: new Date('2026-10-01T12:00:00Z'),
+          prescriptionText: 'Dose: 500 mg · Frequency: TDS · Duration: 5 days X Route: oral X Instructions: after meals' },
+      ],
+    }), hospital);
+    expect(xml).toContain('<claimCheckCode>54321</claimCheckCode>');
+    expect(xml).toContain('<surname>Updated Surname</surname>');
+    expect(xml).toContain('<otherNames>Updated Names</otherNames>');
+    expect(xml).toContain('<memberNo>12345678</memberNo>');
+    expect(xml).toContain('<hospitalRecNo>F-UPDATED</hospitalRecNo>');
+    expect(xml).toContain('<unparsed>Dose: 500 mg Frequency: TDS Duration: 5 days</unparsed>');
+    expect(xml).not.toMatch(/Route:|Instructions:/i);
+  });
+
   it('exports an undispensed prescription with a zero dispensed quantity', () => {
     const xml = builder.buildSingleClaimXml(exportableClaim({ items: [
       ...exportableClaim().items,
