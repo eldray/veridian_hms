@@ -1791,7 +1791,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       if (data.status === 'dispensed' || data.status === 'administered') {
         const encounter = await tx.attendance.findUnique({
           where: { id: encounterId },
-          select: { id: true, status: true },
+          select: { id: true, status: true, attendanceType: true },
         });
         if (!encounter) throw new NotFoundError('Encounter', encounterId);
         if (['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(encounter.status)) {
@@ -1903,16 +1903,26 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
           where: { id: actorId }, select: { departmentId: true, role: true },
         });
         const isAdmin = ['admin', 'super_admin'].includes(String(dispensingUser?.role || '').toLowerCase());
-        // Admins may issue stock from an explicitly selected department. Other roles
-        // are always restricted to their own assigned department, even if a client
-        // attempts to submit a different department ID.
-        const departmentId = isAdmin
-          ? (typeof data.issuingDepartmentId === 'string' ? data.issuingDepartmentId : null)
-          : dispensingUser?.departmentId;
+        // Counter walk-ins are supplied from Pharmacy only. Do not use the
+        // counter operator's department (which may be Accounts or Records), and
+        // do not create a second counter stock pool.
+        const pharmacyDepartment = encounter.attendanceType === 'walk_in'
+          ? await tx.department.findFirst({
+              where: { name: { equals: 'Pharmacy', mode: 'insensitive' }, isActive: true },
+              select: { id: true },
+            })
+          : null;
+        const departmentId = encounter.attendanceType === 'walk_in'
+          ? pharmacyDepartment?.id
+          : isAdmin
+            ? (typeof data.issuingDepartmentId === 'string' ? data.issuingDepartmentId : null)
+            : dispensingUser?.departmentId;
         if (!departmentId) {
-          throw new ValidationError(isAdmin
-            ? 'Select an issuing department before dispensing'
-            : 'Assign the dispensing user to a pharmacy/issuing department before dispensing');
+          throw new ValidationError(encounter.attendanceType === 'walk_in'
+            ? 'No active Pharmacy department is configured for counter dispensing'
+            : isAdmin
+              ? 'Select an issuing department before dispensing'
+              : 'Assign the dispensing user to a pharmacy/issuing department before dispensing');
         }
         const issuingDepartment = await tx.department.findUnique({ where: { id: departmentId }, select: { id: true, isActive: true } });
         if (!issuingDepartment || issuingDepartment.isActive === false) throw new ValidationError('The selected issuing department is unavailable');
