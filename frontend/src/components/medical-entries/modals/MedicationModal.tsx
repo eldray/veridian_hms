@@ -6,6 +6,7 @@ import { useMedicalServicesStore } from '../../../store/medicalServicesStore';
 import { useToast } from '../../../store/toastStore';
 import { findContraindications, isBlocked, type AllergenClash } from '../../../data/allergens';
 import { OrderModeToggle } from '../OrderModeToggle';
+import { formatMedicationDisplayName } from '../../../utils/prescriptionDisplay';
 
 interface MedicationModalProps {
   isOpen: boolean;
@@ -74,12 +75,7 @@ const getDosageSuggestions = (strength?: string, medicationName?: string): strin
   return [...new Set(amounts)].sort((a, b) => a - b).map(amount => `${amount} ${unit}`);
 };
 
-const formatMedicationDisplayName = (name?: string, strength?: string): string => {
-  const base = String(name || '').trim();
-  const extra = String(strength || '').trim();
-  if (!extra || base.toLowerCase().replace(/\s+/g, '').includes(extra.toLowerCase().replace(/\s+/g, ''))) return base;
-  return [base, extra].filter(Boolean).join(' ');
-};
+
 
 export const MedicationModal: React.FC<MedicationModalProps> = ({
   isOpen, onClose, onSuccess, attendanceId, stockItems, canAdd, allergies, onSwitchToConsumable,
@@ -194,6 +190,8 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
   const cautionClashes = selectedClashes.filter(c => c.level === 'caution');
 
   const handleSelect = (m: any) => {
+    setDosage('');
+    setDosageSearch('');
     setSelectedMed(m);
     setSearchTerm(m.name);
     setShowDropdown(false);
@@ -493,7 +491,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
                 <input
                   value={dosageSearch || dosage}
                   onChange={e => { setDosageSearch(e.target.value); setDosage(e.target.value); setShowDosageOptions(true); }}
-                  onFocus={() => { setDosageSearch(dosage); setShowDosageOptions(true); }}
+                  onFocus={() => { setDosageSearch(''); setShowDosageOptions(true); }}
                   onBlur={() => setTimeout(() => setShowDosageOptions(false), 120)}
                   placeholder={liquidMedication ? 'Search or select dose volume (mL)' : 'Search or enter dosage'}
                   className={inputCls}
