@@ -173,6 +173,7 @@ describe('NHIS claim medicine pricing', () => {
       ...lines[1],
       code: 'ART-LUM-20-120',
       description: 'Artemether Lumefantrine 20/120mg, 24s',
+      medicationId: 'med-1',
       quantity: 2,
     };
 
