@@ -42,7 +42,7 @@ const FREQUENCIES = [
 ];
 
 const DURATION_OPTIONS = [...Array.from({ length: 30 }, (_, index) => index + 1), 60, 90].map(days => {
-  const value = days === 1 ? '24 hours' : days === 2 ? '48 hours' : `${days} days`;
+  const value = days === 1 ? '24 hours' : days === 2 ? '48 hours' : `${days} DAYS`;
   return { value, label: value, days };
 });
 
