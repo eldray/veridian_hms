@@ -26,13 +26,23 @@ import {
  *   </claims>
  */
 
-/** Remove non-submittable route/instructions metadata from the NHIS medicine XML text. */
-const nhisPrescriptionText = (value: unknown): string => String(value ?? '')
-  .split(/\s*(?:·| X )\s*/i)
-  .filter((part) => !/^(?:Route|Instructions|Quantity unit):\s*/i.test(part.trim()))
-  .join(' ')
-  .replace(/\s+/g, ' ')
-  .trim();
+/** Canonical CLAIM-it medicine directions, with a snapshot fallback for older saved claim lines. */
+const nhisPrescriptionText = (value: unknown, snapshot?: any): string => {
+  const stored = String(value ?? '')
+    .split(/\s*(?:·| X )\s*/i)
+    .filter((part) => !/^(?:Route|Instructions|Quantity unit):\s*/i.test(part.trim()))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (stored) return stored;
+  const dose = String(snapshot?.dosageText ?? snapshot?.dosage ?? '').trim();
+  const frequency = String(snapshot?.frequencyText ?? snapshot?.frequencyCode ?? '').trim().toUpperCase();
+  const durationText = String(snapshot?.durationText ?? '').trim();
+  const duration = durationText || (snapshot?.durationValue != null
+    ? `${snapshot.durationValue} ${snapshot.durationUnit || 'Days'}`
+    : '');
+  return [[dose, frequency].filter(Boolean).join(' '), duration].filter(Boolean).join(' X ').trim();
+};
 
 export class NHISClaimXMLBuilder {
   buildBatchXml(batch: any, hospital: any): string {
@@ -184,7 +194,7 @@ export class NHISClaimXMLBuilder {
         const code = this.esc(i.code ?? '');
         const qty = String(i.quantity ?? 1);
         const serviceDate = this.isoDate(i.serviceDate);
-        const prescription = this.esc(nhisPrescriptionText(i.prescriptionText));
+        const prescription = this.esc(nhisPrescriptionText(i.prescriptionText, i.prescriptionSnapshot));
         return `      <entry>
         <medicineCode>${code}</medicineCode>
         <dispensedQty>${qty}</dispensedQty>
@@ -289,7 +299,7 @@ export class NHISClaimXMLBuilder {
       const quantity = Number(item?.quantity);
       if (!Number.isSafeInteger(quantity) || quantity < 0) fail(`medicine line ${index + 1} quantity must be a non-negative whole number`);
       if (!this.isoDate(item?.serviceDate)) fail(`medicine line ${index + 1} has no valid dispensing date`);
-      required(item?.prescriptionText, `medicine line ${index + 1} prescription`);
+      required(nhisPrescriptionText(item?.prescriptionText, item?.prescriptionSnapshot), `medicine line ${index + 1} prescription`);
     });
   }
 
