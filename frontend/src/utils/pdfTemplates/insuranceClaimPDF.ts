@@ -61,7 +61,7 @@ export const generateInsuranceClaimHTML = (claim: any, patient: any, hospital: a
   // ── Line items ────────────────────────────────────────────────────────────────
   const medItems = medications.map((m) => {
     const qty = m.status === 'prescribed' ? 0 : n(m.dispensedQuantity ?? (['dispensed', 'administered'].includes(String(m.status)) || !m.status ? m.quantity : 0));
-    const unit = qty > 0 ? n(m.unitPrice ?? m.dispensedUnitCost) : 0;
+    const unit = qty > 0 ? n(m.unitPrice ?? m.dispensedUnitPrice ?? m.dispensedUnitCost) : 0;
     return {
       code: m.StockItem?.drugCode || m.code || '',
       name: m.name || m.ServiceCatalog?.name || 'Medicine',
