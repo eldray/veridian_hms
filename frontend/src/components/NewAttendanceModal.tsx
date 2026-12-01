@@ -11,7 +11,7 @@ import { useToast } from '../store/toastStore';
 import { describeApiError } from '../utils/apiError';
 import { verifyNHISEligibility, manualVerifyNHISMembership, generateCCC } from '../api';
 import { X, Save, User, CheckCircle, CreditCard, Tag, Shield, Building, AlertCircle, Calendar, Clock, FileText, Stethoscope, Syringe, Mars, Venus, FolderOpen, Phone, ClipboardList } from 'lucide-react';
-import type { AttendanceType, PaymentMode, AttendanceStatus } from '../types';
+import type { AttendanceType, PaymentMode } from '../types';
 import ComplaintInput from './ComplaintInput';
 
 interface NewAttendanceModalProps {
