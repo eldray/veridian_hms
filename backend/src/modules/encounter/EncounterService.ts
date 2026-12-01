@@ -35,7 +35,7 @@ export class EncounterService extends BaseService {
     if (data.paymentMode === 'corporate' && !data.corporateAccountId) throw new ValidationError('Corporate Account ID is required');
 
     if (data.patientId) {
-      const patient = await this.prisma.patient.findUnique({ where: { id: data.patientId }, select: { isDeceased: true } });
+      const patient = await this.prisma.patient?.findUnique({ where: { id: data.patientId }, select: { isDeceased: true } });
       if (patient?.isDeceased) throw new ValidationError('This patient is recorded as deceased. New attendances and admissions are not permitted.');
     }
 
