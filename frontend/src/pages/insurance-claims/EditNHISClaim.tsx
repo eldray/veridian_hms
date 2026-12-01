@@ -1390,7 +1390,7 @@ export default function EditNHISClaim() {
       ''
     );
     setReferralCode(meta.referralCode ?? '');
-    setPhysicianId(meta.physicianId ?? '');
+    setPhysicianId(meta.physicianId ?? attendance?.User_Attendance_providerIdToUser?.licenseNumber ?? '');
     // Trigger the payer medicine quote only after the fallback decision above is known.
     setClaimFormInitialized(true);
   }, [currentClaim]);
