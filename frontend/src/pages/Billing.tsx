@@ -844,7 +844,16 @@ const handlePrintStatement = async (billId: string) => {
                           </div>
                         </td>
                         <td className={TD}>
-                          <Badge tone={statusTone(bill.status)} dot size="sm">{humanStatus(bill.status)}</Badge>
+                          {(() => {
+                            const patientPayable = Number(bill.patientPayable ?? bill.balance ?? 0);
+                            const insuranceCovered = Number(bill.insuranceCovered ?? 0);
+                            const actuallyCollected = Number(bill.paidAmount ?? 0);
+                            const isFullyCoveredWithoutPatientPayment = insuranceCovered > 0
+                              && patientPayable <= 0
+                              && actuallyCollected <= 0;
+                            const displayStatus = isFullyCoveredWithoutPatientPayment ? 'Covered' : humanStatus(bill.status);
+                            return <Badge tone={isFullyCoveredWithoutPatientPayment ? 'green' : statusTone(bill.status)} dot size="sm">{displayStatus}</Badge>;
+                          })()}
                         </td>
                         <td className={TD}>
                           <div className="flex items-center justify-center gap-2">
