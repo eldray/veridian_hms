@@ -667,7 +667,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
   onClose: () => void;
   onAdd: (m: MedicineItem) => void;
   editing?: MedicineItem | null;
-  /** The medicines NHIS pays for this claim, priced by the payer rule. Nothing else is offered. */
+  /** All active prescriptions for this attendance, including zero-quantity items awaiting NHIS mapping review. */
   options: NhisMedicineQuote[];
 }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -1005,7 +1005,7 @@ export default function EditNHISClaim() {
   const [diagnoses, setDiagnoses] = useState<DiagnosisItem[]>([]);
   const [investigations, setInvestigations] = useState<InvestigationItem[]>([]);
   const [medicines, setMedicines] = useState<MedicineItem[]>([]);
-  // The medicines NHIS pays for on this claim, priced by its payer rule. The picker offers nothing else.
+  // Every active prescription on this claim, including unmatched medicines awaiting claims review.
   const [nhisQuotes, setNhisQuotes] = useState<NhisMedicineQuote[]>([]);
   const [nhisUnclaimable, setNhisUnclaimable] = useState<UnclaimableMedicine[]>([]);
   const [nhisPrescribingLevelWarnings, setNhisPrescribingLevelWarnings] = useState<PrescribingLevelReviewWarning[]>([]);
