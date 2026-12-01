@@ -1,4 +1,5 @@
 import { AttendanceStatus, DischargeStatus } from '@prisma/client';
+import { nhisServiceOutcome } from '../../../utils/nhisAttendanceMapping';
 
 /**
  * Maps an attendance state to the NHIS ServiceOutcome code.
@@ -13,27 +14,9 @@ import { AttendanceStatus, DischargeStatus } from '@prisma/client';
 export function mapAttendanceToServiceOutcome(
   status: AttendanceStatus,
   dischargeStatus: DischargeStatus | null,
-): 'DISC' | 'DTH' | 'REF' | 'ABS' {
-  switch (status) {
-    case 'completed':
-      return 'DISC';
-    case 'discharged':
-      return dischargeStatus === 'expired' ? 'DTH' : 'DISC';
-    case 'referred':
-      return 'REF';
-    case 'absconded':
-      return 'ABS';
-    case 'pending':
-    case 'admitted':
-    case 'cancelled':
-      throw new Error(
-        `Attendance status "${status}" is not eligible for claim generation`,
-      );
-    default:
-      throw new Error(`Unknown attendance status: ${status}`);
-  }
+): 'DISC' | 'DIED' | 'TFOT' | 'ABSC' {
+  return nhisServiceOutcome(status, dischargeStatus);
 }
-
 /**
  * Maps Attendance.encounterCategory → NHIS typeOfService.
  * `daycase` (Zoom GDRG) is billed as OPD.
