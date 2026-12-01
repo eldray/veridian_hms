@@ -272,7 +272,7 @@ export class EncounterService extends BaseService {
         include: { Admission: true, Bed: { include: { Ward: true } } },
       });
       if (!encounter) throw new NotFoundError('Encounter', data.attendanceId);
-      if (['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(encounter.status)) {
+      if (['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'].includes(encounter.status)) {
         throw new ConflictError('A closed encounter cannot be admitted; create or reopen the appropriate encounter first');
       }
       if (encounter.Admission && encounter.Admission.status !== 'cancelled') {
@@ -394,7 +394,7 @@ export class EncounterService extends BaseService {
       });
       if (!encounter) throw new NotFoundError('Encounter', encounterId);
 
-      const terminal = ['discharged', 'referred', 'absconded', 'completed', 'cancelled'];
+      const terminal = ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'];
       if (terminal.includes(encounter.status)) {
         throw new ValidationError(`Cannot discharge: encounter is already "${encounter.status}"`);
       }
@@ -492,7 +492,7 @@ export class EncounterService extends BaseService {
       });
       if (!encounter) throw new NotFoundError('Encounter', encounterId);
 
-      const terminal = ['discharged', 'referred', 'absconded', 'completed', 'cancelled'];
+      const terminal = ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'];
       if (terminal.includes(encounter.status)) {
         throw new ValidationError(`Cannot refer: encounter is already "${encounter.status}"`);
       }
@@ -598,7 +598,7 @@ export class EncounterService extends BaseService {
       });
       if (!encounter) throw new NotFoundError('Encounter', encounterId);
 
-      const terminal = ['discharged', 'referred', 'absconded', 'completed', 'cancelled'];
+      const terminal = ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'];
       if (terminal.includes(encounter.status)) {
         throw new ValidationError(`Cannot mark absconded: encounter is already "${encounter.status}"`);
       }
@@ -695,7 +695,7 @@ export class EncounterService extends BaseService {
       });
       if (!encounter) throw new NotFoundError('Encounter', encounterId);
 
-      const terminal = ['discharged', 'referred', 'absconded', 'completed', 'cancelled'];
+      const terminal = ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'];
       if (terminal.includes(encounter.status)) {
         throw new ValidationError(`Cannot complete: encounter is already "${encounter.status}"`);
       }
@@ -768,7 +768,7 @@ export class EncounterService extends BaseService {
         throw new ValidationError('Only detention/observation patients can be converted');
       }
       if (
-        ['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(encounter.status) ||
+        ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'].includes(encounter.status) ||
         encounter.Admission.dischargeDate
       ) {
         throw new ConflictError('A closed detention encounter cannot be converted to formal IPD');
