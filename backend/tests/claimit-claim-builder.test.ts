@@ -88,6 +88,7 @@ describe('CLAIM-it claim payload', () => {
     const raw = claimFixture({
       typeOfService: 'OPD',
       principalGDRG: 'OPDC06A',
+      Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { fullName: 'Attending Clinician', licenseNumber: 'DVA-ATT-0042' } },
       items: [
         { itemCategory: 'gdrg', code: 'OPDC06A', gdrgTariff: { gdrgCode: 'OPDC06A' } },
         { itemCategory: 'diagnosis', code: 'B54', gdrgTariff: { gdrgCode: 'OPDC06A' }, diagnosis: { icdCode: 'B54', name: 'Malaria' } },
