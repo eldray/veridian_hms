@@ -1336,23 +1336,28 @@ export default function EditNHISClaim() {
 
     if (medFromServer.length) {
       const attendanceMedications: any[] = attendance?.Medication ?? attendance?.medication ?? [];
-      setMedicines(medFromServer.map((m: any) => ({
-        id: m.id,
-        code: attendanceMedications.find((a: any) => a.id === m.medicationId)?.StockItem?.drugCode
-          || attendanceMedications.find((a: any) => a.id === m.medicationId)?.stockItem?.drugCode
-          || m.code,
-        medicationId: m.medicationId,
-        description: m.description,
-        quantity: m.quantity,
-        date: m.serviceDate ? String(m.serviceDate).split('T')[0] : '',
-        prescription: m.prescriptionText || 'As prescribed',
-        stockItemId: attendanceMedications.find((a: any) => a.id === m.medicationId)?.stockItemId
-          || attendanceMedications.find((a: any) => a.id === m.medicationId)?.StockItem?.id
-          || attendanceMedications.find((a: any) => a.id === m.medicationId)?.stockItem?.id,
-        medicationId: m.medicationId,
-        unitPrice: m.unitPrice,
-        lineTotal: m.lineTotal,
-      })));
+      setMedicines(medFromServer.map((m: any) => {
+        const sourceMedication = attendanceMedications.find((a: any) => a.id === m.medicationId);
+        const stockItem = sourceMedication?.StockItem ?? sourceMedication?.stockItem;
+        const parsed = parsePrescriptionDetails(m.prescriptionText);
+        return {
+          id: m.id,
+          code: stockItem?.drugCode || m.code,
+          medicationId: m.medicationId,
+          description: m.description,
+          quantity: m.quantity,
+          date: m.serviceDate ? String(m.serviceDate).split('T')[0] : '',
+          prescription: m.prescriptionText || '',
+          dosage: sourceMedication?.dosage || parsed.dosage || '',
+          frequency: sourceMedication?.frequency || sourceMedication?.frequencyCode || parsed.frequency || '',
+          duration: sourceMedication?.duration || parsed.duration || '',
+          route: sourceMedication?.route || parsed.route || 'oral',
+          instructions: sourceMedication?.instructions || parsed.instructions || '',
+          stockItemId: sourceMedication?.stockItemId || stockItem?.id,
+          unitPrice: m.unitPrice,
+          lineTotal: m.lineTotal,
+        };
+      }));
     } else if (meta.medicines?.length) {
       setMedicines(meta.medicines);
     } else {
