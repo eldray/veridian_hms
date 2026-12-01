@@ -949,31 +949,7 @@ export default function CounterTicket() {
                           >
                             Print statement
                           </Button>
-                          <Button
-                            variant="secondary"
-                            icon={Printer}
-                            disabled={!!working || paymentHistory.length === 0}
-                            title={paymentHistory.length > 0 ? 'Print a receipt for the latest recorded payment' : 'A receipt is available after a payment is recorded'}
-                            onClick={() => {
-                              const latestPayment = paymentHistory[0];
-                              if (!latestPayment) return;
-                              void print('Print receipt', 'Receipt not printed', async () => {
-                                const rawBill: any = await getBillingInvoice(bill.id);
-                                if (!rawBill) throw new Error('Bill details could not be loaded.');
-                                const fullBill = {
-                                  ...rawBill,
-                                  BillLineItem: rawBill.BillLineItem || rawBill.billLineItem || rawBill.billLineItems || rawBill.lineItems || rawBill.items || [],
-                                  payments: rawBill.payments || rawBill.Payment || rawBill.Payments || rawBill.paymentHistory || [],
-                                };
-                                const currentPayments = fullBill.payments.filter((item: any) => !item?.isVoided);
-                                const selectedPayment = currentPayments.find((item: any) => item.id === latestPayment.id);
-                                if (!selectedPayment) throw new Error('This payment is no longer available or has been voided.');
-                                return generatePDF('thermalReceipt', { bill: fullBill, patient: fullBill.Patient || fullBill.patient || printPatient, payment: selectedPayment, paperWidth: 80 }, hospitalInfo);
-                              }, `counter_${bill.billNumber}_receipt`);
-                            }}
-                          >
-                            Print latest receipt
-                          </Button>
+                          <span className="text-xs text-[var(--text-secondary)]">Choose the receipt you need from the payment history below.</span>                 </Button>
                         </>
                       ) : null}
                     {canPrintMoneyDoc && (
