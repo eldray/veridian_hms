@@ -1020,10 +1020,10 @@ export default function EditNHISClaim() {
   const canEditClaim = canEnterEditMode && isEditMode;
 
   const handleRefreshClaim = async () => {
-    if (isDraft) {
+    if (canEditClaim) {
       const confirmed = await confirmDialog({
         title: 'Refresh claim form?',
-        message: 'Any unsaved changes to this draft will be lost. Refresh the form and reload the saved claim?',
+        message: 'Any unsaved claim changes will be lost. Refresh the form and reload the saved claim?',
         confirmText: 'Refresh',
         type: 'warning',
       });
@@ -1652,6 +1652,10 @@ export default function EditNHISClaim() {
   };
   const handleDownloadXml = async () => {
     try {
+      if (canEditClaim) {
+        const saved = await handleSave();
+        if (!saved) return;
+      }
       await downloadClaimXml(id!);
       success('XML ready', 'Claim XML file is downloading');
     } catch (err: any) {
@@ -1677,6 +1681,10 @@ export default function EditNHISClaim() {
    * is not registered" — not a generic "submission failed".
    */
   const handleSendToClaimIt = async () => {
+    if (canEditClaim) {
+      const saved = await handleSave();
+      if (!saved) return;
+    }
     setClaimItBusy(true);
     setClaimItHeld([]);
     try {
