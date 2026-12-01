@@ -222,7 +222,7 @@ describe('route authorization, route by route', () => {
 
   it('restricts insurance claim read APIs to accounts and doctors', () => {
     const source = fs.readFileSync(path.join(modulesDir, 'insuranceClaim', 'InsuranceClaimRoutes.ts'), 'utf8');
-    expect(source).toContain("router.use(requireRole(['admin', 'accounts', 'doctor']));");
+    expect(source).toContain("router.use(requireRole(['admin', 'accounts', 'doctor', 'super_admin']));");
   });
 
   it('restricts identifiable NHIS expiry patient details to authorised desk roles', () => {
