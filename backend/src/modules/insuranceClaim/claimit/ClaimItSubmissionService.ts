@@ -576,6 +576,7 @@ export class ClaimItSubmissionService {
       const parsed = Number(String(value).replace(/,/g, '').trim());
       return Number.isFinite(parsed) ? parsed : undefined;
     };
+    const addMoney = (left: number, right: number) => Number((left + right).toFixed(2));
     const monthly = new Map<string, { claimMonth: string; passedClaims: number; warnedClaims: number; failedClaims: number; totalVolume: number; totalCost: number; updatedCostDiff: number }>();
     for (const [index, payload] of payloads.entries()) {
       const line = findReportLine(report, payload.claimID, index, payloads.length);
@@ -593,11 +594,11 @@ export class ClaimItSubmissionService {
       else if (/^WARN/.test(outcome)) summary.warnedClaims += 1;
       else if (/^(ERROR|FAIL)/.test(outcome)) summary.failedClaims += 1;
       summary.totalVolume += 1;
-      summary.totalCost += amount(line.cost) ?? 0;
+      summary.totalCost = addMoney(summary.totalCost, amount(line.cost) ?? 0);
       const explicitDiff = amount(line.diff);
       const cost = amount(line.cost);
       const initialCost = amount(line.initCost);
-      summary.updatedCostDiff += explicitDiff ?? (cost != null && initialCost != null ? cost - initialCost : 0);
+      summary.updatedCostDiff = addMoney(summary.updatedCostDiff, explicitDiff ?? (cost != null && initialCost != null ? cost - initialCost : 0));
       monthly.set(monthKey, summary);
     }
     const derivedMonths = [...monthly.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, value]) => value);
@@ -611,9 +612,9 @@ export class ClaimItSubmissionService {
       failedClaims: report.failedClaims ?? derivedFailed,
       warnedClaims: report.warnedClaims ?? derivedWarned,
       savedClaims: report.savedClaims ?? count(/^SAVED/),
-      totalCost: report.totalCost ?? lines.reduce((sum, line) => sum + (amount(line.cost) ?? 0), 0),
+      totalCost: report.totalCost ?? Number(lines.reduce((sum, line) => sum + (amount(line.cost) ?? 0), 0).toFixed(2)),
       totalVolume: report.totalVolume ?? (lines.length || payloads.length),
-      totalUpdatedCostDiff: report.totalUpdatedCostDiff ?? derivedMonths.reduce((sum, row) => sum + row.updatedCostDiff, 0),
+      totalUpdatedCostDiff: report.totalUpdatedCostDiff ?? Number(derivedMonths.reduce((sum, row) => sum + row.updatedCostDiff, 0).toFixed(2)),
       importMode: report.importMode,
       importOption: report.importOption,
       monthSummaries: report.monthSummaries?.length ? report.monthSummaries : derivedMonths,
