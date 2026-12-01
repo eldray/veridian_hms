@@ -207,12 +207,12 @@ export class ClaimItClient {
       .trim();
     const token = typeof data?.token === 'string' ? data.token.trim() : xmlToken;
     const failed = data?.success === false || data?.failed === true ||
-      /<(?:[\\w.-]+:)?(?:failed|error)\\b/i.test(responseText);
+      /<(?:[\w.-]+:)?(?:failed|error)\b/i.test(responseText);
 
     if (response.status !== 200 || failed || !token) {
       // Never echo an authentication token back to the UI or application logs.
       const detail = typeof data === 'string'
-        ? data.replace(/<(?:[\\w.-]+:)?token\\b[^>]*>[\\s\\S]*?<\\/(?:[\\w.-]+:)?token\\s*>/ig, '<token>[redacted]</token>').slice(0, 200)
+        ? data.replace(/<(?:[\w.-]+:)?token\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?token\s*>/ig, '<token>[redacted]</token>').slice(0, 200)
         : data?.user_msg || '';
       throw httpError(
         `CLAIM-it refused the API credentials (HTTP ${response.status}). Check the configured username/password and confirm that ${cfg.baseUrl} is the correct CLAIM-it server.${detail ? ` CLAIM-it said: ${detail}` : ''}`,
