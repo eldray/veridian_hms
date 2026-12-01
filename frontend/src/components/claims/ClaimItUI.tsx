@@ -8,15 +8,19 @@ import type {
   ClaimItBlockedClaim,
   ClaimItIssue,
   ClaimItOutcome,
+  ClaimItReportCounters,
+  ClaimItSubmissionPayload,
   ClaimItStatus,
   ClaimItSubmissionRow,
 } from '../../api';
 
 const OUTCOME_STYLE: Record<ClaimItOutcome, { label: string; color: string; background: string }> = {
-  passed: { label: 'PASSED', color: '#1b5e20', background: '#c8e6c9' },
-  warned: { label: 'ACCEPTED, WITH WARNINGS', color: '#8d6e00', background: '#fff3cd' },
-  error: { label: 'REJECTED', color: '#b71c1c', background: '#ffcdd2' },
-  unknown: { label: 'UNCONFIRMED', color: '#4527a0', background: '#e8eaf6' },
+  passed: { label: 'Submitted', color: '#1b5e20', background: '#c8e6c9' },
+  warned: { label: 'Accepted with warnings', color: '#8d6e00', background: '#fff3cd' },
+  error: { label: 'Error', color: '#b71c1c', background: '#ffcdd2' },
+  // The request reached CLAIM-it but its response could not confirm an outcome. Keep the
+  // compact status vocabulary requested by the facility; the detail below explains the uncertainty.
+  unknown: { label: 'Error', color: '#b71c1c', background: '#ffcdd2' },
 };
 
 export const ClaimItOutcomeBadge: React.FC<{ outcome: ClaimItOutcome }> = ({ outcome }) => {
@@ -138,3 +142,172 @@ export const ClaimItBatchOutcomes: React.FC<{
     ))}
   </ul>
 );
+
+/** Batch-level rendering of the same overview and validation detail shown by CLAIM-it. */
+export const ClaimItBatchReport: React.FC<{
+  summary?: ClaimItReportCounters | null;
+  totals?: { passed?: number; warned?: number; failed?: number; unknown?: number; sent?: number } | null;
+  results: Array<{
+    claimNumber: string;
+    outcome: ClaimItOutcome;
+    errors: ClaimItIssue[];
+    warnings: ClaimItIssue[];
+    cost: string | null;
+    initCost?: string | null;
+    costDifference?: string | null;
+    attemptNo?: number;
+    payload?: ClaimItSubmissionPayload | null;
+  }>;
+}> = ({ summary, totals, results }) => {
+  const passed = summary?.passedClaims ?? totals?.passed ?? results.filter((row) => row.outcome === 'passed').length;
+  const warned = summary?.warnedClaims ?? totals?.warned ?? results.filter((row) => row.outcome === 'warned').length;
+  const failed = summary?.failedClaims ?? totals?.failed ?? results.filter((row) => row.outcome === 'error').length;
+  const volume = summary?.totalVolume ?? totals?.sent ?? results.length;
+  const reportMoney = (value?: number | null) => value == null ? '—' : money(String(value));
+  return (
+    <div className="mt-3 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h5 className="text-sm font-semibold text-[var(--text-primary)]">CLAIM-it import report</h5>
+        {summary?.reportDate ? <span className="text-[11px] text-[var(--text-secondary)]">{summary.reportDate}</span> : null}
+      </div>
+      {(summary?.importMode || summary?.importOption) ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--text-secondary)]">
+          {summary.importMode ? <span>Import mode: {summary.importMode}</span> : null}
+          {summary.importOption ? <span>Import option: {summary.importOption}</span> : null}
+        </div>
+      ) : null}
+      {summary?.monthSummaries?.length ? (
+        <div className="overflow-x-auto border border-[var(--border-color)] rounded-md">
+          <table className="min-w-full text-[11px]">
+            <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)]">
+              <tr>
+                <th className="p-2 text-left">Claim month</th>
+                <th className="p-2 text-right">Passed</th>
+                <th className="p-2 text-right">Warning</th>
+                <th className="p-2 text-right">Failed</th>
+                <th className="p-2 text-right">Volume</th>
+                <th className="p-2 text-right">Cost (GHS)</th>
+                <th className="p-2 text-right">Updated cost diff. (GHS)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.monthSummaries.map((month) => (
+                <tr key={month.claimMonth} className="border-t border-[var(--border-color)]">
+                  <td className="p-2 text-[var(--text-primary)]">{month.claimMonth}</td>
+                  <td className="p-2 text-right">{month.passedClaims.toLocaleString()}</td>
+                  <td className="p-2 text-right">{month.warnedClaims.toLocaleString()}</td>
+                  <td className="p-2 text-right">{month.failedClaims.toLocaleString()}</td>
+                  <td className="p-2 text-right">{month.totalVolume.toLocaleString()}</td>
+                  <td className="p-2 text-right">{money(String(month.totalCost))}</td>
+                  <td className="p-2 text-right">{money(String(month.updatedCostDiff))}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-[var(--border-color)] font-semibold">
+                <td className="p-2">Totals</td>
+                <td className="p-2 text-right">{passed.toLocaleString()}</td>
+                <td className="p-2 text-right">{warned.toLocaleString()}</td>
+                <td className="p-2 text-right">{failed.toLocaleString()}</td>
+                <td className="p-2 text-right">{volume.toLocaleString()}</td>
+                <td className="p-2 text-right">{reportMoney(summary.totalCost)}</td>
+                <td className="p-2 text-right">{reportMoney(summary.totalUpdatedCostDiff)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {[
+            ['Passed', passed],
+            ['Warning', warned],
+            ['Failed', failed],
+            ['Total volume', volume],
+            ['Total cost (GHS)', reportMoney(summary?.totalCost)],
+            ['Updated cost diff. (GHS)', reportMoney(summary?.totalUpdatedCostDiff)],
+          ].map(([label, value]) => (
+            <div key={String(label)} className="rounded-md border border-[var(--border-color)] p-2">
+              <div className="text-[10px] text-[var(--text-secondary)]">{label}</div>
+              <div className="text-sm font-semibold text-[var(--text-primary)]">{value}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="overflow-x-auto border border-[var(--border-color)] rounded-md">
+        <table className="min-w-full text-[11px]">
+          <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)]">
+            <tr>
+              <th className="p-2 text-left">Claim ID</th>
+              <th className="p-2 text-left">Outcome</th>
+              <th className="p-2 text-right">Cost (GHS)</th>
+              <th className="p-2 text-right">Init. cost (GHS)</th>
+              <th className="p-2 text-right">Diff. (GHS)</th>
+              <th className="p-2 text-left">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {results.map((row) => (
+              <tr key={row.claimNumber} className="border-t border-[var(--border-color)] align-top">
+                <td className="p-2 font-medium text-[var(--text-primary)] whitespace-nowrap">{row.claimNumber}</td>
+                <td className="p-2"><ClaimItOutcomeBadge outcome={row.outcome} /></td>
+                <td className="p-2 text-right">{money(row.cost)}</td>
+                <td className="p-2 text-right">{money(row.initCost)}</td>
+                <td className="p-2 text-right">{money(row.costDifference)}</td>
+                <td className="p-2 min-w-[260px]">
+                  <ClaimItIssues issues={[...row.errors, ...row.warnings]} />
+                  {!row.errors.length && !row.warnings.length ? <span className="text-[var(--text-secondary)]">—</span> : null}
+                  {row.payload ? (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-[var(--accent)] font-medium">Claim details</summary>
+                      <div className="mt-2 space-y-2 text-[11px] text-[var(--text-secondary)]">
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                          <span>Member No: <b className="text-[var(--text-primary)]">{row.payload.memberNo}</b></span>
+                          <span>CCC: <b className="text-[var(--text-primary)]">{row.payload.claimCheckCode}</b></span>
+                          <span>Member: <b className="text-[var(--text-primary)]">{row.payload.surname} {row.payload.otherNames}</b></span>
+                          <span>Gender: <b className="text-[var(--text-primary)]">{row.payload.gender || '—'}</b></span>
+                          <span>DOB: <b className="text-[var(--text-primary)]">{row.payload.dateOfBirth || '—'}</b></span>
+                          <span>Folder No: <b className="text-[var(--text-primary)]">{row.payload.hospitalRecNo || '—'}</b></span>
+                          <span>ToS: <b className="text-[var(--text-primary)]">{row.payload.typeOfService}</b></span>
+                          <span>ToA: <b className="text-[var(--text-primary)]">{row.payload.typeOfAttendance}</b></span>
+                          <span>Outcome: <b className="text-[var(--text-primary)]">{row.payload.serviceOutcome}</b></span>
+                          <span>Principal GDRG: <b className="text-[var(--text-primary)]">{row.payload.principalGDRG || '—'}</b></span>
+                          <span>Physician ID: <b className="text-[var(--text-primary)]">{row.payload.physicianID || '—'}</b></span>
+                          <span>Pharmacy: <b className="text-[var(--text-primary)]">{row.payload.includesPharmacy === '1' ? 'Yes' : 'No'}</b></span>
+                        </div>
+                        <div>Dates of service: <b className="text-[var(--text-primary)]">{row.payload.dateOfService.join(', ') || '—'}</b></div>
+                        <div>Specialties: <b className="text-[var(--text-primary)]">{row.payload.specialtyAttended.join(', ') || '—'}</b></div>
+                        {row.payload.diagnosis.length > 0 ? (
+                          <div>
+                            <div className="font-semibold text-[var(--text-primary)] mb-1">Diagnoses</div>
+                            <ul className="list-disc pl-4">{row.payload.diagnosis.map((d, index) => <li key={index}>{d.gdrgCode} · {d.icd10} {d.diagnosis}</li>)}</ul>
+                          </div>
+                        ) : null}
+                        {row.payload.medicine.length > 0 ? (
+                          <div>
+                            <div className="font-semibold text-[var(--text-primary)] mb-1">Medicines</div>
+                            <ul className="list-disc pl-4">{row.payload.medicine.map((m, index) => <li key={index}>{m.medicineCode} · {m.prescription?.unparsed || '—'} · Qty {m.dispensedQty} · {m.serviceDate}</li>)}</ul>
+                          </div>
+                        ) : null}
+                        {row.payload.investigation.length > 0 ? (
+                          <div>
+                            <div className="font-semibold text-[var(--text-primary)] mb-1">Investigations</div>
+                            <ul className="list-disc pl-4">{row.payload.investigation.map((item, index) => <li key={index}>{item.gdrgCode} · {item.serviceDate}</li>)}</ul>
+                          </div>
+                        ) : null}
+                        {row.payload.procedure.length > 0 ? (
+                          <div>
+                            <div className="font-semibold text-[var(--text-primary)] mb-1">Procedures</div>
+                            <ul className="list-disc pl-4">{row.payload.procedure.map((item, index) => <li key={index}>{item.gdrgCode} · {item.icd10} {item.diagnosis} · {item.serviceDate}</li>)}</ul>
+                          </div>
+                        ) : null}
+                      </div>
+                    </details>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+            {!results.length ? <tr><td colSpan={6} className="p-3 text-center text-[var(--text-secondary)]">No claim-level results in this submission attempt.</td></tr> : null}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};

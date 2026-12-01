@@ -33,14 +33,30 @@ export interface ClaimItReportClaim {
   claimID?: string;
   cost?: string;
   initCost?: string;
+  diff?: string;
   outcome?: string;
   errors?: ClaimItValidationIssue[];
   warnings?: ClaimItValidationIssue[];
 }
 
 /** `Claims-Import-Report` from the CLAIM-it Integration API OpenAPI document. */
+export interface ClaimItMonthSummary {
+  claimMonth: string;
+  passedClaims: number;
+  warnedClaims: number;
+  failedClaims: number;
+  totalVolume: number;
+  totalCost: number;
+  updatedCostDiff: number;
+}
+
 export interface ClaimItReport {
   reportDate?: string;
+  importMode?: string;
+  importOption?: string;
+  totalVolume?: number;
+  totalUpdatedCostDiff?: number;
+  monthSummaries?: ClaimItMonthSummary[];
   passedClaims?: number;
   failedClaims?: number;
   warnedClaims?: number;
@@ -52,6 +68,131 @@ export interface ClaimItReport {
   /** Populated only when CLAIM-it answered in a shape that is not the documented report. */
   rawResponse?: string;
 }
+
+/**
+ * CLAIM-it's desktop/import workflow can return its standalone HTML import report rather than the
+ * JSON report documented for the integration API. Read the same per-claim outcome and validation
+ * text from that report so operators see the actual CLAIM-it feedback.
+ */
+export const parseClaimItHtmlReport = (html: string): ClaimItReport | null => {
+  if (!/ClaimIt Import Report|outcome-rows|rel=['"]otrow['"]/i.test(html)) return null;
+
+  const decode = (value: string): string => value
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_match, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_match, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const number = (value: string): number | undefined => {
+    const parsed = Number(value.replace(/,/g, '').trim());
+    return value.trim() && Number.isFinite(parsed) ? parsed : undefined;
+  };
+
+  const rows: ClaimItReportClaim[] = [];
+  const rowPattern = /<tr\b(?=[^>]*\bclass\s*=\s*['"][^'"]*\b(SAVED|WARNING|ERROR|UPDATED|PASSED)\b[^'"]*['"])(?=[^>]*\brel\s*=\s*['"]otrow['"])[^>]*>([\s\S]*?)<\/tr>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = rowPattern.exec(html))) {
+    const cells = [...match[2].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) => cell[1]);
+    if (cells.length < 7) continue;
+    const outcome = decode(cells[2]).toUpperCase();
+    const details = cells[6] || '';
+    const errors: ClaimItValidationIssue[] = [];
+    const warnings: ClaimItValidationIssue[] = [];
+    const issuePattern = /<li\b[^>]*class\s*=\s*['"][^'"]*\b(ERROR|WARNING)\b[^'"]*['"][^>]*>/gi;
+    let issueMatch: RegExpExecArray | null;
+    while ((issueMatch = issuePattern.exec(details))) {
+      // Help text can contain its own nested list. Balance LI tags to retain the full
+      // top-level validation item (including its help) as one issue.
+      const innerStart = issuePattern.lastIndex;
+      const liTokens = /<\/?li\b[^>]*>/gi;
+      liTokens.lastIndex = innerStart;
+      let depth = 1;
+      let closeAt = details.length;
+      let token: RegExpExecArray | null;
+      while ((token = liTokens.exec(details))) {
+        if (/^<\s*\//.test(token[0])) depth -= 1;
+        else depth += 1;
+        if (depth === 0) {
+          closeAt = token.index;
+          issuePattern.lastIndex = liTokens.lastIndex;
+          break;
+        }
+      }
+      const inner = details.slice(innerStart, closeAt);
+      const helpMatch = inner.match(/<div\b[^>]*class\s*=\s*['"][^'"]*\bhelp\b[^'"]*['"][^>]*>([\s\S]*?)<\/div>/i);
+      const infoHtml = inner
+        .replace(/<div\b[^>]*class\s*=\s*['"][^'"]*\bhelp\b[^'"]*['"][^>]*>[\s\S]*?<\/div>/gi, ' ')
+        .replace(/<em\b[^>]*>[\s\S]*?<\/em>/gi, ' ');
+      const issue = { info: decode(infoHtml), help: helpMatch ? decode(helpMatch[1]) : '' };
+      (issueMatch[1].toUpperCase() === 'WARNING' ? warnings : errors).push(issue);
+    }
+
+    const claim: ClaimItReportClaim = {
+      index: number(decode(cells[0])) ,
+      claimID: decode(cells[1]),
+      outcome,
+      cost: decode(cells[3]) === '-' ? undefined : decode(cells[3]),
+      initCost: decode(cells[4]) === '-' ? undefined : decode(cells[4]),
+      diff: decode(cells[5]) === '-' ? undefined : decode(cells[5]),
+      errors,
+      warnings,
+    };
+    rows.push(claim);
+  }
+
+  if (!rows.length) return null;
+  const overview = html.match(/<table\b[^>]*class\s*=\s*['"][^'"]*\boverview\b[^'"]*['"][^>]*>([\s\S]*?)<\/table>/i)?.[1] ?? '';
+  const overviewRows = [...overview.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) =>
+    [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) => decode(cell[1])),
+  );
+  const monthSummaries = overviewRows
+    .filter((cells) => cells.length >= 7 && cells[0] && cells[0].toLowerCase() !== 'totals')
+    .map((cells) => ({
+      claimMonth: cells[0],
+      passedClaims: number(cells[1]) ?? 0,
+      warnedClaims: number(cells[2]) ?? 0,
+      failedClaims: number(cells[3]) ?? 0,
+      totalVolume: number(cells[4]) ?? 0,
+      totalCost: number(cells[5]) ?? 0,
+      updatedCostDiff: number(cells[6]) ?? 0,
+    }));
+  const totalCells = overviewRows.find((cells) => cells[0]?.toLowerCase() === 'totals') ?? [];
+  const reportDateMatch = html.match(/Report Date<\/th>\s*<th[^>]*>([\s\S]*?)<\/th>/i);
+  const importModeMatch = html.match(/Import Mode<\/th>\s*<th[^>]*>([\s\S]*?)<\/th>/i);
+  const importOptionMatch = html.match(/Import Option<\/th>\s*<th[^>]*>([\s\S]*?)<\/th>/i);
+  const passedClaims = number(totalCells[1]) ?? rows.filter((row) => /^(SAVED|UPDATED|PASSED)$/.test(String(row.outcome))).length;
+  const warnedClaims = number(totalCells[2]) ?? rows.filter((row) => /^WARNING/.test(String(row.outcome))).length;
+  const failedClaims = number(totalCells[3]) ?? rows.filter((row) => /^ERROR/.test(String(row.outcome))).length;
+  const totalVolume = number(totalCells[4]) ?? rows.length;
+  const totalCost = number(totalCells[5]);
+  const totalUpdatedCostDiff = number(totalCells[6]);
+  const savedClaims = rows.filter((row) => /^SAVED/.test(String(row.outcome))).length;
+
+  return {
+    reportDate: reportDateMatch ? decode(reportDateMatch[1]) : undefined,
+    importMode: importModeMatch ? decode(importModeMatch[1]) : undefined,
+    importOption: importOptionMatch ? decode(importOptionMatch[1]) : undefined,
+    passedClaims,
+    warnedClaims,
+    failedClaims,
+    savedClaims,
+    totalVolume,
+    totalCost,
+    totalUpdatedCostDiff,
+    monthSummaries,
+    success: failedClaims === 0,
+    claims: rows.map((claim) => ({ claim })),
+  };
+};
 
 export interface ClaimItReadiness {
   enabled: boolean;
@@ -296,8 +437,10 @@ export class ClaimItClient {
 
     if (!data || typeof data !== 'object') {
       const text = String(data ?? '');
+      const htmlReport = parseClaimItHtmlReport(text);
+      if (htmlReport) return htmlReport;
       if (/<claims|<report|<?xml/i.test(text)) {
-        // The XML mount answering in XML: kept so an operator can see what came back.
+        // Preserve an XML response we cannot yet normalize; do not claim that it was accepted.
         return { rawResponse: text.slice(0, 4000) };
       }
       throw httpError(`CLAIM-it returned an unreadable import response: ${text.slice(0, 200) || '(empty body)'}`, 502, { claimitRequestSent: true });

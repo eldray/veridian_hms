@@ -33,11 +33,13 @@ export interface ClaimItSubmissionResult {
   submissionId: string | null;
   claimId: string;
   claimNumber: string;
+  payload: ClaimItClaim;
   /** What CLAIM-it said about this claim, read off its own line of the report. */
   outcome: ClaimItOutcomeValue;
   attemptNo: number;
   cost: string | null;
   initCost: string | null;
+  costDifference: string | null;
   errors: ClaimItIssue[];
   warnings: ClaimItIssue[];
   batch: {
@@ -48,6 +50,11 @@ export interface ClaimItSubmissionResult {
     warnedClaims?: number;
     savedClaims?: number;
     totalCost?: number;
+    totalVolume?: number;
+    totalUpdatedCostDiff?: number;
+    importMode?: string;
+    importOption?: string;
+    monthSummaries?: Array<{ claimMonth: string; passedClaims: number; warnedClaims: number; failedClaims: number; totalVolume: number; totalCost: number; updatedCostDiff: number }>;
   };
   message: string;
 }
@@ -66,6 +73,7 @@ export interface ClaimItBatchSubmissionResult {
     alreadyAccepted: number;
   };
   results: ClaimItSubmissionResult[];
+  reportSummary?: ClaimItSubmissionResult['batch'];
   /** Claims held back, each with the fields that stop it being sent. */
   notReady: Array<{ claimId: string; claimNumber: string; reasons: HttpFieldDetail[] }>;
   message: string;
@@ -98,22 +106,35 @@ const cleanIssues = (
  * re-submission still finds its row. Index order is only a fallback for a server that answers
  * without echoing it.
  */
-const findReportLine = (report: ClaimItReport, claimNumber: string): ClaimItReportClaim | null => {
+const findReportLine = (
+  report: ClaimItReport,
+  claimNumber: string,
+  fallbackIndex = 0,
+  expectedCount = 1,
+): ClaimItReportClaim | null => {
   const lines = (report.claims || []).map((entry) => entry?.claim).filter(Boolean) as ClaimItReportClaim[];
   if (!lines.length) return null;
   const matched = lines.find((line) => String(line?.claimID ?? '').trim() === String(claimNumber).trim());
-  return matched ?? (lines.length === 1 ? lines[0] : null);
+  if (matched) return matched;
+  // Some CLAIM-it responses omit claimID but retain the row index. Use that before falling back
+  // to array order, and only use array order when the response has one row per submitted claim.
+  const indexed = lines.find((line) => Number(line?.index) === fallbackIndex + 1);
+  if (indexed) return indexed;
+  if (lines.length === expectedCount && lines[fallbackIndex]) return lines[fallbackIndex];
+  return lines.length === 1 && expectedCount === 1 ? lines[0] : null;
 };
 
-const classifyLine = (line: ClaimItReportClaim | null, report: ClaimItReport): ClaimItOutcomeValue => {
+const classifyLine = (line: ClaimItReportClaim | null, _report: ClaimItReport): ClaimItOutcomeValue => {
   if (!line) {
     // No line for this claim: nothing was validated, so nothing may be reported as saved.
-    return Number(report.failedClaims ?? 0) > 0 ? 'error' : 'unknown';
+    return 'unknown';
   }
   const outcome = String(line.outcome ?? '').trim().toUpperCase();
-  if (outcome.startsWith('ERROR')) return 'error';
+  if (outcome.startsWith('ERROR') || outcome.startsWith('FAIL')) return 'error';
   if (outcome.startsWith('WARN')) return 'warned';
-  if (outcome.startsWith('PASS')) return 'passed';
+  // The desktop import report uses SAVED for a clean acceptance and UPDATED for a
+  // claim whose stored record was updated. Both mean CLAIM-it accepted the claim.
+  if (outcome.startsWith('SAVED') || outcome.startsWith('UPDATED') || outcome.startsWith('PASS')) return 'passed';
   return 'unknown';
 };
 
@@ -170,26 +191,29 @@ export class ClaimItSubmissionService {
       throw err;
     }
 
-    const line = findReportLine(report, payload.claimID);
+    const line = findReportLine(report, payload.claimID, 0, 1);
     const outcome = classifyLine(line, report);
     const errors = cleanIssues(line?.errors, 'error');
     const warnings = cleanIssues(line?.warnings, 'warning');
+    const batchSummary = this.summariseCounters(report, [payload]);
     const row = await this.recordSubmission({
       claim, userId, batchId: null, payload, outcome, line, errors, warnings,
-      report, responseMs: Date.now() - startedAt, requestId,
+      report, batchSummary, responseMs: Date.now() - startedAt, requestId,
     });
 
     return {
       submissionId: row?.id ?? null,
       claimId: claim.id,
       claimNumber: String(claim.claimNumber ?? ''),
+      payload,
       outcome,
       attemptNo: Number(row?.attemptNo ?? 1),
       cost: line?.cost ? String(line.cost) : null,
       initCost: line?.initCost ? String(line.initCost) : null,
+      costDifference: line?.diff ? String(line.diff) : null,
       errors,
       warnings,
-      batch: this.summariseCounters(report),
+      batch: batchSummary,
       message: this.describe(outcome, payload.claimID, errors, warnings, report),
     };
   }
@@ -245,9 +269,19 @@ export class ClaimItSubmissionService {
         continue;
       }
       const previous = lastAttempt.get(claim.id);
-      if (options.onlyFailed && previous && ACCEPTED_OUTCOMES.includes(previous.outcome)) {
-        alreadyAccepted += 1;
-        continue;
+      if (options.onlyFailed) {
+        if (!previous) {
+          notReady.push({ claimId: claim.id, claimNumber: String(claim.claimNumber ?? ''), reasons: [{ field: 'submission', message: 'This claim has no previous CLAIM-it error to retry. Use the normal batch submission instead.' }] });
+          continue;
+        }
+        if (ACCEPTED_OUTCOMES.includes(previous.outcome)) {
+          alreadyAccepted += 1;
+          continue;
+        }
+        if (previous.outcome !== 'error') {
+          notReady.push({ claimId: claim.id, claimNumber: String(claim.claimNumber ?? ''), reasons: [{ field: 'submission', message: 'The previous CLAIM-it response was unconfirmed. Check the claim in CLAIM-it before retrying to avoid a duplicate.' }] });
+          continue;
+        }
       }
       ready.push({ claim, payload, attemptNo: (previous?.attemptNo ?? 0) + 1 });
     }
@@ -301,10 +335,12 @@ export class ClaimItSubmissionService {
             submissionId: row?.id ?? null,
             claimId: entry.claim.id,
             claimNumber: String(entry.claim.claimNumber ?? ''),
+            payload: entry.payload,
             outcome: 'unknown',
             attemptNo: Number(row?.attemptNo ?? 1),
             cost: null,
             initCost: null,
+            costDifference: null,
             errors: [],
             warnings: [],
             batch: this.summariseCounters({}),
@@ -326,29 +362,32 @@ export class ClaimItSubmissionService {
     }
 
     const results: ClaimItSubmissionResult[] = [];
-    for (const entry of ready) {
+    const batchSummary = this.summariseCounters(report, payloads);
+    for (const [readyIndex, entry] of ready.entries()) {
       const claimNumber = String(entry.claim.claimNumber ?? '');
-      const line = findReportLine(report, claimNumber);
+      const line = findReportLine(report, claimNumber, readyIndex, ready.length);
       const outcome = classifyLine(line, report);
       const errors = cleanIssues(line?.errors, 'error');
       const warnings = cleanIssues(line?.warnings, 'warning');
       const row = await this.recordSubmission({
         claim: entry.claim, userId, batchId: batch.id, payload: entry.payload,
         outcome, line, errors, warnings,
-        report, responseMs: Date.now() - startedAt, requestId,
+        report, batchSummary, responseMs: Date.now() - startedAt, requestId,
         attemptNo: entry.attemptNo,
       });
       results.push({
         submissionId: row?.id ?? null,
         claimId: entry.claim.id,
         claimNumber,
+        payload: entry.payload,
         outcome,
         attemptNo: Number(row?.attemptNo ?? 1),
         cost: line?.cost ? String(line.cost) : null,
         initCost: line?.initCost ? String(line.initCost) : null,
+        costDifference: line?.diff ? String(line.diff) : null,
         errors,
         warnings,
-        batch: this.summariseCounters(report),
+        batch: batchSummary,
         message: this.describe(outcome, claimNumber, errors, warnings, report),
       });
     }
@@ -367,6 +406,7 @@ export class ClaimItSubmissionService {
       batchNumber: String(batch.batchNumber),
       totals,
       results,
+      reportSummary: batchSummary,
       notReady,
       message: `Sent ${totals.sent} claims from ${batch.batchNumber}: ${parts.join(', ') || 'no outcome reported'}${held}${skipped}.`,
     };
@@ -393,7 +433,7 @@ export class ClaimItSubmissionService {
     if (!batch) throw notFound('Claim batch not found');
     const rows = await this.prisma.claimItSubmission.findMany({
       where: { claimId: { in: batch.claims.map((claim: any) => claim.id) } },
-      orderBy: [{ attemptNo: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ createdAt: 'desc' }, { attemptNo: 'desc' }],
       include: {
         claim: { select: { claimNumber: true } },
         submittedBy: { select: { id: true, fullName: true, username: true } },
@@ -403,6 +443,8 @@ export class ClaimItSubmissionService {
     for (const row of rows) {
       if (!latest.has(row.claimId)) latest.set(row.claimId, row);
     }
+    const latestRequestId = rows[0]?.requestId ?? null;
+    const latestReportRows = latestRequestId ? rows.filter((row: any) => row.requestId === latestRequestId) : [];
     return {
       batchNumber: String(batch.batchNumber),
       claims: batch.claims.map((claim: any) => {
@@ -413,6 +455,11 @@ export class ClaimItSubmissionService {
           submission: row ? mapRow(row) : null,
         };
       }),
+      latestReportClaims: latestReportRows.map((row: any) => ({
+        claimId: row.claimId,
+        claimNumber: String(row.claim?.claimNumber ?? ''),
+        submission: mapRow(row),
+      })),
       totals: {
         submitted: latest.size,
         passed: countBy(latest, 'passed'),
@@ -420,6 +467,8 @@ export class ClaimItSubmissionService {
         failed: countBy(latest, 'error'),
         unknown: countBy(latest, 'unknown'),
       },
+      // These rows share one request ID, so the report overview and its detail lines describe the same import.
+      reportSummary: rows[0]?.reportSummary ?? null,
     };
   }
 
@@ -490,6 +539,7 @@ export class ClaimItSubmissionService {
     errors: ClaimItIssue[];
     warnings: ClaimItIssue[];
     report: ClaimItReport;
+    batchSummary?: ClaimItSubmissionResult['batch'];
     responseMs: number;
     requestId: string;
     transportError?: string;
@@ -509,30 +559,75 @@ export class ClaimItSubmissionService {
         issues: issues as any,
         payerCost: args.line?.cost ? String(args.line.cost) : null,
         initialCost: args.line?.initCost ? String(args.line.initCost) : null,
-        reportSummary: this.summariseReport(args.report, args.transportError) as any,
+        reportSummary: { ...this.summariseReport(args.report, args.transportError, args.batchSummary), claimCostDifference: args.line?.diff ?? null } as any,
         responseMs: args.responseMs,
         requestId: args.requestId,
         submittedById: args.userId,
-        select: { id: true, attemptNo: true },
       },
+      select: { id: true, attemptNo: true },
     });
   }
 
-  private summariseCounters(report: ClaimItReport): ClaimItSubmissionResult['batch'] {
+  private summariseCounters(report: ClaimItReport, payloads: ClaimItClaim[] = []): ClaimItSubmissionResult['batch'] {
+    const lines = (report.claims || []).map((entry) => entry?.claim).filter(Boolean) as ClaimItReportClaim[];
+    const count = (pattern: RegExp) => lines.filter((line) => pattern.test(String(line.outcome ?? '').trim().toUpperCase())).length;
+    const amount = (value: unknown): number | undefined => {
+      if (value == null || value === '') return undefined;
+      const parsed = Number(String(value).replace(/,/g, '').trim());
+      return Number.isFinite(parsed) ? parsed : undefined;
+    };
+    const addMoney = (left: number, right: number) => Number((left + right).toFixed(2));
+    const monthly = new Map<string, { claimMonth: string; passedClaims: number; warnedClaims: number; failedClaims: number; totalVolume: number; totalCost: number; updatedCostDiff: number }>();
+    for (const [index, payload] of payloads.entries()) {
+      const line = findReportLine(report, payload.claimID, index, payloads.length);
+      if (!line) continue;
+      const serviceDate = payload.dateOfService?.[0] ?? '';
+      const monthKey = serviceDate.slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(monthKey)) continue;
+      const [year, month] = monthKey.split('-').map(Number);
+      const claimMonth = new Date(Date.UTC(year, month - 1, 1)).toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+      const summary = monthly.get(monthKey) ?? {
+        claimMonth, passedClaims: 0, warnedClaims: 0, failedClaims: 0, totalVolume: 0, totalCost: 0, updatedCostDiff: 0,
+      };
+      const outcome = String(line.outcome ?? '').trim().toUpperCase();
+      if (/^(SAVED|UPDATED|PASSED)/.test(outcome)) summary.passedClaims += 1;
+      else if (/^WARN/.test(outcome)) summary.warnedClaims += 1;
+      else if (/^(ERROR|FAIL)/.test(outcome)) summary.failedClaims += 1;
+      summary.totalVolume += 1;
+      summary.totalCost = addMoney(summary.totalCost, amount(line.cost) ?? 0);
+      const explicitDiff = amount(line.diff);
+      const cost = amount(line.cost);
+      const initialCost = amount(line.initCost);
+      summary.updatedCostDiff = addMoney(summary.updatedCostDiff, explicitDiff ?? (cost != null && initialCost != null ? cost - initialCost : 0));
+      monthly.set(monthKey, summary);
+    }
+    const derivedMonths = [...monthly.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, value]) => value);
+    const derivedPassed = count(/^(SAVED|UPDATED|PASSED)/);
+    const derivedWarned = count(/^WARN/);
+    const derivedFailed = count(/^(ERROR|FAIL)/);
     return {
       reportDate: report.reportDate,
       timeTaken: report.timeTaken,
-      passedClaims: report.passedClaims,
-      failedClaims: report.failedClaims,
-      warnedClaims: report.warnedClaims,
-      savedClaims: report.savedClaims,
-      totalCost: report.totalCost,
+      passedClaims: report.passedClaims ?? derivedPassed,
+      failedClaims: report.failedClaims ?? derivedFailed,
+      warnedClaims: report.warnedClaims ?? derivedWarned,
+      savedClaims: report.savedClaims ?? count(/^SAVED/),
+      totalCost: report.totalCost ?? Number(lines.reduce((sum, line) => sum + (amount(line.cost) ?? 0), 0).toFixed(2)),
+      totalVolume: report.totalVolume ?? (lines.length || payloads.length),
+      totalUpdatedCostDiff: report.totalUpdatedCostDiff ?? Number(derivedMonths.reduce((sum, row) => sum + row.updatedCostDiff, 0).toFixed(2)),
+      importMode: report.importMode,
+      importOption: report.importOption,
+      monthSummaries: report.monthSummaries?.length ? report.monthSummaries : derivedMonths,
     };
   }
 
-  private summariseReport(report: ClaimItReport, transportError?: string) {
+  private summariseReport(
+    report: ClaimItReport,
+    transportError?: string,
+    summary?: ClaimItSubmissionResult['batch'],
+  ) {
     return {
-      ...this.summariseCounters(report),
+      ...(summary ?? this.summariseCounters(report)),
       success: report.success,
       claimsReported: (report.claims || []).length,
       ...(report.rawResponse ? { rawResponse: report.rawResponse.slice(0, 2000) } : {}),
@@ -580,6 +675,7 @@ const mapRow = (row: any) => ({
   id: row.id,
   claimId: row.claimId,
   claimNumber: row.claim?.claimNumber ?? null,
+  payload: row.payload ?? null,
   batchId: row.batchId ?? null,
   attemptNo: Number(row.attemptNo),
   outcome: row.outcome as ClaimItOutcomeValue,
@@ -587,6 +683,7 @@ const mapRow = (row: any) => ({
   payerCost: row.payerCost == null ? null : String(row.payerCost),
   initialCost: row.initialCost == null ? null : String(row.initialCost),
   reportSummary: row.reportSummary ?? null,
+  costDifference: row.reportSummary?.claimCostDifference == null ? null : String(row.reportSummary.claimCostDifference),
   responseMs: row.responseMs ?? null,
   requestId: row.requestId ?? null,
   submittedBy: row.submittedBy?.fullName || row.submittedBy?.username || null,

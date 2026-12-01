@@ -1419,8 +1419,23 @@ export interface ClaimItStatus {
   message: string;
 }
 
+export interface ClaimItMonthSummary {
+  claimMonth: string;
+  passedClaims: number;
+  warnedClaims: number;
+  failedClaims: number;
+  totalVolume: number;
+  totalCost: number;
+  updatedCostDiff: number;
+}
+
 export interface ClaimItReportCounters {
   reportDate?: string;
+  importMode?: string;
+  importOption?: string;
+  totalVolume?: number;
+  totalUpdatedCostDiff?: number;
+  monthSummaries?: ClaimItMonthSummary[];
   timeTaken?: string;
   passedClaims?: number;
   failedClaims?: number;
@@ -1429,14 +1444,40 @@ export interface ClaimItReportCounters {
   totalCost?: number;
 }
 
+export interface ClaimItSubmissionPayload {
+  claimID: string;
+  claimCheckCode: string;
+  preAuthorizationCodes: string;
+  physicianID: string;
+  memberNo: string;
+  surname: string;
+  otherNames: string;
+  dateOfBirth: string;
+  gender: string;
+  hospitalRecNo: string;
+  typeOfService: string;
+  typeOfAttendance: string;
+  serviceOutcome: string;
+  dateOfService: string[];
+  specialtyAttended: string[];
+  principalGDRG: string;
+  diagnosis: Array<{ gdrgCode: string; icd10: string; diagnosis: string }>;
+  medicine: Array<{ medicineCode: string; dispensedQty: number; serviceDate: string; prescription: { unparsed: string } }>;
+  investigation: Array<{ serviceDate: string; gdrgCode: string }>;
+  procedure: Array<{ serviceDate: string; gdrgCode: string; icd10: string; diagnosis: string }>;
+  includesPharmacy: string;
+}
+
 export interface ClaimItSubmissionResult {
   submissionId: string | null;
   claimId: string;
   claimNumber: string;
+  payload: ClaimItSubmissionPayload;
   outcome: ClaimItOutcome;
   attemptNo: number;
   cost: string | null;
   initCost: string | null;
+  costDifference: string | null;
   errors: ClaimItIssue[];
   warnings: ClaimItIssue[];
   batch: ClaimItReportCounters;
@@ -1464,6 +1505,7 @@ export interface ClaimItBatchResult {
     alreadyAccepted: number;
   };
   results: ClaimItSubmissionResult[];
+  reportSummary?: ClaimItReportCounters;
   notReady: ClaimItBlockedClaim[];
   message: string;
 }
@@ -1472,13 +1514,15 @@ export interface ClaimItSubmissionRow {
   id: string;
   claimId: string;
   claimNumber?: string | null;
+  payload?: ClaimItSubmissionPayload | null;
   batchId: string | null;
   attemptNo: number;
   outcome: ClaimItOutcome;
   issues: ClaimItIssue[];
   payerCost: string | null;
   initialCost: string | null;
-  reportSummary: (ClaimItReportCounters & { transportError?: string; rawResponse?: string }) | null;
+  reportSummary: (ClaimItReportCounters & { transportError?: string; rawResponse?: string; claimCostDifference?: string | null }) | null;
+  costDifference?: string | null;
   responseMs: number | null;
   requestId: string | null;
   submittedBy: string | null;
@@ -1509,7 +1553,9 @@ export const submitBatchToClaimIt = (batchId: string, options: { onlyFailed?: bo
 export const getBatchClaimItSubmissions = (batchId: string): Promise<{
   batchNumber: string;
   claims: Array<{ claimId: string; claimNumber: string; submission: ClaimItSubmissionRow | null }>;
+  latestReportClaims: Array<{ claimId: string; claimNumber: string; submission: ClaimItSubmissionRow }>;
   totals: { submitted: number; passed: number; warned: number; failed: number; unknown: number };
+  reportSummary: (ClaimItReportCounters & { transportError?: string; rawResponse?: string }) | null;
 }> => api.get(`/insurance-claims/batches/${batchId}/claimit-submissions`).then(r => r.data?.data ?? r.data);
 
 /** Asks CLAIM-it to delete every NHIS claim it holds for the batch's month, not just the ones sent. */
