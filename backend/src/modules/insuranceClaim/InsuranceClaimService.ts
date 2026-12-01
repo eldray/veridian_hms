@@ -730,7 +730,7 @@ ${claimsXml}
     if (!existing) throw new NotFoundError('Claim', claimId);
     if (existing.status !== 'draft') throw new ValidationError('Only draft claims can be edited.');
 
-    const fields = ['diagnosisCodes', 'procedureCodes', 'labTestCodes', 'scanCodes', 'serviceCodes', 'medicationCodes', 'totalClaimAmount', 'notes', 'preAuthNumber', 'principalGDRG', 'typeOfService', 'serviceOutcome', 'typeOfAttendance', 'mdcCode', 'datesOfService'];
+    const fields = ['diagnosisCodes', 'procedureCodes', 'labTestCodes', 'scanCodes', 'serviceCodes', 'medicationCodes', 'totalClaimAmount', 'notes', 'claimCheckCode', 'preAuthNumber', 'principalGDRG', 'typeOfService', 'serviceOutcome', 'typeOfAttendance', 'mdcCode', 'datesOfService'];
     const toUpdate: any = { updatedById: userId, updatedAt: new Date() };
     fields.forEach(f => { if (data[f] !== undefined) toUpdate[f] = data[f]; });
     if (data.metadata !== undefined) {
