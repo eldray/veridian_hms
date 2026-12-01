@@ -488,7 +488,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
                   {dosageSuggestions.map(option => (
                     <button type="button" key={option} onClick={() => setDosage(option)}
                       className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${dosage === option ? 'border-[var(--icon-green-text)] bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
-                      {option.replace(/\\s*(mg|mcg|g|iu|units?)$/i, '$1')}
+                      {option.replace(/\\s*(mg|mcg|g|iu|units?)$/i, '$1').toUpperCase()}
                     </button>
                   ))}
                 </div>
