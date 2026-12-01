@@ -91,10 +91,27 @@ export const parseClaimItHtmlReport = (html: string): ClaimItReport | null => {
     const details = cells[6] || '';
     const errors: ClaimItValidationIssue[] = [];
     const warnings: ClaimItValidationIssue[] = [];
-    const issuePattern = /<li\b[^>]*class\s*=\s*['"][^'"]*\b(ERROR|WARNING)\b[^'"]*['"][^>]*>([\s\S]*?)<\/li>/gi;
+    const issuePattern = /<li\b[^>]*class\s*=\s*['"][^'"]*\b(ERROR|WARNING)\b[^'"]*['"][^>]*>/gi;
     let issueMatch: RegExpExecArray | null;
     while ((issueMatch = issuePattern.exec(details))) {
-      const inner = issueMatch[2];
+      // Help text can contain its own nested list. Balance LI tags to retain the full
+      // top-level validation item (including its help) as one issue.
+      const innerStart = issuePattern.lastIndex;
+      const liTokens = /<\/?li\b[^>]*>/gi;
+      liTokens.lastIndex = innerStart;
+      let depth = 1;
+      let closeAt = details.length;
+      let token: RegExpExecArray | null;
+      while ((token = liTokens.exec(details))) {
+        if (/^<\s*\//.test(token[0])) depth -= 1;
+        else depth += 1;
+        if (depth === 0) {
+          closeAt = token.index;
+          issuePattern.lastIndex = liTokens.lastIndex;
+          break;
+        }
+      }
+      const inner = details.slice(innerStart, closeAt);
       const helpMatch = inner.match(/<div\b[^>]*class\s*=\s*['"][^'"]*\bhelp\b[^'"]*['"][^>]*>([\s\S]*?)<\/div>/i);
       const infoHtml = inner
         .replace(/<div\b[^>]*class\s*=\s*['"][^'"]*\bhelp\b[^'"]*['"][^>]*>[\s\S]*?<\/div>/gi, ' ')
