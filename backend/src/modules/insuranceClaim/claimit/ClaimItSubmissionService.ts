@@ -111,9 +111,11 @@ const classifyLine = (line: ClaimItReportClaim | null, report: ClaimItReport): C
     return Number(report.failedClaims ?? 0) > 0 ? 'error' : 'unknown';
   }
   const outcome = String(line.outcome ?? '').trim().toUpperCase();
-  if (outcome.startsWith('ERROR')) return 'error';
+  if (outcome.startsWith('ERROR') || outcome.startsWith('FAIL')) return 'error';
   if (outcome.startsWith('WARN')) return 'warned';
-  if (outcome.startsWith('PASS')) return 'passed';
+  // The desktop import report uses SAVED for a clean acceptance and UPDATED for a
+  // claim whose stored record was updated. Both mean CLAIM-it accepted the claim.
+  if (outcome.startsWith('SAVED') || outcome.startsWith('UPDATED') || outcome.startsWith('PASS')) return 'passed';
   return 'unknown';
 };
 
