@@ -586,7 +586,7 @@ export default function CounterTicket() {
                               <td className={TD}><Badge tone={ticketTone(med.status)} dot size="sm">{ticketLabel(med.status)}</Badge></td>
                               <td className={TD}>
                                 <div className="flex items-center justify-end gap-2">
-                                  {med.status === 'prescribed' && canDispense && hasStore && isOpen ? (
+                                  {med.status === 'prescribed' && canDispense && isOpen ? (
                                     <Button variant="soft" accent="green" size="sm" icon={CheckCircle2}
                                       disabled={!!working}
                                       onClick={() => openDepartmentWorkspace('dispense')}>
