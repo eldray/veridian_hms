@@ -54,7 +54,6 @@ export default function NewAttendanceModal({
   const [isGeneratingCcc, setIsGeneratingCcc] = useState(false);
   const [selectedCorporateAccountId, setResolvedCorporateAccountId] = useState(corporateAccountId || '');
   const [complaints, setComplaints] = useState('');
-  const [status, setStatus] = useState<AttendanceStatus>('pending');
   const [patient, setPatient] = useState<any>(patientData || null);
   const [showSuccess, setShowSuccess] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
@@ -149,7 +148,6 @@ export default function NewAttendanceModal({
       setNhisExpiryInput(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate ? String(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate).slice(0, 10) : '');
       setResolvedCorporateAccountId(corporateAccountId || attendanceData.corporateAccountId || attendanceData.patient?.corporateAccountId || attendanceData.patient?.employer?.corporateAccountId || '');
       setComplaints(attendanceData.complaints || '');
-      setStatus(attendanceData.status || 'pending');
 
       const pid = attendanceData.patientId || patientId;
       if (pid) {
@@ -429,14 +427,6 @@ export default function NewAttendanceModal({
     { id: 'corporate', name: 'Corporate', icon: Building, color: 'indigo' }
   ];
 
-  const statusOptions: { id: AttendanceStatus; name: string; color: string }[] = [
-    { id: 'pending', name: 'Pending', color: 'yellow' },
-    { id: 'completed', name: 'Completed', color: 'green' },
-    { id: 'cancelled', name: 'Cancelled', color: 'red' },
-    { id: 'admitted', name: 'Admitted', color: 'cyan' },
-    { id: 'discharged', name: 'Discharged', color: 'indigo' }
-  ];
-
   const attendanceTypes: { id: AttendanceType; name: string; icon: ReactNode }[] = [
     { id: 'emergency_acute', name: 'Emergency/Acute', icon: <AlertCircle className="w-3.5 h-3.5" /> },
     { id: 'antenatal', name: 'Antenatal', icon: <Calendar className="w-3.5 h-3.5" /> },
@@ -651,28 +641,6 @@ export default function NewAttendanceModal({
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-
-            {/* Status Selection (Edit Mode Only) */}
-            {isEditMode && (
-              <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] mb-2">Status</h3>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as AttendanceStatus)}
-                  className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm"
-                  disabled={isLoading}
-                >
-                  {statusOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-[var(--text-tertiary)] mt-1">
-                  Update the attendance status based on current progress
-                </p>
-              </div>
-            )}
 
             {/* Payment Mode Selection */}
             <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
