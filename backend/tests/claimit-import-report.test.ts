@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseClaimItHtmlReport } from '../src/modules/insuranceClaim/claimit/ClaimItClient';
+import { ClaimItSubmissionService } from '../src/modules/insuranceClaim/claimit/ClaimItSubmissionService';
 
 describe('CLAIM-it HTML import report', () => {
   it('reads SAVED, WARNING and ERROR outcomes and preserves each validation message', () => {
@@ -58,6 +59,37 @@ describe('CLAIM-it HTML import report', () => {
     expect(error?.outcome).toBe('ERROR');
     expect(error?.errors).toHaveLength(2);
     expect(error?.errors?.[0]?.info).toContain('Service Date for Medicine 1');
+  });
+
+  it('builds month totals from batch claim rows when the API omits the HTML overview', () => {
+    const service = new ClaimItSubmissionService({} as any);
+    const summary = (service as any).summariseCounters({
+      claims: [
+        { claim: { index: 1, outcome: 'SAVED', cost: '93.62', initCost: '90.00', diff: '3.62' } },
+        { claim: { index: 2, outcome: 'WARNING', cost: '506.06' } },
+        { claim: { index: 3, outcome: 'ERROR', cost: '-' } },
+      ],
+    }, [
+      { claimID: '32688N', dateOfService: ['2026-10-30'] },
+      { claimID: '33085N', dateOfService: ['2026-10-01'] },
+      { claimID: '32693N', dateOfService: ['2026-10-25'] },
+    ]);
+
+    expect(summary.passedClaims).toBe(1);
+    expect(summary.warnedClaims).toBe(1);
+    expect(summary.failedClaims).toBe(1);
+    expect(summary.totalVolume).toBe(3);
+    expect(summary.totalCost).toBe(599.68);
+    expect(summary.totalUpdatedCostDiff).toBe(3.62);
+    expect(summary.monthSummaries).toEqual([{
+      claimMonth: 'Oct 2026',
+      passedClaims: 1,
+      warnedClaims: 1,
+      failedClaims: 1,
+      totalVolume: 3,
+      totalCost: 599.68,
+      updatedCostDiff: 3.62,
+    }]);
   });
 
   it('does not mistake an unrelated HTML page for an import report', () => {
