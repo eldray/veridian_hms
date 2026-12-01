@@ -2277,8 +2277,8 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       if (!matchingSuppliedMedicines.length) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" does not match an active prescription for this attendance. Select a medicine prescribed for this attendance before saving the claim.`);
       }
-      // A claim may include only quantities actually dispensed/administered and billed.
-      // Track totals across rows too, so duplicate lines cannot inflate the claim.
+      // The claims desk supplies the quantity to be claimed; do not infer or cap it
+      // from the dispensing snapshot, which can be incomplete in legacy records.
       // The claim editor quantity is an explicit claims-desk entry. Do not cap it
       // against the dispensing snapshot: older records and unmapped supply rows can
       // legitimately report zero even when the desk has verified the claim quantity.
