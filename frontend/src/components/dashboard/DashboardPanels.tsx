@@ -305,6 +305,8 @@ export function RecentActivity({ items, loading }: { items: any[]; loading: bool
           {toArray(items).map((att) => {
             const ss = getStatusStyle(att.status || 'pending');
             const status = att.status || 'pending';
+            // Counter clients are walk-in visits and do not have a patient folder number.
+            const isWalkIn = Boolean(att.CounterClient || att.counterClient || att.counterClientId || att.isWalkIn);
             return (
               <Link
                 key={att.id}
@@ -329,10 +331,10 @@ export function RecentActivity({ items, loading }: { items: any[]; loading: bool
                       className="inline-flex items-center gap-1.5 font-mono text-[10px] px-1.5 py-1 rounded"
                       style={{ background: 'var(--bg-card)', color: 'var(--text-secondary)' }}
                       title="Patient folder number"
-                      aria-label={`Patient folder number: ${getPatientFolderNumber(att) || 'not available'}`}
+                      aria-label={isWalkIn ? 'Walk-in client' : `Patient folder number: ${getPatientFolderNumber(att) || 'not available'}`}
                     >
                       <UserRound className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
-                      {getPatientFolderNumber(att) || '—'}
+                      {isWalkIn ? 'Walk-in' : (getPatientFolderNumber(att) || '—')}
                     </span>
                     <span
                       className="inline-flex items-center gap-1.5 text-[10px]"
