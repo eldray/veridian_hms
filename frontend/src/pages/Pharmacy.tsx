@@ -337,7 +337,7 @@ export default function Pharmacy() {
                             <div className="text-xs">
                               <p className="font-medium text-[var(--text-primary)]">{nextMed.name}</p>
                               <p className="text-[var(--text-secondary)]">
-                                {[nextMed.dosage, nextMed.frequency].filter(Boolean).join(' · ') || '—'}
+                                {formatPrescriptionDisplay(nextMed.dosage, nextMed.frequency, nextMed.duration) || '—'}
                               </p>
                             </div>
                           ) : (
