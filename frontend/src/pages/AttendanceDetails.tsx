@@ -1306,8 +1306,8 @@ export default function AttendanceDetails() {
                     <tr key={med.id}>
                       <TdPrimary>{med.name || med.StockItem?.name || 'Medication'}</TdPrimary>
                       <Td>{med.dosage || '—'}</Td>
-                      <Td>{med.frequency || '—'}</Td>
-                      <Td>{med.duration || '—'}</Td>
+                      <Td>{normalizePrescriptionFrequency(med.frequency) || '—'}</Td>
+                      <Td>{normalizePrescriptionDuration(med.duration) || '—'}</Td>
                       <Td><StatusBadge status={med.status || 'prescribed'} /></Td>
                       <Td>{med.prescribedBy?.fullName || med.User_Medication_prescribedByIdToUser?.fullName || med.createdBy?.fullName || '—'}</Td>
                       <Td>{formatDate(med.createdAt)}</Td>
