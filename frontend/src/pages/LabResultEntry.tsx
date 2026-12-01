@@ -699,7 +699,7 @@ export default function LabResultEntry() {
   const totalTests = labTests.length;
 
   if (isLoading) return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-6 p-6">
       <PageHeader
         title="Laboratory Results"
         icon={Microscope}
@@ -714,7 +714,7 @@ export default function LabResultEntry() {
   );
 
   if (!patient && (id || (location.state as any)?.patient)) return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-6 p-6">
       <PageHeader
         title="Laboratory Results"
         icon={Microscope}
@@ -731,7 +731,7 @@ export default function LabResultEntry() {
   );
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-6 p-6">
 
       {/* ── HEADER ── */}
       <PageHeader
