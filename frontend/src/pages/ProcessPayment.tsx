@@ -395,7 +395,7 @@ export default function ProcessPayment() {
                 ? printReceipt(selectedPayment, false)
                 : toastError('No payment yet', 'Record a payment before printing a receipt.')}
             >
-              Print Receipt
+              Print Selected Receipt
             </Button>
             <Button variant="soft" accent="cyan" icon={MessageSquare} onClick={() => setShowSendReceipt(true)}>
               Send Receipt
