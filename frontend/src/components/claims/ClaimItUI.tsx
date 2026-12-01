@@ -13,12 +13,12 @@ import type {
 } from '../../api';
 
 const OUTCOME_STYLE: Record<ClaimItOutcome, { label: string; color: string; background: string }> = {
-  passed: { label: 'SUBMITTED', color: '#1b5e20', background: '#c8e6c9' },
-  warned: { label: 'ACCEPTED WITH WARNINGS', color: '#8d6e00', background: '#fff3cd' },
-  error: { label: 'ERROR', color: '#b71c1c', background: '#ffcdd2' },
+  passed: { label: 'Submitted', color: '#1b5e20', background: '#c8e6c9' },
+  warned: { label: 'Accepted with warnings', color: '#8d6e00', background: '#fff3cd' },
+  error: { label: 'Error', color: '#b71c1c', background: '#ffcdd2' },
   // The request reached CLAIM-it but its response could not confirm an outcome. Keep the
   // compact status vocabulary requested by the facility; the detail below explains the uncertainty.
-  unknown: { label: 'ERROR', color: '#4527a0', background: '#e8eaf6' },
+  unknown: { label: 'Error', color: '#4527a0', background: '#e8eaf6' },
 };
 
 export const ClaimItOutcomeBadge: React.FC<{ outcome: ClaimItOutcome }> = ({ outcome }) => {
