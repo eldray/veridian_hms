@@ -12,14 +12,14 @@ const FREQUENCY_ALIASES: Record<string, string> = {
 export function normalizePrescriptionFrequency(value?: string | null): string {
   const frequency = String(value ?? '').trim();
   if (!frequency) return '';
-  const key = frequency.toLowerCase().replace(/\\s+/g, '');
+  const key = frequency.toLowerCase().replace(/\s+/g, '');
   return FREQUENCY_ALIASES[key] ?? frequency.toUpperCase();
 }
 
 export function normalizePrescriptionDuration(value?: string | null): string {
   const duration = String(value ?? '').trim();
   if (!duration) return '';
-  const match = duration.match(/^(\\d+(?:\\.\\d+)?)\\s*(.*)$/);
+  const match = duration.match(/^(\d+(?:\\.\d+)?)\s*(.*)$/);
   if (!match) return duration.toUpperCase();
   const [, amount, rawUnit] = match;
   const unit = rawUnit.trim().toLowerCase();
