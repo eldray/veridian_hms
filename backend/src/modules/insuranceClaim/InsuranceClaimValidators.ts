@@ -6,7 +6,7 @@ export const GenerateClaimSchema = z.object({
 });
 
 export const UpdateClaimDraftSchema = z.object({
-  claimCheckCode: z.string().max(5).regex(/^\\d{0,5}$/, 'CCC must contain up to five digits').optional(),
+  claimCheckCode: z.string().max(5).regex(/^\d{0,5}$/, 'CCC must contain up to five digits').optional(),
   notes: z.string().max(5000).optional(),
   preAuthNumber: z.string().max(100).optional(),
   principalGDRG: z.string().max(50).optional(),
