@@ -173,7 +173,7 @@ const formatNhisPrescription = (dosage?: string | null, frequency?: string | nul
   const dose = String(dosage ?? '').trim();
   const freq = normalizePrescriptionFrequency(frequency);
   const rawDuration = normalizePrescriptionDuration(duration);
-  const days = rawDuration.replace(/\\bDAYS\\b/i, 'Days').replace(/\\bHRS\\b/i, 'Hrs').replace(/\\bWEEKS\\b/i, 'Weeks').replace(/\\bMONTHS\\b/i, 'Months');
+  const days = rawDuration.replace(/\bDAYS\b/i, 'Days').replace(/\bHRS\b/i, 'Hrs').replace(/\bWEEKS\b/i, 'Weeks').replace(/\bMONTHS\b/i, 'Months');
   const structured = [dose, freq].filter(Boolean).join(' ');
   return [structured, days].filter(Boolean).join(' X ') || fallback?.trim() || '';
 };
