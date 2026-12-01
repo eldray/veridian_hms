@@ -339,6 +339,7 @@ export default function VitalsEntry() {
         hospitalDetails = useSettingsStore.getState().hospital;
       }
       const html = generateVitalsHistoryHTML(vitalsList, selectedPatient, selectedAttendance, hospitalDetails);
+      printWindow.onload = () => { printWindow.focus(); printWindow.print(); };
       printWindow.document.open();
       printWindow.document.write(html);
       printWindow.document.close();
