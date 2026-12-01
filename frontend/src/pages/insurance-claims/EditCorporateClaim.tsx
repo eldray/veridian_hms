@@ -428,8 +428,10 @@ export default function EditCorporateClaim() {
   const [creditWarning, setCreditWarning] = useState(false);
 
   const isDraft = currentClaim?.status === 'draft';
+  const isFinalized = currentClaim?.status === 'finalized';
+  const canEnterEditMode = isDraft || (isFinalized && !currentClaim?.batchId);
   const [isEditMode, setIsEditMode] = useState(false);
-  const canEditClaim = isDraft && isEditMode;
+  const canEditClaim = canEnterEditMode && isEditMode;
 
   const handleRefreshClaim = async () => {
     if (isDraft) {
@@ -443,7 +445,7 @@ export default function EditCorporateClaim() {
     }
     navigate(0);
   };
-  const isFinalized = currentClaim?.status === 'finalized';
+
 
   const availableCredit = corporateAccount
     ? toNum(corporateAccount.creditLimit) - toNum(corporateAccount.currentBalance)
@@ -630,7 +632,7 @@ export default function EditCorporateClaim() {
   };
 
   const handleSave = async (): Promise<boolean> => {
-    if (!isDraft) return false;
+    if (!canEditClaim) return false;
     if (creditWarning && !(await confirmDialog({
       title: 'Credit limit exceeded',
       message: `This claim (GHS ${finalAmount.toFixed(2)}) exceeds the available credit of GHS ${availableCredit.toFixed(2)}. Continue anyway?`,
@@ -677,7 +679,7 @@ export default function EditCorporateClaim() {
 
   const handlePrintClaim = async () => {
     try {
-      if (isDraft) {
+      if (canEditClaim) {
         const saved = await handleSave();
         if (!saved) return;
       }
@@ -734,7 +736,7 @@ export default function EditCorporateClaim() {
       <ClaimFrame
         title="Update Claim"
         subtitle={`${currentClaim?.claimNumber ?? ''} · Corporate`}
-        status={<div className="flex items-center gap-2"><span className={`text-xs px-2 py-1 rounded ${isDraft ? 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]' : 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'}`}>{isDraft ? 'DRAFT' : 'FINALIZED'}</span>{isDraft && <button type="button" aria-pressed={canEditClaim} onClick={() => setIsEditMode(value => !value)} className="text-xs px-3 py-1.5 rounded border border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]">{canEditClaim ? 'Disable editing' : 'Edit claim'}</button>}</div>}
+        status={<div className="flex items-center gap-2"><span className={`text-xs px-2 py-1 rounded ${isDraft ? 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]' : 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'}`}>{isDraft ? 'DRAFT' : 'FINALIZED'}</span>{canEnterEditMode && <button type="button" aria-pressed={canEditClaim} onClick={() => setIsEditMode(value => !value)} className="text-xs px-3 py-1.5 rounded border border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]">{canEditClaim ? 'Disable editing' : 'Edit claim'}</button>}</div>}
         onClose={goBack}
         onRefresh={handleRefreshClaim}
         onCollapse={() => setTablesOpen(o => !o)}
