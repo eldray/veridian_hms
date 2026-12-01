@@ -3,7 +3,7 @@
  * Examples: 1g X TDS X 5 DAYS; 500ml X BD X 24 HRS.
  */
 const FREQUENCY_ALIASES: Record<string, string> = {
-  once: 'DLY', od: 'DLY', dly: 'DLY', daily: 'OD',
+  once: 'DLY', od: 'DLY', dly: 'DLY', daily: 'DLY',
   bd: 'BD', tds: 'TDS', qid: 'QID', qds: 'QDS',
   stat: 'ST', st: 'ST', prn: 'PRN',
   nocte: 'NOCTE', mane: 'MANE',
@@ -19,7 +19,7 @@ export function normalizePrescriptionFrequency(value?: string | null): string {
 export function normalizePrescriptionDuration(value?: string | null): string {
   const duration = String(value ?? '').trim();
   if (!duration) return '';
-  const match = duration.match(/^(\d+(?:\\.\d+)?)\s*(.*)$/);
+  const match = duration.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
   if (!match) return duration.toUpperCase();
   const [, amount, rawUnit] = match;
   const unit = rawUnit.trim().toLowerCase();
