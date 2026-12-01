@@ -593,6 +593,20 @@ ${claimsXml}
     const priced: any[] = [];
     const unclaimable: any[] = [];
     const reviewWarnings: any[] = [];
+    const pushZeroQuantityReviewLine = (med: any, stockItem: any, label: string, reason: string) => {
+      const dispensedQuantity = nhisClaimMedicineQuantity(med);
+      priced.push({
+        medicationId: med.id, stockItemId: stockItem?.id ?? med.stockItemId ?? '',
+        serviceCatalogId: med.serviceCatalogId ?? null, code: stockItem?.drugCode ?? '',
+        description: label, unitOfMeasure: stockItem?.unitOfMeasure ?? null,
+        quantity: 0, dispensedQuantity, sourceStatus: med.status,
+        date: isoDay(med.dispensedAt ?? med.prescribedAt ?? policyDate),
+        prescription: [med.dosage, (med.frequencyCode || med.frequency)?.toUpperCase(), med.duration ? `x ${med.duration}` : ''].filter(Boolean).join(' ').trim() || 'As prescribed',
+        dosage: med.dosage ?? null, frequency: med.frequencyCode || med.frequency || null, duration: med.duration ?? null,
+        route: med.route ?? null, instructions: med.instructions ?? null, strength: stockItem?.strength ?? null,
+        unitPrice: 0, lineTotal: 0, cashPrice: 0, authorizationRequired: false, reviewReason: reason,
+      });
+    };
     for (const med of medicines) {
       if (med.status === 'cancelled') continue;
       const stockItem = med.StockItem;
@@ -609,6 +623,7 @@ ${claimsXml}
           description: label,
           unitOfMeasure: stockItem?.unitOfMeasure ?? null,
           quantity: 0,
+          dispensedQuantity: 0,
           sourceStatus: med.status,
           date: isoDay(med.prescribedAt ?? policyDate),
           prescription: [med.dosage, (med.frequencyCode || med.frequency)?.toUpperCase(), med.duration ? `x ${med.duration}` : ''].filter(Boolean).join(' ').trim() || 'As prescribed',
@@ -627,19 +642,23 @@ ${claimsXml}
       }
       if (!stockItem) {
         unclaimable.push({ description: label, reason: 'its stock item is missing' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'Stock item is missing; review NHIS mapping.');
         continue;
       }
       if (stockItem.isNHISCovered !== true) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has a facility catalogue code and is not listed as NHIS-covered' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'Not currently marked as NHIS-covered; review the NHIS code and mapping.');
         continue;
       }
       const rule = ruleByStockItem.get(stockItem.id);
       if (!rule) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'is not on the NHIS medicine list' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'No matching NHIS payer rule; review the NHIS code and mapping.');
         continue;
       }
       if (rule.isCovered !== true) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'is on the NHIS list but marked not covered' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'Marked not covered by this NHIS scheme; review the NHIS code and mapping.');
         continue;
       }
       const prescribingLevelWarning = getNHISPrescribingLevelWarning({
@@ -660,10 +679,12 @@ ${claimsXml}
       }
       if (!validPrescribingLevels.includes(String(rule.prescribingLevel ?? '').trim().toUpperCase())) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no valid NHIS prescribing level configured' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'NHIS prescribing level is missing or invalid; review the item.');
         continue;
       }
       if ((rule.effectiveFrom && rule.effectiveFrom > policyDate) || (rule.effectiveTo && rule.effectiveTo < policyDate)) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'its payer rule is not in force on the service date' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'NHIS coverage rule is outside its effective dates; review the NHIS mapping.');
         continue;
       }
       const catalog = catalogByStockItem.get(stockItem.id);
@@ -672,10 +693,12 @@ ${claimsXml}
       const tariff = Number(rule.tariffPrice ?? pricing?.nhisPrice ?? 0);
       if (!Number.isFinite(cashPrice) || cashPrice <= 0) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no active cash price configured' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'No active cash price is configured; review pricing before claiming.');
         continue;
       }
       if (!Number.isFinite(tariff) || tariff <= 0) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no NHIS tariff configured' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'No NHIS tariff is configured; review the NHIS mapping.');
         continue;
       }
       let unitPrice: number;
@@ -704,6 +727,7 @@ ${claimsXml}
         description: label,
         unitOfMeasure: stockItem.unitOfMeasure,
         quantity,
+        dispensedQuantity: quantity,
         sourceStatus: med.status,
         date: isoDay(med.dispensedAt ?? policyDate),
         prescription: [med.dosage, (med.frequencyCode || med.frequency)?.toUpperCase(), med.duration ? `x ${med.duration}` : ''].filter(Boolean).join(' ').trim() || 'As prescribed',
