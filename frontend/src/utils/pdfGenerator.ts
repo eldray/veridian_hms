@@ -75,7 +75,7 @@ export const generatePDF = (
     case 'claimBatch':
       return generateClaimBatchHTML(data.batch, hospital);
     case 'billStatement':
-      return generateBillStatementHTML(data.bill, data.patient, hospital);
+      return generateBillStatementHTML(data.bill, data.patient, hospital, data.payments);
     case 'visitSummary':
       return generateVisitSummaryHTML(data.attendance, data.patient, hospital);
     case 'labResults':
