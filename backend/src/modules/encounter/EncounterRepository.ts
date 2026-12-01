@@ -2390,9 +2390,14 @@ async addLabTest(encounterId: string, data: AddLabTestDTO, userId: string) {
       });
       if (!current) throw new NotFoundError('Laboratory order', labOrderId);
       if (current.status === 'cancelled') throw new ConflictError('A cancelled laboratory order cannot be reopened or changed');
-      if (current.status === 'completed') throw new ConflictError('A completed laboratory result is locked; use the documented result-correction workflow');
+      const isCompletedResultCorrection = current.status === 'completed';
+      if (isCompletedResultCorrection && status !== 'completed') {
+        throw new ConflictError('A completed laboratory result must remain completed when corrected');
+      }
       if (current.status === 'in_progress' && status === 'requested') throw new ConflictError('A laboratory order in progress cannot return to requested');
-      await this.requireOpenEncounter(current.attendanceId, tx);
+      // Completed results may be corrected even after the clinical encounter is closed.
+      // The correction remains a completed result and is recorded in the audit trail.
+      if (!isCompletedResultCorrection) await this.requireOpenEncounter(current.attendanceId, tx);
 
       const finalResult = data.result !== undefined ? data.result : current.result;
       const hasMeaningfulLabResult = (value: unknown): boolean => {
@@ -2419,7 +2424,7 @@ async addLabTest(encounterId: string, data: AddLabTestDTO, userId: string) {
         if (data[field] !== undefined) updateData[field] = data[field];
       }
       if (status !== current.status) updateData.status = status;
-      if (status === 'completed') { updateData.completedAt = new Date(); updateData.performedById = actorId; }
+      if (status === 'completed' && !isCompletedResultCorrection) { updateData.completedAt = new Date(); updateData.performedById = actorId; }
       else if (status === 'in_progress') updateData.performedById = actorId;
       if (!Object.keys(updateData).length) throw new ValidationError('No laboratory order changes were provided');
 
@@ -2443,11 +2448,12 @@ async addLabTest(encounterId: string, data: AddLabTestDTO, userId: string) {
         previousState: { status: current.status },
         newState: { status: updated.status },
         metadata: {
-          operation: 'laboratory_result_update',
+          operation: isCompletedResultCorrection ? 'laboratory_result_correction' : 'laboratory_result_update',
+          correction: isCompletedResultCorrection,
           fromStatus: current.status,
           toStatus: updated.status,
-          changedFields: Object.keys(updateData).filter((field) => !['result', 'notes'].includes(field)),
-          clinicalContentOmitted: Object.prototype.hasOwnProperty.call(updateData, 'result') || Object.prototype.hasOwnProperty.call(updateData, 'notes'),
+          changedFields: Object.keys(updateData),
+          clinicalContentOmitted: true,
         },
       });
 

@@ -236,7 +236,7 @@ const MultiParameterResultForm: React.FC<{
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-lg font-bold truncate text-[var(--text-primary)]">
-                    Enter Results
+                    {test.status === 'completed' ? 'Correct Results' : 'Enter Results'}
                   </h2>
                   <p className="text-xs text-[var(--text-secondary)] mt-0.5 truncate">
                     {getTestName(test)}
@@ -338,7 +338,7 @@ const MultiParameterResultForm: React.FC<{
               Cancel
             </Button>
             <Button variant="primary" icon={Save} loading={isSaving} onClick={() => onSave(parameters)}>
-              {isSaving ? 'Saving…' : 'Save Results'}
+              {isSaving ? 'Saving…' : test.status === 'completed' ? 'Save Correction' : 'Save Results'}
             </Button>
           </div>
         </div>
@@ -578,7 +578,7 @@ export default function LabResultEntry() {
         performedById: user?.id || '',
         completedAt: new Date().toISOString(),
       });
-      success('Results saved', `${getTestName(resultEntryTest)} completed`);
+      success(resultEntryTest.status === 'completed' ? 'Correction saved' : 'Results saved', resultEntryTest.status === 'completed' ? `${getTestName(resultEntryTest)} result corrected; completion status retained` : `${getTestName(resultEntryTest)} completed`);
       setIsMultiParamModalOpen(false);
       setResultEntryTest(null);
       await loadData();
@@ -603,7 +603,7 @@ export default function LabResultEntry() {
         performedById: user?.id || '',
         completedAt: new Date().toISOString(),
       });
-      success('Result saved', 'Lab test completed');
+      success(resultEntryTest.status === 'completed' ? 'Correction saved' : 'Result saved', resultEntryTest.status === 'completed' ? 'Lab result corrected; completion status retained' : 'Lab test completed');
       setResultEntryTest(null);
       setResult(''); setNormalRange(''); setUnits(''); setNotes('');
       await loadData();
@@ -1229,7 +1229,7 @@ export default function LabResultEntry() {
                       <FlaskConical className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">Enter Result</h3>
+                      <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">{resultEntryTest.status === 'completed' ? 'Correct Result' : 'Enter Result'}</h3>
                       <p className="text-[11px] text-[var(--text-secondary)] truncate">{getTestName(resultEntryTest)}</p>
                     </div>
                   </div>
@@ -1278,7 +1278,7 @@ export default function LabResultEntry() {
                   Cancel
                 </Button>
                 <Button variant="primary" icon={Save} loading={isSubmitting} disabled={!result.trim()} onClick={handleSingleResultSubmit}>
-                  {isSubmitting ? 'Saving…' : 'Save Result'}
+                  {isSubmitting ? 'Saving…' : resultEntryTest.status === 'completed' ? 'Save Correction' : 'Save Result'}
                 </Button>
               </div>
             </div>
