@@ -443,6 +443,7 @@ export default function DispensePatient() {
           setSelectedAttendanceId(pick.id);
           setAttendance(pick);
           setPrescriptions((pick.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
+          if (!patientAtts.some((row: any) => row.id === pick.id)) setAllAttendances([pick, ...patientAtts]);
         }
       }
     } catch (err: any) {
@@ -778,49 +779,52 @@ export default function DispensePatient() {
         entityId={attendance?.id || selectedAttendanceId}
       />
 
-      {/* ── PATIENT SELECTOR ────────────────────────────────────────────── */}
-      <PatientAttendanceSelector
-        patients={patient ? [patient, ...register.filter((p: any) => p.id !== patient.id)] : register}
-        attendances={allAttendances}
-        selectedPatientId={selectedPatientId}
-        selectedAttendanceId={selectedAttendanceId}
-        onPatientSelect={async pid => {
-          setSelectedPatientId(pid);
-          setAllAttendances([]);
-          setSelectedAttendanceId('');
-          setAttendance(null);
-          setPrescriptions([]);
-          // Resolve the patient before the visits: the picker auto-selects an open visit as
-          // soon as they arrive, and the banner renders that visit's patient details.
-          let resolved: any = null;
-          try { resolved = await fetchPatient(pid); } catch { /* fall back to the visit's own patient */ }
-          setPatient(resolved);
-          let rows: any[] = [];
-          try {
-            // Only the selected patient's visits are needed; the register-wide list is no
-            // longer held in the store.
-            rows = (await getAttendances({ patientId: pid })) || [];
-            setAllAttendances(rows);
-            if (!resolved) {
-              const visit = rows.find((a: any) => a.Patient || a.patient);
-              resolved = visit?.Patient ?? visit?.patient ?? null;
-              if (resolved) setPatient(resolved);
-            }
-          } catch {
+      {!isCounterTicket ? (
+        {/* ── PATIENT SELECTOR ────────────────────────────────────────────── */}
+        <PatientAttendanceSelector
+          patients={patient ? [patient, ...register.filter((p: any) => p.id !== patient.id)] : register}
+          attendances={allAttendances}
+          selectedPatientId={selectedPatientId}
+          selectedAttendanceId={selectedAttendanceId}
+          onPatientSelect={async pid => {
+            setSelectedPatientId(pid);
             setAllAttendances([]);
-          }
-          // Open the visit that still owes the pharmacy a prescription, not merely the
-          // most recent one; otherwise the screen opens on a visit with nothing to dispense.
-          const best = pickVisit(rows, hasPrescribedWork) as any;
-          if (best) {
-            setSelectedAttendanceId(best.id);
-            setAttendance(best);
-            setPrescriptions((best.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
-          }
-        }}
-        onAttendanceSelect={handleAttendanceChange}
-        onClearSelection={() => { setSelectedAttendanceId(''); setAttendance(null); setPrescriptions([]); }}
-      />
+            setSelectedAttendanceId('');
+            setAttendance(null);
+            setPrescriptions([]);
+            // Resolve the patient before the visits: the picker auto-selects an open visit as
+            // soon as they arrive, and the banner renders that visit's patient details.
+            let resolved: any = null;
+            try { resolved = await fetchPatient(pid); } catch { /* fall back to the visit's own patient */ }
+            setPatient(resolved);
+            let rows: any[] = [];
+            try {
+              // Only the selected patient's visits are needed; the register-wide list is no
+              // longer held in the store.
+              rows = (await getAttendances({ patientId: pid })) || [];
+              setAllAttendances(rows);
+              if (!resolved) {
+                const visit = rows.find((a: any) => a.Patient || a.patient);
+                resolved = visit?.Patient ?? visit?.patient ?? null;
+                if (resolved) setPatient(resolved);
+              }
+            } catch {
+              setAllAttendances([]);
+            }
+            // Open the visit that still owes the pharmacy a prescription, not merely the
+            // most recent one; otherwise the screen opens on a visit with nothing to dispense.
+            const best = pickVisit(rows, hasPrescribedWork) as any;
+            if (best) {
+              setSelectedAttendanceId(best.id);
+              setAttendance(best);
+              setPrescriptions((best.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
+            }
+          }}
+          onAttendanceSelect={handleAttendanceChange}
+          onClearSelection={() => { setSelectedAttendanceId(''); setAttendance(null); setPrescriptions([]); }}
+        />
+  
+        ) : null}
 
       {/* Shared patient/visit banner used by Medical Entries and diagnostic workflows. */}
       {patient && attendance && (
