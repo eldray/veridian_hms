@@ -169,7 +169,7 @@ export async function buildNHISClaimItems(
         clinician: primaryPhysicianLicense,
         prescriberNo: primaryPhysicianLicense,
       },
-      0,
+      extractNHISPrice(lab.ServiceCatalog),
     );
   }
   for (const scan of att.Scan) {
@@ -194,7 +194,7 @@ export async function buildNHISClaimItems(
         clinician: primaryPhysicianLicense,
         prescriberNo: primaryPhysicianLicense,
       },
-      0,
+      extractNHISPrice(scan.ServiceCatalog),
     );
   }
 
