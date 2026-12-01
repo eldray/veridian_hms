@@ -340,7 +340,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         CounterClient: { select: { id: true, name: true, ageYears: true, phone: true, registeredPatientId: true, Patient: { select: { id: true, surname: true, otherNames: true, folderNumber: true } } } },
         AttendanceDiagnosis: { include: { Diagnosis: true, User: { select: { fullName: true } } }, orderBy: { date: 'desc' } },
         Vitals: { include: { User: { select: { fullName: true } } }, orderBy: { recordedAt: 'desc' }, take: 5 },
-        Medication: { include: { StockItem: { select: { id: true, name: true, currentStock: true, unitOfMeasure: true } }, User_Medication_prescribedByIdToUser: { select: { fullName: true } }, User_Medication_dispensedByIdToUser: { select: { fullName: true } } } },
+        Medication: { include: { StockItem: { select: { id: true, name: true, currentStock: true, unitOfMeasure: true } }, ServiceCatalog: { include: { pricing: { where: { isActive: true }, orderBy: { effectiveDate: 'desc' }, take: 1 } } }, User_Medication_prescribedByIdToUser: { select: { fullName: true } }, User_Medication_dispensedByIdToUser: { select: { fullName: true } } } },
         LabTest: { include: { LabTestTemplate: true, ServiceCatalog: { select: { id: true, name: true, code: true } }, User_LabTest_createdByIdToUser: { select: { fullName: true } }, User_LabTest_performedByIdToUser: { select: { fullName: true } }, User_LabTest_verifiedByIdToUser: { select: { fullName: true } } }, orderBy: { requestedAt: 'desc' } },
         Procedure: { include: { ProcedureTemplate: true, ServiceCatalog: { select: { id: true, name: true, code: true } }, User_Procedure_performedByIdToUser: { select: { fullName: true } }, User_Procedure_createdByIdToUser: { select: { fullName: true } } } },
         Scan: { include: { ScanTemplate: true, ServiceCatalog: { select: { id: true, name: true, code: true } }, User_Scan_createdByIdToUser: { select: { fullName: true } }, User_Scan_performedByIdToUser: { select: { fullName: true } }, User_Scan_verifiedByIdToUser: { select: { fullName: true } } } },
@@ -401,7 +401,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         },
         AttendanceDiagnosis: { include: { Diagnosis: true }, orderBy: { date: 'desc' } },
         Vitals: { orderBy: { recordedAt: 'desc' }, take: 5 },
-        Medication: { include: { StockItem: { select: { id: true, name: true, currentStock: true, unitOfMeasure: true } }, User_Medication_prescribedByIdToUser: { select: { id: true, fullName: true } }, User_Medication_dispensedByIdToUser: { select: { id: true, fullName: true } } } },
+        Medication: { include: { StockItem: { select: { id: true, name: true, currentStock: true, unitOfMeasure: true } }, ServiceCatalog: { include: { pricing: { where: { isActive: true }, orderBy: { effectiveDate: 'desc' }, take: 1 } } }, User_Medication_prescribedByIdToUser: { select: { id: true, fullName: true } }, User_Medication_dispensedByIdToUser: { select: { id: true, fullName: true } } } },
         LabTest: { include: { LabTestTemplate: true, ServiceCatalog: { select: { id: true, name: true, code: true } } }, orderBy: { requestedAt: 'desc' } },
         Procedure: { include: { ProcedureTemplate: true, ServiceCatalog: { select: { id: true, name: true, code: true } } } },
         Scan: { include: { ScanTemplate: true, ServiceCatalog: { select: { id: true, name: true, code: true } } } },
@@ -1816,7 +1816,11 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       // aligned with Prisma's unique-record lookup contract.
       const med = await tx.medication.findUnique({
         where: { id: medicationId },
-        include: { StockItem: true },
+        include: {
+          StockItem: true,
+          ServiceCatalog: { include: { pricing: { where: { isActive: true }, orderBy: { effectiveDate: 'desc' }, take: 1 } } },
+          Attendance: { select: { paymentMode: true } },
+        },
       });
       if (!med || med.attendanceId !== encounterId) throw new NotFoundError('Medication', medicationId);
 
@@ -1922,6 +1926,15 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         if (!issuingDepartment || issuingDepartment.isActive === false) throw new ValidationError('The selected issuing department is unavailable');
 
         const stockItem = med.StockItem;
+        const activePricing = med.ServiceCatalog?.pricing?.[0];
+        if (!activePricing) throw new ValidationError('No active selling price is configured for this medicine. Update its pricing before dispensing.');
+        const priceField = med.Attendance?.paymentMode === 'nhis' ? 'nhisPrice'
+          : med.Attendance?.paymentMode === 'private_insurance' ? 'insurancePrice'
+            : med.Attendance?.paymentMode === 'corporate' ? 'corporatePrice' : 'cashPrice';
+        const dispensedUnitPrice = Number(activePricing[priceField]);
+        if (!Number.isFinite(dispensedUnitPrice) || dispensedUnitPrice < 0) {
+          throw new ValidationError('The configured selling price for this payer is invalid.');
+        }
         if (!stockItem.isActive) throw new ValidationError('Inactive stock items cannot be dispensed');
         if (!stockItem.isMedication) throw new ValidationError('The linked stock item is not configured as a medication');
         const batchCount = await tx.stockBatch.count({ where: { stockItemId: stockItem.id } });
@@ -1978,6 +1991,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
             dispensedBatchNumber: batchAllocations.length === 1 ? batchAllocations[0].batchNumber : undefined,
             dispensedExpiryDate: batchAllocations.length === 1 ? batchAllocations[0].expiryDate : undefined,
             dispensedUnitCost: batchAllocations.length === 1 ? batchAllocations[0].costPrice : stockItem.costPrice,
+            dispensedUnitPrice,
           },
         });
         if (claimed.count !== 1) throw new ConflictError('Medication has already been dispensed or is no longer available');
@@ -1989,6 +2003,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         updateData.dispensedBatchNumber = batchAllocations.length === 1 ? batchAllocations[0].batchNumber : undefined;
         updateData.dispensedExpiryDate = batchAllocations.length === 1 ? batchAllocations[0].expiryDate : undefined;
         updateData.dispensedUnitCost = batchAllocations.length === 1 ? batchAllocations[0].costPrice : stockItem.costPrice;
+        updateData.dispensedUnitPrice = dispensedUnitPrice;
 
         const current = await tx.stockItem.findUnique({
           where: { id: stockItem.id }, select: { currentStock: true },
