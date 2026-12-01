@@ -199,9 +199,8 @@ describe('NHIS claim medicine pricing', () => {
   });
 
   /**
-   * The formulary also holds older items with no payer rule at all - a Metoclopramide injection
-   * the NHIS list never carried. Saying "configure its coverage" for those sent the user looking
-   * for a setting that has nothing to do with the medicine; the answer is to take the line off.
+   * Medicines with no payer rule remain visible for claims review at zero quantity/value.
+   * They can be corrected to a valid NHIS catalogue mapping without changing the source prescription.
    */
   it('retains a medicine with no NHIS payer rule as a zero-quantity review line', async () => {
     const { service, tx } = setupDraft();
