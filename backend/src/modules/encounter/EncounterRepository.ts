@@ -4185,8 +4185,20 @@ async addProcedure(encounterId: string, data: any, userId: string) {
       attendanceType: { not: 'walk_in' },
     };
     if (view === 'completed') {
-      baseWhere.finalizedAt = Object.keys(dateRange).length ? dateRange : { gte: daysAgo(WORKLIST_DONE_HOURS / 24) };
+      // A consultation is complete either when it is clinically finalised OR when its
+      // attendance has been closed through discharge, referral, abscondment, death, etc.
+      // Closed encounters must never remain in the In Progress queue merely because
+      // Finalize & Sign was not the action that closed them.
+      const completedRange = Object.keys(dateRange).length
+        ? dateRange
+        : { gte: daysAgo(WORKLIST_DONE_HOURS / 24) };
+      baseWhere.OR = [
+        { finalizedAt: completedRange },
+        { status: { in: CLOSED_ATTENDANCE_STATUSES }, updatedAt: completedRange },
+      ];
     } else if (view === 'in_progress') {
+      // Only an open attendance can have an active medical consultation.
+      baseWhere.status = { in: ['pending', 'admitted'] };
       baseWhere.finalizedAt = null;
       baseWhere.AND = [hasDoctorDiagnosis];
       if (Object.keys(dateRange).length) baseWhere.updatedAt = dateRange;
@@ -4216,7 +4228,7 @@ async addProcedure(encounterId: string, data: any, userId: string) {
         attendance.historyPresentingComplaint || attendance.physicalExamination
       );
       const hasDiagnosis = (attendance.AttendanceDiagnosis?.length || 0) > 0;
-      const isFinalized = Boolean(attendance.finalizedAt);
+      const isFinalized = Boolean(attendance.finalizedAt) || CLOSED_ATTENDANCE_STATUSES.includes(attendance.status);
       const waitTime = !hasDiagnosis && !isFinalized
         ? Math.floor((Date.now() - new Date(attendance.dateTime).getTime()) / 60000)
         : 0;
