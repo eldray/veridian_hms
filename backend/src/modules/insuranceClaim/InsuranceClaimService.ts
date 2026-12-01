@@ -1190,7 +1190,7 @@ ${claimsXml}
           unitPrice: coveredUnitAmount,
           lineTotal: coveredLineAmount,
           serviceDate: med.dispensedAt ?? att.dateTime,
-          prescriptionText: [med.dosage, med.frequency, med.duration, med.route, med.instructions].filter(Boolean).join(' · ') || 'As prescribed',
+          prescriptionText: formatPrescription({ dosage: med.dosage, frequency: med.frequency, duration: med.duration }) || 'As prescribed',
           medicationId: med.id,
           serviceCatalogId: med.ServiceCatalog?.id || null
         });
