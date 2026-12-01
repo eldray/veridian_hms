@@ -8,7 +8,7 @@ import {
 const n = (v: unknown): number => Number(v) || 0;
 const amt = (v: unknown): string => money(v).replace('GHS ', '');
 
-export const generateBillStatementHTML = (bill: any, patient: any, hospital: any): string => {
+export const generateBillStatementHTML = (bill: any, patient: any, hospital: any, paymentOverride?: any[]): string => {
   const h = resolveHospital(hospital);
   // Billing invoice responses have appeared with both Prisma relation casing and
   // transport aliases. Resolve the line collection once so the PDF never silently
@@ -23,7 +23,24 @@ export const generateBillStatementHTML = (bill: any, patient: any, hospital: any
     || sourceBill?.billItems
     || [];
   const items: any[] = (Array.isArray(rawItems) ? rawItems : []).filter((i: any) => !i?.isVoided);
-  const payments: any[] = sourceBill?.payments || sourceBill?.Payments || sourceBill?.Payment || sourceBill?.paymentHistory || [];
+  const paymentCandidates = [
+    paymentOverride,
+    sourceBill?.payments,
+    sourceBill?.Payment,
+    sourceBill?.Payments,
+    sourceBill?.payment,
+    sourceBill?.paymentHistory,
+    bill?.payments,
+    bill?.Payment,
+    bill?.Payments,
+    bill?.payment,
+    bill?.paymentHistory,
+  ];
+  const payments: any[] = (
+    paymentCandidates.find((value) => Array.isArray(value) && value.length > 0)
+    || paymentCandidates.find(Array.isArray)
+    || []
+  ).filter((payment: any) => !payment?.isVoided);
 
   const billNo = sourceBill?.billNumber || '';
   const billDate = sourceBill?.billDate || sourceBill?.createdAt || new Date().toISOString();

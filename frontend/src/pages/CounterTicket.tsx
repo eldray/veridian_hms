@@ -920,12 +920,20 @@ export default function CounterTicket() {
                             onClick={() => print('Print statement', 'Statement not printed', async () => {
                               const rawBill: any = await getBillingInvoice(bill.id);
                               if (!rawBill) throw new Error('Bill details could not be loaded.');
+                              const sourceBill = rawBill?.bill || rawBill?.data?.bill || rawBill?.data || rawBill;
+                              const firstPopulatedArray = (...values: any[]) =>
+                                values.find((value) => Array.isArray(value) && value.length > 0)
+                                || values.find(Array.isArray)
+                                || [];
                               const fullBill = {
-                                ...rawBill,
-                                BillLineItem: rawBill.BillLineItem || rawBill.billLineItem || rawBill.billLineItems || rawBill.lineItems || rawBill.items || [],
-                                payments: rawBill.payments || rawBill.Payment || rawBill.Payments || rawBill.paymentHistory || [],
+                                ...sourceBill,
+                                BillLineItem: firstPopulatedArray(sourceBill.BillLineItem, sourceBill.billLineItem, sourceBill.billLineItems, sourceBill.BillLineItems, sourceBill.lineItems, sourceBill.items, sourceBill.billItems),
                               };
-                              const payments = fullBill.payments.filter((payment: any) => !payment?.isVoided);
+                              const payments = firstPopulatedArray(
+                                sourceBill.payments, sourceBill.Payment, sourceBill.Payments,
+                                sourceBill.payment, sourceBill.paymentHistory, rawBill?.payments,
+                                rawBill?.Payment, rawBill?.Payments, rawBill?.paymentHistory,
+                              ).filter((payment: any) => !payment?.isVoided);
                               const refunds = (fullBill.Refund || fullBill.refunds || []).map((refund: any) => ({
                                 transactionDate: refund.refundedAt,
                                 reference: refund.refundNumber,
