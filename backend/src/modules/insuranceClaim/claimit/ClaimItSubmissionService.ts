@@ -38,6 +38,7 @@ export interface ClaimItSubmissionResult {
   attemptNo: number;
   cost: string | null;
   initCost: string | null;
+  costDifference: string | null;
   errors: ClaimItIssue[];
   warnings: ClaimItIssue[];
   batch: {
@@ -71,6 +72,7 @@ export interface ClaimItBatchSubmissionResult {
     alreadyAccepted: number;
   };
   results: ClaimItSubmissionResult[];
+  reportSummary?: ClaimItSubmissionResult['batch'];
   /** Claims held back, each with the fields that stop it being sent. */
   notReady: Array<{ claimId: string; claimNumber: string; reasons: HttpFieldDetail[] }>;
   message: string;
@@ -194,6 +196,7 @@ export class ClaimItSubmissionService {
       attemptNo: Number(row?.attemptNo ?? 1),
       cost: line?.cost ? String(line.cost) : null,
       initCost: line?.initCost ? String(line.initCost) : null,
+      costDifference: line?.diff ? String(line.diff) : null,
       errors,
       warnings,
       batch: this.summariseCounters(report),
@@ -353,6 +356,7 @@ export class ClaimItSubmissionService {
         attemptNo: Number(row?.attemptNo ?? 1),
         cost: line?.cost ? String(line.cost) : null,
         initCost: line?.initCost ? String(line.initCost) : null,
+        costDifference: line?.diff ? String(line.diff) : null,
         errors,
         warnings,
         batch: this.summariseCounters(report),
@@ -374,6 +378,7 @@ export class ClaimItSubmissionService {
       batchNumber: String(batch.batchNumber),
       totals,
       results,
+      reportSummary: this.summariseCounters(report),
       notReady,
       message: `Sent ${totals.sent} claims from ${batch.batchNumber}: ${parts.join(', ') || 'no outcome reported'}${held}${skipped}.`,
     };
@@ -601,6 +606,7 @@ const mapRow = (row: any) => ({
   payerCost: row.payerCost == null ? null : String(row.payerCost),
   initialCost: row.initialCost == null ? null : String(row.initialCost),
   reportSummary: row.reportSummary ?? null,
+  costDifference: row.reportSummary?.claimCostDifference == null ? null : String(row.reportSummary.claimCostDifference),
   responseMs: row.responseMs ?? null,
   requestId: row.requestId ?? null,
   submittedBy: row.submittedBy?.fullName || row.submittedBy?.username || null,
