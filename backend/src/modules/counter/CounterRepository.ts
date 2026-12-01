@@ -392,7 +392,7 @@ export class CounterRepository extends BaseRepository<any, any, any> {
     // exists — otherwise the counter sells a drug its own store cannot release and the
     // customer finds out at the desk. A staff member with no department is skipped:
     // they cannot hand over at all, so blocking them here would only be a second error.
-    const availability = await availabilityFor(this.prisma, actorId, [data.stockItemId]);
+    const availability = await availabilityFor(this.prisma, [data.stockItemId]);
     if (availability.department) {
       const item = availability.items[data.stockItemId];
       if (item && item.available < data.quantity) {

@@ -27,34 +27,29 @@ export interface StockAvailability {
 }
 
 export interface AvailabilityResult {
-  /** Null when the signed-in staff member has no department — they cannot hand over at all. */
+  /** Null when no active Pharmacy department is configured. */
   department: { id: string; name: string } | null;
   items: Record<string, StockAvailability>;
 }
 
 /**
- * Available-to-promise for the store the handing-over staff member belongs to.
- *
- * Handing goods over runs EncounterRepository.updateMedication, which in one transaction
- * needs (a) this department's unexpired batches when the item is batch-tracked anywhere,
- * (b) this department's ledger row, and (c) the hospital-wide aggregate. So the largest
- * quantity the counter can promise is the smallest of those three, minus anything already
- * promised — a prescribed line on an open ticket has not left the shelf yet, but it will
- * be taken from those same numbers the moment someone hands it over.
+ * Counter sales are supplied exclusively by Pharmacy. The staff member operating
+ * the counter may belong to Accounts, Records or another department; that must never
+ * change which inventory shelf is checked. Dispensing still checks Pharmacy batches,
+ * Pharmacy's department balance and the hospital-wide aggregate.
  */
 export async function availabilityFor(
   prisma: PrismaClient,
-  actorId: string,
   stockItemIds: string[],
 ): Promise<AvailabilityResult> {
   const uniqueIds = Array.from(new Set(stockItemIds.filter(Boolean)));
   if (uniqueIds.length === 0) return { department: null, items: {} };
 
-  const actor = await prisma.user.findUnique({
-    where: { id: actorId },
-    select: { departmentId: true, department: { select: { id: true, name: true } } },
+  const pharmacy = await prisma.department.findFirst({
+    where: { name: { equals: 'Pharmacy', mode: 'insensitive' }, isActive: true },
+    select: { id: true, name: true },
   });
-  const departmentId = actor?.departmentId;
+  const departmentId = pharmacy?.id;
   if (!departmentId) return { department: null, items: {} };
 
   const [items, batches, balances, anyBatch, promisedRows] = await Promise.all([
@@ -105,7 +100,7 @@ export async function availabilityFor(
     promised.set(row.stockItemId, (promised.get(row.stockItemId) ?? 0) + row.quantity);
   });
 
-  const storeName = actor.department?.name ?? null;
+  const storeName = pharmacy?.name ?? 'Pharmacy';
   const itemsOut: Record<string, StockAvailability> = {};
   items.forEach((item) => {
     const layers: Array<{ value: number; label: StockAvailability['limitedBy'] }> = [
@@ -130,5 +125,5 @@ export async function availabilityFor(
     };
   });
 
-  return { department: { id: departmentId, name: storeName ?? 'your store' }, items: itemsOut };
+  return { department: { id: departmentId, name: storeName }, items: itemsOut };
 }
