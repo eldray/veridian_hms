@@ -453,7 +453,28 @@ export default function LabResultEntry() {
       const patientId = statePatient?.id || id;
       const initialAttendanceId = location.state?.attendanceId;
 
-      if (!patientId) await loadQueue();
+      if (!patientId && !initialAttendanceId) await loadQueue();
+
+      if (!patientId && initialAttendanceId) {
+        // A counter walk-in has no Patient row. Open the attendance directly and
+        // retain the counter customer's display identity for the shared lab workspace.
+        const target = await getAttendance(initialAttendanceId);
+        if (target) {
+          const client = target.CounterClient || target.counterClient || {};
+          setPatient(statePatient || {
+            name: client.name || 'Counter customer',
+            age: client.ageYears ?? null,
+            gender: null,
+            folderNumber: null,
+            isCounter: true,
+          });
+          setSelectedPatientId('');
+          setSelectedAttendanceId(target.id);
+          setAttendance(target);
+          setLabTests(target.LabTest || target.labTest || []);
+          setAllAttendances([target]);
+        }
+      }
 
       if (patientId) {
         const patientAttendances = await getAttendances({ patientId });
