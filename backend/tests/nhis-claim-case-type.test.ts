@@ -46,6 +46,8 @@ type EncounterInput = {
   procedureCode?: string;
   zoomTariffs?: Array<ReturnType<typeof tariff>>;
   medications?: any[];
+  labTests?: any[];
+  scans?: any[];
 };
 
 /** Runs generateNHISClaim against one encounter and returns the claim row it would write. */
@@ -66,6 +68,8 @@ function generate(input: EncounterInput) {
     procedureCode = 'ORTH05A',
     zoomTariffs = [],
     medications = [],
+    labTests = [],
+    scans = [],
   } = input;
 
   const attendance = {
@@ -88,8 +92,8 @@ function generate(input: EncounterInput) {
     AttendanceDiagnosis: [{ id: 'dx-1', diagnosisId: 'diag-1', diagnosisType: 'primary', date: serviceDate, Diagnosis: { icdCode: 'B54', name: 'Malaria' } }],
     ServiceRendered: [],
     Medication: medications,
-    LabTest: [],
-    Scan: [],
+    LabTest: labTests,
+    Scan: scans,
     Procedure: [{ id: 'proc-1', serviceCatalogId: 'service-proc-1', performedAt: serviceDate, ProcedureTemplate: { procedureCode, name: procedureCode }, ServiceCatalog: { id: 'service-proc-1', code: 'PROC-' + procedureCode, nhisServiceCode: procedureCode, name: procedureCode } }],
   };
 
@@ -198,6 +202,40 @@ describe('NHIS claim generation follows the case the encounter is', () => {
     const medicineLine = lines(claim).find((item: any) => item.itemCategory === 'medicine');
     expect(medicineLine).toMatchObject({ quantity: 12, unitPrice: 5, lineTotal: 60 });
     expect(claim.totalClaimAmount).toBe(160);
+  });
+
+  it('prices NHIS lab and scan investigations from their active Service Catalog tariffs and adds them to the claim total', async () => {
+    const labTests = [{
+      id: 'lab-protein', status: 'completed', requestedAt: serviceDate,
+      LabTestTemplate: { investigationCode: 'INVE02D', name: '24hr Urine for Protein' },
+      ServiceCatalog: {
+        id: 'catalog-lab-protein', name: '24hr Urine for Protein', nhisServiceCode: 'INVE02D',
+        isNHISCovered: true, pricing: [{ nhisPrice: 18.25 }],
+      },
+    }];
+    const scans = [{
+      id: 'scan-breast', status: 'completed', requestedAt: serviceDate,
+      ScanTemplate: { investigationCode: 'INVE30E', name: 'Breast Ultrasound' },
+      ServiceCatalog: {
+        id: 'catalog-breast-ultrasound', name: 'Breast Ultrasound', nhisServiceCode: 'INVE30E',
+        isNHISCovered: true, pricing: [{ nhisPrice: 38.57 }],
+      },
+    }];
+    const { run } = generate({
+      attendanceType: 'general_consultation',
+      encounterCategory: 'opd',
+      diagnosisTariffs: [{ tariff: tariff('OPDC06A'), isPrimary: true }],
+      labTests,
+      scans,
+    });
+
+    const { claim } = await run();
+    const investigationLines = lines(claim).filter((item: any) => item.itemCategory === 'investigation');
+    expect(investigationLines).toMatchObject([
+      { code: 'INVE02D', unitPrice: 18.25, lineTotal: 18.25 },
+      { code: 'INVE30E', unitPrice: 38.57, lineTotal: 38.57 },
+    ]);
+    expect(claim.totalClaimAmount).toBe(156.82);
   });
 
   it('excludes medicines with missing NHIS coverage rules without blocking claim generation', async () => {
