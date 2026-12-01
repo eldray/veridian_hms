@@ -148,10 +148,6 @@ export class ClaimItClient {
     const cfg = await resolveConfig();
     const settings = await this.getSettings();
     const enabled = settings.enabled;
-  /** For a status screen: what is set up, and what is missing, without ever naming the secret. */
-  getReadiness(): ClaimItReadiness {
-    const cfg = await resolveConfig();
-    const enabled = config.claimit.ENABLED;
     if (cfg) {
       return {
         enabled,
@@ -159,21 +155,21 @@ export class ClaimItClient {
         baseUrl: cfg.baseUrl,
         format: cfg.format,
         message: enabled
-          ? `CLAIM-it is reachable at ${cfg.baseUrl}.`
-          : 'CLAIM-it credentials are configured but sending is switched off (CLAIMIT_ENABLED is not true); claims can still be downloaded as XML.',
+          ? `CLAIM-it is configured at ${cfg.baseUrl}.`
+          : 'CLAIM-it credentials are configured but live claim submission is switched off.',
       };
     }
     const missing = [
-      !process.env.CLAIMIT_BASE_URL && 'CLAIMIT_BASE_URL',
-      !process.env.CLAIMIT_USERNAME && 'CLAIMIT_USERNAME',
-      !process.env.CLAIMIT_PASSWORD && 'CLAIMIT_PASSWORD',
+      !(settings.baseUrl) && 'server URL',
+      !(settings.username) && 'username',
+      !settings.passwordConfigured && 'password',
     ].filter(Boolean);
     return {
       enabled,
       configured: false,
       baseUrl: '',
-      format: (process.env.CLAIMIT_FORMAT || 'json') === 'xml' ? 'xml' : 'json',
-      message: `CLAIM-it is not configured yet. Add ${missing.join(', ')} to the backend environment.`,
+      format: settings.format === 'xml' ? 'xml' : 'json',
+      message: `CLAIM-it is not configured yet. Add the ${missing.join(', ')} in Settings → NHIS.`,
     };
   }
 
@@ -251,7 +247,7 @@ export class ClaimItClient {
    * said why, and the caller decides how to present a batch that was part-imported.
    */
   async submitClaims(claims: ClaimItClaim[], xml: string): Promise<ClaimItReport> {
-    const cfg = resolveConfig();
+    const cfg = await resolveConfig();
     if (!cfg) throw httpError((await this.getReadiness()).message, 503);
     // Master switch, so a facility that has credentials loaded but is not ready to submit live
     // cannot send a claim by pressing the wrong button. testConnection is allowed regardless:
@@ -295,7 +291,7 @@ export class ClaimItClient {
   /** Withdraw one claim from the CLAIM-it database, referenced by the number this app gave it. */
   async deleteClaim(claimID: string): Promise<{ success: boolean; message?: string }> {
     const cfg = resolveConfig();
-    if (!cfg) throw httpError(this.getReadiness().message, 503);
+    if (!cfg) throw httpError((await this.getReadiness()).message, 503);
     const response = await this.authorizedRequest(cfg, (token) =>
       axios.post(`${cfg.baseUrl}/claims/${encodeURIComponent(claimID)}/delete`, null, {
         headers: { Authorization: token, Accept: 'application/json' },
