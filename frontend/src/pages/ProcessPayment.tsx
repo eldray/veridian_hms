@@ -4,7 +4,7 @@ import { getPatientName as getPatientName, getPatientFolderNumber } from '../uti
 import { useState, FormEvent, useEffect, useRef } from 'react'; 
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { uuid } from '../utils/uuid';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSmartBack } from '../utils/useSmartBack';
 import { useBillingStore } from '../store/billingStore';
 import { usePatientStore } from '../store/patientStore';
@@ -35,6 +35,7 @@ import SendDocumentModal from '../components/SendDocumentModal';
 import RefundPaymentModal, { type RefundSubmission } from '../components/billing/RefundPaymentModal';
 import { useHospitalStore } from '../store/hospitalStore';
 import { latestRecordedPayment, printThermalReceipt } from '../utils/receiptPrinter';
+import { generatePDF } from '../utils/pdfGenerator';
 import { checkMomoPaymentStatus, initiateMomoPayment } from '../api/momo';
 import { CURRENCY_CODE, formatCurrency } from '../utils/currency';
 
@@ -57,7 +58,12 @@ const getOrCreatePaymentAttemptKey = (billId: string) => {
 
 export default function ProcessPayment() {
   const navigate = useNavigate();
-  const goBack = useSmartBack('/dashboard/billing');
+  const location = useLocation();
+  const returnTo = typeof location.state?.returnTo === 'string' && location.state.returnTo.startsWith('/dashboard/')
+    ? location.state.returnTo
+    : null;
+  const defaultHandleBack = useSmartBack('/dashboard/billing');
+  const goBack = () => returnTo ? navigate(returnTo) : defaultHandleBack();
   const { billId } = useParams<{ billId: string }>();
   const { getBill, addPaymentToBill, refundBillPayment, currentBill, isLoading, getBillingBreakdown } = useBillingStore();
   const { patients, currentPatient, fetchPatient } = usePatientStore();
@@ -152,6 +158,11 @@ export default function ProcessPayment() {
       return;
     }
 
+    // Reserve the print window directly from the submit click. Opening it only
+    // after the payment request resolves is commonly blocked by browser popup rules.
+    let receiptWindow: Window | null = null;
+    try { receiptWindow = window.open('', '_blank', 'width=420,height=680'); } catch { /* manual print remains available */ }
+
     try {
       setIsSubmittingPayment(true);
       let paymentResult: any;
@@ -226,24 +237,42 @@ export default function ProcessPayment() {
         await getBill(bill.id);
         const refreshedBill: any = useBillingStore.getState().currentBill || bill;
         const refreshedPayments: any[] = refreshedBill.Payment || refreshedBill.payments || [];
-        const paymentForReceipt = refreshedPayments.find((entry) => entry.id === recordedPayment?.id) || recordedPayment;
-        printThermalReceipt({
-          bill: refreshedBill,
-          patient: refreshedBill.Patient || patient,
-          payment: paymentForReceipt || {
-            id: recordedPayment?.id, amount, paymentMethod,
-            reference: recordedPayment?.reference || reference || undefined,
-            transactionDate: new Date().toISOString(), User: { fullName: user?.fullName },
-          },
-          hospital,
-          receivedBy: user?.fullName,
-          autoPrint: true,
-        });
+        const paymentForReceipt = refreshedPayments.find((entry) => entry.id === recordedPayment?.id) || recordedPayment || {};
+        if (receiptWindow && !receiptWindow.closed) {
+          const receiptHtml = generatePDF('thermalReceipt', {
+            bill: refreshedBill,
+            patient: refreshedBill.Patient || patient || (counterClient ? { name: counterClient.name, phone: counterClient.phone } : null),
+            payment: {
+              ...paymentForReceipt,
+              amount: paymentForReceipt.amount ?? amount,
+              paymentMethod: paymentForReceipt.paymentMethod || paymentMethod,
+              reference: paymentForReceipt.reference || reference || undefined,
+              paymentDate: paymentForReceipt.transactionDate || paymentForReceipt.paymentDate || new Date().toISOString(),
+              receivedBy: paymentForReceipt.User?.fullName || paymentForReceipt.receivedBy || user?.fullName,
+            },
+            paperWidth: 80,
+          }, hospital);
+          receiptWindow.addEventListener('load', () => {
+            receiptWindow?.focus();
+            window.setTimeout(() => receiptWindow?.print(), 300);
+          }, { once: true });
+          receiptWindow.document.write(receiptHtml);
+          receiptWindow.document.title = `Receipt-${refreshedBill.billNumber || refreshedBill.id}`;
+          receiptWindow.document.close();
+          receiptWindow.focus();
+        } else {
+          toastError('Payment recorded; print receipt', 'The payment was saved. Use Print Receipt on this page to open the receipt manually.');
+        }
       } catch {
-        toastError('Payment recorded; receipt unavailable', 'The payment was saved, but the thermal receipt could not be opened for printing.');
+        if (receiptWindow && !receiptWindow.closed) receiptWindow.close();
+        toastError('Payment recorded; receipt unavailable', 'The payment was saved, but the receipt preview could not be prepared. Use Print Receipt to try again.');
       }
-      navigate('/dashboard/billing');
+      // For counter-originated payments, stay here so accounts can verify/print the
+      // receipt before returning to the exact ticket with Back. Other payments keep
+      // the existing return to the billing list.
+      if (!returnTo) navigate('/dashboard/billing');
     } catch (error: any) {
+      if (receiptWindow && !receiptWindow.closed) receiptWindow.close();
       const message = error.message || 'Failed to process payment';
       if (paymentMethod === 'mobile_money' && /pending|status|verify|outcome is unknown|not confirmed/i.test(message)) {
         toastError('Mobile Money status not confirmed', `${message} Do not collect a second payment until this attempt is verified.`);
@@ -345,7 +374,7 @@ export default function ProcessPayment() {
         subtitle={`Bill: ${bill.billNumber}`}
         icon={DollarSign}
         accent="yellow"
-        backTo="/dashboard/billing"
+        backTo={returnTo || '/dashboard/billing'}
         actions={(
           <>
             <LinkButton variant="secondary" icon={BarChart3} className="hidden sm:flex" to="/dashboard/billing">

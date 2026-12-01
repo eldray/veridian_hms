@@ -21,7 +21,7 @@ import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { ConsumableModal } from '../components/medical-entries/modals/ConsumableModal';
 import { ConsumableUsesPanel } from '../components/medical-entries/ConsumableUsesPanel';
-import { deleteEncounterConsumableUse, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing, updateMedicationStatus, removeMedicationFromEncounter } from '../api';
+import { deleteEncounterConsumableUse, dispenseCounterItem, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing, updateMedicationStatus, removeMedicationFromEncounter } from '../api';
 import { generatePDF, openPrintWindow } from '../utils/pdfGenerator';
 import { PrintFormatToggle, getPrintFormat } from '../components/PrintFormatToggle';
 import { getPatientName } from '../utils/patient';
@@ -385,17 +385,19 @@ export default function DispensePatient() {
   }, [worklistView, worklistDateFrom, worklistDateTo, id]);
 
   const openQueuedVisit = (row: QueuedVisit) => {
-    navigate(`/dashboard/dispense/${row.patientId}`, {
+    navigate(row.patientId ? `/dashboard/dispense/${row.patientId}` : '/dashboard/dispense', {
       state: {
         patient: {
-          id: row.patientId,
+          id: row.patientId || undefined,
           name: row.name,
           imageUrl: row.imageUrl,
           folderNumber: row.folderNumber,
           age: row.age,
           gender: row.gender,
+          isCounter: !row.patientId,
         },
         attendanceId: row.attendanceId,
+        counterTicketId: !row.patientId ? row.attendanceId : undefined,
       },
     });
   };
@@ -431,7 +433,7 @@ export default function DispensePatient() {
       if (!foundPatient) setAllAttendances(patientAtts);
       if (foundPatient) {
         setPatient(foundPatient);
-        setSelectedPatientId(foundPatient.id);
+        setSelectedPatientId(foundPatient.id || '');
         setAllAttendances(patientAtts);
         const initId = (location.state as any)?.attendanceId;
         const pick = initId
@@ -441,6 +443,7 @@ export default function DispensePatient() {
           setSelectedAttendanceId(pick.id);
           setAttendance(pick);
           setPrescriptions((pick.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
+          if (!patientAtts.some((row: any) => row.id === pick.id)) setAllAttendances([pick, ...patientAtts]);
         }
       }
     } catch (err: any) {
@@ -515,7 +518,8 @@ export default function DispensePatient() {
       return;
     }
     try {
-      if (!med.dispensingStartedAt) {
+      const isCounterTicket = Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in';
+      if (!isCounterTicket && !med.dispensingStartedAt) {
         await startMedicationDispensing(attendance?.id || selectedAttendanceId, med.id);
         med = { ...med, dispensingStartedAt: new Date().toISOString() };
         setPrescriptions((items) => items.map((item) => item.id === med.id ? med : item));
@@ -533,12 +537,17 @@ export default function DispensePatient() {
     if (!attendanceId || !medication) return;
     setDispensingId(medication.id);
     try {
-      await dispenseMedication(attendanceId, medication.id, {
-        quantity,
-        batchNumber: stockItem?.batchNumber || undefined,
-        expiryDate: stockItem?.expiryDate ? new Date(stockItem.expiryDate).toISOString() : undefined,
-        issuingDepartmentId: getIssuingDepartmentId(),
-      });
+      const isCounterTicket = Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in';
+      if (isCounterTicket) {
+        await dispenseCounterItem((location.state as any)?.counterTicketId || attendanceId, medication.id, quantity);
+      } else {
+        await dispenseMedication(attendanceId, medication.id, {
+          quantity,
+          batchNumber: stockItem?.batchNumber || undefined,
+          expiryDate: stockItem?.expiryDate ? new Date(stockItem.expiryDate).toISOString() : undefined,
+          issuingDepartmentId: getIssuingDepartmentId(),
+        });
+      }
     } catch (err: any) {
       toastError('Dispense failed', err.response?.data?.message || err.message);
       setDispensingId(null);
@@ -553,7 +562,7 @@ export default function DispensePatient() {
     try {
       // Refresh the stock quantities and this bill, then reload only the visit that
       // changed. Walking every live visit here used to cost ~50 requests per dispense.
-      await Promise.all([getStockItems(), calculateBill(attendanceId)]);
+      await Promise.all([getStockItems(), ...((Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in') ? [] : [calculateBill(attendanceId)])]);
       const refreshedAttendance = await getAttendance(attendanceId);
       if (refreshedAttendance?.id === attendanceId) {
         setAttendance(refreshedAttendance);
@@ -631,12 +640,14 @@ export default function DispensePatient() {
     finally { setPrintingId(null); }
   };
 
-  // This screen is a pharmacy workflow. The route guard already limits it to pharmacists
-  // and administrator overrides; repeat the check here so mutation controls remain safe
-  // if this component is ever embedded or reused outside its normal route.
-  const isPharmacyOperator = ['admin', 'super_admin', 'pharmacist'].includes(String(user?.role || '').toLowerCase());
+  // Ordinary patient dispensing remains pharmacist/admin-only. Records and accounts may
+  // use this page only when it was opened from a counter ticket, matching /api/counter.
+  const isCounterTicket = Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in';
+  const role = String(user?.role || '').toLowerCase();
+  const isPharmacyOperator = ['admin', 'super_admin', 'pharmacist'].includes(role) ||
+    (isCounterTicket && ['records', 'accounts'].includes(role));
   const canDispense = isPharmacyOperator && attendance && ['pending', 'admitted'].includes(attendance.status);
-  const canCorrectDispensed = !!canDispense;
+  const canCorrectDispensed = !!canDispense && ['admin', 'super_admin', 'pharmacist'].includes(role);
   const refreshConsumableUses = async () => {
     if (!selectedAttendanceId) return;
     const response = await getEncounterConsumableUses(selectedAttendanceId);
@@ -676,7 +687,11 @@ export default function DispensePatient() {
 
   const paymentLabel = attendance?.paymentMode === 'nhis' ? 'NHIS'
     : attendance?.paymentMode === 'private_insurance' ? 'Private Ins.' : 'Cash';
-  const handleBack = useSmartBack('/dashboard/pharmacy');
+  const defaultHandleBack = useSmartBack('/dashboard/pharmacy');
+  const returnTo = typeof (location.state as any)?.returnTo === 'string' && (location.state as any).returnTo.startsWith('/dashboard/')
+    ? (location.state as any).returnTo
+    : null;
+  const handleBack = () => returnTo ? navigate(returnTo) : defaultHandleBack();
 
   if (isLoading) return (
     <div className="space-y-6 p-6">
@@ -764,49 +779,51 @@ export default function DispensePatient() {
         entityId={attendance?.id || selectedAttendanceId}
       />
 
-      {/* ── PATIENT SELECTOR ────────────────────────────────────────────── */}
-      <PatientAttendanceSelector
-        patients={patient ? [patient, ...register.filter((p: any) => p.id !== patient.id)] : register}
-        attendances={allAttendances}
-        selectedPatientId={selectedPatientId}
-        selectedAttendanceId={selectedAttendanceId}
-        onPatientSelect={async pid => {
-          setSelectedPatientId(pid);
-          setAllAttendances([]);
-          setSelectedAttendanceId('');
-          setAttendance(null);
-          setPrescriptions([]);
-          // Resolve the patient before the visits: the picker auto-selects an open visit as
-          // soon as they arrive, and the banner renders that visit's patient details.
-          let resolved: any = null;
-          try { resolved = await fetchPatient(pid); } catch { /* fall back to the visit's own patient */ }
-          setPatient(resolved);
-          let rows: any[] = [];
-          try {
-            // Only the selected patient's visits are needed; the register-wide list is no
-            // longer held in the store.
-            rows = (await getAttendances({ patientId: pid })) || [];
-            setAllAttendances(rows);
-            if (!resolved) {
-              const visit = rows.find((a: any) => a.Patient || a.patient);
-              resolved = visit?.Patient ?? visit?.patient ?? null;
-              if (resolved) setPatient(resolved);
-            }
-          } catch {
+      {/* Patient selection is hidden when the counter ticket is fixed. */}
+      {!isCounterTicket && (
+        <PatientAttendanceSelector
+          patients={patient ? [patient, ...register.filter((p: any) => p.id !== patient.id)] : register}
+          attendances={allAttendances}
+          selectedPatientId={selectedPatientId}
+          selectedAttendanceId={selectedAttendanceId}
+          onPatientSelect={async pid => {
+            setSelectedPatientId(pid);
             setAllAttendances([]);
-          }
-          // Open the visit that still owes the pharmacy a prescription, not merely the
-          // most recent one; otherwise the screen opens on a visit with nothing to dispense.
-          const best = pickVisit(rows, hasPrescribedWork) as any;
-          if (best) {
-            setSelectedAttendanceId(best.id);
-            setAttendance(best);
-            setPrescriptions((best.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
-          }
-        }}
-        onAttendanceSelect={handleAttendanceChange}
-        onClearSelection={() => { setSelectedAttendanceId(''); setAttendance(null); setPrescriptions([]); }}
-      />
+            setSelectedAttendanceId('');
+            setAttendance(null);
+            setPrescriptions([]);
+            // Resolve the patient before the visits: the picker auto-selects an open visit as
+            // soon as they arrive, and the banner renders that visit's patient details.
+            let resolved: any = null;
+            try { resolved = await fetchPatient(pid); } catch { /* fall back to the visit's own patient */ }
+            setPatient(resolved);
+            let rows: any[] = [];
+            try {
+              // Only the selected patient's visits are needed; the register-wide list is no
+              // longer held in the store.
+              rows = (await getAttendances({ patientId: pid })) || [];
+              setAllAttendances(rows);
+              if (!resolved) {
+                const visit = rows.find((a: any) => a.Patient || a.patient);
+                resolved = visit?.Patient ?? visit?.patient ?? null;
+                if (resolved) setPatient(resolved);
+              }
+            } catch {
+              setAllAttendances([]);
+            }
+            // Open the visit that still owes the pharmacy a prescription, not merely the
+            // most recent one; otherwise the screen opens on a visit with nothing to dispense.
+            const best = pickVisit(rows, hasPrescribedWork) as any;
+            if (best) {
+              setSelectedAttendanceId(best.id);
+              setAttendance(best);
+              setPrescriptions((best.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
+            }
+          }}
+          onAttendanceSelect={handleAttendanceChange}
+          onClearSelection={() => { setSelectedAttendanceId(''); setAttendance(null); setPrescriptions([]); }}
+        />
+      )}
 
       {/* Shared patient/visit banner used by Medical Entries and diagnostic workflows. */}
       {patient && attendance && (
@@ -879,10 +896,12 @@ export default function DispensePatient() {
               className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${medicationSectionTab === 'medications' ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
               Prescribed Medications <span className="ml-1 inline-block opacity-75">({prescriptions.length})</span>
             </button>
-            <button type="button" onClick={() => setMedicationSectionTab('consumables')}
-              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${medicationSectionTab === 'consumables' ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
-              Consumables Issued <span className="ml-1 inline-block opacity-75">({consumableUses.length})</span>
-            </button>
+            {!isCounterTicket ? (
+              <button type="button" onClick={() => setMedicationSectionTab('consumables')}
+                className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${medicationSectionTab === 'consumables' ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
+                Consumables Issued <span className="ml-1 inline-block opacity-75">({consumableUses.length})</span>
+              </button>
+            ) : null}
           </div>
           {medicationSectionTab === 'medications' && (
           <Card
@@ -977,7 +996,7 @@ export default function DispensePatient() {
           </Card>
 
           )}
-          {medicationSectionTab === 'consumables' && (
+          {!isCounterTicket && medicationSectionTab === 'consumables' && (
           <Card
             padded={false}
             icon={Package}
@@ -1230,7 +1249,7 @@ export default function DispensePatient() {
         />
       )}
 
-      {attendance && (
+      {attendance && !isCounterTicket && (
         <ConsumableModal
           isOpen={isConsumableModalOpen}
           onClose={() => { setIsConsumableModalOpen(false); setEditingConsumable(null); }}
