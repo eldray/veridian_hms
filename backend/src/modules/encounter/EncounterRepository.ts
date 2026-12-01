@@ -1936,7 +1936,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         patientPayableAmount: asNumber(line.patientPayableAmount),
       },
       {
-        quantity: nextQuantity,
+        quantity: nextBillQuantity,
         lineTotal: asNumber(updatedLine.lineTotal),
         patientPayableAmount: asNumber(updatedLine.patientPayableAmount),
       },
