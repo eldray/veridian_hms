@@ -260,63 +260,6 @@ export const parseClaimItXmlReport = (xml: string): ClaimItReport | null => {
   };
 };
 
-export interface ClaimItReadiness {');
-    const match = source.match(new RegExp('<(?:[\\\\w.-]+:)?' + escaped + '\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/(?:[\\\\w.-]+:)?' + escaped + '\\\\s*>', 'i'));
-    return match ? decode(match[1].replace(/<[^>]+>/g, ' ')) : undefined;
-  };
-  const numeric = (source: string, name: string): number | undefined => {
-    const value = tag(source, name);
-    if (value == null || value === '') return undefined;
-    const parsed = Number(value.replace(/,/g, ''));
-    return Number.isFinite(parsed) ? parsed : undefined;
-  };
-  const issueList = (source: string, container: string): ClaimItValidationIssue[] => {
-    const body = source.match(new RegExp('<(?:[\\\\w.-]+:)?' + container + '\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/(?:[\\\\w.-]+:)?' + container + '\\\\s*>', 'i'))?.[1] ?? '';
-    const entries = [...body.matchAll(/<(?:[\\w.-]+:)?(?:entry|error|warning)\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?(?:entry|error|warning)\\s*>/gi)];
-    return entries.map((entry) => ({
-      code: tag(entry[1], 'code') ?? '',
-      info: tag(entry[1], 'info') ?? tag(entry[1], 'message') ?? '',
-      help: tag(entry[1], 'help') ?? '',
-    })).filter((item) => item.code || item.info || item.help);
-  };
-
-  const claimsBody = xml.match(/<(?:[\\w.-]+:)?claims\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?claims\\s*>/i)?.[1] ?? '';
-  const rows = [...claimsBody.matchAll(/<(?:[\\w.-]+:)?claim\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?claim\\s*>/gi)]
-    .map((match, index) => {
-      const source = match[1];
-      return {
-        index: numeric(source, 'index') ?? index + 1,
-        claimID: tag(source, 'claimID') ?? tag(source, 'refID'),
-        outcome: tag(source, 'outcome')?.toUpperCase(),
-        cost: tag(source, 'cost'),
-        initCost: tag(source, 'initCost'),
-        diff: tag(source, 'diff'),
-        errors: issueList(source, 'errors'),
-        warnings: issueList(source, 'warnings'),
-      } as ClaimItReportClaim;
-    });
-  const passedClaims = numeric(xml, 'passedClaims') ?? rows.filter((row) => /^(SAVED|UPDATED|PASS)/i.test(row.outcome ?? '')).length;
-  const warnedClaims = numeric(xml, 'warnedClaims') ?? rows.filter((row) => /^WARN/i.test(row.outcome ?? '')).length;
-  const failedClaims = numeric(xml, 'failedClaims') ?? rows.filter((row) => /^(ERROR|FAIL)/i.test(row.outcome ?? '')).length;
-  const totalCost = numeric(xml, 'totalCost') ?? rows.reduce((sum, row) => sum + (Number(row.cost) || 0), 0);
-  const totalVolume = numeric(xml, 'totalVolume') ?? rows.length;
-  if (!rows.length && passedClaims + warnedClaims + failedClaims === 0) return null;
-
-  return {
-    reportDate: tag(xml, 'reportDate'),
-    passedClaims,
-    warnedClaims,
-    failedClaims,
-    savedClaims: numeric(xml, 'savedClaims') ?? rows.filter((row) => /^SAVED/i.test(row.outcome ?? '')).length,
-    totalVolume,
-    totalCost,
-    timeTaken: tag(xml, 'timeTaken'),
-    success: failedClaims === 0,
-    claims: rows.map((claim) => ({ claim })),
-    rawResponse: xml.slice(0, 4000),
-  };
-};
-
 export interface ClaimItReadiness {
   enabled: boolean;
   configured: boolean;
