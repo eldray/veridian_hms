@@ -2107,7 +2107,7 @@ export default function EditNHISClaim() {
 
         <ClaimCard title="Authorization Codes">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-            <UField label="Physician Name/ID" value={physicianId} onChange={setPhysicianId} disabled={locked} />
+            <UField label="Responsible Clinician ID" value={physicianId} onChange={setPhysicianId} disabled={locked} />
             <UField label="Pre-authorization Code(s)" value={preAuthNumber} onChange={setPreAuthNumber} disabled={locked} />
             <div className="md:col-span-2">
               <UField label="Notes" value={notes} onChange={setNotes} disabled={locked} placeholder="Additional notes…" />
