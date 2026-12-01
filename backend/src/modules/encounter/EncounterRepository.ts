@@ -2423,15 +2423,6 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     }
   }
 
-  private async ensureMedicationBillUnpaid(tx: any, attendanceId: string, medicationId: string) {
-    const line = await tx.billLineItem.findFirst({
-      where: { sourceKey: `medication:${medicationId}`, isVoided: false },
-      include: { bill: true },
-    });
-    if (line && line.bill.attendanceId === attendanceId && Number(line.bill.paidAmount || 0) > 0) {
-      throw new ConflictError('This medication charge has payment history. Process the required refund or credit adjustment before changing the dispensed quantity.');
-    }
-  }
 
   private async ensureClinicalOrderNotClaimed(tx: any, relationField: 'labTestId' | 'scanId' | 'procedureId' | 'medicationId', id: string) {
     const claimItem = await tx.insuranceClaimItem.findFirst({
