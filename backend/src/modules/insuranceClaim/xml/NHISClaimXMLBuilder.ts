@@ -25,6 +25,15 @@ import {
  *     …
  *   </claims>
  */
+
+/** Remove non-submittable route/instructions metadata from the NHIS medicine XML text. */
+const nhisPrescriptionText = (value: unknown): string => String(value ?? '')
+  .split(/\s*(?:·| X )\s*/i)
+  .filter((part) => !/^(?:Route|Instructions|Quantity unit):\s*/i.test(part.trim()))
+  .join(' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
 export class NHISClaimXMLBuilder {
   buildBatchXml(batch: any, hospital: any): string {
     const facilityCode = hospital?.nhisFacilityCode ?? '';
@@ -69,6 +78,7 @@ export class NHISClaimXMLBuilder {
   buildClaimXml(claim: any, hospital: any): string {
     const patient = claim.Patient ?? claim.patient ?? {};
     const attendance = claim.Attendance ?? claim.attendance ?? {};
+    const memberDetails = claim?.metadata?.nhisMemberDetails ?? {};
     const admission = attendance?.Admission ?? null;
     const items: any[] = claim.items ?? [];
     this.validateClaimForExport(claim, patient, attendance, items);
@@ -87,12 +97,13 @@ export class NHISClaimXMLBuilder {
     const physicianId = this.esc(this.resolvePhysicianLicense(items, attendance));
 
     // ── Member info ──
-    const memberNo = this.esc(patient.nhisNumber ?? '');
-    const surname = this.esc(patient.surname ?? '');
-    const otherNames = this.esc(patient.otherNames ?? '');
-    const dob = this.isoDate(patient.dateOfBirth);
-    const gender = ['male', 'M'].includes(String(patient.gender)) ? 'M' : ['female', 'F'].includes(String(patient.gender)) ? 'F' : 'U';
-    const hospitalRecNo = this.esc(patient.folderNumber ?? '');
+    const memberNo = this.esc(memberDetails.nhisNumber ?? patient.nhisNumber ?? '');
+    const surname = this.esc(memberDetails.surname ?? patient.surname ?? '');
+    const otherNames = this.esc(memberDetails.otherNames ?? patient.otherNames ?? '');
+    const dob = this.isoDate(memberDetails.dateOfBirth ?? patient.dateOfBirth);
+    const memberGender = memberDetails.gender ?? patient.gender;
+    const gender = ['male', 'M'].includes(String(memberGender)) ? 'M' : ['female', 'F'].includes(String(memberGender)) ? 'F' : 'U';
+    const hospitalRecNo = this.esc(memberDetails.folderNumber ?? patient.folderNumber ?? '');
     const isDependant = this.isDependant(patient);
 
     // ── Service info ──
@@ -172,7 +183,7 @@ export class NHISClaimXMLBuilder {
         const code = this.esc(i.code ?? '');
         const qty = String(i.quantity ?? 1);
         const serviceDate = this.isoDate(i.serviceDate);
-        const prescription = this.esc(i.prescriptionText ?? '');
+        const prescription = this.esc(nhisPrescriptionText(i.prescriptionText));
         return `      <entry>
         <medicineCode>${code}</medicineCode>
         <dispensedQty>${qty}</dispensedQty>
