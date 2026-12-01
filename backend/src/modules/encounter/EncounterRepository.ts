@@ -745,23 +745,18 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       });
       if (!record) throw new NotFoundError('Encounter', id);
       if (record.finalizedAt) throw new ConflictError('This clinical record has already been finalized');
-      const responsibleProvider = record.providerId ? await tx.user.findUnique({
-        where: { id: record.providerId },
-        select: { id: true, role: true, isActive: true },
-      }) : null;
+      // The active clinician signing this record is the responsible provider.
+      // Attendance creation must not pre-assign a clinician; attribution is made
+      // here, at the point the clinician completes and signs the medical entries.
       const required: Array<[string, unknown]> = [
         ['presenting complaint', record.complaints],
         ['history of presenting complaint', record.historyPresentingComplaint],
         ['clinical assessment', record.assessment],
         ['management plan', record.treatmentPlan],
         ['clinical outcome', record.clinicalOutcome],
-        ['responsible provider', record.providerId],
       ];
       const missing = required.filter(([, value]) => typeof value === 'string' ? !value.trim() : value === null || value === undefined)
         .map(([label]) => label);
-      if (!responsibleProvider || !responsibleProvider.isActive || !canSignClinicalRecord(responsibleProvider.role)) {
-        missing.push('active clinician as responsible provider');
-      }
       const latestVitals: Record<string, unknown> = {};
       for (const observation of record.Vitals) {
         for (const field of ['bloodPressure', 'temperature', 'pulse', 'respiration', 'spo2', 'weight', 'height', 'muac']) {
@@ -808,7 +803,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         data: {
           finalizedAt: new Date(),
           finalizedById: actorId,
-          providerId: record.providerId || actorId,
+          providerId: actorId,
           ...(record.allergyReviewStatus !== 'not_reviewed' && !record.allergyReviewedAt
             ? { allergyReviewedAt: new Date(), allergyReviewedById: actorId }
             : {}),
