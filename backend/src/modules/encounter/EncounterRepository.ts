@@ -1876,7 +1876,10 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         const alreadyRefunded = (payment.refunds || []).reduce((sum: number, refund: any) => sum + asNumber(refund.amount), 0);
         const paymentRefundable = refundableAmount(asNumber(payment.amount), alreadyRefunded);
         const allocated = (payment.allocations || []).reduce((sum: number, allocation: any) => sum + asNumber(allocation.amount), 0);
-        const availableForThisLine = Math.min(paymentRefundable, allocated);
+        const netAllocation = asNumber(payment.amount) > 0
+          ? roundMoney(allocated * Math.max(0, asNumber(payment.amount) - alreadyRefunded) / asNumber(payment.amount))
+          : 0;
+        const availableForThisLine = Math.min(paymentRefundable, netAllocation);
         const amount = roundMoney(Math.min(refundRemaining, availableForThisLine));
         if (amount <= 0) continue;
         const refund = await tx.refund.create({
