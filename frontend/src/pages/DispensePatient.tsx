@@ -58,7 +58,7 @@ const formatDate = (d?: string | Date | null) => {
 const getPayerSellingPrice = (medication: any, paymentMode?: string): number => {
   const pricing = medication?.ServiceCatalog?.pricing?.[0];
   if (!pricing) return 0;
-  const field = paymentMode === 'nhis' ? 'nhisPrice'
+  const field = paymentMode === 'nhis' && pricing.isNHISCovered === true ? 'nhisPrice'
     : paymentMode === 'private_insurance' ? 'insurancePrice'
       : paymentMode === 'corporate' ? 'corporatePrice' : 'cashPrice';
   return toNum(pricing[field]);
