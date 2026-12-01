@@ -124,8 +124,8 @@ export class ClaimItClient {
   private tokenCache: { token: string; expiresAt: number } | null = null;
 
   async getSettings() {
-    const hospital = await prisma.hospital.findFirst({ where: { isActive: true }, select: { claimItBaseUrl: true, claimItUsername: true, claimItPasswordEncrypted: true, claimItFormat: true, claimItEnabled: true } });
-    return { baseUrl: hospital?.claimItBaseUrl || process.env.CLAIMIT_BASE_URL || '', username: hospital?.claimItUsername || process.env.CLAIMIT_USERNAME || '', passwordConfigured: Boolean(hospital?.claimItPasswordEncrypted || process.env.CLAIMIT_PASSWORD), format: hospital?.claimItFormat || process.env.CLAIMIT_FORMAT || 'json', enabled: hospital ? hospital.claimItEnabled : config.claimit.ENABLED };
+    const hospital = await prisma.hospital.findFirst({ where: { isActive: true }, select: { claimItBaseUrl: true, claimItUsername: true, claimItPasswordEncrypted: true, claimItFormat: true, claimItEnabled: true } }).catch(() => null);
+    return { baseUrl: hospital?.claimItBaseUrl || process.env.CLAIMIT_BASE_URL || '', username: hospital?.claimItUsername || process.env.CLAIMIT_USERNAME || '', passwordConfigured: Boolean(hospital?.claimItPasswordEncrypted || process.env.CLAIMIT_PASSWORD), format: hospital?.claimItFormat || process.env.CLAIMIT_FORMAT || 'json', enabled: hospital && (hospital.claimItBaseUrl || hospital.claimItUsername || hospital.claimItPasswordEncrypted) ? hospital.claimItEnabled : config.claimit.ENABLED };
   }
 
   async saveSettings(input: { baseUrl: string; username: string; password?: string; format: 'xml' | 'json'; enabled: boolean }) {
