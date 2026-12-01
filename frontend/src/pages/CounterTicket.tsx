@@ -728,12 +728,12 @@ export default function CounterTicket() {
                 <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">{tab === 'labs' ? `Laboratory orders (${labs.length})` : `Scan orders (${scans.length})`}</h3>
                   <div className="flex flex-wrap items-center gap-2">
-                    {tab === 'labs' && canOpenLabEntries && labs.some((lab: any) => ['requested', 'in_progress'].includes(String(lab.status))) ? (
+                    {tab === 'labs' && canOpenLabEntries && labs.length > 0 ? (
                       <Button variant="soft" accent="cyan" size="sm" icon={FlaskConical} onClick={() => openDepartmentWorkspace('laboratory')}>
                         Open Lab Management
                       </Button>
                     ) : null}
-                    {tab === 'scans' && canOpenScanEntries && scans.some((scan: any) => ['requested', 'in_progress'].includes(String(scan.status))) ? (
+                    {tab === 'scans' && canOpenScanEntries && scans.length > 0 ? (
                       <Button variant="soft" accent="cyan" size="sm" icon={Scan} onClick={() => openDepartmentWorkspace('scans')}>
                         Open Scans Management
                       </Button>
