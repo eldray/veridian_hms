@@ -518,10 +518,10 @@ export default function EditPrivateClaim() {
   const canEditClaim = canEnterEditMode && isEditMode;
 
   const handleRefreshClaim = async () => {
-    if (isDraft) {
+    if (canEditClaim) {
       const confirmed = await confirmDialog({
         title: 'Refresh claim form?',
-        message: 'Any unsaved changes to this draft will be lost. Refresh the form and reload the saved claim?',
+        message: 'Any unsaved claim changes will be lost. Refresh the form and reload the saved claim?',
         confirmText: 'Refresh',
         type: 'warning',
       });
