@@ -512,8 +512,10 @@ export default function EditPrivateClaim() {
   const [editingMedicine, setEditingMedicine] = useState<any>(null);
 
   const isDraft = currentClaim?.status === 'draft';
+  const isFinalized = currentClaim?.status === 'finalized';
+  const canEnterEditMode = isDraft || (isFinalized && !currentClaim?.batchId);
   const [isEditMode, setIsEditMode] = useState(false);
-  const canEditClaim = isDraft && isEditMode;
+  const canEditClaim = canEnterEditMode && isEditMode;
 
   const handleRefreshClaim = async () => {
     if (isDraft) {
@@ -527,7 +529,7 @@ export default function EditPrivateClaim() {
     }
     navigate(0);
   };
-  const isFinalized = currentClaim?.status === 'finalized';
+
 
   const isPremier = /\bpremier\s+health\b/i.test(String(insuranceProvider?.name || currentClaim?.InsuranceProvider?.name || currentClaim?.insuranceProvider?.name || ''));
   const premierCalculation = (currentClaim?.metadata as any)?.benefitCalculation || null;
@@ -722,7 +724,7 @@ export default function EditPrivateClaim() {
   };
 
   const handleSave = async (): Promise<boolean> => {
-    if (!isDraft) return false;
+    if (!canEditClaim) return false;
     try {
       setIsSubmitting(true);
 
@@ -760,7 +762,7 @@ export default function EditPrivateClaim() {
 
   const handlePrintClaim = async () => {
     try {
-      if (isDraft) {
+      if (canEditClaim) {
         const saved = await handleSave();
         if (!saved) return;
       }
@@ -826,7 +828,7 @@ export default function EditPrivateClaim() {
       <ClaimFrame
         title="Update Claim"
         subtitle={`${currentClaim?.claimNumber ?? ''} · Private insurance`}
-        status={<div className="flex items-center gap-2"><span className={`text-xs px-2 py-1 rounded ${isDraft ? 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]' : 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'}`}>{isDraft ? 'DRAFT' : 'FINALIZED'}</span>{isDraft && <button type="button" aria-pressed={canEditClaim} onClick={() => setIsEditMode(value => !value)} className="text-xs px-3 py-1.5 rounded border border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]">{canEditClaim ? 'Disable editing' : 'Edit claim'}</button>}</div>}
+        status={<div className="flex items-center gap-2"><span className={`text-xs px-2 py-1 rounded ${isDraft ? 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]' : 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'}`}>{isDraft ? 'DRAFT' : 'FINALIZED'}</span>{canEnterEditMode && <button type="button" aria-pressed={canEditClaim} onClick={() => setIsEditMode(value => !value)} className="text-xs px-3 py-1.5 rounded border border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]">{canEditClaim ? 'Disable editing' : 'Edit claim'}</button>}</div>}
         onClose={goBack}
         onRefresh={handleRefreshClaim}
         onCollapse={() => setTablesOpen(o => !o)}
