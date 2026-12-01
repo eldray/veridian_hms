@@ -1,3 +1,4 @@
+import { formatPrescriptionDisplay, normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 // src/pages/PatientDetails.tsx - COMPACT REDESIGNED VERSION
 import { getPatientName as resolvePatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import { useState, useEffect, useMemo } from 'react';
