@@ -15,16 +15,59 @@ describe('insurance claim draft CRUD guards', () => {
     expect(prisma.insuranceClaim.update).toHaveBeenCalled();
   });
 
-  it('does not allow editing a finalized claim header', async () => {
+  it('allows editing a finalized claim before it is batched or submitted', async () => {
+    const claim = { id: 'claim-1', status: 'finalized', batchId: null, metadata: {} };
     const prisma: any = {
       insuranceClaim: {
-        findUnique: vi.fn().mockResolvedValue({ id: 'claim-1', status: 'finalized' }),
+        findUnique: vi.fn().mockResolvedValue(claim),
+        update: vi.fn().mockResolvedValue({ ...claim, notes: 'Changed' }),
+      },
+      claimItSubmission: { findFirst: vi.fn().mockResolvedValue(null) },
+    };
+    const service = new InsuranceClaimService(prisma);
+    await service.updateClaimDraft('claim-1', { notes: 'Changed' }, 'user-1');
+    expect(prisma.insuranceClaim.update).toHaveBeenCalled();
+  });
+
+  it('allows editing a finalized claim after CLAIM-it has rejected it', async () => {
+    const claim = { id: 'claim-1', status: 'finalized', batchId: null, metadata: {} };
+    const prisma: any = {
+      insuranceClaim: {
+        findUnique: vi.fn().mockResolvedValue(claim),
+        update: vi.fn().mockResolvedValue({ ...claim, notes: 'Corrected' }),
+      },
+      claimItSubmission: { findFirst: vi.fn().mockResolvedValue({ outcome: 'error' }) },
+    };
+    const service = new InsuranceClaimService(prisma);
+    await service.updateClaimDraft('claim-1', { notes: 'Corrected' }, 'user-1');
+    expect(prisma.insuranceClaim.update).toHaveBeenCalled();
+  });
+
+  it.each(['passed', 'warned', 'unknown'])('protects a finalized claim with CLAIM-it outcome %s', async (outcome) => {
+    const prisma: any = {
+      insuranceClaim: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'claim-1', status: 'finalized', batchId: null, metadata: {} }),
         update: vi.fn(),
       },
+      claimItSubmission: { findFirst: vi.fn().mockResolvedValue({ outcome }) },
     };
     const service = new InsuranceClaimService(prisma);
     await expect(service.updateClaimDraft('claim-1', { notes: 'Changed' }, 'user-1'))
-      .rejects.toThrow(/only draft claims can be edited/i);
+      .rejects.toThrow(outcome === 'unknown' ? /not confirmed/i : /accepted this claim/i);
+    expect(prisma.insuranceClaim.update).not.toHaveBeenCalled();
+  });
+
+  it('requires a finalized claim to be removed from its batch before editing', async () => {
+    const prisma: any = {
+      insuranceClaim: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'claim-1', status: 'finalized', batchId: 'batch-1', metadata: {} }),
+        update: vi.fn(),
+      },
+      claimItSubmission: { findFirst: vi.fn() },
+    };
+    const service = new InsuranceClaimService(prisma);
+    await expect(service.updateClaimDraft('claim-1', { notes: 'Changed' }, 'user-1'))
+      .rejects.toThrow(/remove this claim from its batch/i);
     expect(prisma.insuranceClaim.update).not.toHaveBeenCalled();
   });
 
