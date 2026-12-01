@@ -42,6 +42,14 @@ export function parsePrescriptionDetails(text?: string | null): PrescriptionDeta
   const result = { ...EMPTY_PRESCRIPTION };
   if (!text) return result;
   const parts = text.split(/\s*(?:·| X )\s*/i);
+  const hasLabeledFields = parts.some((part) => /^(Dose|Frequency|Duration|Route|Instructions|Quantity unit):\s*/i.test(part));
+  if (!hasLabeledFields) {
+    result.dosage = parts[0] ?? '';
+    result.frequency = parts[1] ?? '';
+    result.duration = parts[2] ?? '';
+    result.instructions = parts.slice(3).join(' X ');
+    return result;
+  }
   for (const part of parts) {
     const match = part.match(/^(Dose|Frequency|Duration|Route|Instructions|Quantity unit):\s*(.*)$/i);
     if (!match) {
