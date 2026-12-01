@@ -563,8 +563,8 @@ export class ClaimItSubmissionService {
         responseMs: args.responseMs,
         requestId: args.requestId,
         submittedById: args.userId,
-        select: { id: true, attemptNo: true },
       },
+      select: { id: true, attemptNo: true },
     });
   }
 
