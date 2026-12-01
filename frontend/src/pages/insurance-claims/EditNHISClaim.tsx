@@ -7,7 +7,6 @@ import { useInsuranceStore } from '../../store/insuranceStore';
 import { useMedicalServicesStore } from '../../store/medicalServicesStore';
 import { usePatientStore } from '../../store/patientStore';
 import { useAuthStore } from '../../store/authStore';
-import { canAccessPage } from '../../config/access';
 import { confirmDialog } from '../../context/ConfirmDialog';
 import { useGDRGTariffStore } from '../../store/gdrgTariffStore';
 import { capPickerRows, PickerRowsHint, MAX_PICKER_ROWS } from '../../components/reusable/PickerLimit';
@@ -36,7 +35,7 @@ import {
 import { nhisNumberError, sanitizeNhisInput } from '../../utils/nhisNumber';
 import { describeApiError, describeApiErrorTitle } from '../../utils/apiError';
 import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
-import { EMPTY_PRESCRIPTION, PrescriptionFields, formatPrescriptionDetails, parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
+import { parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -962,11 +961,7 @@ export default function EditNHISClaim() {
     isLoading,
   } = useInsuranceStore();
 
-  const { updatePatient } = usePatientStore();
-  // Correcting the member record writes to /api/patients, which is limited to the
-  // patient-management roles; accounts staff edit the claim itself, not the register.
-  const { user, hasRole } = useAuthStore();
-  const canEditMember = canAccessPage(user?.role, 'patients');
+  const { hasRole } = useAuthStore();
   // Sending to CLAIM-it is the payer submission, so it follows the same admin/accounts gate
   // the backend routes use; a doctor reads the claim but does not push it.
   const canSendToClaimIt = hasRole(['admin', 'accounts']);
@@ -983,7 +978,6 @@ export default function EditNHISClaim() {
   const [age, setAge] = useState('');
   const [patientId, setPatientId] = useState('');
 
-  const [isEditingMember, setIsEditingMember] = useState(false);
   const [memberFormData, setMemberFormData] = useState({
     nhisNumber: '', cccCode: '', folderNumber: '', surname: '', otherNames: '', gender: '', dateOfBirth: '',
   });
@@ -1024,7 +1018,6 @@ export default function EditNHISClaim() {
   // The row currently being edited (opens the matching search dialog, pre-filled)
   const [editing, setEditing] = useState<{ kind: 'diagnosis' | 'investigation' | 'medicine' | 'procedure'; index: number } | null>(null);
   const closeModal = () => { setActiveModal(null); setEditing(null); };
-  const [isSavingMember, setIsSavingMember] = useState(false);
 
   // CLAIM-it: what the payer's server is configured to do, and what it answered about this claim.
   const [claimitStatus, setClaimItStatus] = useState<ClaimItStatus | null>(null);
@@ -1455,19 +1448,6 @@ export default function EditNHISClaim() {
   // row to delete instead of reading it out of the error toast.
   const claimableCodes = new Set(nhisQuotes.map(q => String(q.code)));
 
-  const handleMemberEdit = () => {
-    setIsEditingMember(true);
-    setMemberFormData({
-      surname: surname || '',
-      otherNames: otherNames || '',
-      gender: gender || '',
-      dateOfBirth: dateOfBirth ? new Date(dateOfBirth).toISOString().split('T')[0] : '',
-      nhisNumber: patientNhisNumber || '',
-      folderNumber: folderNumber || '',
-      cccCode: cccCode || '',
-    });
-  };
-
   const calculateAge = (dob: string) => {
     if (!dob) return '—';
     const birth = new Date(dob);
@@ -1476,46 +1456,6 @@ export default function EditNHISClaim() {
     const m = today.getMonth() - birth.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) y--;
     return `${y} yrs`;
-  };
-
-  const handleMemberSave = async () => {
-    if (!patientId) {
-      toastError('Error', 'Patient ID not found');
-      return;
-    }
-    // A blank member number is legal here (the claim then runs on the CCC code), but a typed one
-    // must reach the server as 8 or 10 digits or the patient update is rejected.
-    const memberNumberError = nhisNumberError(memberFormData.nhisNumber);
-    if (memberNumberError) {
-      toastError('Check the form', memberNumberError);
-      return;
-    }
-    setIsSavingMember(true);
-    try {
-      await updatePatient(patientId, {
-        surname: memberFormData.surname,
-        otherNames: memberFormData.otherNames,
-        gender: memberFormData.gender,
-        dateOfBirth: memberFormData.dateOfBirth,
-        nhisNumber: memberFormData.nhisNumber,
-        folderNumber: memberFormData.folderNumber,
-      });
-      setSurname(memberFormData.surname);
-      setOtherNames(memberFormData.otherNames);
-      setGender(memberFormData.gender);
-      setDateOfBirth(memberFormData.dateOfBirth ? formatDate(memberFormData.dateOfBirth) : '');
-      setPatientNhisNumber(memberFormData.nhisNumber);
-      setFolderNumber(memberFormData.folderNumber);
-      setCccCode(memberFormData.cccCode);
-      if (memberFormData.dateOfBirth) setAge(calculateAge(memberFormData.dateOfBirth));
-      success('Updated', 'Member details updated successfully');
-      setIsEditingMember(false);
-      await getInsuranceClaim(id!);
-    } catch (error: any) {
-      toastError(describeApiErrorTitle(error, 'Update Failed'), describeApiError(error, 'The member details could not be updated.'));
-    } finally {
-      setIsSavingMember(false);
-    }
   };
 
   // Replace the row at `index`, or append when not editing
@@ -1622,7 +1562,13 @@ export default function EditNHISClaim() {
     try {
       setIsSubmitting(true);
 
+      const memberNumberError = nhisNumberError(memberFormData.nhisNumber);
+      if (memberNumberError) {
+        toastError('Check the member number', memberNumberError);
+        return false;
+      }
       await updateClaimDraft(id!, {
+        claimCheckCode: memberFormData.cccCode.trim(),
         principalGDRG,
         preAuthNumber,
         notes,
@@ -1632,6 +1578,14 @@ export default function EditNHISClaim() {
         datesOfService: datesOfServiceForSave(),
         mdcCode: primarySpecialty,
         metadata: {
+          nhisMemberDetails: {
+            surname: memberFormData.surname,
+            otherNames: memberFormData.otherNames,
+            gender: memberFormData.gender,
+            dateOfBirth: memberFormData.dateOfBirth || null,
+            nhisNumber: memberFormData.nhisNumber,
+            folderNumber: memberFormData.folderNumber,
+          },
           serviceFlags,
           // <isUnbundled> has no column of its own; the XML and CLAIM-it builders read it here.
           isUnbundled: serviceFlags.unbundled,
@@ -1785,49 +1739,22 @@ export default function EditNHISClaim() {
         onFinalize={isDraft ? handleFinalize : undefined}
         finalizing={isSubmitting}
       >
-        <ClaimCard
-          title="Member Details"
-          action={isDraft && !isEditingMember && canEditMember ? (
-            <button type="button" onClick={handleMemberEdit} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10">Edit</button>
-          ) : undefined}
-        >
-          {isEditingMember ? (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-4">
-                <UField className="md:col-span-3" label="Member No / HIN" value={memberFormData.nhisNumber} placeholder="8 digits, or 00 + 8 digits, or blank" error={nhisNumberError(memberFormData.nhisNumber) ?? undefined} onChange={v => setMemberFormData({ ...memberFormData, nhisNumber: sanitizeNhisInput(v) })} />
-                <UField label="Surname" value={memberFormData.surname} onChange={v => setMemberFormData({ ...memberFormData, surname: v })} />
-                <UField label="Other Names" value={memberFormData.otherNames} onChange={v => setMemberFormData({ ...memberFormData, otherNames: v })} />
-                <UField label="Folder No." value={memberFormData.folderNumber} onChange={v => setMemberFormData({ ...memberFormData, folderNumber: v })} />
-                <div>
-                  <label className="block text-[11px] text-[var(--text-tertiary)] mb-0.5">Gender</label>
-                  <select value={memberFormData.gender} onChange={e => setMemberFormData({ ...memberFormData, gender: e.target.value })} className="w-full border-b border-dotted border-[var(--border-color)] bg-transparent py-1.5 text-[15px] text-[var(--text-secondary)] focus:outline-none">
-                    <option value="">Select</option>
-                    <option value="male">MALE</option>
-                    <option value="female">FEMALE</option>
-                    <option value="other">OTHER</option>
-                  </select>
-                </div>
-                <UField label="Date of Birth" type="date" value={memberFormData.dateOfBirth ? String(memberFormData.dateOfBirth).split('T')[0] : ''} onChange={v => setMemberFormData({ ...memberFormData, dateOfBirth: v })} hint={memberFormData.dateOfBirth ? `Age: ${calculateAge(memberFormData.dateOfBirth)}` : undefined} />
-                <UField label="CCC No." value={memberFormData.cccCode} onChange={v => setMemberFormData({ ...memberFormData, cccCode: v })} />
-              </div>
-              <div className="flex justify-end gap-2 mt-4">
-                <button type="button" onClick={() => setIsEditingMember(false)} className="px-4 py-1.5 border border-[var(--border-color)] rounded text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-main)]">Cancel</button>
-                <button type="button" onClick={handleMemberSave} disabled={isSavingMember} className="px-4 py-1.5 border border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)] rounded text-sm hover:bg-[var(--icon-cyan-bg)] disabled:opacity-50 transition-colors">
-                  {isSavingMember ? 'Saving…' : 'Save member'}
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-4">
-              <UField className="md:col-span-3" label="Member No / HIN" value={patientNhisNumber || ''} icon="search" hint={!patientNhisNumber && cccCode ? 'No permanent member number: claim uses the CCC code' : undefined} />
-              <UField label="Surname" value={surname} />
-              <UField label="Other Names" value={otherNames} />
-              <UField label="Folder No." value={folderNumber} icon="search" />
-              <UField label="Gender" value={(gender || '').toUpperCase()} />
-              <UField label="Date of Birth" value={dateOfBirth} icon="calendar" hint={age ? `Age: ${age.replace(' yrs', 'yrs')}` : undefined} />
-              <UField label="CCC No." value={cccCode} />
+        <ClaimCard title="Member Details">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-4">
+            <UField className="md:col-span-3" label="Member No / HIN" value={memberFormData.nhisNumber} placeholder="8 digits, or 00 + 8 digits, or blank" error={canEditClaim ? nhisNumberError(memberFormData.nhisNumber) ?? undefined : undefined} onChange={v => setMemberFormData({ ...memberFormData, nhisNumber: sanitizeNhisInput(v) })} disabled={!canEditClaim} />
+            <UField label="Surname" value={memberFormData.surname} onChange={v => setMemberFormData({ ...memberFormData, surname: v })} disabled={!canEditClaim} />
+            <UField label="Other Names" value={memberFormData.otherNames} onChange={v => setMemberFormData({ ...memberFormData, otherNames: v })} disabled={!canEditClaim} />
+            <UField label="Folder No." value={memberFormData.folderNumber} onChange={v => setMemberFormData({ ...memberFormData, folderNumber: v })} disabled={!canEditClaim} />
+            <div>
+              <label className="block text-[11px] text-[var(--text-tertiary)] mb-0.5">Gender</label>
+              <select disabled={!canEditClaim} value={memberFormData.gender} onChange={e => setMemberFormData({ ...memberFormData, gender: e.target.value })} className="w-full border-b border-dotted border-[var(--border-color)] bg-transparent py-1.5 text-[15px] text-[var(--text-secondary)] focus:outline-none disabled:opacity-70">
+                <option value="">Select</option><option value="male">MALE</option><option value="female">FEMALE</option><option value="other">OTHER</option>
+              </select>
             </div>
-          )}
+            <UField label="Date of Birth" type="date" value={memberFormData.dateOfBirth ? String(memberFormData.dateOfBirth).split('T')[0] : ''} onChange={v => setMemberFormData({ ...memberFormData, dateOfBirth: v })} hint={memberFormData.dateOfBirth ? `Age: ${calculateAge(memberFormData.dateOfBirth)}` : undefined} disabled={!canEditClaim} />
+            <UField label="CCC No." value={memberFormData.cccCode} onChange={v => setMemberFormData({ ...memberFormData, cccCode: v.replace(/\\D/g, '').slice(0, 5) })} disabled={!canEditClaim} />
+          </div>
+          {canEditClaim && <p className="mt-2 text-xs text-[var(--text-secondary)]">Changes are saved with the claim and do not alter the patient's permanent registration record.</p>}
         </ClaimCard>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
