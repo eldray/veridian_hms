@@ -144,9 +144,9 @@ const nhisPrescriptionText = (value: unknown, snapshot?: any): string => {
   const durationValue = snapshot?.durationValue;
   const durationUnit = String(snapshot?.durationUnit ?? '').trim();
   const duration = durationText || (durationValue != null ? `${durationValue} ${durationUnit || 'Days'}` : '');
-  const normalDuration = duration.replace(/\\b(days?|dys?)\\b/i, 'Days')
-    .replace(/\\b(hrs?|hours?)\\b/i, 'Hrs')
-    .replace(/\\b(weeks?)\\b/i, 'Weeks');
+  const normalDuration = duration.replace(/\b(days?|dys?)\b/i, 'Days')
+    .replace(/\b(hrs?|hours?)\b/i, 'Hrs')
+    .replace(/\b(weeks?)\b/i, 'Weeks');
   return [[dose, frequency].filter(Boolean).join(' '), normalDuration].filter(Boolean).join(' X ').trim();
 };
 
