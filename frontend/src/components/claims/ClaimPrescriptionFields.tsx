@@ -62,7 +62,7 @@ export function parsePrescriptionDetails(text?: string | null): PrescriptionDeta
 
 function dosageSuggestions(strength?: string): string[] {
   const value = strength?.trim() || '';
-  const liquid = value.match(/^(\d+(?:\\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*(\d+(?:\\.\d+)?)\s*ml$/i);
+  const liquid = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*(\d+(?:\.\d+)?)\s*ml$/i);
   if (liquid) {
     const baseVolume = Number(liquid[3]);
     return [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => {
@@ -70,12 +70,14 @@ function dosageSuggestions(strength?: string): string[] {
       return `${Number.isInteger(amount) ? amount : Number(amount.toFixed(2))} mL`;
     });
   }
-  const compound = value.match(/^(\d+(?:\\.\d+)?)\s*\/\s*(\d+(?:\\.\d+)?)\s*(mcg|μg|ug|mg|g)$/i);
+  const plusCompound = value.match(/^(\d+(?:\.\d+)?)\s*(?:mg)?\s*\+\s*(\d+(?:\.\d+)?)\s*(?:mg)?$/i);
+  if (plusCompound) return [1, 2, 3, 4].map(multiplier => `${Number(plusCompound[1]) * multiplier}/${Number(plusCompound[2]) * multiplier} mg`);
+  const compound = value.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g)$/i);
   if (compound) {
     const unit = compound[3].toLowerCase() === 'μg' ? 'mcg' : compound[3].toLowerCase();
     return [1, 2, 3, 4].map(multiplier => `${Number(compound[1]) * multiplier}/${Number(compound[2]) * multiplier} ${unit}`);
   }
-  const match = value.match(/^(\d+(?:\\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
+  const match = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
   if (!match) return [];
   const unit = match[2].toLowerCase() === 'μg' ? 'mcg' : match[2].toLowerCase();
   const amounts = unit === 'mg' ? [250, 500, 1000, 1500] : [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => Number(match[1]) * multiplier);
@@ -124,12 +126,6 @@ export function PrescriptionFields({ value, onChange, strength }: {
             {durations.map(option => <button type="button" key={option} onClick={() => { set({ duration: option }); setDurationSearch(option); setShowDurations(false); }} className="block w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-main)]">{option}</button>)}
             {durations.length === 0 && <div className="px-3 py-2 text-xs text-[var(--text-tertiary)]">Custom duration will be used</div>}
           </div>}
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Route</label>
-          <select className={inputClass} value={value.route} onChange={e => set({ route: e.target.value })}>
-            {ROUTES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Instructions</label>
