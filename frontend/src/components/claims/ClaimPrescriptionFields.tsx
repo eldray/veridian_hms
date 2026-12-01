@@ -32,7 +32,7 @@ export function formatPrescriptionDetails(value: PrescriptionDetails): string {
     value.dosage && `Dose: ${value.dosage}`,
     value.frequency && `Frequency: ${value.frequency}`,
     value.duration && `Duration: ${value.duration}`,
-    value.route && `Route: ${value.route}`,
+    
     value.instructions && `Instructions: ${value.instructions}`,
     value.quantityUnit && `Quantity unit: ${value.quantityUnit}`,
   ].filter(Boolean).join(' · ');
@@ -70,14 +70,18 @@ function dosageSuggestions(strength?: string): string[] {
       return `${Number.isInteger(amount) ? amount : Number(amount.toFixed(2))} mL`;
     });
   }
+  const plusCompound = value.match(/^(\d+(?:\.\d+)?)\s*(?:mg)?\s*\+\s*(\d+(?:\.\d+)?)\s*(?:mg)?$/i);
+  if (plusCompound) return [1, 2, 3, 4].map(multiplier => `${Number(plusCompound[1]) * multiplier}/${Number(plusCompound[2]) * multiplier} mg`);
+  const compound = value.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g)$/i);
+  if (compound) {
+    const unit = compound[3].toLowerCase() === 'μg' ? 'mcg' : compound[3].toLowerCase();
+    return [1, 2, 3, 4].map(multiplier => `${Number(compound[1]) * multiplier}/${Number(compound[2]) * multiplier} ${unit}`);
+  }
   const match = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
   if (!match) return [];
-  const base = Number(match[1]);
   const unit = match[2].toLowerCase() === 'μg' ? 'mcg' : match[2].toLowerCase();
-  return [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => {
-    const amount = base * multiplier;
-    return `${Number.isInteger(amount) ? amount : Number(amount.toFixed(2))} ${unit}`;
-  });
+  const amounts = unit === 'mg' ? [250, 500, 1000, 1500] : [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => Number(match[1]) * multiplier);
+  return [...new Set(amounts)].sort((a, b) => a - b).map(amount => `${amount} ${unit}`);
 }
 
 const inputClass = 'w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-green-text)]';
@@ -105,7 +109,7 @@ export function PrescriptionFields({ value, onChange, strength }: {
       <div>
         <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Dosage</label>
         <input className={inputClass} value={value.dosage} onChange={e => set({ dosage: e.target.value })} placeholder="e.g. 500 mg or 5 mL" />
-        {suggestions.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1.5">{suggestions.map(option => <button type="button" key={option} onClick={() => set({ dosage: option })} className="rounded-md border border-[var(--border-color)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-card)]">{option}</button>)}</div>}
+        {suggestions.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1.5">{suggestions.map(option => <button type="button" key={option} onClick={() => set({ dosage: option })} className="rounded-md border border-[var(--border-color)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-card)]">{option.replace(/\s*(mg|mcg|g|iu|units?)$/i, '$1').toUpperCase()}</button>)}</div>}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
@@ -122,12 +126,6 @@ export function PrescriptionFields({ value, onChange, strength }: {
             {durations.map(option => <button type="button" key={option} onClick={() => { set({ duration: option }); setDurationSearch(option); setShowDurations(false); }} className="block w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-main)]">{option}</button>)}
             {durations.length === 0 && <div className="px-3 py-2 text-xs text-[var(--text-tertiary)]">Custom duration will be used</div>}
           </div>}
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Route</label>
-          <select className={inputClass} value={value.route} onChange={e => set({ route: e.target.value })}>
-            {ROUTES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Instructions</label>

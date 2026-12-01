@@ -69,6 +69,7 @@ interface MedicineItem {
   quantity: number;
   date: string;
   prescription: string;
+  strength?: string;
   dosage?: string;
   frequency?: string;
   duration?: string;
@@ -103,6 +104,12 @@ interface NhisMedicineQuote {
   quantity: number;
   date: string;
   prescription: string;
+  strength?: string;
+  dosage?: string;
+  frequency?: string;
+  duration?: string;
+  route?: string;
+  instructions?: string;
   unitPrice: number;
   lineTotal: number;
   cashPrice?: number;
@@ -157,6 +164,11 @@ const gdrgAgeEligible = (tariff: any, age: number): boolean => {
 const moneyCell = (value: any): string => {
   const n = toNum(value);
   return value === null || value === undefined ? '—' : `GHS ${n.toFixed(2)}`;
+};
+
+const formatNhisPrescription = (dosage?: string | null, frequency?: string | null, duration?: string | null, fallback?: string | null): string => {
+  const parts = [dosage?.trim(), frequency?.trim()?.toUpperCase(), duration?.trim() ? `x ${duration.trim()}` : ''].filter(Boolean);
+  return parts.join(' ') || fallback?.trim() || 'As prescribed';
 };
 
 const buildItemPayload = (args: {
@@ -221,7 +233,7 @@ const buildItemPayload = (args: {
       unitPrice: m.unitPrice ?? 0,
       lineTotal: m.lineTotal ?? 0,
       serviceDate: m.date || null,
-      prescriptionText: m.prescription ?? null,
+      prescriptionText: formatNhisPrescription(m.dosage, m.frequency, m.duration, m.prescription),
     });
   }
 
@@ -1067,7 +1079,13 @@ export default function EditNHISClaim() {
             description: q.description,
             quantity: q.quantity,
             date: q.date,
-            prescription: q.prescription,
+            prescription: formatNhisPrescription(q.dosage, q.frequency, q.duration, q.prescription),
+            strength: q.strength,
+            dosage: q.dosage,
+            frequency: q.frequency,
+            duration: q.duration,
+            route: q.route,
+            instructions: q.instructions,
             stockItemId: q.stockItemId,
             serviceCatalogId: q.serviceCatalogId ?? undefined,
             unitPrice: q.unitPrice,
@@ -1083,7 +1101,9 @@ export default function EditNHISClaim() {
         const byCode = new Map(quotes.filter(q => q.code).map(q => [String(q.code), q]));
         const toMedicine = (q: NhisMedicineQuote): MedicineItem => ({
           code: q.code, medicationId: q.medicationId, description: q.description,
-          quantity: q.quantity, date: q.date, prescription: q.prescription,
+          quantity: q.quantity, date: q.date,
+          prescription: [q.dosage, q.frequency, q.duration].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim() || q.prescription,
+          strength: q.strength, dosage: q.dosage, frequency: q.frequency, duration: q.duration, route: q.route, instructions: q.instructions,
           stockItemId: q.stockItemId, serviceCatalogId: q.serviceCatalogId ?? undefined,
           unitPrice: q.unitPrice, lineTotal: q.lineTotal, sourceStatus: q.sourceStatus,
           authorizationRequired: q.authorizationRequired === true,
