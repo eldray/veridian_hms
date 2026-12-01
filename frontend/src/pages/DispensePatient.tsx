@@ -300,6 +300,7 @@ export default function DispensePatient() {
   const [printingId, setPrintingId] = useState<string | null>(null);
   const [showSendRx, setShowSendRx] = useState(false);
   const [isAddMedicationOpen, setIsAddMedicationOpen] = useState(false);
+  const [replacementTarget, setReplacementTarget] = useState<any | null>(null);
   const [isConsumableModalOpen, setIsConsumableModalOpen] = useState(false);
   const [medicationSectionTab, setMedicationSectionTab] = useState<'medications' | 'consumables'>('medications');
   const [editingConsumable, setEditingConsumable] = useState<any | null>(null);
@@ -653,6 +654,28 @@ export default function DispensePatient() {
     }
   };
 
+  const handleRemovePendingMedication = async (medication: any) => {
+    if (!attendance?.id) return;
+    const confirmed = await confirmDialog({
+      title: 'Remove unavailable prescription',
+      message: `Remove ${medication.name} from this visit? Use this only after the substitute medicine has been added and confirmed.`,
+      confirmText: 'Remove prescription',
+    });
+    if (!confirmed) return;
+    try {
+      await removeMedicationFromEncounter(attendance.id, medication.id);
+      const refreshed = await getAttendance(attendance.id);
+      if (refreshed?.id === attendance.id) {
+        setAttendance(refreshed);
+        setPrescriptions((refreshed.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
+        setAllAttendances((items) => items.map((item) => item.id === attendance.id ? refreshed : item));
+      }
+      success('Prescription removed', `${medication.name} was removed from the pending dispensing list.`);
+    } catch (err: any) {
+      toastError('Could not remove prescription', err?.response?.data?.message || err.message || 'Refresh the visit and try again.');
+    }
+  };
+
   const handlePrint = async (med?: any) => {
     if (!attendance?.id || !patient) { toastError('Error', 'Missing required info'); return; }
     const meds = med ? [med] : prescriptions.filter(m => m.status === 'prescribed');
@@ -955,7 +978,7 @@ export default function DispensePatient() {
                   {prescribedMeds.length > 0 && <Badge tone="purple">{prescribedMeds.length}</Badge>}
                 </span>
                 {canDispense && !isCounterTicket && ['admin', 'super_admin', 'pharmacist'].includes(role) && (
-                  <Button size="sm" variant="soft" accent="green" icon={Plus} onClick={() => setIsAddMedicationOpen(true)}>
+                  <Button size="sm" variant="soft" accent="green" icon={Plus} onClick={() => { setReplacementTarget(null); setIsAddMedicationOpen(true); }}>
                     Add Medication
                   </Button>
                 )}
@@ -1029,6 +1052,17 @@ export default function DispensePatient() {
                               <Button size="sm" variant="soft" accent="green" loading={dispensingId === med.id} disabled={!hasStock || dispensingId === med.id} onClick={() => handleDispenseClick(med)}>
                                 {med.dispensingStartedAt ? 'Continue' : 'Dispense'}
                               </Button>
+                            )}
+                            {!isDispensed && canDispense && !hasStock && ['admin', 'super_admin', 'pharmacist'].includes(role) && (
+                              <>
+                                <Button size="sm" variant="secondary" icon={Pill}
+                                  onClick={() => { setReplacementTarget(med); setIsAddMedicationOpen(true); }}>
+                                  Substitute
+                                </Button>
+                                <Button size="sm" variant="ghost" iconOnly icon={Trash2}
+                                  aria-label={`Remove ${med.name} prescription`}
+                                  onClick={() => handleRemovePendingMedication(med)} />
+                              </>
                             )}
                             {!isDispensed && !canDispense && <span className="text-[10px] text-[var(--text-tertiary)]">Unavailable</span>}
                             {isDispensed && <span className="text-[10px] font-medium text-[var(--icon-green-text)]">{dispensedQty} dispensed</span>}
@@ -1303,6 +1337,18 @@ export default function DispensePatient() {
           onSuccess={async () => {
             setIsAddMedicationOpen(false);
             if (!attendance?.id) return;
+            const target = replacementTarget;
+            if (target) {
+              try {
+                await removeMedicationFromEncounter(attendance.id, target.id);
+                success('Medication substituted', `${target.name} was replaced with the newly added prescription.`);
+              } catch (err: any) {
+                toastError('Substitute added; original still pending', err?.response?.data?.message || 'The new medicine was added, but the original prescription could not be removed. Remove it after checking the visit.');
+              }
+            } else {
+              success('Medication added', 'The prescription has been added to this visit. You can set or correct its dispensing quantity from this page.');
+            }
+            setReplacementTarget(null);
             await Promise.all([getStockItems(), calculateBill(attendance.id)]);
             const refreshed = await getAttendance(attendance.id);
             if (refreshed?.id === attendance.id) {
@@ -1310,13 +1356,13 @@ export default function DispensePatient() {
               setPrescriptions((refreshed.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
               setAllAttendances((items) => items.map((item) => item.id === attendance.id ? refreshed : item));
             }
-            success('Medication added', 'The prescription has been added to this visit. You can set or correct its dispensing quantity from this page.');
           }}
           attendanceId={attendance.id}
           stockItems={stockItems}
           canAdd={canDispense && ['admin', 'super_admin', 'pharmacist'].includes(role)}
           userId={user?.id}
           allergies={patient?.allergies || []}
+          initialInstructions={replacementTarget ? `Pharmacy substitution for ${replacementTarget.name} due to stock unavailability.` : undefined}
         />
       )}
 
