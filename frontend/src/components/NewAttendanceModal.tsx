@@ -442,14 +442,6 @@ export default function NewAttendanceModal({
     { id: 'corporate', name: 'Corporate', icon: Building, color: 'indigo' }
   ];
 
-  const statusOptions: { id: AttendanceStatus; name: string; color: string }[] = [
-    { id: 'pending', name: 'Pending', color: 'yellow' },
-    { id: 'completed', name: 'Completed', color: 'green' },
-    { id: 'cancelled', name: 'Cancelled', color: 'red' },
-    { id: 'admitted', name: 'Admitted', color: 'cyan' },
-    { id: 'discharged', name: 'Discharged', color: 'indigo' }
-  ];
-
   const attendanceTypes: { id: AttendanceType; name: string; icon: ReactNode }[] = [
     { id: 'emergency_acute', name: 'Emergency/Acute', icon: <AlertCircle className="w-3.5 h-3.5" /> },
     { id: 'antenatal', name: 'Antenatal', icon: <Calendar className="w-3.5 h-3.5" /> },
