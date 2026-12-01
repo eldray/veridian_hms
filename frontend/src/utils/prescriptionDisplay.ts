@@ -1,0 +1,41 @@
+/**
+ * Shared display convention for medication directions.
+ * Examples: 1g X TDS X 5 DAYS; 500ml X BD X 24 HRS.
+ */
+const FREQUENCY_ALIASES: Record<string, string> = {
+  once: 'OD', od: 'OD', dly: 'OD', daily: 'OD',
+  bd: 'BD', tds: 'TDS', qid: 'QID', qds: 'QDS',
+  stat: 'STAT', st: 'STAT', prn: 'PRN',
+  nocte: 'NOCTE', mane: 'MANE',
+};
+
+export function normalizePrescriptionFrequency(value?: string | null): string {
+  const frequency = String(value ?? '').trim();
+  if (!frequency) return '';
+  const key = frequency.toLowerCase().replace(/\\s+/g, '');
+  return FREQUENCY_ALIASES[key] ?? frequency.toUpperCase();
+}
+
+export function normalizePrescriptionDuration(value?: string | null): string {
+  const duration = String(value ?? '').trim();
+  if (!duration) return '';
+  const match = duration.match(/^(\\d+(?:\\.\\d+)?)\\s*(.*)$/);
+  if (!match) return duration.toUpperCase();
+  const [, amount, rawUnit] = match;
+  const unit = rawUnit.trim().toLowerCase();
+  if (!unit || ['d', 'day', 'days', 'dy', 'dys'].includes(unit)) return `${amount} DAYS`;
+  if (['h', 'hr', 'hrs', 'hour', 'hours'].includes(unit)) return `${amount} HRS`;
+  if (['wk', 'wks', 'week', 'weeks'].includes(unit)) return `${amount} WEEKS`;
+  if (['mo', 'mos', 'month', 'months'].includes(unit)) return `${amount} MONTHS`;
+  return `${amount} ${rawUnit.trim().toUpperCase()}`;
+}
+
+export function formatPrescriptionDisplay(
+  dosage?: string | null,
+  frequency?: string | null,
+  duration?: string | null,
+): string {
+  return [String(dosage ?? '').trim(), normalizePrescriptionFrequency(frequency), normalizePrescriptionDuration(duration)]
+    .filter(Boolean)
+    .join(' X ');
+}
