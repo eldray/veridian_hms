@@ -1,4 +1,5 @@
 import { useSmartBack } from '../utils/useSmartBack';
+import { confirmDialog } from '../context/ConfirmDialog';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 // src/pages/PatientBillingItems.tsx — Redesigned (Auto-Expanded)
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -727,6 +728,15 @@ export default function PatientBillingItems() {
       toastError('Mobile number required', 'Enter the Ghana mobile number that should receive the MoMo prompt.');
       return;
     }
+
+    const confirmed = await confirmDialog({
+      title: 'Confirm payment?',
+      message: `Please verify before collecting money:\nPatient: ${selectedBill.Patient ? getPatientName(selectedBill.Patient as any) : 'Selected patient'}\nBill: ${selectedBill.billNumber}\nItems: ${selectedItems.size}\nAmount: ${formatCurrency(paymentAmount)}\nPayment method: ${paymentMethod === 'mobile_money' ? 'Mobile Money' : paymentMethod.replace('_', ' ')}${paymentMethod === 'mobile_money' ? `\nMobile number: ${momoPhone.trim()}` : ''}${paymentReference.trim() ? `\nReference: ${paymentReference.trim()}` : ''}\n\nDo you want to proceed with this payment?`,
+      confirmText: 'Yes, make payment',
+      cancelText: 'No, cancel',
+      type: 'warning',
+    });
+    if (!confirmed) return;
 
     setIsProcessingPayment(true);
     try {
