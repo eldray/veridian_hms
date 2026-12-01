@@ -71,14 +71,23 @@ export class CounterService extends BaseService {
     return this.repository.summary();
   }
 
-  /**
-   * What the signed-in staff member's own store can hand over, so the bench knows before
-   * it promises a drug it cannot release. No department means no answer to give — the
-   * caller gets department: null and hides the hand-over step rather than guessing.
-   */
+  /** Resolve the single Pharmacy department used for every counter medicine sale. */
+  private async pharmacyDepartment() {
+    const department = await this.prisma.department.findFirst({
+      where: { name: { equals: 'Pharmacy', mode: 'insensitive' }, isActive: true },
+      select: { id: true, name: true },
+    });
+    if (!department) {
+      throw new ValidationError('An active Pharmacy department is required for counter dispensing. Configure the Pharmacy department first.');
+    }
+    return department;
+  }
+
+  /** Counter stock is always checked against Pharmacy, not the signed-in user's department. */
   async stockAvailability(stockItemIds: string[], userId: string) {
     const actorId = await this.encounters.requireActorId(userId);
-    return availabilityFor(this.prisma, actorId, stockItemIds);
+    const pharmacy = await this.pharmacyDepartment();
+    return availabilityFor(this.prisma, actorId, stockItemIds, pharmacy.id);
   }
 
   async createTicket(input: CreateTicketInput, userId: string) {
@@ -120,7 +129,8 @@ export class CounterService extends BaseService {
     if (!Number.isSafeInteger(data.quantity) || data.quantity <= 0) {
       throw new ValidationError('Quantity must be a positive whole number');
     }
-    return this.repository.createSaleLine(ticketId, data, actorId);
+    const pharmacy = await this.pharmacyDepartment();
+    return this.repository.createSaleLine(ticketId, data, actorId, pharmacy.id);
   }
 
   /**
@@ -129,10 +139,11 @@ export class CounterService extends BaseService {
    */
   async dispenseItem(ticketId: string, medicationId: string, data: { quantity: number }, userId: string) {
     await this.requireOpenTicket(ticketId);
+    const pharmacy = await this.pharmacyDepartment();
     return this.encounters.updateMedication(ticketId, medicationId, {
       status: 'dispensed',
       quantity: data.quantity,
-    }, userId);
+    }, userId, pharmacy.id);
   }
 
   /**
