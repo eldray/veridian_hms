@@ -1527,6 +1527,7 @@ export const submitBatchToClaimIt = (batchId: string, options: { onlyFailed?: bo
 export const getBatchClaimItSubmissions = (batchId: string): Promise<{
   batchNumber: string;
   claims: Array<{ claimId: string; claimNumber: string; submission: ClaimItSubmissionRow | null }>;
+  latestReportClaims: Array<{ claimId: string; claimNumber: string; submission: ClaimItSubmissionRow }>;
   totals: { submitted: number; passed: number; warned: number; failed: number; unknown: number };
   reportSummary: (ClaimItReportCounters & { transportError?: string; rawResponse?: string }) | null;
 }> => api.get(`/insurance-claims/batches/${batchId}/claimit-submissions`).then(r => r.data?.data ?? r.data);
