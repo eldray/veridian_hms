@@ -45,9 +45,10 @@ export default function NewAttendanceModal({
   const { corporateAccounts, getCorporateAccounts } = useCorporateStore();
   const { success, error } = useToast();
   const { user, hasRole } = useAuthStore();
-  const canAssignResponsibleProvider = hasRole(['admin', 'super_admin']);
+  const currentUserIsClinician = ['doctor', 'nurse', 'midwife'].includes(String(user?.role || '').toLowerCase());
+  const canAssignResponsibleProvider = hasRole(['admin', 'super_admin']) && !currentUserIsClinician;
   const [clinicalProviders, setClinicalProviders] = useState<any[]>([]);
-  const [selectedProviderId, setSelectedProviderId] = useState('');
+  const [selectedProviderId, setSelectedProviderId] = useState(currentUserIsClinician ? String(user?.id || '') : '');
 
   const [attendanceType, setAttendanceType] = useState<AttendanceType>(initialAttendanceType || 'emergency_acute');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(initialPaymentMode || 'cash');
@@ -88,6 +89,9 @@ export default function NewAttendanceModal({
 
   const getPatientFullName = getPatientName;
   useEffect(() => { if (initialAttendanceType) setAttendanceType(initialAttendanceType); }, [initialAttendanceType]);
+  useEffect(() => {
+    if (currentUserIsClinician && user?.id) setSelectedProviderId(String(user.id));
+  }, [currentUserIsClinician, user?.id]);
 
   useEffect(() => {
     if (!isEditMode || !canAssignResponsibleProvider) return;
@@ -402,6 +406,7 @@ export default function NewAttendanceModal({
       complaints: complaints.trim() || (attendanceType === 'immunization' ? 'Routine immunization / vaccination' : 'No complaints recorded'),
       createdById: isEditMode ? attendanceData.createdById : user.id,
       ...(isEditMode && { updatedById: user.id }),
+      ...(currentUserIsClinician ? { providerId: user.id } : {}),
       ...(isEditMode && canAssignResponsibleProvider ? { providerId: selectedProviderId || null } : {}),
       ...(!isEditMode ? { status: 'pending' } : {}),
     };
