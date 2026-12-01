@@ -4,7 +4,7 @@ import { getPatientName as getPatientName, getPatientFolderNumber } from '../uti
 import { useState, FormEvent, useEffect, useRef } from 'react'; 
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { uuid } from '../utils/uuid';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSmartBack } from '../utils/useSmartBack';
 import { useBillingStore } from '../store/billingStore';
 import { usePatientStore } from '../store/patientStore';
@@ -57,7 +57,12 @@ const getOrCreatePaymentAttemptKey = (billId: string) => {
 
 export default function ProcessPayment() {
   const navigate = useNavigate();
-  const goBack = useSmartBack('/dashboard/billing');
+  const location = useLocation();
+  const returnTo = typeof location.state?.returnTo === 'string' && location.state.returnTo.startsWith('/dashboard/')
+    ? location.state.returnTo
+    : null;
+  const defaultHandleBack = useSmartBack('/dashboard/billing');
+  const goBack = () => returnTo ? navigate(returnTo) : defaultHandleBack();
   const { billId } = useParams<{ billId: string }>();
   const { getBill, addPaymentToBill, refundBillPayment, currentBill, isLoading, getBillingBreakdown } = useBillingStore();
   const { patients, currentPatient, fetchPatient } = usePatientStore();
@@ -242,7 +247,7 @@ export default function ProcessPayment() {
       } catch {
         toastError('Payment recorded; receipt unavailable', 'The payment was saved, but the thermal receipt could not be opened for printing.');
       }
-      navigate('/dashboard/billing');
+      navigate(returnTo || '/dashboard/billing');
     } catch (error: any) {
       const message = error.message || 'Failed to process payment';
       if (paymentMethod === 'mobile_money' && /pending|status|verify|outcome is unknown|not confirmed/i.test(message)) {
