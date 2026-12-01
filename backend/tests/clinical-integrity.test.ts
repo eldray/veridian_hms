@@ -1798,22 +1798,28 @@ describe('completed investigation cancellation protection', () => {
 
 
 describe('completed clinical record edit protection', () => {
-  it('locks completed laboratory results from ordinary edits', async () => {
-    const updateMany = vi.fn();
+  it('allows completed laboratory result corrections while keeping the result completed', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const findUnique = vi.fn()
+      .mockResolvedValueOnce({ id: 'lab-1', status: 'completed', attendanceId: 'attendance-1', result: 'original' })
+      .mockResolvedValueOnce({ id: 'lab-1', status: 'completed' })
+      .mockResolvedValueOnce({ id: 'lab-1', status: 'completed', result: 'changed' });
     const tx: any = {
     $queryRawUnsafe: vi.fn().mockResolvedValue([]),
     auditLog: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({ id: 'audit-1' }) },
       $queryRaw: vi.fn().mockResolvedValue([]),
-      labTest: { findUnique: vi.fn().mockResolvedValue({ id: 'lab-1', status: 'completed' }), updateMany },
-      attendance: { findUnique: vi.fn() },
+      labTest: { findUnique, updateMany },
     };
     const repository = new EncounterRepository({
       user: { findUnique: vi.fn().mockResolvedValue({ id: 'staff-1', isActive: true }) },
       $transaction: vi.fn(async (callback: any) => callback(tx)),
     } as any);
-    await expect(repository.updateLabTestStatus('lab-1', 'completed', { result: 'changed' }, 'staff-1'))
-      .rejects.toThrow(/completed laboratory result is locked/i);
-    expect(updateMany).not.toHaveBeenCalled();
+    const updated = await repository.updateLabTestStatus('lab-1', 'completed', { result: 'changed' }, 'staff-1');
+    expect(updated.status).toBe('completed');
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'lab-1', status: 'completed' },
+      data: { result: 'changed' },
+    });
   });
 
   it('locks completed procedure records from ordinary edits', async () => {
