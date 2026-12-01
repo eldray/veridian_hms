@@ -1807,7 +1807,14 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     if (!line || line.bill.attendanceId !== attendanceId) {
       return { amountAdded: 0, refundAmount: 0, outstandingAdded: 0 };
     }
-    if (line.bill.status === 'cancelled') {
+    // Serialize quantity corrections with cashier payments and refunds on this bill.
+    let bill = line.bill;
+    if (typeof tx.$queryRaw === 'function') {
+      await tx.$queryRaw`SELECT "id" FROM "Bill" WHERE "id" = ${line.billId} FOR UPDATE`;
+      bill = await tx.bill.findUnique({ where: { id: line.billId } });
+      if (!bill) throw new ConflictError('The linked medication bill no longer exists.');
+    }
+    if (bill.status === 'cancelled') {
       throw new ConflictError('The medication bill is cancelled; reconcile it before changing the dispensed quantity.');
     }
     const oldQuantity = Number(line.quantity);
@@ -1855,11 +1862,11 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         ? asNumber(item.lineTotal)
         : patientAmount);
     }, 0));
-    const patientPayable = roundMoney(Math.max(0, grossPatientLiability - asNumber(line.bill.waiverAmount)) + taxAmount);
+    const patientPayable = roundMoney(Math.max(0, grossPatientLiability - asNumber(bill.waiverAmount)) + taxAmount);
     const totalAmount = roundMoney(subtotal + taxAmount);
-    const previousPatientPayable = asNumber(line.bill.patientPayable);
+    const previousPatientPayable = asNumber(bill.patientPayable);
     const liabilityReduction = roundMoney(Math.max(0, previousPatientPayable - patientPayable));
-    const paidBefore = asNumber(line.bill.paidAmount);
+    const paidBefore = asNumber(bill.paidAmount);
     let refundRemaining = liabilityReduction;
     let refundTotal = 0;
     const refundRows: any[] = [];
@@ -1926,7 +1933,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     });
 
     for (const row of refundRows) {
-      await appendRefundFinancialAudit(tx, actorId, row.refund, line.bill, updatedBill, 'dispensed_medication_quantity_correction');
+      await appendRefundFinancialAudit(tx, actorId, row.refund, bill, updatedBill, 'dispensed_medication_quantity_correction');
     }
     await appendStructuredFinancialAudit(
       tx, actorId, 'BillLineItem', updatedLine.id, 'update',
@@ -1962,7 +1969,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     return {
       amountAdded,
       refundAmount: refundTotal,
-      outstandingAdded: roundMoney(Math.max(0, balance - asNumber(line.bill.balance))),
+      outstandingAdded: roundMoney(Math.max(0, balance - asNumber(bill.balance))),
     };
   }
 
