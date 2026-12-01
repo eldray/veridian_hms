@@ -523,7 +523,7 @@ export default function DispensePatient() {
     // endpoint. They do not use the signed-in user's department selector.
     if (isCounterTicket) {
       try {
-        const response = await getCounterStockAvailability([med.stockItemId], med.id);
+        const response = await getCounterStockAvailability([med.stockItemId], med.id, attendance?.id || selectedAttendanceId);
         const result = response?.data ?? response;
         const counterStock = result?.items?.[med.stockItemId];
         const available = Math.max(0, Number(counterStock?.available) || 0);
