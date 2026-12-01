@@ -722,13 +722,35 @@ ${claimsXml}
     return { serviceDate: isoDay(policyDate), medicines: priced, unclaimable, reviewWarnings };
   }
 
+  /** Finalized claims may be corrected before export, or after a confirmed payer rejection.
+   * Batched claims must first be removed from their batch. Accepted/unknown CLAIM-it outcomes
+   * remain locked so an imported claim is never silently changed or duplicated.
+   */
+  private async assertClaimEditable(claim: any) {
+    if (claim.status === 'draft') return;
+    if (claim.status !== 'finalized') throw new ValidationError('Only draft or finalized claims can be edited.');
+    if (claim.batchId) throw new ValidationError('Remove this claim from its batch before editing it.');
+    const latest = await this.prisma.claimItSubmission.findFirst({
+      where: { claimId: claim.id },
+      orderBy: { attemptNo: 'desc' },
+      select: { outcome: true },
+    });
+    if (latest && ['passed', 'warned', 'unknown'].includes(String(latest.outcome))) {
+      throw new ValidationError(
+        latest.outcome === 'unknown'
+          ? 'CLAIM-it has not confirmed this claim. Check the claim in CLAIM-it before editing or sending it again.'
+          : 'CLAIM-it has accepted this claim. Withdraw/correct it with NHIA before changing the submitted record.',
+      );
+    }
+  }
+
   async updateClaimDraft(claimId: string, data: any, userId: string) {
     const existing = await this.prisma.insuranceClaim.findUnique({
       where: { id: claimId },
-      select: { id: true, status: true, metadata: true },
+      select: { id: true, status: true, metadata: true, batchId: true },
     });
     if (!existing) throw new NotFoundError('Claim', claimId);
-    if (existing.status !== 'draft') throw new ValidationError('Only draft claims can be edited.');
+    await this.assertClaimEditable(existing);
 
     const fields = ['diagnosisCodes', 'procedureCodes', 'labTestCodes', 'scanCodes', 'serviceCodes', 'medicationCodes', 'totalClaimAmount', 'notes', 'claimCheckCode', 'preAuthNumber', 'principalGDRG', 'typeOfService', 'serviceOutcome', 'typeOfAttendance', 'mdcCode', 'datesOfService'];
     const toUpdate: any = { updatedById: userId, updatedAt: new Date() };
@@ -1964,7 +1986,7 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
     Attendance: { select: { id: true, patientId: true, dateTime: true, encounterCategory: true, Admission: { select: { id: true, admissionDate: true } }, Medication: { include: { StockItem: { select: { id: true, drugCode: true, name: true, strength: true, unitOfMeasure: true } }, ServiceCatalog: { select: { id: true, code: true } } } } } },
   } });
   if (!claim) throw new NotFoundError('Claim', claimId);
-  if (claim.status !== 'draft') throw new Error('Only draft claims can be edited');
+  await this.assertClaimEditable(claim);
   await this.assertNoLaterPremierClaims(this.prisma, {
     patientId: claim.patientId, insuranceProviderId: claim.insuranceProviderId,
     dateTime: claim.Attendance?.dateTime, encounterCategory: claim.Attendance?.encounterCategory,
