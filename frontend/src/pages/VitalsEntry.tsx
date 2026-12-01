@@ -16,6 +16,8 @@ import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PageHeader } from '../components/ui';
 import { AllergyBanner } from '../components/patients/AllergyBanner';
 import { getPatientName } from '../utils/patient';
+import { useSettingsStore } from '../store/settingsStore';
+import { generateVitalsHistoryHTML } from '../utils/pdfTemplates/vitalsHistoryPDF';
 import {
   ChevronLeft,
   Activity,
@@ -123,6 +125,7 @@ export default function VitalsEntry() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const { success, error: toastError } = useToast();
+  const { hospital, getHospitalDetails } = useSettingsStore();
 
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -151,6 +154,10 @@ export default function VitalsEntry() {
   } = useAttendanceStore();
   const { patients, loadPatients, fetchPatient } = usePatientStore();
   const { user } = useAuthStore();
+
+  useEffect(() => {
+    if (!hospital) void getHospitalDetails().catch(() => undefined);
+  }, [hospital, getHospitalDetails]);
 
   // Derived data — fall back to the directly-fetched patient when the default
   // (paginated) patient list doesn't contain the worklist patient.
@@ -313,6 +320,35 @@ export default function VitalsEntry() {
   // EVENT HANDLERS
   // ============================================
   
+  // Open the shared hospital print template in its own window. Opening synchronously
+  // from the click avoids popup blockers; the print page can then be printed or saved as PDF.
+  const handlePrintVitalsHistory = async () => {
+    if (!selectedPatient || !selectedAttendanceId || vitalsList.length === 0) {
+      toastError('Cannot print', 'Select a patient and visit with recorded vital signs first');
+      return;
+    }
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toastError('Print window blocked', 'Allow pop-ups for this hospital app, then try again');
+      return;
+    }
+    try {
+      let hospitalDetails = hospital;
+      if (!hospitalDetails) {
+        await getHospitalDetails();
+        hospitalDetails = useSettingsStore.getState().hospital;
+      }
+      const html = generateVitalsHistoryHTML(vitalsList, selectedPatient, selectedAttendance, hospitalDetails);
+      printWindow.document.open();
+      printWindow.document.write(html);
+      printWindow.document.close();
+      printWindow.focus();
+    } catch (error: any) {
+      printWindow.close();
+      toastError('PDF generation failed', error?.message || 'Could not prepare the vitals history printout');
+    }
+  };
+
   const handlePatientSelect = (patientId: string) => {
     setSelectedPatientId(patientId);
     setSelectedAttendanceId('');
@@ -429,11 +465,12 @@ export default function VitalsEntry() {
               Refresh
             </button>
             <button
-              onClick={() => window.print()}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-main)] transition-all text-sm text-[var(--text-primary)]"
+              onClick={handlePrintVitalsHistory}
+              disabled={!selectedAttendanceId || vitalsList.length === 0}
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-main)] transition-all text-sm text-[var(--text-primary)] disabled:opacity-50"
             >
               <Printer className="w-4 h-4" />
-              Print
+              Print / Save PDF
             </button>
           </>
         )}
@@ -644,8 +681,9 @@ export default function VitalsEntry() {
                   >
                     <RefreshCw className={`w-4 h-4 text-[var(--text-secondary)] ${refreshing ? 'animate-spin' : ''}`} />
                   </button>
-                  <button className="p-1.5 hover:bg-[var(--bg-main)] rounded-lg transition-colors" title="Export">
-                    <Download className="w-4 h-4 text-[var(--text-secondary)]" />
+                  <button onClick={handlePrintVitalsHistory} disabled={vitalsLoading || vitalsList.length === 0} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--border-color)] rounded-lg text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-main)] disabled:opacity-50" title="Print or save vitals history as PDF">
+                    <Download className="w-4 h-4" />
+                    Download PDF
                   </button>
                 </div>
               </div>
