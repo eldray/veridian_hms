@@ -19,7 +19,7 @@ export const createInsuranceClaimRoutes = () => {
   // Match the application access policy: Accounts manage claims and Doctors may
   // review them; other authenticated staff must not gain claim-wide access by
   // calling the API directly instead of using the role-gated frontend.
-  router.use(requireRole(['admin', 'accounts', 'doctor']));
+  router.use(requireRole(['admin', 'accounts', 'doctor', 'super_admin']));
 
   router.use('/batches', createClaimBatchRoutes());
 
