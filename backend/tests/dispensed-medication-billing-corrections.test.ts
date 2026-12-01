@@ -34,7 +34,7 @@ describe('dispensed medication billing corrections', () => {
     const repository = new EncounterRepository({} as any);
 
     const result = await (repository as any).adjustDispensedMedicationBill(
-      tx, 'attendance-1', 'medication-1', 3, 'admin-1', 'Quantity increased',
+      tx, 'attendance-1', 'medication-1', 2, 3, 'admin-1', 'Quantity increased',
     );
 
     expect(tx.billLineItem.update).toHaveBeenCalledWith(expect.objectContaining({
@@ -89,7 +89,7 @@ describe('dispensed medication billing corrections', () => {
     const repository = new EncounterRepository({} as any);
 
     const result = await (repository as any).adjustDispensedMedicationBill(
-      tx, 'attendance-1', 'medication-1', 2, 'admin-1', 'One pack returned unopened',
+      tx, 'attendance-1', 'medication-1', 4, 2, 'admin-1', 'One pack returned unopened',
     );
 
     expect(refundCreate).toHaveBeenCalledWith(expect.objectContaining({
@@ -128,7 +128,7 @@ describe('dispensed medication billing corrections', () => {
     const repository = new EncounterRepository({} as any);
 
     await expect((repository as any).adjustDispensedMedicationBill(
-      tx, 'attendance-1', 'medication-1', 2, 'admin-1', 'Returned',
+      tx, 'attendance-1', 'medication-1', 4, 2, 'admin-1', 'Returned',
     )).rejects.toThrow(/not allocated to its bill line/i);
     expect(tx.refund.create).not.toHaveBeenCalled();
     expect(tx.bill.update).not.toHaveBeenCalled();
