@@ -779,8 +779,8 @@ export default function DispensePatient() {
         entityId={attendance?.id || selectedAttendanceId}
       />
 
-      {!isCounterTicket ? (
-        {/* ── PATIENT SELECTOR ────────────────────────────────────────────── */}
+      {/* Patient selection is hidden when the counter ticket is fixed. */}
+      {!isCounterTicket && (
         <PatientAttendanceSelector
           patients={patient ? [patient, ...register.filter((p: any) => p.id !== patient.id)] : register}
           attendances={allAttendances}
@@ -823,8 +823,7 @@ export default function DispensePatient() {
           onAttendanceSelect={handleAttendanceChange}
           onClearSelection={() => { setSelectedAttendanceId(''); setAttendance(null); setPrescriptions([]); }}
         />
-  
-        ) : null}
+      )}
 
       {/* Shared patient/visit banner used by Medical Entries and diagnostic workflows. */}
       {patient && attendance && (
