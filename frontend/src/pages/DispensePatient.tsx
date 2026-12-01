@@ -561,7 +561,7 @@ export default function DispensePatient() {
     try {
       // Refresh the stock quantities and this bill, then reload only the visit that
       // changed. Walking every live visit here used to cost ~50 requests per dispense.
-      await Promise.all([getStockItems(), ...(attendance?.attendanceType === 'walk_in' ? [] : [calculateBill(attendanceId)])]);
+      await Promise.all([getStockItems(), ...((Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in') ? [] : [calculateBill(attendanceId)])]);
       const refreshedAttendance = await getAttendance(attendanceId);
       if (refreshedAttendance?.id === attendanceId) {
         setAttendance(refreshedAttendance);
@@ -639,9 +639,8 @@ export default function DispensePatient() {
     finally { setPrintingId(null); }
   };
 
-  // This screen is a pharmacy workflow. The route guard already limits it to pharmacists
-  // and administrator overrides; repeat the check here so mutation controls remain safe
-  // if this component is ever embedded or reused outside its normal route.
+  // Ordinary patient dispensing remains pharmacist/admin-only. Records and accounts may
+  // use this page only when it was opened from a counter ticket, matching /api/counter.
   const isCounterTicket = Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in';
   const role = String(user?.role || '').toLowerCase();
   const isPharmacyOperator = ['admin', 'super_admin', 'pharmacist'].includes(role) ||
