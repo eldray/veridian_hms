@@ -41,6 +41,7 @@ export interface AvailabilityResult {
 export async function availabilityFor(
   prisma: PrismaClient,
   stockItemIds: string[],
+  excludeMedicationId?: string,
 ): Promise<AvailabilityResult> {
   const uniqueIds = Array.from(new Set(stockItemIds.filter(Boolean)));
   if (uniqueIds.length === 0) return { department: null, items: {} };
@@ -81,6 +82,7 @@ export async function availabilityFor(
       where: {
         stockItemId: { in: uniqueIds },
         status: 'prescribed',
+        ...(excludeMedicationId ? { id: { not: excludeMedicationId } } : {}),
         Attendance: { status: { notIn: CLOSED_STATUSES } },
       },
       select: { stockItemId: true, quantity: true },
