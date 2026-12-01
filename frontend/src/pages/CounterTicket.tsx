@@ -26,7 +26,9 @@ import {
 } from 'lucide-react';
 import { generatePDF } from '../utils/pdfGenerator';
 import { useSettingsStore } from '../store/settingsStore';
-import { Badge, Button, cn, INPUT, PageHeader, PatientVisitHeader, SELECT, TD, TH, TH_ROW, TR } from '../components/ui';
+import { Badge, Button, cn, INPUT, PageHeader, PatientVisitHeader, SELECT, Tabs, TD, TH, TH_ROW, TR } from '../components/ui';
+import { PatientAvatar } from '../components/patients/PatientAvatar';
+import { formatDateTime } from '../utils/dateFormat';
 import {
   CANCELLABLE_ORDER_STATUSES, CLOSED_STATUSES, dateTime, identityOf, label, LIST_KEYS, money, openedByLabel,
   pickList, shell, ticketLabel, ticketTone, unwrap,
@@ -440,35 +442,27 @@ export default function CounterTicket() {
               <AlertCircle className="h-4 w-4 shrink-0" /> {detailError || catalogError}
             </div>
           ) : null}
-{/* Tabs */}
-          <div className="border-b border-[var(--border-color)]">
-            <div className="flex gap-4">
-              {([
-                ['sell', 'Sell items', Plus, medications.length],
-                ['labs', 'Labs', FlaskConical, labs.length],
-                ['scans', 'Scans', Scan, scans.length],
-                ['bill', 'Bill & print', Printer, 0],
-              ] as const).map(([key, text, Icon, count]) => (
-                <button
-                  key={key}
-                  onClick={() => setTab(key as Tab)}
-                  className={`px-4 py-2 text-sm font-medium transition-all border-b-2 -mb-px flex items-center gap-2 ${
-                    tab === key
-                      ? 'text-[var(--icon-cyan-text)] border-[var(--icon-cyan-text)]'
-                      : 'text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" /> {text}
-                  {count > 0 ? <span className="bg-[var(--bg-main)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full text-xs">{count}</span> : null}
-                </button>
-              ))}
-            </div>
+<div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="min-w-0 space-y-4">
+          <div className={cn(shell, 'overflow-hidden')}>
+            <Tabs
+              aria-label="Ticket sections"
+              active={tab}
+              onChange={setTab}
+              className="px-2"
+              tabs={[
+                { key: 'sell', label: 'Sell items', icon: Plus, count: medications.length },
+                { key: 'labs', label: 'Labs', icon: FlaskConical, count: labs.length },
+                { key: 'scans', label: 'Scans', icon: Scan, count: scans.length },
+                { key: 'bill', label: 'Bill & print', icon: Printer },
+              ]}
+            />
           </div>
 
           {tab === 'sell' ? (
             <div className="space-y-4">
               <div className={shell}>
-                <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-[var(--bg-main)] px-4 py-3 border-b border-[var(--border-color)] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">Add a medicine</h3>
                   {hasStore ? <span className="text-xs text-[var(--text-secondary)]">Selling from {storeName ?? 'your store'}</span> : null}
                 </div>
@@ -541,7 +535,7 @@ export default function CounterTicket() {
               </div>
 
               <div className={shell}>
-                <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl flex items-center justify-between">
+                <div className="bg-[var(--bg-main)] px-4 py-3 border-b border-[var(--border-color)] rounded-t-xl flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">Basket ({medications.length})</h3>
                   {canPrintPrescription && medications.length > 0 ? (
                     <Button
@@ -652,7 +646,7 @@ export default function CounterTicket() {
             <div className="space-y-4">
               {tab === 'labs' ? (
               <div className={shell}>
-                <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl">
+                <div className="bg-[var(--bg-main)] px-4 py-3 border-b border-[var(--border-color)] rounded-t-xl">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2"><FlaskConical className="w-4 h-4" /> Request a lab test</h3>
                 </div>
                 <div className="p-4 space-y-2">
@@ -689,7 +683,7 @@ export default function CounterTicket() {
               ) : null}
               {tab === 'scans' ? (
               <div className={shell}>
-                <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl">
+                <div className="bg-[var(--bg-main)] px-4 py-3 border-b border-[var(--border-color)] rounded-t-xl">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2"><Scan className="w-4 h-4" /> Request a scan</h3>
                 </div>
                 <div className="p-4 space-y-2">
@@ -719,7 +713,7 @@ export default function CounterTicket() {
               </div>
               ) : null}
               <div className={shell}>
-                <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-[var(--bg-main)] px-4 py-3 border-b border-[var(--border-color)] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">{tab === 'labs' ? `Laboratory orders (${labs.length})` : `Scan orders (${scans.length})`}</h3>
                   <div className="flex flex-wrap items-center gap-2">
                     {tab === 'labs' && canOpenLabEntries && labs.length > 0 ? (
@@ -787,6 +781,8 @@ export default function CounterTicket() {
                       <thead className={TH_ROW}>
                         <tr>
                           <th className={TH}>Order</th>
+                          <th className={TH}>Priority</th>
+                          <th className={TH}>Requested</th>
                           <th className={TH}>Status</th>
                           <th className={cn(TH, 'text-center')}>Actions</th>
                         </tr>
@@ -803,6 +799,12 @@ export default function CounterTicket() {
                                   {order.nameLabel}
                                 </span>
                               </td>
+                              <td className={TD}>
+                                <Badge tone={order.priority === 'stat' ? 'red' : order.priority === 'urgent' ? 'orange' : 'neutral'} size="sm">
+                                  {String(order.priority || 'routine').toUpperCase()}
+                                </Badge>
+                              </td>
+                              <td className={cn(TD, 'text-[var(--text-secondary)]')}>{formatDateTime(order.requestedAt || order.createdAt)}</td>
                               <td className={TD}><Badge tone={ticketTone(order.status)} dot size="sm">{ticketLabel(order.status)}</Badge></td>
                               <td className={TD}>
                                 <div className="flex items-center justify-end gap-2">
@@ -862,7 +864,7 @@ export default function CounterTicket() {
 
           {tab === 'bill' ? (
             <div className={shell}>
-              <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl">
+              <div className="bg-[var(--bg-main)] px-4 py-3 border-b border-[var(--border-color)] rounded-t-xl">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)]">Bill &amp; print</h3>
               </div>
               <div className="p-4 space-y-3">
@@ -884,26 +886,21 @@ export default function CounterTicket() {
                   </>
                 ) : (
                   <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-4">
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">Bill reference</p>
-                        <p className="mt-1 text-base font-bold text-[var(--text-primary)]">{bill.billNumber}</p>
-                        <div className="mt-1"><Badge tone={ticketTone(bill.status)} dot size="sm">{ticketLabel(bill.status)}</Badge></div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">Total payable</p>
-                        <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">{money(bill.totalAmount)}</p>
-                      </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-sm font-semibold text-[var(--text-primary)]">{bill.billNumber}</span>
+                      <Badge tone={ticketTone(bill.status)} dot size="sm">{ticketLabel(bill.status)}</Badge>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-lg border border-[var(--border-color)] p-3">
-                        <p className="text-xs text-[var(--text-secondary)]">Paid to date</p>
-                        <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--text-primary)]">{money(bill.paidAmount)}</p>
-                      </div>
-                      <div className="rounded-lg border border-[var(--border-color)] p-3">
-                        <p className="text-xs text-[var(--text-secondary)]">Balance due</p>
-                        <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--icon-orange-text)]">{money(bill.balance)}</p>
-                      </div>
+                    <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--border-color)]">
+                      {([
+                        ['Total payable', bill.totalAmount, 'text-[var(--text-primary)]'],
+                        ['Paid to date', bill.paidAmount, 'text-[var(--icon-green-text)]'],
+                        ['Balance due', bill.balance, balance > 0 ? 'text-[var(--icon-orange-text)]' : 'text-[var(--text-primary)]'],
+                      ] as const).map(([name, value, tone]) => (
+                        <div key={name} className="bg-[var(--bg-card)] px-4 py-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">{name}</p>
+                          <p className={cn('mt-1 text-xl font-bold tabular-nums', tone)}>{money(value)}</p>
+                        </div>
+                      ))}
                     </div>
                     <div className="flex flex-wrap gap-2 pt-1">
                       {canTakePayment && balance > 0 ? (
@@ -954,33 +951,6 @@ export default function CounterTicket() {
                           <span className="text-xs text-[var(--text-secondary)]">Choose the receipt you need from the payment history below.</span>
                         </>
                       ) : null}
-                    {canPrintMoneyDoc && (
-                      <div className="overflow-x-auto rounded-lg border border-[var(--border-color)]">
-                        <div className="px-3 py-2 border-b border-[var(--border-color)] text-sm font-semibold text-[var(--text-primary)]">Payment history and receipts</div>
-                        {paymentHistory.length === 0 ? (
-                          <p className="px-3 py-3 text-xs text-[var(--text-secondary)]">No recorded payments are available for this bill.</p>
-                        ) : (
-                          <table className="w-full text-sm">
-                            <thead><tr><th className="px-3 py-2 text-left text-xs text-[var(--text-secondary)]">Date</th><th className="px-3 py-2 text-left text-xs text-[var(--text-secondary)]">Method / reference</th><th className="px-3 py-2 text-right text-xs text-[var(--text-secondary)]">Amount</th><th className="px-3 py-2 text-right text-xs text-[var(--text-secondary)]">Receipt</th></tr></thead>
-                            <tbody>{paymentHistory.map((payment: any) => (
-                              <tr key={payment.id} className="border-t border-[var(--border-color)]">
-                                <td className="px-3 py-2 text-[var(--text-secondary)] whitespace-nowrap">{new Date(payment.paymentDate || payment.transactionDate || payment.createdAt).toLocaleString()}</td>
-                                <td className="px-3 py-2 text-[var(--text-secondary)]"><span className="capitalize">{String(payment.paymentMethod || payment.paymentMode || '—').replace('_', ' ')}</span>{payment.reference ? <span className="block text-xs text-[var(--text-tertiary)]">{payment.reference}</span> : null}</td>
-                                <td className="px-3 py-2 text-right font-medium text-[var(--text-primary)]">{money(payment.amount)}</td>
-                                <td className="px-3 py-2 text-right"><Button variant="ghost" size="sm" icon={Printer} disabled={!!working} onClick={() => print('Print payment receipt', 'Receipt not printed', async () => {
-                                  const fullBill: any = await getBillingInvoice(bill.id);
-                                  if (!fullBill) throw new Error('Bill details could not be loaded.');
-                                  const currentPayments = (fullBill.Payment || fullBill.Payments || fullBill.payments || fullBill.paymentHistory || []).filter((item: any) => !item?.isVoided);
-                                  const selectedPayment = currentPayments.find((item: any) => item.id === payment.id);
-                                  if (!selectedPayment) throw new Error('This payment is no longer available or has been voided.');
-                                  return generatePDF('thermalReceipt', { bill: fullBill, patient: fullBill.Patient || fullBill.patient || printPatient, payment: selectedPayment, paperWidth: 80 }, hospitalInfo);
-                                }, `counter_${bill.billNumber}_receipt_${payment.id}`)}>Receipt</Button></td>
-                              </tr>
-                            ))}</tbody>
-                          </table>
-                        )}
-                      </div>
-                    )}
                       <Button
                         variant="secondary"
                         icon={RefreshCw}
@@ -1005,6 +975,33 @@ export default function CounterTicket() {
                         </Button>
                       ) : null}
                     </div>
+                    {canPrintMoneyDoc && (
+                      <div className="overflow-x-auto rounded-lg border border-[var(--border-color)]">
+                        <div className="px-3 py-2 border-b border-[var(--border-color)] text-sm font-semibold text-[var(--text-primary)]">Payment history and receipts</div>
+                        {paymentHistory.length === 0 ? (
+                          <p className="px-3 py-3 text-xs text-[var(--text-secondary)]">No recorded payments are available for this bill.</p>
+                        ) : (
+                          <table className="w-full text-sm">
+                            <thead><tr><th className="px-3 py-2 text-left text-xs text-[var(--text-secondary)]">Date</th><th className="px-3 py-2 text-left text-xs text-[var(--text-secondary)]">Method / reference</th><th className="px-3 py-2 text-right text-xs text-[var(--text-secondary)]">Amount</th><th className="px-3 py-2 text-right text-xs text-[var(--text-secondary)]">Receipt</th></tr></thead>
+                            <tbody>{paymentHistory.map((payment: any) => (
+                              <tr key={payment.id} className="border-t border-[var(--border-color)]">
+                                <td className="px-3 py-2 text-[var(--text-secondary)] whitespace-nowrap">{formatDateTime(payment.paymentDate || payment.transactionDate || payment.createdAt)}</td>
+                                <td className="px-3 py-2 text-[var(--text-secondary)]"><span className="capitalize">{String(payment.paymentMethod || payment.paymentMode || '—').replace('_', ' ')}</span>{payment.reference ? <span className="block text-xs text-[var(--text-tertiary)]">{payment.reference}</span> : null}</td>
+                                <td className="px-3 py-2 text-right font-medium text-[var(--text-primary)]">{money(payment.amount)}</td>
+                                <td className="px-3 py-2 text-right"><Button variant="ghost" size="sm" icon={Printer} disabled={!!working} onClick={() => print('Print payment receipt', 'Receipt not printed', async () => {
+                                  const fullBill: any = await getBillingInvoice(bill.id);
+                                  if (!fullBill) throw new Error('Bill details could not be loaded.');
+                                  const currentPayments = (fullBill.Payment || fullBill.Payments || fullBill.payments || fullBill.paymentHistory || []).filter((item: any) => !item?.isVoided);
+                                  const selectedPayment = currentPayments.find((item: any) => item.id === payment.id);
+                                  if (!selectedPayment) throw new Error('This payment is no longer available or has been voided.');
+                                  return generatePDF('thermalReceipt', { bill: fullBill, patient: fullBill.Patient || fullBill.patient || printPatient, payment: selectedPayment, paperWidth: 80 }, hospitalInfo);
+                                }, `counter_${bill.billNumber}_receipt_${payment.id}`)}>Receipt</Button></td>
+                              </tr>
+                            ))}</tbody>
+                          </table>
+                        )}
+                      </div>
+                    )}
                     {balance > 0 && !canTakePayment ? (
                       <p className="text-xs text-[var(--icon-orange-text)] flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> Accounts takes the money on the billing screen; the counter only prices the basket.</p>
                     ) : null}
@@ -1046,6 +1043,69 @@ export default function CounterTicket() {
               </div>
             </div>
           ) : null}
+          </div>
+
+          <aside aria-label="Ticket summary" className="space-y-3 xl:sticky xl:top-4">
+            <div className={cn(shell, 'overflow-hidden')}>
+              <div className="border-b border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-3">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">Ticket summary</h3>
+              </div>
+              <dl className="divide-y divide-[var(--border-color)] text-sm">
+                {([
+                  ['Items', 'sell', medications.length, `${medications.filter((m: any) => m.status === 'dispensed' || m.status === 'administered').length} handed over`],
+                  ['Lab tests', 'labs', labs.length, `${labs.filter((o: any) => String(o.status).toLowerCase() === 'completed').length} reported`],
+                  ['Scans', 'scans', scans.length, `${scans.filter((o: any) => String(o.status).toLowerCase() === 'completed').length} reported`],
+                ] as const).map(([name, key, count, detail]) => (
+                  <button key={key} type="button" onClick={() => setTab(key)}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-[var(--bg-main)]">
+                    <span className="text-[var(--text-secondary)]">{name}</span>
+                    <span className="text-right">
+                      <span className="font-semibold text-[var(--text-primary)]">{count}</span>
+                      {count > 0 ? <span className="block text-[11px] text-[var(--text-tertiary)]">{detail}</span> : null}
+                    </span>
+                  </button>
+                ))}
+              </dl>
+            </div>
+
+            <div className={cn(shell, 'overflow-hidden')}>
+              <div className="flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-3">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">Bill</h3>
+                {bill ? <Badge tone={ticketTone(bill.status)} dot size="sm">{ticketLabel(bill.status)}</Badge> : null}
+              </div>
+              {bill ? (
+                <div className="space-y-3 p-4">
+                  <p className="font-mono text-xs text-[var(--text-secondary)]">{bill.billNumber}</p>
+                  <dl className="space-y-1.5 text-sm">
+                    <div className="flex justify-between"><dt className="text-[var(--text-secondary)]">Total</dt><dd className="font-semibold tabular-nums">{money(bill.totalAmount)}</dd></div>
+                    <div className="flex justify-between"><dt className="text-[var(--text-secondary)]">Paid</dt><dd className="tabular-nums">{money(bill.paidAmount)}</dd></div>
+                    <div className="flex justify-between border-t border-[var(--border-color)] pt-1.5">
+                      <dt className="font-medium text-[var(--text-primary)]">Balance due</dt>
+                      <dd className={cn('text-lg font-bold tabular-nums', balance > 0 ? 'text-[var(--icon-orange-text)]' : 'text-[var(--icon-green-text)]')}>{money(bill.balance)}</dd>
+                    </div>
+                  </dl>
+                  {canTakePayment && balance > 0 ? (
+                    <Button className="w-full" variant="primary" icon={DollarSign}
+                      onClick={() => navigate(`/dashboard/billing/${bill.id}/payment`, { state: { returnTo: `/dashboard/counter/${ticket.id}` } })}>
+                      Process payment
+                    </Button>
+                  ) : (
+                    <Button className="w-full" variant="secondary" icon={Printer} onClick={() => setTab('bill')}>Bill &amp; print</Button>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3 p-4">
+                  <p className="text-sm text-[var(--text-secondary)]">No bill yet. Raise it once the basket and orders are ready.</p>
+                  <Button className="w-full" variant="soft" accent="cyan" icon={DollarSign}
+                    disabled={!!working || !isOpen || !canSell}
+                    onClick={() => run('Raise bill', () => raiseCounterBill(ticket.id), { failureTitle: 'Bill not raised', successTitle: 'Bill raised', successMessage: 'The counter can now be paid at accounts.' })}>
+                    Raise the bill
+                  </Button>
+                </div>
+              )}
+            </div>
+          </aside>
+          </div>
         </div>
       )}
     </div>
