@@ -34,7 +34,7 @@ export default function ODQInput({ value, onChange }: ODQInputProps) {
       const parsed: Record<string, string> = {};
       const parts = value.split('; ');
       parts.forEach(part => {
-        const match = part.match(/^(Onset|Duration|Quality|Severity|Associated|Aggravated by|Relieved by):\s*(.+)$/);
+        const match = part.match(/^(Onset|Duration|Quality|Severity|Associated|Aggravated by|Relieved by):\\s*(.+)$/);
         if (match) {
           let key = match[1].toLowerCase();
           if (key === 'aggravated by') key = 'aggravating';
@@ -42,6 +42,16 @@ export default function ODQInput({ value, onChange }: ODQInputProps) {
           parsed[key] = match[2];
         }
       });
+
+      // Clean up records saved when the medication option was still a literal placeholder.
+      if (parsed.relieving?.trim().toLowerCase() === 'medication (specify which)') {
+        delete parsed.relieving;
+        const labels: Record<string, string> = {
+          onset: 'Onset', duration: 'Duration', quality: 'Quality', severity: 'Severity',
+          associated: 'Associated', aggravating: 'Aggravated by', relieving: 'Relieved by',
+        };
+        onChange(Object.entries(parsed).map(([key, answer]) => `${labels[key]}: ${answer}`).join('; '));
+      }
       setFieldValues(parsed);
     }
   }, [value]);
