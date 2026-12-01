@@ -1903,22 +1903,26 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
           where: { id: actorId }, select: { departmentId: true, role: true },
         });
         const isAdmin = ['admin', 'super_admin'].includes(String(dispensingUser?.role || '').toLowerCase());
+        const counterAttendance = await tx.attendance.findUnique({
+          where: { id: encounterId }, select: { attendanceType: true },
+        });
         // Counter walk-ins are supplied from Pharmacy only. Do not use the
         // counter operator's department (which may be Accounts or Records), and
         // do not create a second counter stock pool.
-        const pharmacyDepartment = encounter.attendanceType === 'walk_in'
+        const isCounterTicket = counterAttendance?.attendanceType === 'walk_in';
+        const pharmacyDepartment = isCounterTicket
           ? await tx.department.findFirst({
               where: { name: { equals: 'Pharmacy', mode: 'insensitive' }, isActive: true },
               select: { id: true },
             })
           : null;
-        const departmentId = encounter.attendanceType === 'walk_in'
+        const departmentId = isCounterTicket
           ? pharmacyDepartment?.id
           : isAdmin
             ? (typeof data.issuingDepartmentId === 'string' ? data.issuingDepartmentId : null)
             : dispensingUser?.departmentId;
         if (!departmentId) {
-          throw new ValidationError(encounter.attendanceType === 'walk_in'
+          throw new ValidationError(isCounterTicket
             ? 'No active Pharmacy department is configured for counter dispensing'
             : isAdmin
               ? 'Select an issuing department before dispensing'
