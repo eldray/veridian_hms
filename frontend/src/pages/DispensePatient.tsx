@@ -933,7 +933,7 @@ export default function DispensePatient() {
                           </div>
                           <div className="min-w-0">
                             <p className="truncate text-xs text-[var(--text-primary)]" title={[formatPrescriptionDisplay(med.dosage, med.frequency, med.duration), med.route].filter(Boolean).join(' X ')}>
-                              {[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ') || 'As directed'}
+                              {[formatPrescriptionDisplay(med.dosage, med.frequency, med.duration), med.route].filter(Boolean).join(' X ') || 'As directed'}
                             </p>
                             {med.instructions && <p className="truncate text-[10px] text-[var(--text-tertiary)]" title={med.instructions}>{med.instructions}</p>}
                           </div>
