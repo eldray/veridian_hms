@@ -72,22 +72,18 @@ export function parsePrescriptionDetails(text?: string | null): PrescriptionDeta
 
 function dosageSuggestions(strength?: string): string[] {
   const value = strength?.trim() || '';
-  const liquid = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*(\d+(?:\.\d+)?)\s*ml$/i);
-  if (liquid) {
-    const baseVolume = Number(liquid[3]);
-    return [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => {
-      const amount = baseVolume * multiplier;
-      return `${Number.isInteger(amount) ? amount : Number(amount.toFixed(2))} mL`;
-    });
+  if (/\b(syrup|suspension|oral liquid)\b/i.test(value) ||
+      /\b\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml\b/i.test(value)) {
+    return ['2.5 mL', '5 mL', '7.5 mL', '10 mL', '12.5 mL', '15 mL'];
   }
-  const plusCompound = value.match(/^(\d+(?:\.\d+)?)\s*(?:mg)?\s*\+\s*(\d+(?:\.\d+)?)\s*(?:mg)?$/i);
+  const plusCompound = value.match(/(\d+(?:\.\d+)?)\s*(?:mg)?\s*\+\s*(\d+(?:\.\d+)?)\s*(?:mg)?/i);
   if (plusCompound) return [1, 2, 3, 4].map(multiplier => `${Number(plusCompound[1]) * multiplier}/${Number(plusCompound[2]) * multiplier} mg`);
-  const compound = value.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g)$/i);
+  const compound = value.match(/(\d+(?:\.\d+)?)\s*(?:mg)?\s*\/\s*(\d+(?:\.\d+)?)\s*(?:mg)?\s*(mcg|μg|ug|mg|g)?/i);
   if (compound) {
-    const unit = compound[3].toLowerCase() === 'μg' ? 'mcg' : compound[3].toLowerCase();
+    const unit = (compound[3] || 'mg').toLowerCase() === 'μg' ? 'mcg' : (compound[3] || 'mg').toLowerCase();
     return [1, 2, 3, 4].map(multiplier => `${Number(compound[1]) * multiplier}/${Number(compound[2]) * multiplier} ${unit}`);
   }
-  const match = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
+  const match = value.match(/(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)/i);
   if (!match) return [];
   const unit = match[2].toLowerCase() === 'μg' ? 'mcg' : match[2].toLowerCase();
   const amounts = unit === 'mg' ? [250, 500, 1000, 1500] : [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => Number(match[1]) * multiplier);
@@ -103,7 +99,10 @@ export function PrescriptionFields({ value, onChange, strength }: {
 }) {
   const [durationSearch, setDurationSearch] = useState(value.duration || '');
   const [showDurations, setShowDurations] = useState(false);
+  const [dosageSearch, setDosageSearch] = useState(value.dosage || '');
+  const [showDosageOptions, setShowDosageOptions] = useState(false);
   useEffect(() => setDurationSearch(value.duration || ''), [value.duration]);
+  useEffect(() => setDosageSearch(value.dosage || ''), [value.dosage]);
   const durations = useMemo(() => [
     ...Array.from({ length: 30 }, (_, i) => `${i + 1} DAYS`),
     ...[1, 2, 3, 4, 6, 8, 12].map(weeks => `${weeks} WEEKS`),
@@ -111,6 +110,7 @@ export function PrescriptionFields({ value, onChange, strength }: {
     '24 HRS', '48 HRS',
   ].filter(option => option.toLowerCase().includes(durationSearch.toLowerCase())), [durationSearch]);
   const suggestions = useMemo(() => dosageSuggestions(strength), [strength]);
+  const filteredSuggestions = useMemo(() => suggestions.filter(option => option.toLowerCase().includes(dosageSearch.toLowerCase().trim())), [suggestions, dosageSearch]);
   const set = (patch: Partial<PrescriptionDetails>) => onChange({ ...value, ...patch });
 
   return (
@@ -118,8 +118,13 @@ export function PrescriptionFields({ value, onChange, strength }: {
       <div className="text-xs font-semibold text-[var(--text-primary)]">Prescription details</div>
       <div>
         <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Dosage</label>
-        <input className={inputClass} value={value.dosage} onChange={e => set({ dosage: e.target.value })} placeholder="e.g. 500 mg or 5 mL" />
-        {suggestions.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1.5">{suggestions.map(option => <button type="button" key={option} onClick={() => set({ dosage: option })} className="rounded-md border border-[var(--border-color)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-card)]">{option.replace(/\s*(mg|mcg|g|iu|units?)$/i, '$1').toUpperCase()}</button>)}</div>}
+        <div className="relative">
+          <input className={inputClass} value={dosageSearch} onFocus={() => setShowDosageOptions(true)} onBlur={() => setTimeout(() => setShowDosageOptions(false), 120)} onChange={e => { setDosageSearch(e.target.value); set({ dosage: e.target.value }); setShowDosageOptions(true); }} placeholder="Search or enter dosage (e.g. 5 mL)" autoComplete="off" />
+          {showDosageOptions && suggestions.length > 0 && <div className="absolute z-30 mt-1 max-h-40 w-full overflow-y-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] shadow-lg">
+            {filteredSuggestions.map(option => <button type="button" key={option} onMouseDown={e => e.preventDefault()} onClick={() => { set({ dosage: option }); setDosageSearch(option); setShowDosageOptions(false); }} className="block w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-main)]">{option.toUpperCase()}</button>)}
+            {filteredSuggestions.length === 0 && <div className="px-3 py-2 text-xs text-[var(--text-tertiary)]">No matching dose. You can enter a custom dose.</div>}
+          </div>}
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
