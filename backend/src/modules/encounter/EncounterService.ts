@@ -34,6 +34,11 @@ export class EncounterService extends BaseService {
     validateClinicalDocumentation(data as Record<string, any>);
     if (data.paymentMode === 'corporate' && !data.corporateAccountId) throw new ValidationError('Corporate Account ID is required');
 
+    if (data.patientId) {
+      const patient = await this.prisma.patient?.findUnique({ where: { id: data.patientId }, select: { isDeceased: true } });
+      if (patient?.isDeceased) throw new ValidationError('This patient is recorded as deceased. New attendances and admissions are not permitted.');
+    }
+
     // Keep facility-level NEW/OLD classification consistent with the repository path used by reports.
     const previousAttendance = await this.prisma.attendance.findFirst({
       where: { patientId: data.patientId, status: { not: 'cancelled' } },
@@ -267,7 +272,7 @@ export class EncounterService extends BaseService {
         include: { Admission: true, Bed: { include: { Ward: true } } },
       });
       if (!encounter) throw new NotFoundError('Encounter', data.attendanceId);
-      if (['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(encounter.status)) {
+      if (['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'].includes(encounter.status)) {
         throw new ConflictError('A closed encounter cannot be admitted; create or reopen the appropriate encounter first');
       }
       if (encounter.Admission && encounter.Admission.status !== 'cancelled') {
@@ -389,7 +394,7 @@ export class EncounterService extends BaseService {
       });
       if (!encounter) throw new NotFoundError('Encounter', encounterId);
 
-      const terminal = ['discharged', 'referred', 'absconded', 'completed', 'cancelled'];
+      const terminal = ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'];
       if (terminal.includes(encounter.status)) {
         throw new ValidationError(`Cannot discharge: encounter is already "${encounter.status}"`);
       }
@@ -487,7 +492,7 @@ export class EncounterService extends BaseService {
       });
       if (!encounter) throw new NotFoundError('Encounter', encounterId);
 
-      const terminal = ['discharged', 'referred', 'absconded', 'completed', 'cancelled'];
+      const terminal = ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'];
       if (terminal.includes(encounter.status)) {
         throw new ValidationError(`Cannot refer: encounter is already "${encounter.status}"`);
       }
@@ -593,14 +598,14 @@ export class EncounterService extends BaseService {
       });
       if (!encounter) throw new NotFoundError('Encounter', encounterId);
 
-      const terminal = ['discharged', 'referred', 'absconded', 'completed', 'cancelled'];
+      const terminal = ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'];
       if (terminal.includes(encounter.status)) {
         throw new ValidationError(`Cannot mark absconded: encounter is already "${encounter.status}"`);
       }
 
       const transition = await tx.attendance.updateMany({
         where: { id: encounterId, status: encounter.status },
-        data: { status: 'absconded', bedId: null, updatedById: userId },
+        data: { status: 'absconded', bedId: null, updatedById: userId, medicalNotes: [encounter.medicalNotes?.trim(), `[${(data.abscondDate ? new Date(data.abscondDate) : new Date()).toISOString()}] Patient absconded. ${data.notes?.trim() || 'No additional circumstances recorded.'}`].filter(Boolean).join('\n\n') },
       });
       if (transition.count !== 1) {
         throw new ValidationError('Encounter changed while absconding was being processed. Refresh and try again.');
@@ -640,6 +645,48 @@ export class EncounterService extends BaseService {
    * Mark an OPD visit as completed.
    * Refuses if an active admission exists — that must be discharged/referred/absconded first.
    */
+  /**
+   * Record a confirmed death against the active encounter. This is a clinical outcome,
+   * not an ordinary discharge; retain the patient and encounter history.
+   */
+  async recordDeathFromEncounter(encounterId: string, data: {
+    deathDateTime: string | Date; deathLocation: string; deathCause?: string; notes?: string;
+  }, userId: string) {
+    const deathDateTime = new Date(data.deathDateTime);
+    const deathLocation = String(data.deathLocation || '').trim();
+    if (Number.isNaN(deathDateTime.getTime())) throw new ValidationError('A valid date and time of death is required');
+    if (!deathLocation) throw new ValidationError('Location of death is required');
+    return this.prisma.$transaction(async (tx) => {
+      const encounter = await tx.attendance.findUnique({ where: { id: encounterId }, include: { Admission: true, Patient: true } });
+      if (!encounter) throw new NotFoundError('Encounter', encounterId);
+      if (!encounter.patientId || !encounter.Patient) throw new ValidationError('Death can only be recorded for a registered patient');
+      if (['discharged', 'referred', 'absconded', 'completed', 'cancelled', 'expired'].includes(encounter.status)) {
+        throw new ValidationError(`Cannot record death: encounter is already "${encounter.status}"`);
+      }
+      if (deathDateTime > new Date()) throw new ValidationError('Date and time of death cannot be in the future');
+      const transition = await tx.attendance.updateMany({
+        where: { id: encounterId, status: encounter.status },
+        data: { status: 'expired', clinicalOutcome: 'deceased', deathDateTime, deathLocation,
+          deathCause: data.deathCause?.trim() || null, deathNotes: data.notes?.trim() || null,
+          deathRecordedById: userId, bedId: null, updatedById: userId },
+      });
+      if (transition.count !== 1) throw new ConflictError('Encounter changed while death was being recorded. Refresh and try again.');
+      if (encounter.Admission && !encounter.Admission.dischargeDate) {
+        const existingNotes = Array.isArray(encounter.Admission.dailyNotes) ? encounter.Admission.dailyNotes as any[] : [];
+        await tx.admission.update({ where: { id: encounter.Admission.id }, data: {
+          dischargeDate: deathDateTime, dischargeStatus: 'expired',
+          dailyNotes: [...existingNotes, { id: `death-${encounterId}-${deathDateTime.getTime()}`,
+            noteType: 'death', notes: `Death recorded at ${deathLocation}. Cause: ${data.deathCause?.trim() || 'Not established'}. ${data.notes?.trim() || ''}`.trim(),
+            createdBy: userId, createdAt: new Date().toISOString() }],
+        } });
+      }
+      await tx.patient.update({ where: { id: encounter.patientId }, data: { isDeceased: true, deceasedAt: deathDateTime } });
+      await releaseBedForAttendance(tx, { id: encounter.id, bedId: encounter.bedId });
+      this.logInfo('Patient death recorded', { encounterId, patientId: encounter.patientId, userId, deathDateTime: deathDateTime.toISOString() });
+      return tx.attendance.findUniqueOrThrow({ where: { id: encounterId } });
+    });
+  }
+
   async completeEncounter(encounterId: string, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const encounter = await tx.attendance.findUnique({
@@ -648,7 +695,7 @@ export class EncounterService extends BaseService {
       });
       if (!encounter) throw new NotFoundError('Encounter', encounterId);
 
-      const terminal = ['discharged', 'referred', 'absconded', 'completed', 'cancelled'];
+      const terminal = ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'];
       if (terminal.includes(encounter.status)) {
         throw new ValidationError(`Cannot complete: encounter is already "${encounter.status}"`);
       }
@@ -721,7 +768,7 @@ export class EncounterService extends BaseService {
         throw new ValidationError('Only detention/observation patients can be converted');
       }
       if (
-        ['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(encounter.status) ||
+        ['discharged', 'referred', 'absconded', 'expired', 'completed', 'cancelled'].includes(encounter.status) ||
         encounter.Admission.dischargeDate
       ) {
         throw new ConflictError('A closed detention encounter cannot be converted to formal IPD');

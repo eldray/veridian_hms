@@ -278,6 +278,8 @@ model Patient {
   billingAddress   Json?
   employer         Json?
   imageUrl         String?
+  isDeceased       Boolean   @default(false)
+  deceasedAt       DateTime?
 
   registeredAt        DateTime @default(now())
   registeredBy        String
@@ -331,6 +333,7 @@ model Patient {
   @@index([surname])
   @@index([contact])
   @@index([createdAt])
+  @@index([isDeceased])
   @@index([residenceDistrict])
   @@index([residenceRegion])
 }
@@ -576,6 +579,11 @@ model Attendance {
   assessment                 String? @db.Text // Clinician's assessment/impression
   treatmentPlan              String? @db.Text // Intended management and patient instructions
   clinicalOutcome            ClinicalConditionOutcome? // Clinical condition at end of encounter, not workflow status
+  deathDateTime              DateTime?
+  deathLocation              String?
+  deathCause                 String? @db.Text
+  deathNotes                 String? @db.Text
+  deathRecordedById          String?
   allergyReviewStatus        AllergyReviewStatus? // Distinguishes no known allergies from not reviewed
   allergyReviewNotes         String? @db.Text
   allergyReviewedAt          DateTime?
@@ -692,6 +700,7 @@ model Attendance {
   @@index([encounterCategory])
   @@index([visitCategory])
   @@index([dateTime, status])
+  @@index([deathDateTime])
 }
 
 // ============================================================
@@ -3447,6 +3456,7 @@ enum AttendanceStatus {
   completed
   referred
   absconded
+  expired
   cancelled
 }
 

@@ -29,7 +29,7 @@ import { ProcedureModal } from '../components/medical-entries/modals/ProcedureMo
 import { MedicationModal } from '../components/medical-entries/modals/MedicationModal';
 import { ScanModal } from '../components/medical-entries/modals/ScanModal';
 import { ConsumableModal } from '../components/medical-entries/modals/ConsumableModal';
-import { deleteEncounterConsumableUse, getEncounterConsumableUses, finalizeEncounterClinicalRecord, dischargeFromEncounter, completeEncounter } from '../api';
+import { deleteEncounterConsumableUse, getEncounterConsumableUses, finalizeEncounterClinicalRecord, dischargeFromEncounter, abscondFromEncounter, recordDeathFromEncounter, completeEncounter } from '../api';
 import { ConsumableUsesPanel } from '../components/medical-entries/ConsumableUsesPanel';
 import { MedicalEntryEditModal, type MedicalEntryEditType } from '../components/medical-entries/MedicalEntryEditModal';
 import {
@@ -1139,6 +1139,33 @@ await getAttendance(selectedAttendanceId);
 toastError('Cannot finalize clinical record',
 err?.response?.data?.message || err.message || 'Complete all required clinical sections first.');
 }
+};
+const handleMarkAbsconded = async () => {
+if (!selectedAttendanceId || !currentAttendance) return;
+const confirmed = await confirmDialog({ title: 'Mark patient as absconded', message: 'Confirm that this patient left the facility without authorization. The encounter will be closed as Absconded and any occupied bed will be released.', confirmText: 'Mark as absconded', type: 'warning' });
+if (!confirmed) return;
+const notes = window.prompt('Record circumstances, last-seen details and contact attempts (optional):') || '';
+try {
+await abscondFromEncounter(selectedAttendanceId, { notes, abscondDate: new Date().toISOString() });
+success('Patient marked as absconded', 'The encounter is closed as Absconded. The patient record remains active.');
+await getAttendance(selectedAttendanceId); await getAttendances();
+} catch (err: any) { toastError('Could not mark patient as absconded', err?.response?.data?.message || err.message); }
+};
+const handleRecordDeath = async () => {
+if (!selectedAttendanceId || !currentAttendance) return;
+const confirmed = await confirmDialog({ title: 'Record patient death', message: 'This permanently marks the patient record as Deceased and closes this encounter as Expired. Only proceed after death has been clinically confirmed and authorized.', confirmText: 'Continue to death details', type: 'danger' });
+if (!confirmed) return;
+const dateInput = window.prompt('Date and time of death (YYYY-MM-DDTHH:mm).', new Date().toISOString().slice(0,16));
+if (!dateInput) return;
+const location = window.prompt('Location of death (e.g. OPD, Ward, Theatre):') || '';
+if (!location.trim()) { toastError('Location required', 'Enter where the death occurred.'); return; }
+const cause = window.prompt('Cause of death, if established (optional):') || '';
+const notes = window.prompt('Clinical circumstances / resuscitation notes (optional):') || '';
+try {
+await recordDeathFromEncounter(selectedAttendanceId, { deathDateTime: new Date(dateInput).toISOString(), deathLocation: location, deathCause: cause, notes });
+success('Death recorded', 'The patient is marked Deceased and the encounter is closed as Expired. This is not a death certificate.');
+await getAttendance(selectedAttendanceId); await getAttendances();
+} catch (err: any) { toastError('Could not record death', err?.response?.data?.message || err.message); }
 };
 const handleCompleteAttendance = async () => {
 if (!selectedAttendanceId || !currentAttendance) return;
@@ -2483,6 +2510,12 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-cyan-text)] px-4 
 className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-green-text)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-green-text)] hover:bg-[var(--icon-green-bg)] disabled:opacity-50">
 <CheckCircle className="w-3.5 h-3.5" /> {isClinicalFinalized ? 'Finalized' : 'Finalize & Sign'}
 </button>
+{currentAttendance?.status && !['discharged','referred','absconded','completed','cancelled','expired'].includes(currentAttendance.status) && currentAttendance?.patientId && (
+<>
+<button type="button" onClick={handleMarkAbsconded} className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-yellow-text)] px-3 py-1.5 text-xs font-semibold text-[var(--icon-yellow-text)] hover:bg-[var(--icon-yellow-bg)]">Mark as Absconded</button>
+{['admin','super_admin','doctor'].includes(String(user?.role || '').toLowerCase()) && <button type="button" onClick={handleRecordDeath} className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-red-text)] px-3 py-1.5 text-xs font-semibold text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)]">Record Death / Expired</button>}
+</>
+)}
 {currentAttendance?.encounterCategory === 'opd' && currentAttendance?.status === 'pending' && isClinicalFinalized && (
 <button type="button" onClick={handleCompleteAttendance}
 className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-green-text)] hover:opacity-85">

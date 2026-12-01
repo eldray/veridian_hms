@@ -85,6 +85,7 @@ export function createEncounterRoutes(prisma: PrismaClient): Router {
   router.post('/:id/refer', requireRole(['admin', 'super_admin', 'doctor']), controller.referEncounter);
   router.post('/:id/abscond', requireRole(['admin', 'super_admin', 'doctor', 'nurse', 'midwife']), controller.abscondEncounter);
   router.post('/:id/complete', requireRole(['admin', 'super_admin', 'doctor', 'nurse', 'midwife']), controller.completeEncounter);
+  router.post('/:id/death', requireRole(['admin', 'super_admin', 'doctor']), controller.recordDeath);
 
   // WARD CHARGES
   router.get('/:id/ward-charges', requireRole(['admin', 'doctor', 'nurse', 'midwife', 'records', 'accounts']), async (req, res, next) => {

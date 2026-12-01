@@ -9,9 +9,10 @@ import { useAttendanceStore } from '../store/attendanceStore';
 import { useAuthStore } from '../store/authStore';
 import { useToast } from '../store/toastStore';
 import { useLiveRefresh } from '../api/realtime';
+import { abscondFromEncounter, recordDeathFromEncounter } from '../api';
 import { ConfirmationModal } from '../components/ConfirmationModal';
 import {
-  Hospital, Calendar, Clock, CheckCircle, X,
+  Hospital, Calendar, Clock, CheckCircle, X, AlertTriangle,
   RefreshCw, FileText, Loader2, Eye,
   Building2, Moon, Sun, ArrowRight, LogOut,
   Hash, LayoutGrid, List, CircleDot, MapPin, Baby, Heart,
@@ -448,7 +449,7 @@ export default function Admissions() {
     const filtered = allAdmissions.filter((admission) => {
       const isCancelled = admission.status === 'cancelled';
       const isDischarged =
-        admission.dischargeDate !== null || admission.attendance?.status === 'discharged';
+        admission.dischargeDate !== null || ['discharged', 'absconded', 'expired', 'referred', 'completed'].includes(admission.attendance?.status);
 
       // The admissions page is also the current inpatient census. Do not hide
       // an active inpatient simply because the original admission date is
@@ -479,7 +480,7 @@ export default function Admissions() {
     );
   }, [allAdmissions, patientById, searchQuery, getDateRange]);
 
-  const isClosed = (a: any) => a.dischargeDate !== null || a.attendance?.status === 'discharged';
+  const isClosed = (a: any) => a.dischargeDate !== null || ['discharged', 'absconded', 'expired', 'referred', 'completed'].includes(a.attendance?.status);
   const isCancelled = (a: any) => a.status === 'cancelled';
 
   const filteredAdmissions = useMemo(() => {
@@ -582,6 +583,31 @@ export default function Admissions() {
     } finally {
       setIsCancellingAdmission(false);
     }
+  };
+
+  const handleAbscondAdmission = async (admission: any) => {
+    if (!window.confirm('Confirm this inpatient left without authorization? The admission will be closed as Absconded and the bed released.')) return;
+    const notes = window.prompt('Record last-seen details, contact attempts and circumstances (optional):') || '';
+    try {
+      await abscondFromEncounter(admission.attendanceId, { notes, abscondDate: new Date().toISOString() });
+      success('Patient marked as absconded', 'The patient record remains active; the admission is closed as Absconded.');
+      await loadData();
+    } catch (err: any) { error('Abscondment failed', err?.response?.data?.message || err?.message || 'Unable to record abscondment'); }
+  };
+
+  const handleDeathAdmission = async (admission: any) => {
+    if (!window.confirm('Only continue if death has been clinically confirmed and authorized. This will permanently mark the patient as Deceased and close the admission as Expired.')) return;
+    const dateTime = window.prompt('Date and time of death (YYYY-MM-DDTHH:mm):', new Date().toISOString().slice(0,16));
+    if (!dateTime) return;
+    const location = window.prompt('Location of death (e.g. Ward, Theatre):') || '';
+    if (!location.trim()) { error('Location required', 'Enter the location where death occurred.'); return; }
+    const cause = window.prompt('Cause of death, if established (optional):') || '';
+    const notes = window.prompt('Clinical circumstances / resuscitation notes (optional):') || '';
+    try {
+      await recordDeathFromEncounter(admission.attendanceId, { deathDateTime: new Date(dateTime).toISOString(), deathLocation: location, deathCause: cause, notes });
+      success('Death recorded', 'Patient marked Deceased and admission closed as Expired. This does not generate a death certificate.');
+      await loadData();
+    } catch (err: any) { error('Death recording failed', err?.response?.data?.message || err?.message || 'Unable to record death'); }
   };
 
   const confirmDischarge = async () => {
@@ -907,6 +933,16 @@ export default function Admissions() {
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
+                            )}
+                            {!isDischarged && canDischarge && (
+                              <>
+                                <button onClick={() => handleAbscondAdmission(admission)} aria-label="Mark patient as absconded" title="Mark as Absconded" className="p-1.5 rounded-lg text-[var(--icon-yellow-text)] hover:bg-[var(--icon-yellow-bg)]">
+                                  <AlertTriangle className="w-3.5 h-3.5" />
+                                </button>
+                                <button onClick={() => handleDeathAdmission(admission)} aria-label="Record patient death" title="Record Death / Expired" className="p-1.5 rounded-lg text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)]">
+                                  <Heart className="w-3.5 h-3.5" />
+                                </button>
+                              </>
                             )}
                             {!isDischarged && canDischarge && (
                               <button

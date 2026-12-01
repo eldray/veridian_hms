@@ -604,6 +604,11 @@ export class EncounterController extends BaseController {
     return this.ok(res, result, 'Encounter marked absconded');
   });
 
+  recordDeath = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    const result = await this.service.recordDeathFromEncounter(req.params.id, req.body, req.user!.id);
+    return this.ok(res, result, 'Patient death recorded and encounter closed as expired');
+  });
+
   completeEncounter = this.asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const user = req.user!;
