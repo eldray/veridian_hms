@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
 
 export interface PrescriptionDetails {
   dosage: string;
@@ -29,10 +30,7 @@ export const EMPTY_PRESCRIPTION: PrescriptionDetails = {
 
 export function formatPrescriptionDetails(value: PrescriptionDetails): string {
   return [
-    value.dosage,
-    value.frequency && value.frequency.toUpperCase(),
-    value.duration && value.duration.replace(/\b(days?|dys|hrs?|hours?|weeks?|months?)\b/gi, unit => unit.toUpperCase()),
-    
+    formatPrescriptionDisplay(value.dosage, value.frequency, value.duration),
     value.instructions && `Instructions: ${value.instructions}`,
     value.quantityUnit && `Quantity unit: ${value.quantityUnit}`,
   ].filter(Boolean).join(' X ');
@@ -42,12 +40,16 @@ export function parsePrescriptionDetails(text?: string | null): PrescriptionDeta
   const result = { ...EMPTY_PRESCRIPTION };
   if (!text) return result;
   const parts = text.split(/\s*(?:·| X )\s*/i);
-  const hasLabeledFields = parts.some((part) => /^(Dose|Frequency|Duration|Route|Instructions|Quantity unit):\s*/i.test(part));
-  if (!hasLabeledFields) {
+  const hasCoreLabels = parts.some((part) => /^(Dose|Frequency|Duration|Route):\s*/i.test(part));
+  if (!hasCoreLabels) {
     result.dosage = parts[0] ?? '';
     result.frequency = parts[1] ?? '';
     result.duration = parts[2] ?? '';
-    result.instructions = parts.slice(3).join(' X ');
+    for (const part of parts.slice(3)) {
+      if (/^Instructions:\s*/i.test(part)) result.instructions = part.replace(/^Instructions:\s*/i, '');
+      else if (/^Quantity unit:\s*/i.test(part)) result.quantityUnit = part.replace(/^Quantity unit:\s*/i, '');
+      else if (!result.instructions) result.instructions = part;
+    }
     return result;
   }
   for (const part of parts) {
