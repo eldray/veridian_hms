@@ -185,7 +185,7 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
       .join(','),
     // The edit form stores the responsible clinician identifier in claim metadata.
     // Prefer that explicit value; generated item-level clinician data remains the fallback.
-    physicianID: String(claim?.metadata?.physicianId ?? '').trim() || firstPhysician(items),
+    physicianID: String(claim?.metadata?.physicianId ?? '').trim() || firstPhysician(items) || String(attendance?.User_Attendance_providerIdToUser?.licenseNumber ?? attendance?.user_Attendance_providerIdToUser?.licenseNumber ?? '').trim(),
     memberNo: memberNumber(patient),
     surname: String(patient?.surname ?? '').trim(),
     otherNames: String(patient?.otherNames ?? '').trim(),
