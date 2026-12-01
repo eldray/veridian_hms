@@ -153,15 +153,17 @@ export default function Laboratory() {
       : `Laboratory Waiting List (${filteredPatients.length} patients)`;
 
   const handlePatientClick = (item: any) => {
-    navigate(`/dashboard/laboratory/${item.patientId}`, {
+    const patient = {
+      id: item.patientId || undefined,
+      name: getPatientName(item),
+      folderNumber: getPatientFolderNumber(item),
+      age: item.patient?.age,
+      gender: item.patient?.gender,
+      isCounter: !item.patientId,
+    };
+    navigate(item.patientId ? `/dashboard/laboratory/${item.patientId}` : '/dashboard/laboratory/entry', {
       state: {
-        patient: {
-          id: item.patientId,
-          name: getPatientName(item),
-          folderNumber: getPatientFolderNumber(item),
-          age: item.patient?.age,
-          gender: item.patient?.gender,
-        },
+        patient,
         attendanceId: item.attendanceId,
         fromWaitingList: true,
         activeTab: isDone ? undefined : 'lab',
