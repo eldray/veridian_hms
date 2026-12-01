@@ -157,6 +157,31 @@ describe('sending one claim to CLAIM-it', () => {
     expect(prisma.insuranceClaimTrackingEvent).toBeUndefined();
   });
 
+  it('records a passed CLAIM-it XML response as submitted with the payer cost', async () => {
+    const xml = `<?xml version="1.0"?>
+      <response><reportDate>2026/12/01 06:42:pm</reportDate>
+        <passedClaims>1</passedClaims><failedClaims>0</failedClaims>
+        <warnedClaims>0</warnedClaims><savedClaims>1</savedClaims>
+        <totalCost>88.95</totalCost><timeTaken>00:00:02</timeTaken>
+        <claims><claim><index>1</index><claimID>NHIS-10001</claimID>
+          <cost>88.95</cost><initCost>88.95</initCost><outcome>passed</outcome>
+        </claim></claims>
+      </response>`;
+    mockNetwork(xml);
+    const { prisma, rows } = fakePrisma([claimFixture()]);
+    const service = await freshService(prisma);
+
+    const result = await service.submitClaim('claim_1', 'user_1');
+
+    expect(result).toMatchObject({
+      outcome: 'passed', cost: '88.95',
+      batch: { passedClaims: 1, failedClaims: 0, totalVolume: 1, totalCost: 88.95 },
+    });
+    expect(rows[0].outcome).toBe('passed');
+    expect(rows[0].payerCost).toBe('88.95');
+    expect(rows[0].reportSummary.rawResponse).toContain('<passedClaims>1</passedClaims>');
+  });
+
   it('keeps the payer error codes on the row so they survive a page refresh', async () => {
     mockNetwork({
       passedClaims: 0,

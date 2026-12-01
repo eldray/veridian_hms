@@ -183,6 +183,36 @@ describe('CLAIM-it import responses', () => {
     expect(report.claims![0].claim!.errors![0].info).toBe('CCC not found');
   });
 
+  it('parses CLAIM-it XML import counters and the accepted claim line', async () => {
+    const { client } = await freshClient({ CLAIMIT_FORMAT: 'xml' });
+    const reportXml = `<?xml version="1.0"?>
+      <response>
+        <reportDate>2026/12/01 06:42:pm</reportDate>
+        <passedClaims>1</passedClaims><failedClaims>0</failedClaims>
+        <warnedClaims>0</warnedClaims><savedClaims>1</savedClaims>
+        <skippedClaims>0</skippedClaims><totalCost>88.95</totalCost>
+        <timeTaken>00:00:02</timeTaken>
+        <claims><claim><index>1</index><claimID>NHIS-10002</claimID>
+          <cost>88.95</cost><initCost>88.95</initCost><outcome>passed</outcome>
+          <source><claimCheckCode>45111</claimCheckCode></source>
+        </claim></claims>
+      </response>`;
+    post.mockImplementation(async (url: string) => url.endsWith('/token')
+      ? tokenOk('tok-1')
+      : { status: 200, data: reportXml });
+
+    const report = await client.submitClaims(CLAIMS, XML);
+
+    expect(report).toMatchObject({
+      passedClaims: 1, warnedClaims: 0, failedClaims: 0, savedClaims: 1,
+      totalVolume: 1, totalCost: 88.95, timeTaken: '00:00:02',
+    });
+    expect(report.claims?.[0].claim).toMatchObject({
+      claimID: 'NHIS-10002', outcome: 'PASSED', cost: '88.95',
+    });
+    expect(report.rawResponse).toContain('<passedClaims>1</passedClaims>');
+  });
+
   it('keeps an XML answer readable instead of calling it a successful empty import', async () => {
     const { client } = await freshClient({ CLAIMIT_FORMAT: 'xml' });
     post.mockImplementation(async (url: string) => {

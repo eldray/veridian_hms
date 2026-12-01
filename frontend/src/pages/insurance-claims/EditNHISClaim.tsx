@@ -1014,14 +1014,16 @@ export default function EditNHISClaim() {
   const [claimitBusy, setClaimItBusy] = useState(false);
 
   const isDraft = currentClaim?.status === 'draft';
+  const isFinalized = currentClaim?.status === 'finalized';
+  const canEnterEditMode = isDraft || (isFinalized && !currentClaim?.batchId);
   const [isEditMode, setIsEditMode] = useState(false);
-  const canEditClaim = isDraft && isEditMode;
+  const canEditClaim = canEnterEditMode && isEditMode;
 
   const handleRefreshClaim = async () => {
-    if (isDraft) {
+    if (canEditClaim) {
       const confirmed = await confirmDialog({
         title: 'Refresh claim form?',
-        message: 'Any unsaved changes to this draft will be lost. Refresh the form and reload the saved claim?',
+        message: 'Any unsaved claim changes will be lost. Refresh the form and reload the saved claim?',
         confirmText: 'Refresh',
         type: 'warning',
       });
@@ -1029,7 +1031,7 @@ export default function EditNHISClaim() {
     }
     navigate(0);
   };
-  const isFinalized = currentClaim?.status === 'finalized';
+
   const attendanceForAge = a(currentClaim);
   const encounterServiceDate = primaryServiceType === 'IPD'
     ? (admissionDate || attendanceForAge?.Admission?.admissionDate || attendanceForAge?.admission?.admissionDate)
@@ -1568,7 +1570,7 @@ export default function EditNHISClaim() {
   };
 
   const handleSave = async () => {
-    if (!isDraft) return false;
+    if (!isDraft && !canEditClaim) return false;
     const { isValid, errors } = validateNHISClaim();
     if (!isValid) {
       toastError('Validation Failed', errors.join(', '));
@@ -1650,6 +1652,10 @@ export default function EditNHISClaim() {
   };
   const handleDownloadXml = async () => {
     try {
+      if (canEditClaim) {
+        const saved = await handleSave();
+        if (!saved) return;
+      }
       await downloadClaimXml(id!);
       success('XML ready', 'Claim XML file is downloading');
     } catch (err: any) {
@@ -1675,6 +1681,10 @@ export default function EditNHISClaim() {
    * is not registered" — not a generic "submission failed".
    */
   const handleSendToClaimIt = async () => {
+    if (canEditClaim) {
+      const saved = await handleSave();
+      if (!saved) return;
+    }
     setClaimItBusy(true);
     setClaimItHeld([]);
     try {
@@ -1745,7 +1755,7 @@ export default function EditNHISClaim() {
             <span className={`text-xs px-2 py-1 rounded ${isDraft ? 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]' : 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'}`}>
               {isDraft ? 'DRAFT' : 'FINALIZED'}
             </span>
-            {isDraft && <button type="button" aria-pressed={canEditClaim} onClick={() => setIsEditMode(value => !value)} className="text-xs px-3 py-1.5 rounded border border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]">{canEditClaim ? 'Disable editing' : 'Edit claim'}</button>}
+            {canEnterEditMode && <button type="button" aria-pressed={canEditClaim} onClick={() => setIsEditMode(value => !value)} className="text-xs px-3 py-1.5 rounded border border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]">{canEditClaim ? 'Disable editing' : 'Edit claim'}</button>}
           </div>
         }
         onClose={goBack}

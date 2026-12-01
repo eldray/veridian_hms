@@ -194,6 +194,72 @@ export const parseClaimItHtmlReport = (html: string): ClaimItReport | null => {
   };
 };
 
+/**
+ * CLAIM-it's XML API can return the same import report as XML rather than JSON.
+ * Parse the root counters and each claim line so a successful import is not shown as
+ * an unrecognised/unknown response simply because Axios returned a string.
+ */
+export const parseClaimItXmlReport = (xml: string): ClaimItReport | null => {
+  if (!/<response\b/i.test(xml) || !/<claims\b/i.test(xml)) return null;
+  const decode = (value: string): string => value
+    .replace(/^\s*<!\[CDATA\[/i, '').replace(/\]\]>\s*$/i, '')
+    .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"')
+    .replace(/&apos;|&#39;/gi, "'").replace(/&amp;/gi, '&')
+    .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
+    .trim();
+  const innerXml = (source: string, name: string): string | undefined =>
+    source.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>', 'i'))?.[1];
+  const tag = (source: string, name: string): string | undefined => {
+    const value = innerXml(source, name);
+    return value == null ? undefined : decode(value.replace(/<[^>]+>/g, ' '));
+  };
+  const numeric = (source: string, name: string): number | undefined => {
+    const value = tag(source, name);
+    if (value == null || value === '') return undefined;
+    const parsed = Number(value.replace(/,/g, ''));
+    return Number.isFinite(parsed) ? parsed : undefined;
+  };
+  const issueList = (source: string, container: string): ClaimItValidationIssue[] => {
+    const body = innerXml(source, container) ?? '';
+    const entries = [...body.matchAll(/<(?:entry|error|warning)\b[^>]*>([\s\S]*?)<\/(?:entry|error|warning)\s*>/gi)];
+    return entries.map((entry) => ({
+      code: tag(entry[1], 'code') ?? '',
+      info: tag(entry[1], 'info') ?? tag(entry[1], 'message') ?? '',
+      help: tag(entry[1], 'help') ?? '',
+    })).filter((item) => item.code || item.info || item.help);
+  };
+  const claimsBody = innerXml(xml, 'claims') ?? '';
+  const rows = [...claimsBody.matchAll(/<claim\b[^>]*>([\s\S]*?)<\/claim\s*>/gi)].map((match, index) => {
+    const source = match[1];
+    return {
+      index: numeric(source, 'index') ?? index + 1,
+      claimID: tag(source, 'claimID') ?? tag(source, 'refID'),
+      outcome: tag(source, 'outcome')?.toUpperCase(),
+      cost: tag(source, 'cost'),
+      initCost: tag(source, 'initCost'),
+      diff: tag(source, 'diff'),
+      errors: issueList(source, 'errors'),
+      warnings: issueList(source, 'warnings'),
+    } as ClaimItReportClaim;
+  });
+  const passedClaims = numeric(xml, 'passedClaims') ?? rows.filter((row) => /^(SAVED|UPDATED|PASS)/i.test(row.outcome ?? '')).length;
+  const warnedClaims = numeric(xml, 'warnedClaims') ?? rows.filter((row) => /^WARN/i.test(row.outcome ?? '')).length;
+  const failedClaims = numeric(xml, 'failedClaims') ?? rows.filter((row) => /^(ERROR|FAIL)/i.test(row.outcome ?? '')).length;
+  const totalCost = numeric(xml, 'totalCost') ?? rows.reduce((sum, row) => sum + (Number(row.cost) || 0), 0);
+  const totalVolume = numeric(xml, 'totalVolume') ?? rows.length;
+  if (!rows.length && passedClaims + warnedClaims + failedClaims === 0) return null;
+  return {
+    reportDate: tag(xml, 'reportDate'),
+    passedClaims, warnedClaims, failedClaims,
+    savedClaims: numeric(xml, 'savedClaims') ?? rows.filter((row) => /^SAVED/i.test(row.outcome ?? '')).length,
+    totalVolume, totalCost, timeTaken: tag(xml, 'timeTaken'),
+    success: failedClaims === 0,
+    claims: rows.map((claim) => ({ claim })),
+    rawResponse: xml.slice(0, 4000),
+  };
+};
+
 export interface ClaimItReadiness {
   enabled: boolean;
   configured: boolean;
@@ -442,6 +508,8 @@ export class ClaimItClient {
       const text = String(data ?? '');
       const htmlReport = parseClaimItHtmlReport(text);
       if (htmlReport) return htmlReport;
+      const xmlReport = parseClaimItXmlReport(text);
+      if (xmlReport) return { ...xmlReport, rawResponse: scrubCredentials(text).slice(0, 4000) };
       // A 2xx response alone is not proof of acceptance. Preserve the body for inspection and
       // leave the claim unconfirmed until a recognised claim-level outcome is parsed.
       return { rawResponse: scrubCredentials(text).slice(0, 4000) || '(empty response body)' };
