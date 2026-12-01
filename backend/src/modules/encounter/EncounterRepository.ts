@@ -12,6 +12,8 @@ import { decreaseDepartmentStockBalance, increaseDepartmentStockBalance } from '
 import { releaseBedForAttendance } from '../bed/bedOccupancy';
 import { appendStockMovementAudit } from '../stockTransaction/stockMovementAudit';
 import { appendClinicalRecordAudit } from './clinicalAudit';
+import { appendRefundFinancialAudit, appendStructuredFinancialAudit } from '../bill/financialAudit';
+import { roundMoney, refundableAmount } from '../../utils/refunds';
 import { appendAuditLogWithinTransaction } from '../../services/auditChain';
 
 /** BMI uses the stored metric units: weight in kg and height in cm. */
@@ -1782,6 +1784,179 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     });
   }
 
+
+  /**
+   * Keep the medication's bill line in step with the actual quantity dispensed.
+   * An increase re-opens the outstanding balance. A decrease refunds only money
+   * traceably allocated to this medication; it never guesses which payment funded
+   * an unallocated line.
+   */
+  private async adjustDispensedMedicationBill(
+    tx: any,
+    attendanceId: string,
+    medicationId: string,
+    nextQuantity: number,
+    actorId: string,
+    reason?: string,
+  ) {
+    const line = await tx.billLineItem.findFirst({
+      where: { sourceKey: `medication:${medicationId}`, isVoided: false },
+      include: { bill: true },
+    });
+    if (!line || line.bill.attendanceId !== attendanceId) {
+      return { amountAdded: 0, refundAmount: 0, outstandingAdded: 0 };
+    }
+    if (line.bill.status === 'cancelled') {
+      throw new ConflictError('The medication bill is cancelled; reconcile it before changing the dispensed quantity.');
+    }
+    const oldQuantity = Number(line.quantity);
+    if (!Number.isSafeInteger(oldQuantity) || oldQuantity <= 0) {
+      throw new ConflictError('The medication bill line has an invalid quantity; reconcile the bill before correcting it.');
+    }
+    if (oldQuantity === nextQuantity) return { amountAdded: 0, refundAmount: 0, outstandingAdded: 0 };
+
+    // Preserve the original billed unit economics (including payer allocation,
+    // discount and tax) rather than looking up today's catalogue price.
+    const scale = nextQuantity / oldQuantity;
+    const money = (value: any) => roundMoney(Number(value ?? 0) * scale);
+    const updatedLine = await tx.billLineItem.update({
+      where: { id: line.id },
+      data: {
+        quantity: nextQuantity,
+        lineTotal: money(line.lineTotal),
+        vatAmount: money(line.vatAmount),
+        patientPayableAmount: money(line.patientPayableAmount),
+        insuranceCoveredAmount: money(line.insuranceCoveredAmount),
+        discount: money(line.discount),
+      },
+    });
+
+    const activeLines = await tx.billLineItem.findMany({
+      where: { billId: line.billId, isVoided: false },
+      select: {
+        lineTotal: true, vatAmount: true, patientPayableAmount: true,
+        insuranceCoveredAmount: true, pricingBasis: true,
+      },
+    });
+    const asNumber = (value: any) => value == null ? 0 : Number(value.toString());
+    const subtotal = roundMoney(activeLines.reduce((sum: number, item: any) => sum + asNumber(item.lineTotal), 0));
+    const taxAmount = roundMoney(activeLines.reduce((sum: number, item: any) => sum + asNumber(item.vatAmount), 0));
+    const insuranceCovered = roundMoney(activeLines.reduce((sum: number, item: any) => sum + asNumber(item.insuranceCoveredAmount), 0));
+    const grossPatientLiability = roundMoney(activeLines.reduce((sum: number, item: any) => {
+      const patientAmount = asNumber(item.patientPayableAmount);
+      const insuranceAmount = asNumber(item.insuranceCoveredAmount);
+      return sum + (item.pricingBasis === 'cash' && patientAmount === 0 && insuranceAmount === 0
+        ? asNumber(item.lineTotal)
+        : patientAmount);
+    }, 0));
+    const patientPayable = roundMoney(Math.max(0, grossPatientLiability - asNumber(line.bill.waiverAmount)) + taxAmount);
+    const totalAmount = roundMoney(subtotal + taxAmount);
+    const previousPatientPayable = asNumber(line.bill.patientPayable);
+    const liabilityReduction = roundMoney(Math.max(0, previousPatientPayable - patientPayable));
+    const paidBefore = asNumber(line.bill.paidAmount);
+    let refundRemaining = liabilityReduction;
+    let refundTotal = 0;
+    const refundRows: any[] = [];
+
+    if (refundRemaining > 0 && paidBefore > 0) {
+      const payments = await tx.payment.findMany({
+        where: {
+          billId: line.billId,
+          isVoided: false,
+          allocations: { some: { billLineItemId: line.id } },
+        },
+        include: {
+          refunds: { select: { amount: true } },
+          allocations: { where: { billLineItemId: line.id }, select: { amount: true } },
+        },
+        orderBy: { transactionDate: 'asc' },
+      });
+      for (const payment of payments) {
+        if (refundRemaining <= 0) break;
+        const alreadyRefunded = (payment.refunds || []).reduce((sum: number, refund: any) => sum + asNumber(refund.amount), 0);
+        const paymentRefundable = refundableAmount(asNumber(payment.amount), alreadyRefunded);
+        const allocated = (payment.allocations || []).reduce((sum: number, allocation: any) => sum + asNumber(allocation.amount), 0);
+        const availableForThisLine = Math.min(paymentRefundable, allocated);
+        const amount = roundMoney(Math.min(refundRemaining, availableForThisLine));
+        if (amount <= 0) continue;
+        const refund = await tx.refund.create({
+          data: {
+            refundNumber: getCounterService().nextRefundNumber(),
+            billId: line.billId,
+            paymentId: payment.id,
+            amount,
+            refundMethod: payment.paymentMethod,
+            reference: payment.reference || null,
+            reason: String(reason || 'Dispensed medication quantity reduced').trim(),
+            processedById: actorId,
+          },
+        });
+        refundRows.push({ refund, payment });
+        refundTotal = roundMoney(refundTotal + amount);
+        refundRemaining = roundMoney(refundRemaining - amount);
+      }
+    }
+
+    const paidAfter = roundMoney(paidBefore - refundTotal);
+    // If the reduced charge would leave an overpayment but no linked payment can
+    // safely be refunded, roll the whole stock + billing correction back.
+    if (paidAfter > patientPayable) {
+      throw new ConflictError(
+        'This medication has payment history that is not allocated to its bill line. The quantity cannot be reduced automatically until Accounts reconciles the payment allocation.',
+      );
+    }
+    const balance = roundMoney(Math.max(0, patientPayable - paidAfter));
+    const updatedBill = await tx.bill.update({
+      where: { id: line.billId },
+      data: {
+        subtotal, taxAmount, totalAmount, insuranceCovered, patientPayable,
+        paidAmount: paidAfter, balance,
+        status: balance <= 0 ? 'paid' : paidAfter > 0 ? 'partial' : 'pending',
+        updatedById: actorId,
+      },
+    });
+
+    for (const row of refundRows) {
+      await appendRefundFinancialAudit(tx, actorId, row.refund, line.bill, updatedBill, 'dispensed_medication_quantity_correction');
+    }
+    await appendStructuredFinancialAudit(
+      tx, actorId, 'BillLineItem', updatedLine.id, 'update',
+      {
+        quantity: oldQuantity,
+        lineTotal: asNumber(line.lineTotal),
+        patientPayableAmount: asNumber(line.patientPayableAmount),
+      },
+      {
+        quantity: nextQuantity,
+        lineTotal: asNumber(updatedLine.lineTotal),
+        patientPayableAmount: asNumber(updatedLine.patientPayableAmount),
+      },
+      { source: 'dispensed_medication_quantity_correction', medicationId },
+    );
+
+    if (typeof tx.bill.aggregate === 'function' && tx.attendance?.update) {
+      const totals = await tx.bill.aggregate({
+        where: { attendanceId, status: { not: 'cancelled' }, paymentMode: { notIn: ['private_insurance', 'corporate'] } },
+        _sum: { totalAmount: true, paidAmount: true, balance: true },
+      });
+      await tx.attendance.update({
+        where: { id: attendanceId },
+        data: {
+          totalBill: asNumber(totals._sum.totalAmount),
+          paidAmount: asNumber(totals._sum.paidAmount),
+          outstandingBalance: asNumber(totals._sum.balance),
+        },
+      });
+    }
+
+    const amountAdded = roundMoney(Math.max(0, patientPayable - previousPatientPayable));
+    return {
+      amountAdded,
+      refundAmount: refundTotal,
+      outstandingAdded: roundMoney(Math.max(0, balance - asNumber(line.bill.balance))),
+    };
+  }
+
   async updateMedication(encounterId: string, medicationId: string, data: any, userId: string) {
     const actorId = await this.requireActorId(userId);
     return this.prisma.$transaction(async (tx) => {
@@ -1856,6 +2031,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
 
       const isDispensing = data.status === 'dispensed' && med.status !== 'dispensed';
       let isDispensedQuantityCorrection = false;
+      let financialAdjustment = { amountAdded: 0, refundAmount: 0, outstandingAdded: 0 };
       if (med.status === 'dispensed' && data.quantity !== undefined &&
           Number(data.quantity) !== Number(med.dispensedQuantity ?? med.quantity)) {
         if (med.administeredAt || await tx.medicationDose.count({ where: { medicationId, status: 'administered' } }) > 0) {
@@ -1864,7 +2040,6 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         await this.requireUnfinalizedClinicalEncounter(encounterId, tx);
         await this.requirePharmacyCorrectionRole(tx, actorId);
         await this.ensureClinicalOrderNotClaimed(tx, 'medicationId', medicationId);
-        await this.ensureMedicationBillUnpaid(tx, encounterId, medicationId);
         const nextQuantity = Number(data.quantity);
         // Claim the expected current quantity first. Concurrent correction requests
         // cannot both adjust the stock ledgers from the same previous quantity.
@@ -1882,6 +2057,9 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         }
         await this.correctDispensedMedicationStock(
           tx, med, nextQuantity, actorId, data.returnConfirmed === true, data.returnReason,
+        );
+        financialAdjustment = await this.adjustDispensedMedicationBill(
+          tx, encounterId, medicationId, nextQuantity, actorId, data.returnReason,
         );
         updateData.dispensedQuantity = nextQuantity;
         isDispensedQuantityCorrection = true;
@@ -2160,7 +2338,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
           clinicalValuesOmitted: true,
         });
       }
-      return updated;
+      return isDispensedQuantityCorrection ? { ...updated, financialAdjustment } : updated;
     });
   }
 
