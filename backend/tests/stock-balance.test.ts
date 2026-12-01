@@ -743,6 +743,8 @@ describe('clinical dispensing calendar-day expiry', () => {
           id: 'med-1', attendanceId: 'enc-1', status: 'prescribed', quantity: 1,
           stockItemId: 'item-1',
           StockItem: { id: 'item-1', isActive: true, isMedication: true, currentStock: 10, costPrice: 2 },
+          ServiceCatalog: { pricing: [{ cashPrice: 8, nhisPrice: 5, insurancePrice: 7, corporatePrice: 6 }] },
+          Attendance: { paymentMode: 'cash' },
         }),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         update: vi.fn().mockResolvedValue({ id: 'med-1', status: 'dispensed' }),
@@ -786,6 +788,9 @@ describe('clinical dispensing calendar-day expiry', () => {
         transactionType: 'sale',
       }),
     });
+    expect(tx.medication.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ dispensedUnitPrice: 8 }),
+    }));
   });
 });
 
