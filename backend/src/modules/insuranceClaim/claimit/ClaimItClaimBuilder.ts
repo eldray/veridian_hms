@@ -129,13 +129,26 @@ const memberNumber = (patient: any): string => {
   return /^\d{8}$|^\d{10}$/.test(raw) ? raw : String(patient?.nhisNumber ?? '').trim();
 };
 
-/** Keep only the NHIS prescription fields accepted in the medicine XML. */
-const nhisPrescriptionText = (value: unknown): string => String(value ?? '')
-  .split(/\s*(?:·| X )\s*/i)
-  .filter((part) => !/^(?:Route|Instructions|Quantity unit):\s*/i.test(part.trim()))
-  .join(' ')
-  .replace(/\s+/g, ' ')
-  .trim();
+/** Keep only CLAIM-it dose, frequency and duration; recover older rows from their immutable prescription snapshot. */
+const nhisPrescriptionText = (value: unknown, snapshot?: any): string => {
+  const stored = String(value ?? '')
+    .split(/\\s*(?:·| X )\\s*/i)
+    .filter((part) => !/^(?:Route|Instructions|Quantity unit):\\s*/i.test(part.trim()))
+    .join(' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+  if (stored) return stored;
+  const dose = String(snapshot?.dosageText ?? snapshot?.dosage ?? '').trim();
+  const frequency = String(snapshot?.frequencyText ?? snapshot?.frequencyCode ?? '').trim().toUpperCase();
+  const durationText = String(snapshot?.durationText ?? '').trim();
+  const durationValue = snapshot?.durationValue;
+  const durationUnit = String(snapshot?.durationUnit ?? '').trim();
+  const duration = durationText || (durationValue != null ? `${durationValue} ${durationUnit || 'Days'}` : '');
+  const normalDuration = duration.replace(/\\b(days?|dys?)\\b/i, 'Days')
+    .replace(/\\b(hrs?|hours?)\\b/i, 'Hrs')
+    .replace(/\\b(weeks?)\\b/i, 'Weeks');
+  return [[dose, frequency].filter(Boolean).join(' '), normalDuration].filter(Boolean).join(' X ').trim();
+};
 
 
 /**
@@ -178,7 +191,7 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
     medicineCode: String(item?.code ?? ''),
     dispensedQty: Number(item?.quantity ?? 1),
     serviceDate: isoDate(item?.serviceDate ?? claim?.createdAt),
-    prescription: { unparsed: nhisPrescriptionText(item?.prescriptionText) },
+    prescription: { unparsed: nhisPrescriptionText(item?.prescriptionText, item?.prescriptionSnapshot) },
   }));
 
   const relationship = patient?.insuranceDetails?.relationship;
