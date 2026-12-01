@@ -315,6 +315,7 @@ export class ClaimItSubmissionService {
             attemptNo: Number(row?.attemptNo ?? 1),
             cost: null,
             initCost: null,
+            costDifference: null,
             errors: [],
             warnings: [],
             batch: this.summariseCounters({}),
