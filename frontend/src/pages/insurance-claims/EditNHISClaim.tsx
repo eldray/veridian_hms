@@ -766,13 +766,13 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
           <div className="max-h-44 overflow-y-auto space-y-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
             <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
             {searchTerm.trim() && filtered.length === 0 && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">No prescribed medicine matches this search.</p>}
-            {capPickerRows(filtered).map(item => (
+            {searchTerm.trim() ? capPickerRows(filtered).map(item => (
               <button type="button" key={item.medicationId || item.stockItemId} onClick={() => { setSelectedItem(item); setQuantity(item.quantity); setClaimCode(item.code); setClaimDescription(item.description); setSearchTerm(item.description); }}
                 className={`w-full rounded-md px-3 py-2 text-left transition-colors ${selectedItem?.medicationId === item.medicationId ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-primary)] hover:bg-[var(--bg-card)]'}`}>
                 <span className="block text-sm font-medium">{item.description}</span>
                 <span className="block text-xs text-[var(--text-secondary)]">{item.code} · {item.sourceStatus || 'recorded'} · supplied {item.dispensedQuantity ?? item.quantity}</span>
               </button>
-            ))}
+            )) : null}
             {!searchTerm.trim() && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">Type a medicine name or NHIS code, then select the prescribed medicine.</p>}
           </div>
           <div className="grid grid-cols-2 gap-3">
