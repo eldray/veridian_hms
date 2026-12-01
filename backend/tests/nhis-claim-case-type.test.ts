@@ -200,6 +200,53 @@ describe('NHIS claim generation follows the case the encounter is', () => {
     expect(claim.totalClaimAmount).toBe(160);
   });
 
+  it('excludes medicines with missing NHIS coverage rules without blocking claim generation', async () => {
+    const medicine = {
+      id: 'med-uncovered', name: 'Paracetamol Infusion, 1g/100mL', status: 'dispensed',
+      quantity: 1, dispensedQuantity: 1, stockItemId: 'stock-uncovered',
+      serviceCatalogId: 'catalog-uncovered', ServiceCatalog: { id: 'catalog-uncovered' },
+      StockItem: { id: 'stock-uncovered', name: 'Paracetamol Infusion, 1g/100mL', drugCode: 'DRUG-UNLISTED', isNHISCovered: false },
+    };
+    const { tx, run } = generate({
+      attendanceType: 'general_consultation',
+      encounterCategory: 'opd',
+      diagnosisTariffs: [{ tariff: tariff('OPDC06A'), isPrimary: true }],
+      medications: [medicine],
+    });
+    tx.stockItemPayerRule.findUnique.mockResolvedValue(null);
+
+    const { claim } = await run();
+
+    expect(lines(claim).some((item: any) => item.itemCategory === 'medicine')).toBe(false);
+    expect(claim.totalClaimAmount).toBe(100);
+    expect(tx.insuranceClaim.create).toHaveBeenCalledOnce();
+  });
+
+  it('excludes medicines whose NHIS coverage has expired without blocking claim generation', async () => {
+    const medicine = {
+      id: 'med-expired', name: 'Expired coverage medicine', status: 'dispensed',
+      quantity: 1, dispensedQuantity: 1, stockItemId: 'stock-expired',
+      serviceCatalogId: 'catalog-expired', ServiceCatalog: { id: 'catalog-expired' },
+      StockItem: { id: 'stock-expired', name: 'Expired coverage medicine', drugCode: 'DRUG-EXPIRED', isNHISCovered: true },
+    };
+    const { tx, run } = generate({
+      attendanceType: 'general_consultation',
+      encounterCategory: 'opd',
+      diagnosisTariffs: [{ tariff: tariff('OPDC06A'), isPrimary: true }],
+      medications: [medicine],
+    });
+    tx.stockItemPayerRule.findUnique.mockResolvedValue({
+      isCovered: true, authorizationRequired: false, prescribingLevel: 'A',
+      effectiveFrom: new Date('2025-01-01'), effectiveTo: new Date('2026-01-01'),
+      tariffPrice: 5, copaymentMode: 'none', copaymentAmount: null, copaymentPercentage: null,
+    });
+
+    const { claim } = await run();
+
+    expect(lines(claim).some((item: any) => item.itemCategory === 'medicine')).toBe(false);
+    expect(tx.insuranceClaim.create).toHaveBeenCalledOnce();
+  });
+
   it('generates a medicine claim when prior authorisation is blank (Not Required)', async () => {
     const medicine = {
       id: 'med-1', name: 'Amoxicillin 500mg', status: 'dispensed',
