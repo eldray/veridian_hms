@@ -697,7 +697,8 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     : null);
   const setSelectedItem = setPickedItem;
 
-  const maxQuantity = selectedItem?.dispensedQuantity ?? editing?.dispensedQuantity ?? selectedItem?.quantity ?? 0;
+  // Claim quantity is entered by the claims officer; a zero/missing dispensed
+  // quantity must not lock the claim editor to a maximum of zero.
   const unitPrice = selectedItem?.unitPrice ?? (editing?.unitPrice ?? 0);
   const selectedStrength = (selectedItem as any)?.strength || selectedItem?.description?.match(/\b\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)(?:\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml)?/i)?.[0];
 
@@ -706,7 +707,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     (item.code || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const quantityIsValid = Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 0 && Number(quantity) <= maxQuantity;
+  const quantityIsValid = Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 0 && Number(quantity) <= 10000;
 
   const handleAdd = () => {
     if (!selectedItem || !quantityIsValid || !claimCode.trim() || !claimDescription.trim()) return;
@@ -762,8 +763,8 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Claim quantity (0 to {maxQuantity} supplied)</label>
-              <input type="number" min="0" max={maxQuantity} step="1" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? 0 : Number(e.target.value))} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Claim quantity</label>
+              <input type="number" min="0" max="10000" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? 0 : Number(e.target.value))} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium text-[var(--text-secondary)]">Service Date</label>
@@ -800,20 +801,13 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-sm">{item.description}</span>
-                  <span className="text-xs font-semibold">GHS {Number(item.unitPrice).toFixed(2)}</span>
                 </div>
                 <div className="text-xs text-[var(--text-secondary)]">Code: {item.code} · {item.dispensedQuantity ?? item.quantity} supplied · {item.sourceStatus || 'recorded'}{item.reviewReason ? ` · ${item.reviewReason}` : ''}</div>
               </button>
             ))}
           </div>
-          {selectedItem && (
-            <div className="space-y-1">
-              <p className="text-xs text-[var(--text-secondary)]">
-                Current NHIS unit amount: GHS {Number(selectedItem.unitPrice).toFixed(2)}. Estimated line: GHS{' '}
-                {(Math.max(0, Number(quantity) || 0) * unitPrice).toFixed(2)}.
-              </p>
-              {!quantityIsValid && <p className="text-xs text-red-500">Enter a whole-number quantity from 0 to {maxQuantity} (the supplied quantity).</p>}
-            </div>
+          {!quantityIsValid && (
+            <p className="text-xs text-red-500">Enter a whole-number claim quantity from 0 to 10,000.</p>
           )}
         </div>
         <div className="p-4 border-t border-[var(--border-color)] flex gap-2">
