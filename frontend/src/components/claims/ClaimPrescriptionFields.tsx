@@ -29,13 +29,13 @@ export const EMPTY_PRESCRIPTION: PrescriptionDetails = {
 
 export function formatPrescriptionDetails(value: PrescriptionDetails): string {
   return [
-    value.dosage && `Dose: ${value.dosage}`,
-    value.frequency && `Frequency: ${value.frequency}`,
-    value.duration && `Duration: ${value.duration}`,
+    value.dosage,
+    value.frequency && value.frequency.toUpperCase(),
+    value.duration && value.duration.replace(/\\b(days?|dys|hrs?|hours?|weeks?|months?)\\b/gi, unit => unit.toUpperCase()),
     
     value.instructions && `Instructions: ${value.instructions}`,
     value.quantityUnit && `Quantity unit: ${value.quantityUnit}`,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' X ');
 }
 
 export function parsePrescriptionDetails(text?: string | null): PrescriptionDetails {
@@ -95,10 +95,10 @@ export function PrescriptionFields({ value, onChange, strength }: {
   const [showDurations, setShowDurations] = useState(false);
   useEffect(() => setDurationSearch(value.duration || ''), [value.duration]);
   const durations = useMemo(() => [
-    ...Array.from({ length: 30 }, (_, i) => `${i + 1} days`),
+    ...Array.from({ length: 30 }, (_, i) => `${i + 1} DAYS`),
     ...[1, 2, 3, 4, 6, 8, 12].map(weeks => `${weeks} weeks`),
     ...[1, 2, 3].map(months => `${months} months`),
-    '24 hours', '48 hours',
+    '24 HRS', '48 HRS',
   ].filter(option => option.toLowerCase().includes(durationSearch.toLowerCase())), [durationSearch]);
   const suggestions = useMemo(() => dosageSuggestions(strength), [strength]);
   const set = (patch: Partial<PrescriptionDetails>) => onChange({ ...value, ...patch });
