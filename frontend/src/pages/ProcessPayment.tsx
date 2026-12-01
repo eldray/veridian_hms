@@ -233,6 +233,7 @@ export default function ProcessPayment() {
       // Receipt generation is deliberately separate from payment posting: a receipt-template
       // failure must never make a successfully committed payment look unsuccessful.
       const recordedPayment = paymentResult?.payment ?? paymentResult?.data?.payment;
+      if (recordedPayment?.id) setSelectedReceiptId(recordedPayment.id);
       try {
         // Reload the persisted payment with its exact bill-line allocations before printing.
         await getBill(bill.id);
