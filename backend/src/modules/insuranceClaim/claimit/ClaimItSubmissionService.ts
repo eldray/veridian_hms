@@ -106,11 +106,22 @@ const cleanIssues = (
  * re-submission still finds its row. Index order is only a fallback for a server that answers
  * without echoing it.
  */
-const findReportLine = (report: ClaimItReport, claimNumber: string): ClaimItReportClaim | null => {
+const findReportLine = (
+  report: ClaimItReport,
+  claimNumber: string,
+  fallbackIndex = 0,
+  expectedCount = 1,
+): ClaimItReportClaim | null => {
   const lines = (report.claims || []).map((entry) => entry?.claim).filter(Boolean) as ClaimItReportClaim[];
   if (!lines.length) return null;
   const matched = lines.find((line) => String(line?.claimID ?? '').trim() === String(claimNumber).trim());
-  return matched ?? (lines.length === 1 ? lines[0] : null);
+  if (matched) return matched;
+  // Some CLAIM-it responses omit claimID but retain the row index. Use that before falling back
+  // to array order, and only use array order when the response has one row per submitted claim.
+  const indexed = lines.find((line) => Number(line?.index) === fallbackIndex + 1);
+  if (indexed) return indexed;
+  if (lines.length === expectedCount && lines[fallbackIndex]) return lines[fallbackIndex];
+  return lines.length === 1 && expectedCount === 1 ? lines[0] : null;
 };
 
 const classifyLine = (line: ClaimItReportClaim | null, _report: ClaimItReport): ClaimItOutcomeValue => {
@@ -180,13 +191,14 @@ export class ClaimItSubmissionService {
       throw err;
     }
 
-    const line = findReportLine(report, payload.claimID);
+    const line = findReportLine(report, payload.claimID, 0, 1);
     const outcome = classifyLine(line, report);
     const errors = cleanIssues(line?.errors, 'error');
     const warnings = cleanIssues(line?.warnings, 'warning');
+    const batchSummary = this.summariseCounters(report, [payload]);
     const row = await this.recordSubmission({
       claim, userId, batchId: null, payload, outcome, line, errors, warnings,
-      report, responseMs: Date.now() - startedAt, requestId,
+      report, batchSummary, responseMs: Date.now() - startedAt, requestId,
     });
 
     return {
@@ -201,7 +213,7 @@ export class ClaimItSubmissionService {
       costDifference: line?.diff ? String(line.diff) : null,
       errors,
       warnings,
-      batch: this.summariseCounters(report),
+      batch: batchSummary,
       message: this.describe(outcome, payload.claimID, errors, warnings, report),
     };
   }
@@ -340,16 +352,17 @@ export class ClaimItSubmissionService {
     }
 
     const results: ClaimItSubmissionResult[] = [];
-    for (const entry of ready) {
+    const batchSummary = this.summariseCounters(report, payloads);
+    for (const [readyIndex, entry] of ready.entries()) {
       const claimNumber = String(entry.claim.claimNumber ?? '');
-      const line = findReportLine(report, claimNumber);
+      const line = findReportLine(report, claimNumber, readyIndex, ready.length);
       const outcome = classifyLine(line, report);
       const errors = cleanIssues(line?.errors, 'error');
       const warnings = cleanIssues(line?.warnings, 'warning');
       const row = await this.recordSubmission({
         claim: entry.claim, userId, batchId: batch.id, payload: entry.payload,
         outcome, line, errors, warnings,
-        report, responseMs: Date.now() - startedAt, requestId,
+        report, batchSummary, responseMs: Date.now() - startedAt, requestId,
         attemptNo: entry.attemptNo,
       });
       results.push({
@@ -364,7 +377,7 @@ export class ClaimItSubmissionService {
         costDifference: line?.diff ? String(line.diff) : null,
         errors,
         warnings,
-        batch: this.summariseCounters(report),
+        batch: batchSummary,
         message: this.describe(outcome, claimNumber, errors, warnings, report),
       });
     }
@@ -383,7 +396,7 @@ export class ClaimItSubmissionService {
       batchNumber: String(batch.batchNumber),
       totals,
       results,
-      reportSummary: this.summariseCounters(report),
+      reportSummary: batchSummary,
       notReady,
       message: `Sent ${totals.sent} claims from ${batch.batchNumber}: ${parts.join(', ') || 'no outcome reported'}${held}${skipped}.`,
     };
@@ -516,6 +529,7 @@ export class ClaimItSubmissionService {
     errors: ClaimItIssue[];
     warnings: ClaimItIssue[];
     report: ClaimItReport;
+    batchSummary?: ClaimItSubmissionResult['batch'];
     responseMs: number;
     requestId: string;
     transportError?: string;
@@ -535,7 +549,7 @@ export class ClaimItSubmissionService {
         issues: issues as any,
         payerCost: args.line?.cost ? String(args.line.cost) : null,
         initialCost: args.line?.initCost ? String(args.line.initCost) : null,
-        reportSummary: { ...this.summariseReport(args.report, args.transportError), claimCostDifference: args.line?.diff ?? null } as any,
+        reportSummary: { ...this.summariseReport(args.report, args.transportError, args.batchSummary), claimCostDifference: args.line?.diff ?? null } as any,
         responseMs: args.responseMs,
         requestId: args.requestId,
         submittedById: args.userId,
@@ -544,26 +558,65 @@ export class ClaimItSubmissionService {
     });
   }
 
-  private summariseCounters(report: ClaimItReport): ClaimItSubmissionResult['batch'] {
+  private summariseCounters(report: ClaimItReport, payloads: ClaimItClaim[] = []): ClaimItSubmissionResult['batch'] {
+    const lines = (report.claims || []).map((entry) => entry?.claim).filter(Boolean) as ClaimItReportClaim[];
+    const count = (pattern: RegExp) => lines.filter((line) => pattern.test(String(line.outcome ?? '').trim().toUpperCase())).length;
+    const amount = (value: unknown): number | undefined => {
+      if (value == null || value === '') return undefined;
+      const parsed = Number(String(value).replace(/,/g, '').trim());
+      return Number.isFinite(parsed) ? parsed : undefined;
+    };
+    const monthly = new Map<string, { claimMonth: string; passedClaims: number; warnedClaims: number; failedClaims: number; totalVolume: number; totalCost: number; updatedCostDiff: number }>();
+    for (const [index, payload] of payloads.entries()) {
+      const line = findReportLine(report, payload.claimID, index, payloads.length);
+      if (!line) continue;
+      const serviceDate = payload.dateOfService?.[0] ?? '';
+      const monthKey = serviceDate.slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(monthKey)) continue;
+      const [year, month] = monthKey.split('-').map(Number);
+      const claimMonth = new Date(Date.UTC(year, month - 1, 1)).toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+      const summary = monthly.get(monthKey) ?? {
+        claimMonth, passedClaims: 0, warnedClaims: 0, failedClaims: 0, totalVolume: 0, totalCost: 0, updatedCostDiff: 0,
+      };
+      const outcome = String(line.outcome ?? '').trim().toUpperCase();
+      if (/^(SAVED|UPDATED|PASSED)/.test(outcome)) summary.passedClaims += 1;
+      else if (/^WARN/.test(outcome)) summary.warnedClaims += 1;
+      else if (/^(ERROR|FAIL)/.test(outcome)) summary.failedClaims += 1;
+      summary.totalVolume += 1;
+      summary.totalCost += amount(line.cost) ?? 0;
+      const explicitDiff = amount(line.diff);
+      const cost = amount(line.cost);
+      const initialCost = amount(line.initCost);
+      summary.updatedCostDiff += explicitDiff ?? (cost != null && initialCost != null ? cost - initialCost : 0);
+      monthly.set(monthKey, summary);
+    }
+    const derivedMonths = [...monthly.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, value]) => value);
+    const derivedPassed = count(/^(SAVED|UPDATED|PASSED)/);
+    const derivedWarned = count(/^WARN/);
+    const derivedFailed = count(/^(ERROR|FAIL)/);
     return {
       reportDate: report.reportDate,
       timeTaken: report.timeTaken,
-      passedClaims: report.passedClaims,
-      failedClaims: report.failedClaims,
-      warnedClaims: report.warnedClaims,
-      savedClaims: report.savedClaims,
-      totalCost: report.totalCost,
-      totalVolume: report.totalVolume,
-      totalUpdatedCostDiff: report.totalUpdatedCostDiff,
+      passedClaims: report.passedClaims ?? derivedPassed,
+      failedClaims: report.failedClaims ?? derivedFailed,
+      warnedClaims: report.warnedClaims ?? derivedWarned,
+      savedClaims: report.savedClaims ?? count(/^SAVED/),
+      totalCost: report.totalCost ?? lines.reduce((sum, line) => sum + (amount(line.cost) ?? 0), 0),
+      totalVolume: report.totalVolume ?? (lines.length || payloads.length),
+      totalUpdatedCostDiff: report.totalUpdatedCostDiff ?? derivedMonths.reduce((sum, row) => sum + row.updatedCostDiff, 0),
       importMode: report.importMode,
       importOption: report.importOption,
-      monthSummaries: report.monthSummaries,
+      monthSummaries: report.monthSummaries?.length ? report.monthSummaries : derivedMonths,
     };
   }
 
-  private summariseReport(report: ClaimItReport, transportError?: string) {
+  private summariseReport(
+    report: ClaimItReport,
+    transportError?: string,
+    summary?: ClaimItSubmissionResult['batch'],
+  ) {
     return {
-      ...this.summariseCounters(report),
+      ...(summary ?? this.summariseCounters(report)),
       success: report.success,
       claimsReported: (report.claims || []).length,
       ...(report.rawResponse ? { rawResponse: report.rawResponse.slice(0, 2000) } : {}),
