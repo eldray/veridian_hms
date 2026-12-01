@@ -70,6 +70,8 @@ interface MedicineItem {
   quantity: number;
   dispensedQuantity?: number;
   reviewReason?: string;
+  dispensedQuantity?: number;
+  reviewReason?: string;
   date: string;
   prescription: string;
   strength?: string;
@@ -105,6 +107,8 @@ interface NhisMedicineQuote {
   code: string;
   description: string;
   quantity: number;
+  dispensedQuantity?: number;
+  reviewReason?: string;
   date: string;
   prescription: string;
   strength?: string;
@@ -787,7 +791,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
             {capPickerRows(filtered).map((item) => (
               <button
                 key={item.medicationId || item.stockItemId}
-                onClick={() => { setSelectedItem(item); setQuantity(prev => Math.min(prev || 1, item.quantity) || 1); }}
+                onClick={() => { setSelectedItem(item); setQuantity(item.quantity); setClaimCode(item.code); setClaimDescription(item.description); }}
                 className={`w-full text-left p-2 rounded-lg transition-colors ${
                   (selectedItem?.medicationId && selectedItem.medicationId === item.medicationId) || (!selectedItem?.medicationId && selectedItem?.stockItemId === item.stockItemId)
                     ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'
@@ -798,22 +802,22 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
                   <span className="font-medium text-sm">{item.description}</span>
                   <span className="text-xs font-semibold">GHS {Number(item.unitPrice).toFixed(2)}</span>
                 </div>
-                <div className="text-xs text-[var(--text-secondary)]">Code: {item.code} · {item.quantity} prescribed · {item.sourceStatus || 'recorded'}</div>
+                <div className="text-xs text-[var(--text-secondary)]">Code: {item.code} · {item.dispensedQuantity ?? item.quantity} supplied · {item.sourceStatus || 'recorded'}{item.reviewReason ? ` · ${item.reviewReason}` : ''}</div>
               </button>
             ))}
           </div>
           {selectedItem && (
             <div className="space-y-1">
               <p className="text-xs text-[var(--text-secondary)]">
-                NHIS pays GHS {Number(selectedItem.unitPrice).toFixed(2)} per unit. Estimated line: GHS{' '}
+                Current NHIS unit amount: GHS {Number(selectedItem.unitPrice).toFixed(2)}. Estimated line: GHS{' '}
                 {(Math.max(0, Number(quantity) || 0) * unitPrice).toFixed(2)}.
               </p>
-              {!quantityIsValid && <p className="text-xs text-red-500">Enter a whole-number quantity from 1 to {maxQuantity} (the prescribed quantity).</p>}
+              {!quantityIsValid && <p className="text-xs text-red-500">Enter a whole-number quantity from 0 to {maxQuantity} (the supplied quantity).</p>}
             </div>
           )}
         </div>
         <div className="p-4 border-t border-[var(--border-color)] flex gap-2">
-          <button onClick={handleAdd} disabled={!selectedItem || !quantityIsValid} className="flex-1 px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg hover:bg-[var(--icon-green-text)] hover:text-white disabled:opacity-50 text-sm font-medium">
+          <button onClick={handleAdd} disabled={!selectedItem || !quantityIsValid || !claimCode.trim() || !claimDescription.trim()} className="flex-1 px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg hover:bg-[var(--icon-green-text)] hover:text-white disabled:opacity-50 text-sm font-medium">
             {editing ? 'Save Changes' : 'Add Medicine'}
           </button>
           <button onClick={onClose} className="flex-1 px-4 py-2 border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm">
