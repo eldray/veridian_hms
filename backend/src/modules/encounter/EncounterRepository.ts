@@ -1902,7 +1902,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
             paymentId: payment.id,
             amount,
             refundMethod: payment.paymentMethod,
-            reference: payment.reference || null,
+            reference: null,
             reason: String(reason || 'Dispensed medication quantity reduced').trim(),
             processedById: actorId,
           },
