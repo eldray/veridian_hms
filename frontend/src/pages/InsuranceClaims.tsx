@@ -45,7 +45,10 @@ export default function InsuranceClaims({ family }: { family: InsuranceFamily })
     const filters: any = { page: 1, limit: 100 }; if (startDate) filters.dateFrom = new Date(`${startDate}T00:00:00`).toISOString(); if (endDate) filters.dateTo = new Date(`${endDate}T23:59:59.999`).toISOString();
     try { if (activeTab === 'nhis') await getNHISClaims(filters); else if (activeTab === 'private') await getPrivateInsuranceClaims(filters); else await getCorporateClaims(filters); }
     catch (e: any) { toastError('Load failed', e?.response?.data?.message || e?.message || 'Could not fetch claims'); }
-    try { const w: any = { status: 'completed,discharged,referred,absconded,expired', paymentMode: paymentModeForTab, limit: 1000 }; w.dateFrom = startDate ? new Date(`${startDate}T00:00:00`).toISOString() : undefined; if (endDate) w.dateTo = new Date(`${endDate}T23:59:59.999`).toISOString(); await getAttendances(w); } catch {}
+    // Claim eligibility is based on when an attendance was closed, not when it was opened.
+    // Inpatient stays can start in a prior month and be discharged/absconded/deceased now;
+    // filtering this worklist by Attendance.dateTime silently hid those visits.
+    try { await getAttendances({ status: 'completed,discharged,referred,absconded,expired', paymentMode: paymentModeForTab, limit: 1000 }); } catch {}
     try { await getClaimsSummary(activeTab); } catch {}
   };
   useEffect(() => { loadData(); }, [activeTab, startDate, endDate]);
