@@ -148,6 +148,28 @@ describe('CLAIM-it claim payload', () => {
     });
   });
 
+  it('omits route and instructions from CLAIM-it medicine prescription XML and uses claim-level member edits', () => {
+    const raw = claimFixture({
+      claimCheckCode: '54321',
+      metadata: { nhisMemberDetails: {
+        surname: 'Updated Surname', otherNames: 'Updated Names', gender: 'female',
+        dateOfBirth: '1990-04-05', nhisNumber: '12345678', folderNumber: 'F-UPDATED',
+      } },
+      items: claimFixture().items.map((item: any) => item.itemCategory === 'medicine'
+        ? { ...item, prescriptionText: 'Dose: 500 mg · Frequency: TDS · Duration: 5 days X Route: oral X Instructions: after meals' }
+        : item),
+    });
+    const claim = buildClaimItClaim(raw);
+    expect(claim.claimCheckCode).toBe('54321');
+    expect(claim.memberNo).toBe('12345678');
+    expect(claim.surname).toBe('Updated Surname');
+    expect(claim.otherNames).toBe('Updated Names');
+    expect(claim.gender).toBe('F');
+    expect(claim.hospitalRecNo).toBe('F-UPDATED');
+    expect(claim.medicine[0].prescription.unparsed).toBe('Dose: 500 mg Frequency: TDS Duration: 5 days');
+    expect(claim.medicine[0].prescription.unparsed).not.toMatch(/route|instructions/i);
+  });
+
   it('preserves zero for an undispensed prescription in the CLAIM-it payload', () => {
     const raw = claimFixture({ items: claimFixture().items.map((item: any) => item.itemCategory === 'medicine' ? { ...item, quantity: 0 } : item) });
     expect(buildClaimItClaim(raw).medicine[0].dispensedQty).toBe(0);
