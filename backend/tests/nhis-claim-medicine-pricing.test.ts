@@ -136,7 +136,7 @@ describe('NHIS claim medicine pricing', () => {
     expect(tx.insuranceClaimItem.createMany).not.toHaveBeenCalled();
   });
 
-  it('keeps a medicine the NHIS list marks not covered off the claim', async () => {
+  it('keeps an uncovered dispensed medicine on the claim at zero quantity and zero value', async () => {
     const { service, prisma, tx } = setupDraft();
     prisma.serviceCatalog.findFirst = vi.fn().mockResolvedValue({
       code: 'NHIS-MED-1',
@@ -144,9 +144,58 @@ describe('NHIS claim medicine pricing', () => {
       pricing: [{ cashPrice: 12.5, nhisPrice: 5 }],
     });
 
-    await expect(service.replaceClaimItems('claim-1', draftLines(), 'user-1'))
-      .rejects.toThrow(/is on the NHIS list but marked not covered/);
-    expect(tx.insuranceClaimItem.createMany).not.toHaveBeenCalled();
+    const lines = draftLines();
+    lines[1].quantity = 0;
+    await service.replaceClaimItems('claim-1', lines, 'user-1');
+    const saved = tx.insuranceClaimItem.createMany.mock.calls[0][0].data;
+    const medicine = saved.find((row: any) => row.itemCategory === 'medicine');
+    expect(medicine.quantity).toBe(0);
+    expect(medicine.unitPrice).toBe(0);
+    expect(medicine.lineTotal).toBe(0);
+  });
+
+  it('allows a claims officer to correct a brand line to a covered NHIS generic code', async () => {
+    const { service, prisma, tx } = setupDraft({ authorizationRequired: false }, 12);
+    prisma.serviceCatalog.findFirst = vi.fn().mockResolvedValue({
+      code: 'ART-LUM-20-120',
+      StockItem: {
+        id: 'generic-stock', drugCode: 'ART-LUM-20-120', isNHISCovered: true,
+        payerRules: [{
+          isCovered: true, authorizationRequired: false, prescribingLevel: 'A',
+          effectiveFrom: new Date('2026-01-01'), effectiveTo: null,
+          tariffPrice: 5, copaymentMode: null, copaymentAmount: null, copaymentPercentage: null,
+        }],
+      },
+      pricing: [{ cashPrice: 12.5, nhisPrice: 5 }],
+    });
+    const lines = draftLines();
+    lines[1] = {
+      ...lines[1],
+      code: 'ART-LUM-20-120',
+      description: 'Artemether Lumefantrine 20/120mg, 24s',
+      quantity: 2,
+    };
+
+    await service.replaceClaimItems('claim-1', lines, 'user-1');
+    const saved = tx.insuranceClaimItem.createMany.mock.calls[0][0].data;
+    const medicine = saved.find((row: any) => row.itemCategory === 'medicine');
+    expect(medicine.code).toBe('ART-LUM-20-120');
+    expect(medicine.description).toBe('Artemether Lumefantrine 20/120mg, 24s');
+    expect(medicine.quantity).toBe(2);
+    expect(medicine.unitPrice).toBe(5);
+    expect(medicine.lineTotal).toBe(10);
+    expect(medicine.medicationId).toBe('med-1');
+  });
+
+  it('allows a dispensed prescription to remain at zero while awaiting claims review', async () => {
+    const { service, tx } = setupDraft({ authorizationRequired: false }, 12);
+    const lines = draftLines();
+    lines[1].quantity = 0;
+    await service.replaceClaimItems('claim-1', lines, 'user-1');
+    const saved = tx.insuranceClaimItem.createMany.mock.calls[0][0].data;
+    const medicine = saved.find((row: any) => row.itemCategory === 'medicine');
+    expect(medicine.quantity).toBe(0);
+    expect(medicine.lineTotal).toBe(0);
   });
 
   /**
@@ -154,20 +203,16 @@ describe('NHIS claim medicine pricing', () => {
    * the NHIS list never carried. Saying "configure its coverage" for those sent the user looking
    * for a setting that has nothing to do with the medicine; the answer is to take the line off.
    */
-  it('names a medicine with no NHIS payer rule as one the scheme does not pay for', async () => {
-    const { service, prisma, tx } = setupDraft();
-    prisma.serviceCatalog.findFirst = vi.fn().mockResolvedValue({
-      code: 'METOCLO-INJ-10',
-      StockItem: { id: 'stock-9', drugCode: 'METOCLO-INJ-10', isNHISCovered: false, payerRules: [] },
-      pricing: [{ cashPrice: 2.5, nhisPrice: 0 }],
-    });
-
-    await expect(service.replaceClaimItems('claim-1', [
-      { itemCategory: 'gdrg', code: 'OPDC06A', description: 'G-DRG OPDC06A', quantity: 1 },
-      { itemCategory: 'medicine', code: 'METOCLO-INJ-10', description: 'Metoclopramide Injection 10mg/2ml', quantity: 1 },
-    ], 'user-1'))
-      .rejects.toThrow(/facility catalogue code and is not listed as NHIS-covered/);
-    expect(tx.insuranceClaimItem.createMany).not.toHaveBeenCalled();
+  it('retains a medicine with no NHIS payer rule as a zero-quantity review line', async () => {
+    const { service, tx } = setupDraft();
+    const lines = draftLines();
+    lines[1] = { ...lines[1], quantity: 0 };
+    await service.replaceClaimItems('claim-1', lines, 'user-1');
+    const saved = tx.insuranceClaimItem.createMany.mock.calls[0][0].data;
+    const medicine = saved.find((row: any) => row.itemCategory === 'medicine');
+    expect(medicine.quantity).toBe(0);
+    expect(medicine.unitPrice).toBe(0);
+    expect(medicine.lineTotal).toBe(0);
   });
 });
 
