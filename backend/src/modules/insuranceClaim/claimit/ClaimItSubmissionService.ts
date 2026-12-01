@@ -33,6 +33,7 @@ export interface ClaimItSubmissionResult {
   submissionId: string | null;
   claimId: string;
   claimNumber: string;
+  payload: ClaimItClaim;
   /** What CLAIM-it said about this claim, read off its own line of the report. */
   outcome: ClaimItOutcomeValue;
   attemptNo: number;
@@ -192,6 +193,7 @@ export class ClaimItSubmissionService {
       submissionId: row?.id ?? null,
       claimId: claim.id,
       claimNumber: String(claim.claimNumber ?? ''),
+      payload,
       outcome,
       attemptNo: Number(row?.attemptNo ?? 1),
       cost: line?.cost ? String(line.cost) : null,
@@ -311,6 +313,7 @@ export class ClaimItSubmissionService {
             submissionId: row?.id ?? null,
             claimId: entry.claim.id,
             claimNumber: String(entry.claim.claimNumber ?? ''),
+            payload: entry.payload,
             outcome: 'unknown',
             attemptNo: Number(row?.attemptNo ?? 1),
             cost: null,
@@ -353,6 +356,7 @@ export class ClaimItSubmissionService {
         submissionId: row?.id ?? null,
         claimId: entry.claim.id,
         claimNumber,
+        payload: entry.payload,
         outcome,
         attemptNo: Number(row?.attemptNo ?? 1),
         cost: line?.cost ? String(line.cost) : null,
@@ -607,6 +611,7 @@ const mapRow = (row: any) => ({
   id: row.id,
   claimId: row.claimId,
   claimNumber: row.claim?.claimNumber ?? null,
+  payload: row.payload ?? null,
   batchId: row.batchId ?? null,
   attemptNo: Number(row.attemptNo),
   outcome: row.outcome as ClaimItOutcomeValue,
