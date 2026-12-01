@@ -1,3 +1,4 @@
+import { normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 import { formatDateTime as formatDisplayDateTime } from '../utils/dateFormat';
 // src/pages/AttendanceDetails.tsx - COMPLETE WITH MEDICAL ENTRIES, BILLING, AND VITALS DATA
 import { useState, useEffect, useMemo } from 'react';
