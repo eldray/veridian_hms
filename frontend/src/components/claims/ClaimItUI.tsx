@@ -18,7 +18,7 @@ const OUTCOME_STYLE: Record<ClaimItOutcome, { label: string; color: string; back
   error: { label: 'Error', color: '#b71c1c', background: '#ffcdd2' },
   // The request reached CLAIM-it but its response could not confirm an outcome. Keep the
   // compact status vocabulary requested by the facility; the detail below explains the uncertainty.
-  unknown: { label: 'Error', color: '#4527a0', background: '#e8eaf6' },
+  unknown: { label: 'Error', color: '#b71c1c', background: '#ffcdd2' },
 };
 
 export const ClaimItOutcomeBadge: React.FC<{ outcome: ClaimItOutcome }> = ({ outcome }) => {
