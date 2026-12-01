@@ -96,8 +96,8 @@ export function PrescriptionFields({ value, onChange, strength }: {
   useEffect(() => setDurationSearch(value.duration || ''), [value.duration]);
   const durations = useMemo(() => [
     ...Array.from({ length: 30 }, (_, i) => `${i + 1} DAYS`),
-    ...[1, 2, 3, 4, 6, 8, 12].map(weeks => `${weeks} weeks`),
-    ...[1, 2, 3].map(months => `${months} months`),
+    ...[1, 2, 3, 4, 6, 8, 12].map(weeks => `${weeks} WEEKS`),
+    ...[1, 2, 3].map(months => `${months} MONTHS`),
     '24 HRS', '48 HRS',
   ].filter(option => option.toLowerCase().includes(durationSearch.toLowerCase())), [durationSearch]);
   const suggestions = useMemo(() => dosageSuggestions(strength), [strength]);
