@@ -76,7 +76,6 @@ export const ClaimItSubmissionHistory: React.FC<{ submissions: ClaimItSubmission
             <span>Attempt {row.attemptNo}</span>
             <span>{when(row.createdAt)}</span>
             {row.submittedBy ? <span>by {row.submittedBy}</span> : null}
-            {row.payerCost != null ? <span>CLAIM-it cost: {money(row.payerCost)}</span> : null}
             {row.responseMs != null ? <span>{row.responseMs} ms</span> : null}
           </div>
           <ClaimItIssues issues={row.issues} />
