@@ -1795,6 +1795,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     tx: any,
     attendanceId: string,
     medicationId: string,
+    previousDispensedQuantity: number,
     nextQuantity: number,
     actorId: string,
     reason?: string,
@@ -1810,19 +1811,24 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       throw new ConflictError('The medication bill is cancelled; reconcile it before changing the dispensed quantity.');
     }
     const oldQuantity = Number(line.quantity);
-    if (!Number.isSafeInteger(oldQuantity) || oldQuantity <= 0) {
+    if (!Number.isSafeInteger(oldQuantity) || oldQuantity <= 0 ||
+        !Number.isSafeInteger(previousDispensedQuantity) || previousDispensedQuantity <= 0) {
       throw new ConflictError('The medication bill line has an invalid quantity; reconcile the bill before correcting it.');
     }
-    if (oldQuantity === nextQuantity) return { amountAdded: 0, refundAmount: 0, outstandingAdded: 0 };
+    const nextBillQuantity = oldQuantity + (nextQuantity - previousDispensedQuantity);
+    if (!Number.isSafeInteger(nextBillQuantity) || nextBillQuantity <= 0) {
+      throw new ConflictError('The corrected quantity would make the medication bill line invalid.');
+    }
+    if (nextBillQuantity === oldQuantity) return { amountAdded: 0, refundAmount: 0, outstandingAdded: 0 };
 
     // Preserve the original billed unit economics (including payer allocation,
     // discount and tax) rather than looking up today's catalogue price.
-    const scale = nextQuantity / oldQuantity;
+    const scale = nextBillQuantity / oldQuantity;
     const money = (value: any) => roundMoney(Number(value ?? 0) * scale);
     const updatedLine = await tx.billLineItem.update({
       where: { id: line.id },
       data: {
-        quantity: nextQuantity,
+        quantity: nextBillQuantity,
         lineTotal: money(line.lineTotal),
         vatAmount: money(line.vatAmount),
         patientPayableAmount: money(line.patientPayableAmount),
@@ -2062,7 +2068,8 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
           tx, med, nextQuantity, actorId, data.returnConfirmed === true, data.returnReason,
         );
         financialAdjustment = await this.adjustDispensedMedicationBill(
-          tx, encounterId, medicationId, nextQuantity, actorId, data.returnReason,
+          tx, encounterId, medicationId,
+          Number(med.dispensedQuantity ?? med.quantity ?? 1), nextQuantity, actorId, data.returnReason,
         );
         updateData.dispensedQuantity = nextQuantity;
         isDispensedQuantityCorrection = true;
