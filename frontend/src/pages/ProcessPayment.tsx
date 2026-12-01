@@ -6,6 +6,7 @@ import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { uuid } from '../utils/uuid';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSmartBack } from '../utils/useSmartBack';
+import { confirmDialog } from '../context/ConfirmDialog';
 import { useBillingStore } from '../store/billingStore';
 import { usePatientStore } from '../store/patientStore';
 import { useAuthStore } from '../store/authStore';
@@ -158,6 +159,15 @@ export default function ProcessPayment() {
       toastError('Mobile number required', 'Enter the Ghana mobile number that should receive the payment prompt.');
       return;
     }
+
+    const confirmed = await confirmDialog({
+      title: 'Confirm payment?',
+      message: `Please verify before collecting money:\nPatient: ${payerName}\nBill: ${bill.billNumber}\nAmount: ${formatCurrency(amount)}\nPayment method: ${paymentMethod === 'mobile_money' ? 'Mobile Money' : paymentMethod.replace('_', ' ')}${paymentMethod === 'mobile_money' ? `\nMobile number: ${momoPhone.trim()}` : ''}${reference.trim() ? `\nReference: ${reference.trim()}` : ''}\n\nDo you want to proceed with this payment?`,
+      confirmText: 'Yes, make payment',
+      cancelText: 'No, cancel',
+      type: 'warning',
+    });
+    if (!confirmed) return;
 
     // Reserve the print window directly from the submit click. Opening it only
     // after the payment request resolves is commonly blocked by browser popup rules.
