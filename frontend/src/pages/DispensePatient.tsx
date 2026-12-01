@@ -21,7 +21,7 @@ import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { ConsumableModal } from '../components/medical-entries/modals/ConsumableModal';
 import { ConsumableUsesPanel } from '../components/medical-entries/ConsumableUsesPanel';
-import { deleteEncounterConsumableUse, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing, updateMedicationStatus, removeMedicationFromEncounter } from '../api';
+import { deleteEncounterConsumableUse, dispenseCounterItem, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing, updateMedicationStatus, removeMedicationFromEncounter } from '../api';
 import { generatePDF, openPrintWindow } from '../utils/pdfGenerator';
 import { PrintFormatToggle, getPrintFormat } from '../components/PrintFormatToggle';
 import { getPatientName } from '../utils/patient';
@@ -517,7 +517,8 @@ export default function DispensePatient() {
       return;
     }
     try {
-      if (!med.dispensingStartedAt) {
+      const isCounterTicket = Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in';
+      if (!isCounterTicket && !med.dispensingStartedAt) {
         await startMedicationDispensing(attendance?.id || selectedAttendanceId, med.id);
         med = { ...med, dispensingStartedAt: new Date().toISOString() };
         setPrescriptions((items) => items.map((item) => item.id === med.id ? med : item));
@@ -535,12 +536,17 @@ export default function DispensePatient() {
     if (!attendanceId || !medication) return;
     setDispensingId(medication.id);
     try {
-      await dispenseMedication(attendanceId, medication.id, {
-        quantity,
-        batchNumber: stockItem?.batchNumber || undefined,
-        expiryDate: stockItem?.expiryDate ? new Date(stockItem.expiryDate).toISOString() : undefined,
-        issuingDepartmentId: getIssuingDepartmentId(),
-      });
+      const isCounterTicket = Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in';
+      if (isCounterTicket) {
+        await dispenseCounterItem((location.state as any)?.counterTicketId || attendanceId, medication.id, quantity);
+      } else {
+        await dispenseMedication(attendanceId, medication.id, {
+          quantity,
+          batchNumber: stockItem?.batchNumber || undefined,
+          expiryDate: stockItem?.expiryDate ? new Date(stockItem.expiryDate).toISOString() : undefined,
+          issuingDepartmentId: getIssuingDepartmentId(),
+        });
+      }
     } catch (err: any) {
       toastError('Dispense failed', err.response?.data?.message || err.message);
       setDispensingId(null);
@@ -636,9 +642,12 @@ export default function DispensePatient() {
   // This screen is a pharmacy workflow. The route guard already limits it to pharmacists
   // and administrator overrides; repeat the check here so mutation controls remain safe
   // if this component is ever embedded or reused outside its normal route.
-  const isPharmacyOperator = ['admin', 'super_admin', 'pharmacist'].includes(String(user?.role || '').toLowerCase());
+  const isCounterTicket = Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in';
+  const role = String(user?.role || '').toLowerCase();
+  const isPharmacyOperator = ['admin', 'super_admin', 'pharmacist'].includes(role) ||
+    (isCounterTicket && ['records', 'accounts'].includes(role));
   const canDispense = isPharmacyOperator && attendance && ['pending', 'admitted'].includes(attendance.status);
-  const canCorrectDispensed = !!canDispense;
+  const canCorrectDispensed = !!canDispense && ['admin', 'super_admin', 'pharmacist'].includes(role);
   const refreshConsumableUses = async () => {
     if (!selectedAttendanceId) return;
     const response = await getEncounterConsumableUses(selectedAttendanceId);
