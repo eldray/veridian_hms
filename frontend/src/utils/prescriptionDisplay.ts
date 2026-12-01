@@ -39,3 +39,11 @@ export function formatPrescriptionDisplay(
     .filter(Boolean)
     .join(' X ');
 }
+
+/** Avoid repeating a strength already included in the stock item name. */
+export function formatMedicationDisplayName(name?: string | null, strength?: string | null): string {
+  const base = String(name ?? '').trim();
+  const extra = String(strength ?? '').trim();
+  if (!extra || base.toLowerCase().replace(/\\s+/g, '').includes(extra.toLowerCase().replace(/\\s+/g, ''))) return base;
+  return [base, extra].filter(Boolean).join(' ');
+}
