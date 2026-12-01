@@ -29,10 +29,10 @@ import {
 /** Canonical CLAIM-it medicine directions, with a snapshot fallback for older saved claim lines. */
 const nhisPrescriptionText = (value: unknown, snapshot?: any): string => {
   const stored = String(value ?? '')
-    .split(/\\s*(?:·| X )\\s*/i)
-    .filter((part) => !/^(?:Route|Instructions|Quantity unit):\\s*/i.test(part.trim()))
+    .split(/\s*(?:·| X )\s*/i)
+    .filter((part) => !/^(?:Route|Instructions|Quantity unit):\s*/i.test(part.trim()))
     .join(' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
   if (stored) return stored;
   const dose = String(snapshot?.dosageText ?? snapshot?.dosage ?? '').trim();
