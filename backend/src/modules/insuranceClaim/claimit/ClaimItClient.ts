@@ -195,16 +195,33 @@ export class ClaimItClient {
     }
 
     const data = response.data as any;
-    if (response.status !== 200 || data?.success === false || data?.failed === true || !data?.token) {
-      const detail = typeof data === 'string' ? data.slice(0, 200) : data?.user_msg || '';
+    // The XML API mount returns a document such as
+    // <response><token>...</token></response>, while the JSON mount returns
+    // { token: "..." }. Axios leaves XML responses as strings, so reading
+    // data.token directly incorrectly reports valid XML logins as bad credentials.
+    const responseText = typeof data === 'string' ? data : '';
+    const xmlTokenMatch = responseText.match(/<(?:[\\w.-]+:)?token\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?token\\s*>/i);
+    const xmlToken = xmlTokenMatch?.[1]
+      ?.replace(/^\\s*<!\\[CDATA\\[/i, '')
+      .replace(/\\]\\]>\\s*$/i, '')
+      .trim();
+    const token = typeof data?.token === 'string' ? data.token.trim() : xmlToken;
+    const failed = data?.success === false || data?.failed === true ||
+      /<(?:[\\w.-]+:)?(?:failed|error)\\b/i.test(responseText);
+
+    if (response.status !== 200 || failed || !token) {
+      // Never echo an authentication token back to the UI or application logs.
+      const detail = typeof data === 'string'
+        ? data.replace(/<(?:[\\w.-]+:)?token\\b[^>]*>[\\s\\S]*?<\\/(?:[\\w.-]+:)?token\\s*>/ig, '<token>[redacted]</token>').slice(0, 200)
+        : data?.user_msg || '';
       throw httpError(
-        `CLAIM-it refused the API credentials (HTTP ${response.status}). Check CLAIMIT_USERNAME and CLAIMIT_PASSWORD, and that ${cfg.baseUrl} is the right CLAIM-it server.${detail ? ` CLAIM-it said: ${detail}` : ''}`,
+        `CLAIM-it refused the API credentials (HTTP ${response.status}). Check the configured username/password and confirm that ${cfg.baseUrl} is the correct CLAIM-it server.${detail ? ` CLAIM-it said: ${detail}` : ''}`,
         502,
       );
     }
 
-    this.tokenCache = { token: String(data.token), expiresAt: Date.now() + cfg.tokenTtlMs };
-    return String(data.token);
+    this.tokenCache = { token, expiresAt: Date.now() + cfg.tokenTtlMs };
+    return token;
   }
 
   private forgetToken() {
