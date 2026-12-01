@@ -714,7 +714,11 @@ export default function LabResultEntry() {
     return age;
   };
 
-  const goBack = useSmartBack('/dashboard/laboratory');
+  const defaultGoBack = useSmartBack('/dashboard/laboratory');
+  const returnTo = typeof location.state?.returnTo === 'string' && location.state.returnTo.startsWith('/dashboard/')
+    ? location.state.returnTo
+    : null;
+  const goBack = () => returnTo ? navigate(returnTo) : defaultGoBack();
   const patientFullName = patient ? getPatientName(patient) : '';
   const patientAge = patient ? (patient.age || calculateAge(patient.dateOfBirth)) : 0;
   const totalTests = labTests.length;
