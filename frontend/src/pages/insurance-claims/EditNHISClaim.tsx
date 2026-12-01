@@ -451,14 +451,14 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl max-w-md w-full border border-[var(--border-color)]">
+      <div className="bg-[var(--bg-card)] rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col border border-[var(--border-color)]">
         <div className="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
           <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Diagnosis' : 'Add Diagnosis'}</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg">
             <XCircle className="w-5 h-5 text-[var(--text-secondary)]" />
           </button>
         </div>
-        <div className="p-4 space-y-4">
+        <div className="p-5 space-y-5 overflow-y-auto min-h-0">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-tertiary)]" />
             <input
@@ -469,25 +469,25 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
               className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
             />
           </div>
-          <div className="max-h-64 overflow-y-auto space-y-1">
+          <div className="max-h-[55vh] overflow-y-auto space-y-1">
             <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
             {capPickerRows(filtered).map((d) => (
               <button
                 key={d.id}
                 onClick={() => setSelectedDiagnosis(d)}
-                className={`w-full text-left p-2 rounded-lg transition-colors ${
+                className={`w-full text-left p-3 rounded-lg transition-colors ${
                   selectedDiagnosis?.id === d.id
                     ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'
                     : 'hover:bg-[var(--bg-main)] text-[var(--text-primary)]'
                 }`}
               >
-                <div className="font-medium text-sm">{d.name}</div>
+                <div className="font-semibold text-base whitespace-normal break-words">{d.name}</div>
                 <div className="text-xs text-[var(--text-secondary)]">ICD-10: {d.icdCode}</div>
               </button>
             ))}
           </div>
         </div>
-        <div className="p-4 border-t border-[var(--border-color)] flex gap-2">
+        <div className="p-5 border-t border-[var(--border-color)] flex gap-3 shrink-0">
           <button
             onClick={handleAdd}
             disabled={!selectedDiagnosis}
@@ -688,7 +688,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
 
   // Claim quantity is entered by the claims officer; a zero/missing dispensed
   // quantity must not lock the claim editor to a maximum of zero.
-  const unitPrice = selectedItem?.unitPrice ?? (editing?.unitPrice ?? 0);
+  const unitPrice = selectedItem?.unitPrice ?? (editing?.unitPrice ?? (editing?.lineTotal != null && Number(editing?.quantity) > 0 ? Number(editing.lineTotal) / Number(editing.quantity) : 0));
   const selectedStrength = (selectedItem as any)?.strength || selectedItem?.description?.match(/\b\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)(?:\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml)?/i)?.[0];
 
   const filtered = options.filter(item =>
@@ -732,9 +732,9 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl max-w-md w-full border border-[var(--border-color)]">
-        <div className="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
-          <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Medicine' : 'Add Medicine'}</h3>
+      <div className="bg-[var(--bg-card)] rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col border border-[var(--border-color)]">
+        <div className="p-5 border-b border-[var(--border-color)] flex items-center justify-between shrink-0">
+          <h3 className="text-xl font-bold text-[var(--text-primary)]">{editing ? 'Edit Medicine' : 'Add Medicine'}</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg">
             <XCircle className="w-5 h-5 text-[var(--text-secondary)]" />
           </button>
@@ -750,17 +750,21 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
               className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
             />
           </div>
-          <div className="max-h-44 overflow-y-auto space-y-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+          <div className="max-h-72 overflow-y-auto space-y-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
             <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
             {searchTerm.trim() && filtered.length === 0 && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">No prescribed medicine matches this search.</p>}
             {searchTerm.trim() ? capPickerRows(filtered).map(item => (
               <button type="button" key={item.medicationId || item.stockItemId} onClick={() => { setSelectedItem(item); setQuantity(item.quantity); setClaimCode(item.code); setClaimDescription(item.description); setSearchTerm(item.description); }}
-                className={`w-full rounded-md px-3 py-2 text-left transition-colors ${selectedItem?.medicationId === item.medicationId ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-primary)] hover:bg-[var(--bg-card)]'}`}>
-                <span className="block text-sm font-medium">{item.description}</span>
-                <span className="block text-xs text-[var(--text-secondary)]">{item.code} · {item.sourceStatus || 'recorded'} · supplied {item.dispensedQuantity ?? item.quantity}</span>
+                className={`w-full rounded-md px-4 py-3 text-left transition-colors ${selectedItem?.medicationId === item.medicationId ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-primary)] hover:bg-[var(--bg-card)]'}`}>
+                <span className="block whitespace-normal break-words text-base font-semibold leading-snug">{item.description}</span>
+                <span className="block text-sm text-[var(--text-secondary)]">{item.code} · {item.sourceStatus || 'recorded'} · supplied {item.dispensedQuantity ?? item.quantity} · NHIS price {moneyCell(item.unitPrice)}</span>
               </button>
             )) : null}
             {!searchTerm.trim() && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">Type a medicine name or NHIS code, then select the prescribed medicine.</p>}
+          </div>
+          <div className="grid grid-cols-2 gap-4 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-4">
+            <div><p className="text-xs font-medium text-[var(--text-secondary)]">NHIS unit price</p><p className="mt-1 text-lg font-semibold text-[var(--text-primary)]">{unitPrice > 0 ? moneyCell(unitPrice) : 'Price not returned'}</p></div>
+            <div><p className="text-xs font-medium text-[var(--text-secondary)]">Estimated medicine amount</p><p className="mt-1 text-lg font-semibold text-[var(--icon-green-text)]">{unitPrice > 0 ? moneyCell(Math.round(unitPrice * Number(quantity || 0) * 100) / 100) : '—'}</p></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
