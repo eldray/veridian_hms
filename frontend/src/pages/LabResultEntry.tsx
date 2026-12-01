@@ -1238,12 +1238,12 @@ export default function LabResultEntry() {
               </div>
 
               <div className="p-5 space-y-4">
-                <Field label="Result" required>
-                  <input type="text" value={result} onChange={e => setResult(e.target.value)}
-                    placeholder="Enter result value" autoFocus
-                    className={cn(INPUT, 'w-full')} />
-                </Field>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <Field label="Result" required>
+                    <input type="text" value={result} onChange={e => setResult(e.target.value)}
+                      placeholder="Enter result value" autoFocus
+                      className={cn(INPUT, 'w-full')} />
+                  </Field>
                   <Field label="Normal Range">
                     <input type="text" value={normalRange} onChange={e => setNormalRange(e.target.value)}
                       placeholder="e.g., 4.0–11.0"
