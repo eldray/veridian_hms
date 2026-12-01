@@ -949,7 +949,7 @@ useEffect(() => {
   };
 
   if (isLoading) return (
-    <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="min-h-[60vh] flex items-center justify-center p-6">
       <div className="text-center">
         <div className="w-10 h-10 border-2 border-[var(--icon-cyan-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-sm text-[var(--text-secondary)]">Loading Maternal Health…</p>
@@ -1016,7 +1016,7 @@ useEffect(() => {
       : 'CASH';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 p-6">
 
       {/* ── PAGE HEADER ───────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between flex-wrap gap-3">
