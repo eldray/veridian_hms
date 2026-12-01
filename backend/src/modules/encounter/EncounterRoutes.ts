@@ -159,7 +159,7 @@ export function createEncounterRoutes(prisma: PrismaClient): Router {
   router.delete('/vitals/:vitalsId', requireRole(['admin', 'super_admin', 'doctor', 'nurse', 'midwife']), controller.deleteVitals);
 
   // PRESCRIPTIONS + DISPENSING
-  router.post('/:id/prescriptions', requireRole(['admin', 'super_admin', 'doctor']), controller.addPrescription);
+  router.post('/:id/prescriptions', requireRole(['admin', 'super_admin', 'doctor', 'pharmacist']), controller.addPrescription);
   router.post(
     '/:encounterId/medications/:medicationId/start-dispensing',
     requireRole(['admin', 'super_admin', 'pharmacist']),
