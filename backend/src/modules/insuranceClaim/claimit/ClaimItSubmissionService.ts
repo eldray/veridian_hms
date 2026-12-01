@@ -105,7 +105,7 @@ const findReportLine = (report: ClaimItReport, claimNumber: string): ClaimItRepo
   return matched ?? (lines.length === 1 ? lines[0] : null);
 };
 
-const classifyLine = (line: ClaimItReportClaim | null, report: ClaimItReport): ClaimItOutcomeValue => {
+const classifyLine = (line: ClaimItReportClaim | null, _report: ClaimItReport): ClaimItOutcomeValue => {
   if (!line) {
     // No line for this claim: nothing was validated, so nothing may be reported as saved.
     return 'unknown';
