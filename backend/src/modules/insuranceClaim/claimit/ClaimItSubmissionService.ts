@@ -48,6 +48,11 @@ export interface ClaimItSubmissionResult {
     warnedClaims?: number;
     savedClaims?: number;
     totalCost?: number;
+    totalVolume?: number;
+    totalUpdatedCostDiff?: number;
+    importMode?: string;
+    importOption?: string;
+    monthSummaries?: Array<{ claimMonth: string; passedClaims: number; warnedClaims: number; failedClaims: number; totalVolume: number; totalCost: number; updatedCostDiff: number }>;
   };
   message: string;
 }
@@ -422,6 +427,8 @@ export class ClaimItSubmissionService {
         failed: countBy(latest, 'error'),
         unknown: countBy(latest, 'unknown'),
       },
+      // The newest attempt's original CLAIM-it report summary is shared by every claim in that request.
+      reportSummary: rows[0]?.reportSummary ?? null,
     };
   }
 
@@ -511,7 +518,7 @@ export class ClaimItSubmissionService {
         issues: issues as any,
         payerCost: args.line?.cost ? String(args.line.cost) : null,
         initialCost: args.line?.initCost ? String(args.line.initCost) : null,
-        reportSummary: this.summariseReport(args.report, args.transportError) as any,
+        reportSummary: { ...this.summariseReport(args.report, args.transportError), claimCostDifference: args.line?.diff ?? null } as any,
         responseMs: args.responseMs,
         requestId: args.requestId,
         submittedById: args.userId,
@@ -529,6 +536,11 @@ export class ClaimItSubmissionService {
       warnedClaims: report.warnedClaims,
       savedClaims: report.savedClaims,
       totalCost: report.totalCost,
+      totalVolume: report.totalVolume,
+      totalUpdatedCostDiff: report.totalUpdatedCostDiff,
+      importMode: report.importMode,
+      importOption: report.importOption,
+      monthSummaries: report.monthSummaries,
     };
   }
 
