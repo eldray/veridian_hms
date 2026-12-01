@@ -335,7 +335,7 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative bg-[var(--bg-card)] rounded-xl shadow-xl max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col border border-[var(--border-color)]">
+        <div className="relative bg-[var(--bg-card)] rounded-xl shadow-xl max-w-6xl w-full max-h-[92vh] overflow-hidden flex flex-col border border-[var(--border-color)]">
 
           {/* Header */}
           <div className="px-5 py-4 border-b border-[var(--border-color)] bg-[var(--bg-card)] flex items-start justify-between gap-4 flex-shrink-0">
@@ -368,45 +368,8 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
               ))}
             </div>
 
-            {/* Image upload */}
-            <div>
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <div><h3 className="text-sm font-semibold text-[var(--text-primary)]">Study images</h3><p className="text-[11px] text-[var(--text-secondary)]">Attach up to 10 supporting images (20 MB each).</p></div>
-                <span className="text-[10px] font-medium text-[var(--text-tertiary)]">{existingImageUrls.length + imagePreviews.length}/10 attached</span>
-              </div>
-              <div onClick={() => fileInputRef.current?.click()} className="border border-dashed border-[var(--border-color)] rounded-xl p-4 text-center cursor-pointer bg-[var(--bg-main)] hover:border-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)]/30 transition-colors">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handleImageSelect}
-                  className="hidden"
-                />
-                <div className="w-9 h-9 rounded-full bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] flex items-center justify-center mx-auto mb-2"><Upload className="w-4 h-4" /></div>
-                <p className="text-xs font-semibold text-[var(--text-primary)]">Add study images</p><p className="text-[10px] text-[var(--text-tertiary)] mt-1">Choose image files from this device</p>
-              </div>
-
-              {(existingImageUrls.length + imagePreviews.length) > 0 && (
-                <div className="mt-2 grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  {existingImageUrls.map((url, idx) => (
-                    <div key={`existing-${idx}-${url}`} className="relative group">
-                      <img src={url} alt={`Existing scan image ${idx + 1}`} className="w-full h-20 object-cover rounded-lg border border-[var(--border-color)]" />
-                      <span className="absolute left-1 bottom-1 text-[9px] bg-black/60 text-white rounded px-1">Saved</span>
-                      <button type="button" onClick={() => removeExistingImage(idx)} aria-label={`Remove saved image ${idx + 1}`} title="Remove image" className="absolute top-1 right-1 p-1 bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] rounded-full opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-3 h-3" /></button>
-                    </div>
-                  ))}
-                  {imagePreviews.map((preview, idx) => (
-                    <div key={`new-${idx}`} className="relative group">
-                      <img src={preview} alt={`New scan image ${idx + 1}`} className="w-full h-20 object-cover rounded-lg border border-[var(--border-color)]" />
-                      <span className="absolute left-1 bottom-1 text-[9px] bg-[var(--icon-cyan-text)]/80 text-white rounded px-1">New</span>
-                      <button type="button" onClick={() => removeNewImage(idx)} aria-label={`Remove new image ${idx + 1}`} title="Remove image" className="absolute top-1 right-1 p-1 bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] rounded-full opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-3 h-3" /></button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+              <div className="min-w-0 space-y-4">
             {/* ── TEMPLATE-DRIVEN FIELDS ────────────────────────────────── */}
             {hasTemplate ? (
               <div className="border border-[var(--border-color)] rounded-xl overflow-hidden">
@@ -414,13 +377,13 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">Examination findings</h3>
                   <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">Complete the fields relevant to this imaging study.</p>
                 </div>
-                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {template.map((field) => {
                     const isWide = field.fieldType === 'textarea';
                     return (
                       <div
                         key={field.fieldName}
-                        className={isWide ? 'sm:col-span-2 xl:col-span-3 min-w-0' : 'min-w-0'}
+                        className={isWide ? 'sm:col-span-2 min-w-0' : 'min-w-0'}
                       >
                         {field.fieldType === 'checkbox' ? (
                           renderInput(field)
@@ -514,6 +477,47 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
               </div>
             </div>
 
+              </div>
+              <div className="min-w-0 space-y-4">
+            {/* Image upload */}
+            <div>
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <div><h3 className="text-sm font-semibold text-[var(--text-primary)]">Study images</h3><p className="text-[11px] text-[var(--text-secondary)]">Attach up to 10 supporting images (20 MB each).</p></div>
+                <span className="text-[10px] font-medium text-[var(--text-tertiary)]">{existingImageUrls.length + imagePreviews.length}/10 attached</span>
+              </div>
+              <div onClick={() => fileInputRef.current?.click()} className="border border-dashed border-[var(--border-color)] rounded-xl p-4 text-center cursor-pointer bg-[var(--bg-main)] hover:border-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)]/30 transition-colors">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleImageSelect}
+                  className="hidden"
+                />
+                <div className="w-9 h-9 rounded-full bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] flex items-center justify-center mx-auto mb-2"><Upload className="w-4 h-4" /></div>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">Add study images</p><p className="text-[10px] text-[var(--text-tertiary)] mt-1">Choose image files from this device</p>
+              </div>
+
+              {(existingImageUrls.length + imagePreviews.length) > 0 && (
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {existingImageUrls.map((url, idx) => (
+                    <div key={`existing-${idx}-${url}`} className="relative group">
+                      <img src={url} alt={`Existing scan image ${idx + 1}`} className="w-full h-20 object-cover rounded-lg border border-[var(--border-color)]" />
+                      <span className="absolute left-1 bottom-1 text-[9px] bg-black/60 text-white rounded px-1">Saved</span>
+                      <button type="button" onClick={() => removeExistingImage(idx)} aria-label={`Remove saved image ${idx + 1}`} title="Remove image" className="absolute top-1 right-1 p-1 bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] rounded-full opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-3 h-3" /></button>
+                    </div>
+                  ))}
+                  {imagePreviews.map((preview, idx) => (
+                    <div key={`new-${idx}`} className="relative group">
+                      <img src={preview} alt={`New scan image ${idx + 1}`} className="w-full h-20 object-cover rounded-lg border border-[var(--border-color)]" />
+                      <span className="absolute left-1 bottom-1 text-[9px] bg-[var(--icon-cyan-text)]/80 text-white rounded px-1">New</span>
+                      <button type="button" onClick={() => removeNewImage(idx)} aria-label={`Remove new image ${idx + 1}`} title="Remove image" className="absolute top-1 right-1 p-1 bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] rounded-full opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-3 h-3" /></button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* ── STANDALONE IMPRESSION — only when template does NOT include one ─── */}
             {/* 🔧 FIXED: This block is skipped when the template already declares
                 an `impression` field, avoiding the duplicate input you saw. */}
@@ -544,6 +548,8 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
                 />
               </div>
             )}
+              </div>
+            </div>
           </div>
 
           {/* Footer */}

@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { Scan as ScanIcon, Lock, X } from 'lucide-react';
 import { getScanDisplayName, humanScanModality } from '../../utils/scan';
+import { formatDateTime } from '../../utils/dateFormat';
 
 interface ReportRow {
   key: string;
@@ -96,7 +97,11 @@ const Block: React.FC<{ title: string; children: React.ReactNode; accent?: boole
   </section>
 );
 
-export const ScanReportCard: React.FC<{ scan: any }> = ({ scan }) => {
+export const ScanReportCard: React.FC<{
+  scan: any;
+  /** Buttons shown in the header (print, send, edit). Without them the card is read-only and shows a lock. */
+  actions?: React.ReactNode;
+}> = ({ scan, actions }) => {
   const [preview, setPreview] = useState<string | null>(null);
   const { rows, impression, findings, notes } = buildReport(scan);
   const images: string[] = Array.isArray(scan.imageUrls) ? scan.imageUrls : [];
@@ -107,7 +112,7 @@ export const ScanReportCard: React.FC<{ scan: any }> = ({ scan }) => {
   const meta = [
     humanScanModality(scan) !== '—' ? humanScanModality(scan) : '',
     scan.bodyPart,
-    scan.completedAt ? `Completed ${new Date(scan.completedAt).toLocaleString()}` : '',
+    scan.completedAt ? `Completed ${formatDateTime(scan.completedAt)}` : '',
     reportedBy ? `Reported by ${reportedBy}` : '',
     requestedBy ? `Requested by ${requestedBy}` : '',
   ].filter(Boolean).join(' · ');
@@ -123,10 +128,14 @@ export const ScanReportCard: React.FC<{ scan: any }> = ({ scan }) => {
             <p className="text-[11px] text-[var(--text-secondary)]">Request: {scan.description}</p>
           )}
         </div>
-        <span title="Completed reports are locked. Use the documented clinical correction workflow."
-          className="flex items-center gap-1 text-[10px] font-semibold text-[var(--text-secondary)]">
-          <Lock className="h-3 w-3" /> Locked
-        </span>
+        {actions ? (
+          <div className="flex flex-shrink-0 items-center gap-1">{actions}</div>
+        ) : (
+          <span title="Completed reports are locked. Use the documented clinical correction workflow."
+            className="flex items-center gap-1 text-[10px] font-semibold text-[var(--text-secondary)]">
+            <Lock className="h-3 w-3" /> Locked
+          </span>
+        )}
       </header>
       <div className="flex flex-wrap items-start gap-3 p-3">
         <div className="min-w-0 flex-[999_1_320px] space-y-2">
