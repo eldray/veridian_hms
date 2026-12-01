@@ -77,7 +77,7 @@ export interface BillingCollectionPayment {
   claimNumber?: string;
   attendanceNumber?: string | null;
   providerName?: string | null;
-  /** A reversed payment is reported under `reversals`, never under `payments`. */
+  /** Set on voided receipts (listed under `voids`) and on refund rows, never on `payments`. */
   isVoided: boolean;
   /** True when the reversal row is a refund, which names the operator and refund number. */
   isRefund?: boolean;
@@ -131,6 +131,10 @@ export interface BillingCollectionsReport {
   totalReversals: number;
   reversalCount: number;
   reversals: BillingCollectionPayment[];
+  /** Voided receipts, kept for the audit trail and counted in no total. */
+  voidCount?: number;
+  totalVoided?: number;
+  voids?: BillingCollectionPayment[];
   netCollected: number;
   cashAtHand: number;
   groups: BillingBreakdownGroup[];

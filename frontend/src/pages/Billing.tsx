@@ -1,6 +1,6 @@
 // src/pages/Billing.tsx - COMPLETE CORRECTED VERSION
 import { getPatientName as resolvePatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBillingStore } from '../store/billingStore';
 import { useWaiverStore } from '../store/waiverStore';
@@ -64,6 +64,9 @@ const EMPTY_COLLECTIONS: BillingCollectionsReport = {
   totalReversals: 0,
   reversalCount: 0,
   reversals: [],
+  voidCount: 0,
+  totalVoided: 0,
+  voids: [],
   netCollected: 0,
   cashAtHand: 0,
   groups: [],
@@ -118,6 +121,7 @@ export default function Billing() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [collectionsReport, setCollectionsReport] = useState<BillingCollectionsReport>(EMPTY_COLLECTIONS);
   const [collectionsLoading, setCollectionsLoading] = useState(false);
+  const [collectionsError, setCollectionsError] = useState('');
 
   // Waiver modal state
   const [showWaiverModal, setShowWaiverModal] = useState(false);
@@ -224,11 +228,17 @@ export default function Billing() {
   // Load only the data needed by the selected tab. The default bills view should
   // make one bounded, date-filtered request instead of fetching the whole month,
   // waiver registers and unrelated financial summaries on every tab change.
+  // Only the newest request may write the cashbook: a slow reply for an earlier period
+  // must not land under the dates now on screen.
+  const loadSequence = useRef(0);
   const loadData = async () => {
+    const sequence = ++loadSequence.current;
+    const isStale = () => sequence !== loadSequence.current;
     try {
       setRefreshing(true);
       const dateRange = getDateRange();
       setCollectionsLoading(activeTab === 'collections');
+      setCollectionsError('');
       if (activeTab === 'collections' && !dateRange) {
         setCollectionsReport(EMPTY_COLLECTIONS);
       }
@@ -250,15 +260,25 @@ export default function Billing() {
           dateFrom: dateRange.startDate.toISOString(),
           dateTo: dateRange.endDate.toISOString(),
         });
+        if (isStale()) return;
         setCollectionsReport(collections || EMPTY_COLLECTIONS);
       }
 
+      if (isStale()) return;
       success('Data refreshed', 'Billing data is up-to-date.');
-    } catch (err) {
+    } catch (err: any) {
+      if (isStale()) return;
+      if (activeTab === 'collections') {
+        // Never leave another period's money showing under the period now selected.
+        setCollectionsReport(EMPTY_COLLECTIONS);
+        setCollectionsError(err?.response?.data?.message || 'Could not load the collections for this period.');
+      }
       toastError('Refresh failed', 'Could not load billing data.');
     } finally {
-      setRefreshing(false);
-      setCollectionsLoading(false);
+      if (!isStale()) {
+        setRefreshing(false);
+        setCollectionsLoading(false);
+      }
     }
   };
 
@@ -614,9 +634,10 @@ const handlePrintStatement = async (billId: string) => {
       )}
 
       {/* Unified period and status filters */}
+      {activeTab !== 'collections' && (
       <Card padding={3}>
         <div className="flex flex-wrap xl:flex-nowrap items-center gap-3">
-          {activeTab !== 'collections' && (            <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {(            <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <div className="flex items-center gap-2 shrink-0 pr-1">
                           <Calendar className="w-4 h-4 text-[var(--icon-cyan-text)]" />
                           <span className="text-sm font-semibold text-[var(--text-primary)]">Period</span>
@@ -650,7 +671,7 @@ const handlePrintStatement = async (billId: string) => {
 
 
 
-          {activeTab !== 'collections' && (
+          {(
             <>
               <div className="hidden xl:block h-9 w-px shrink-0 bg-[var(--border-color)]" />
               <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -701,7 +722,7 @@ const handlePrintStatement = async (billId: string) => {
           )}
         </div>
 
-        {activeTab !== 'collections' && showDatePicker && dateFilter === 'custom' && (
+        {showDatePicker && dateFilter === 'custom' && (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border-color)] pt-3">
             <span className="text-xs font-medium text-[var(--text-secondary)]">Custom date range</span>
             <input
@@ -722,13 +743,14 @@ const handlePrintStatement = async (billId: string) => {
           </div>
         )}
       </Card>
-
+      )}
 
       {/* PAYMENT COLLECTIONS */}
       {activeTab === 'collections' && (
         <CollectionsReport
           report={collectionsReport}
           loading={collectionsLoading}
+          error={collectionsError}
           dateFrom={collectionsRange.from}
           dateTo={collectionsRange.to}
           periodLabel={getDateFilterDisplay()}
