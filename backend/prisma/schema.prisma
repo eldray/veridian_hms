@@ -867,7 +867,8 @@ model Medication {
   notes                String?
   dispensedBatchNumber String?
   dispensedExpiryDate  DateTime?
-  dispensedUnitCost    Decimal?         @db.Decimal(15, 2)
+  dispensedUnitCost    Decimal?         @db.Decimal(15, 2) // Acquisition cost snapshot for stock valuation
+  dispensedUnitPrice   Decimal?         @db.Decimal(15, 2) // Patient/payer selling price snapshot at dispense time
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
 

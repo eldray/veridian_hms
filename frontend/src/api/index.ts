@@ -1811,6 +1811,7 @@ export const updateMedicationStatus = async (
     dispensedById?: string;
     quantity?: number;
     dispensedUnitCost?: number;
+    dispensedUnitPrice?: number;
     batchNumber?: string;
     returnConfirmed?: boolean;
     returnReason?: string;

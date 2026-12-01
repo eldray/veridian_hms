@@ -133,9 +133,9 @@ function buildMedicinesFromBill(bill: any, attendance: any): MedicineItem[] {
   return meds.map((m: any) => {
     const quantity = m.quantity || 1;
     const catalog = m.ServiceCatalog ?? m.serviceCatalog;
-    // A dispensed medicine already carries its batch cost; a prescribed one is quoted at the
+    // A dispensed medicine carries its selling-price snapshot; a prescribed one is quoted at the
     // payer tariff of its catalog entry, which is the price billing would have charged.
-    const unitPrice = toNum(m.dispensedUnitCost ?? payerUnitPrice(catalog, 'private_insurance'));
+    const unitPrice = toNum(m.dispensedUnitPrice ?? payerUnitPrice(catalog, 'private_insurance'));
     return {
       id: m.id,
       description: m.name,

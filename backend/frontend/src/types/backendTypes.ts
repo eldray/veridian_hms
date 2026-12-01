@@ -1087,6 +1087,7 @@ export interface Medication {
     dispensedBatchNumber?: string | null;
     dispensedExpiryDate?: string | null;
     dispensedUnitCost?: number | null;
+    dispensedUnitPrice?: number | null;
     createdAt: string;
     updatedAt: string;
     administeredDoses?: any | null;

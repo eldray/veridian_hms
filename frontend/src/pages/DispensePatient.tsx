@@ -55,6 +55,13 @@ const formatDate = (d?: string | Date | null) => {
   return dt.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
+const getPayerSellingPrice = (medication: any, paymentMode?: string): number => {
+  const pricing = medication?.ServiceCatalog?.pricing?.[0];
+  if (!pricing) return 0;
+  const field = paymentMode === 'nhis' && medication?.ServiceCatalog?.isNHISCovered === true ? 'nhisPrice' : 'cashPrice';
+  return toNum(pricing[field]);
+};
+
 const formatTime = (d?: string | Date | null) => {
   if (!d) return '—';
   const dt = new Date(d);
@@ -90,12 +97,12 @@ const Col: React.FC<{ label: string; children: React.ReactNode; className?: stri
 
 // ── Dispense modal ────────────────────────────────────────────────────────────
 const DispenseModal: React.FC<{
-  medication: any; stockItem: any;
+  medication: any; stockItem: any; paymentMode?: string;
   onConfirm: (qty: number) => void; onClose: () => void; isProcessing: boolean;
-}> = ({ medication, stockItem, onConfirm, onClose, isProcessing }) => {
+}> = ({ medication, stockItem, paymentMode, onConfirm, onClose, isProcessing }) => {
   const [quantity, setQuantity] = useState<number | ''>('');
   const max = Math.max(0, toNum(stockItem?.dispenseAvailable, 0));
-  const unitCost = toNum(medication.unitCost, toNum(stockItem?.costPrice, 0));
+  const unitPrice = toNum(medication.dispensedUnitPrice, getPayerSellingPrice(medication, paymentMode));
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
@@ -143,12 +150,12 @@ const DispenseModal: React.FC<{
 
           <div className="grid grid-cols-2 gap-2">
             <div className="px-3 py-2 rounded-lg bg-[var(--bg-main)] border border-[var(--border-color)]">
-              <p className="text-[10px] text-[var(--text-tertiary)]">Unit cost</p>
-              <p className="text-sm font-bold text-[var(--text-primary)]">GHS {unitCost.toFixed(2)}</p>
+              <p className="text-[10px] text-[var(--text-tertiary)]">Unit selling price</p>
+              <p className="text-sm font-bold text-[var(--text-primary)]">GHS {unitPrice.toFixed(2)}</p>
             </div>
             <div className="px-3 py-2 rounded-lg bg-[var(--icon-green-bg)] border border-[var(--border-color)]">
               <p className="text-[10px] text-[var(--icon-green-text)]">Total</p>
-              <p className="text-sm font-bold text-[var(--icon-green-text)]">GHS {(unitCost * (Number(quantity) || 0)).toFixed(2)}</p>
+              <p className="text-sm font-bold text-[var(--icon-green-text)]">GHS {(unitPrice * (Number(quantity) || 0)).toFixed(2)}</p>
             </div>
           </div>
 
@@ -660,10 +667,10 @@ export default function DispensePatient() {
 
   const dispensedTotal = useMemo(
     () => dispensedHistory.reduce(
-      (sum: number, m: any) => sum + toNum(m.dispensedUnitCost) * toNum(m.dispensedQuantity, toNum(m.quantity, 1)),
+      (sum: number, m: any) => sum + toNum(m.dispensedUnitPrice, getPayerSellingPrice(m, attendance?.paymentMode)) * toNum(m.dispensedQuantity, toNum(m.quantity, 1)),
       0
     ),
-    [dispensedHistory]
+    [dispensedHistory, attendance?.paymentMode]
   );
 
   const paymentLabel = attendance?.paymentMode === 'nhis' ? 'NHIS'
@@ -1057,7 +1064,7 @@ export default function DispensePatient() {
                       </colgroup>
                       <thead>
                         <tr className="border-y border-[var(--border-color)] bg-[var(--bg-main)] text-left">
-                          {['Medication', 'Prescription', 'Dispensed qty', 'Unit cost', 'Line total', 'Dispensed by', 'Date & time', 'Actions'].map((label, index) => (
+                          {['Medication', 'Prescription', 'Dispensed qty', 'Unit selling price', 'Line total', 'Dispensed by', 'Date & time', 'Actions'].map((label, index) => (
                             <th key={label} className={cn(
                               'px-3 py-3 text-[9px] font-bold uppercase tracking-[0.09em] text-[var(--text-tertiary)]',
                               index === 7 && 'text-right',
@@ -1068,8 +1075,8 @@ export default function DispensePatient() {
                       <tbody className="divide-y divide-[var(--border-color)]">
                         {dispensedHistory.map((med: any) => {
                           const qty = toNum(med.dispensedQuantity, toNum(med.quantity, 1));
-                          const unitCost = toNum(med.dispensedUnitCost);
-                          const total = unitCost * qty;
+                          const unitPrice = toNum(med.dispensedUnitPrice, getPayerSellingPrice(med, attendance?.paymentMode));
+                          const total = unitPrice * qty;
                           const dispenserName = med.dispensedBy?.fullName ||
                             med.User_Medication_dispensedByIdToUser?.fullName ||
                             med.dispensedByName || '—';
@@ -1098,7 +1105,7 @@ export default function DispensePatient() {
                                 <span className="inline-flex min-w-10 items-center justify-center rounded-lg border border-[var(--icon-green-text)]/20 bg-[var(--icon-green-bg)] px-2.5 py-1 text-sm font-bold tabular-nums text-[var(--icon-green-text)]">{qty}</span>
                                 <span className="ml-1.5 text-[10px] text-[var(--text-tertiary)]">{med.StockItem?.unitOfMeasure || ''}</span>
                               </td>
-                              <td className="px-3 py-3 text-xs font-medium tabular-nums text-[var(--text-secondary)]">GHS {unitCost.toFixed(2)}</td>
+                              <td className="px-3 py-3 text-xs font-medium tabular-nums text-[var(--text-secondary)]">GHS {unitPrice.toFixed(2)}</td>
                               <td className="px-3 py-3 text-xs font-bold tabular-nums text-[var(--text-primary)]">GHS {total.toFixed(2)}</td>
                               <td className="px-3 py-3">
                                 <span className="block truncate text-[11px] text-[var(--text-secondary)]" title={dispenserName}>{dispenserName}</span>
@@ -1139,8 +1146,8 @@ export default function DispensePatient() {
                 <div className="divide-y divide-[var(--border-color)] xl:hidden">
                   {dispensedHistory.map((med: any) => {
                     const qty = toNum(med.dispensedQuantity, toNum(med.quantity, 1));
-                    const unitCost = toNum(med.dispensedUnitCost);
-                    const total = unitCost * qty;
+                    const unitPrice = toNum(med.dispensedUnitPrice, getPayerSellingPrice(med, attendance?.paymentMode));
+                    const total = unitPrice * qty;
                     const dispenserName = med.dispensedBy?.fullName ||
                       med.User_Medication_dispensedByIdToUser?.fullName ||
                       med.dispensedByName || '—';
@@ -1158,7 +1165,7 @@ export default function DispensePatient() {
                         </div>
                         <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3 sm:grid-cols-4">
                           <Col label="Quantity"><p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">{qty}</p></Col>
-                          <Col label="Unit cost"><p className="text-xs font-medium tabular-nums text-[var(--text-primary)]">GHS {unitCost.toFixed(2)}</p></Col>
+                          <Col label="Unit selling price"><p className="text-xs font-medium tabular-nums text-[var(--text-primary)]">GHS {unitPrice.toFixed(2)}</p></Col>
                           <Col label="Line total"><p className="text-xs font-bold tabular-nums text-[var(--icon-green-text)]">GHS {total.toFixed(2)}</p></Col>
                           <Col label="Batch"><p className="truncate text-xs text-[var(--text-primary)]">{med.batchNumber || '—'}</p></Col>
                           <Col label="Dispensed by"><p className="truncate text-xs text-[var(--text-primary)]">{dispenserName}</p></Col>
@@ -1215,6 +1222,7 @@ export default function DispensePatient() {
         <DispenseModal
           medication={dispenseModal.medication}
           stockItem={dispenseModal.stockItem}
+          paymentMode={attendance?.paymentMode}
           onConfirm={handleConfirmDispense}
           onClose={() => setDispenseModal({ isOpen: false, medication: null, stockItem: null })}
           isProcessing={dispensingId === dispenseModal.medication?.id}
