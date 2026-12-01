@@ -18,8 +18,8 @@ export const ClaimFrame: React.FC<{
   onCollapse?: () => void;
   children: React.ReactNode;
 }> = ({ title, subtitle, status, onClose, onRefresh, onFinalize, finalizing, onCollapse, children }) => (
-  <div className="min-h-screen bg-[var(--bg-main)] py-6 px-3 text-[var(--text-primary)]">
-    <div className="max-w-[980px] mx-auto bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm">
+  <div className="min-h-screen bg-[var(--bg-main)] py-5 px-3 sm:px-5 text-[var(--text-primary)]">
+    <div className="max-w-[1440px] w-full mx-auto bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm">
       <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-color)] bg-[var(--bg-card)] sticky top-0 z-20">
         <div>
           <h1 className="text-[22px] tracking-wide uppercase">{title}</h1>
