@@ -14,6 +14,7 @@ import {
 import {
   Badge, Button, Card, cn, FilterSelect, INPUT, Pagination, SearchInput, TABLE_SHELL, Tabs, TD, TH, TH_ROW, TR,
 } from '../../components/ui';
+import { formatDate } from '../../utils/dateFormat';
 import type { BillingCollectionPayment, BillingCollectionsReport } from '../../types/billing';
 
 const money = (value: number) => {
@@ -24,10 +25,7 @@ const money = (value: number) => {
 
 const toCents = (value: number) => Math.round((Number(value) || 0) * 100);
 
-const dateOnly = (value: string) => {
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-};
+const dateOnly = (value: string) => formatDate(value);
 
 const timeOnly = (value: string) => {
   const d = new Date(value);
