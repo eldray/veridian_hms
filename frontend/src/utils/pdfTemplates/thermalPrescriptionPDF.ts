@@ -1,9 +1,11 @@
 // src/utils/pdfTemplates/thermalPrescriptionPDF.ts
-// Prescription slip for a POS receipt printer: patient, allergy alert, each medicine with its directions.
-import { formatPrescriptionDisplay } from '../prescriptionDisplay';
-import { esc, orDash, multiline, fmtDate, fmtDateTime, ageText, sexText, patientName, allergyLine, diagnosesOf, clinicianOf } from './printKit';
+// Prescription slip for a POS receipt printer.
+//
+// Reading order: facility -> PRESCRIPTION -> reference (Rx no., date, visit, prescriber) -> patient ->
+// allergy alert -> diagnosis -> Rx: numbered medicines (name + quantity, then directions) -> signatures -> barcode.
+import { esc, orDash, multiline, fmtDateTime, ageText, sexText, patientName, allergyLine, diagnosesOf, clinicianOf } from './printKit';
 import {
-  resolveHospital, slipHeader, slipTitle, rule, gap, centre, row, field, alertBox, signLine, slipFooter, slipShell,
+  resolveHospital, slipHeader, slipTitle, section, gap, centre, row, field, alertBox, signLine, slipFooter, slipShell,
   getThermalWidth,
 } from './thermalKit';
 
@@ -31,23 +33,28 @@ export const generateThermalPrescriptionHTML = (
   const dx = diagnosesOf(attendance);
   const weight = patient?.weight || attendance?.weight || '';
 
+  // Each medicine: "1. NAME STRENGTH  [Qty 21]", then dose / frequency / duration / route, then any note.
   const medsHtml = meds.length
-    ? `<table class="table compact rx-table">
-        <thead><tr><th style="width:42%">Medicine</th><th style="width:58%">Instructions</th></tr></thead>
-        <tbody>${meds.map((m) => {
-          const name = m?.name || m?.medicationName || m?.description || 'Medicine';
-          const strength = m?.strength || m?.concentration || '';
-          const dose = m?.dosage || m?.dose || '';
-          const frequency = m?.frequency || '';
-          const duration = m?.duration ? `for ${m.duration}` : '';
-          const quantity = m?.quantity != null ? `Qty ${m.quantity}` : '';
-          const route = m?.route || '';
-          const instructions = m?.instructions || '';
-          const directions = [formatPrescriptionDisplay(dose, frequency, m?.duration), quantity].filter(Boolean).join(' X ');
-          return `<tr><td class="med-name">${esc(name)}${strength ? ` ${esc(strength)}` : ''}</td><td>${esc(directions || 'As directed')}${route ? `<div class="secondary">${esc(route)}</div>` : ''}</td></tr>${instructions ? `<tr><td colspan="2" class="med-directions">${multiline(instructions)}</td></tr>` : ''}`;
-        }).join('')}</tbody></table>
-    `
+    ? meds.map((m, index) => {
+        const name = m?.name || m?.medicationName || m?.description || 'Medicine';
+        const strength = m?.strength || m?.concentration || '';
+        const dose = m?.dosage || m?.dose || '';
+        const frequency = m?.frequency || '';
+        const duration = m?.duration ? `for ${m.duration}` : '';
+        const route = m?.route || '';
+        const instructions = m?.instructions || '';
+        const quantity = m?.quantity != null && m.quantity !== '' ? `Qty ${m.quantity}` : '';
+        const directions = [dose, frequency, duration, route].filter(Boolean).join(' · ');
+        return `<div class="rx">
+          <div class="rx-head"><span class="rx-n">${index + 1}.</span><span class="rx-name">${esc(name)}${strength ? ` ${esc(strength)}` : ''}</span>${quantity ? `<span class="rx-qty">${esc(quantity)}</span>` : ''}</div>
+          <div class="rx-dir">${esc(directions || 'As directed')}</div>
+          ${instructions ? `<div class="rx-note">${multiline(instructions)}</div>` : ''}
+        </div>`;
+      }).join('')
     : centre('No medicines', 'sm');
+
+  // The visit number is what a pharmacy scans to open the record; fall back to the Rx number.
+  const barcodeCode = visitNo || rxNo;
 
   const body = `
     ${slipHeader(h)}
@@ -55,22 +62,22 @@ export const generateThermalPrescriptionHTML = (
     ${row('Rx no.', esc(rxNo))}
     ${row('Date', esc(fmtDateTime(issued)))}
     ${visitNo ? row('Visit no.', esc(visitNo)) : ''}
-    ${rule()}
-    ${field('Patient', esc(patientName(patient)))}
+    ${prescriberLabel ? row('Prescriber', esc(prescriberLabel)) : ''}
+    ${section('Patient')}
+    ${field('Name', esc(patientName(patient)))}
     ${row('Folder no.', orDash(patient?.folderNumber))}
     ${row('Age / Sex', `${esc(ageText(patient, issued))} / ${sexText(patient)}`)}
     ${weight ? row('Weight', `${esc(weight)} kg`) : ''}
     ${patient?.nhisNumber ? row('NHIS no.', esc(patient.nhisNumber)) : ''}
-    ${allergies ? alertBox(`ALLERGY: ${esc(allergies)}`) : `${gap()}${centre('Allergies: none recorded', 'sm')}`}
-    ${dx.length ? `${rule()}${field('Diagnosis', dx.map((d) => esc(d.name)).join('; '))}` : ''}
-    ${rule()}
-    <div class="b">Rx</div>
-    ${medsHtml || centre('No medicines', 'sm')}
-    ${rule()}
-    ${signLine('Prescriber', prescriberLabel)}
+    ${allergies ? alertBox(esc(allergies), 'Allergy alert') : `${gap()}${centre('Allergies: none recorded', 'sm')}`}
+    ${dx.length ? `${section('Diagnosis')}${dx.map((d) => `<div>• ${esc(d.name)}</div>`).join('')}` : ''}
+    <div class="rxhead"><span class="mark">Rx</span><span class="line"></span></div>
+    ${medsHtml}
+    ${meds.length ? `<div class="rule solid"></div>${row('Items prescribed', String(meds.length))}` : ''}
+    ${signLine("Prescriber's signature")}
     ${prescriber.regNo ? centre(`Reg. no. ${esc(prescriber.regNo)}`, 'sm') : ''}
     ${signLine('Dispensed by / date')}
-    ${slipFooter(['Take as directed. Finish the course.', 'Valid 30 days from issue date.'])}
+    ${slipFooter(['Take as directed. Finish the course.', 'Valid 30 days from issue date.'], new Date(), { barcode: { code: String(barcodeCode), caption: visitNo ? `Visit ${visitNo}` : undefined }, width })}
   `;
   return slipShell({ title: `Prescription ${rxNo}`, body, width, printLabel: 'Print prescription' });
 };
