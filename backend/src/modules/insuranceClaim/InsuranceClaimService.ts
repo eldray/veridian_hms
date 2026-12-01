@@ -705,7 +705,7 @@ ${claimsXml}
         quantity,
         sourceStatus: med.status,
         date: isoDay(med.dispensedAt ?? policyDate),
-        prescription: [med.dosage, med.frequencyCode || med.frequency, med.duration].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim() || 'As prescribed',
+        prescription: [med.dosage, (med.frequencyCode || med.frequency)?.toUpperCase(), med.duration ? `x ${med.duration}` : ''].filter(Boolean).join(' ').trim() || 'As prescribed',
           dosage: med.dosage ?? null, frequency: med.frequencyCode || med.frequency || null, duration: med.duration ?? null,
           route: med.route ?? null, instructions: med.instructions ?? null, strength: stockItem?.strength ?? null,
         unitPrice: roundedUnit,
