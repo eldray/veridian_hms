@@ -21,7 +21,7 @@ import {
   removeCounterLabOrder, removeCounterSaleItem, removeCounterScanOrder, searchCounterPatients, getServiceCatalog,
 } from '../api';
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, DollarSign, FlaskConical,
+  AlertCircle, ArrowLeft, CheckCircle2, ClipboardList, DollarSign, FlaskConical,
   Plus, Printer, RefreshCw, Scan, Trash2, User,
 } from 'lucide-react';
 import { generatePDF } from '../utils/pdfGenerator';
@@ -34,7 +34,7 @@ import {
 
 type Tab = 'sell' | 'orders' | 'bill';
 
-/** What the signed-in staff member's own store can hand over, keyed by stock item. */
+/** What the Pharmacy issuing store can hand over, keyed by stock item. */
 type Availability = Record<string, {
   stockItemId: string;
   name: string;
@@ -106,11 +106,6 @@ export default function CounterTicket() {
   const canRegister = roleOk(['records']);
   const isOpen = !!ticket && !CLOSED_STATUSES.includes(String(ticket.status));
 
-  // Handing goods over deducts from the dispenser's own department store, and the backend
-  // refuses the dispense when the account has no department. So the control is not shown
-  // at all — a button that can only ever fail is worse than no button.
-  const hasStore = !!user?.departmentId;
-
   useEffect(() => {
     if (!hospital) void getHospitalDetails().catch(() => undefined);
   }, [hospital, getHospitalDetails]);
@@ -119,7 +114,7 @@ export default function CounterTicket() {
 
   const loadAvailability = useCallback(async (stockItemIds: string[]) => {
     const ids = Array.from(new Set(stockItemIds.filter(Boolean)));
-    if (ids.length === 0 || !hasStore) return;
+    if (ids.length === 0) return;
     try {
       const response = await getCounterStockAvailability(ids);
       const result = response?.data ?? response;
@@ -129,7 +124,7 @@ export default function CounterTicket() {
       // Availability is a guard rail, not the ticket itself: the server still refuses an
       // uncovered sale with the same numbers, so a failed pre-check must not blank the page.
     }
-  }, [hasStore]);
+  }, []);
 
   /**
    * `quiet` keeps the ticket on screen while it is re-read, which is what the desk wants after
@@ -430,12 +425,6 @@ export default function CounterTicket() {
               <AlertCircle className="w-4 h-4 text-[var(--text-secondary)]" /> This ticket is {label(ticket.status)}. Selling, ordering, billing and closing are switched off — open a new one for anything else.
             </p>
           ) : null}
-          {canDispense && !hasStore ? (
-            <p className="text-sm text-[var(--icon-orange-text)] flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>Your account has no department, so this screen cannot hand goods over — dispensing takes the stock from your own store. Ask an administrator to assign you to the pharmacy or issuing store.</span>
-            </p>
-          ) : null}
           {detailError || catalogError ? (
             <div role="alert" className="flex items-center gap-2 rounded-lg border border-[var(--icon-red-text)] bg-[var(--icon-red-bg)] px-3 py-2 text-sm text-[var(--icon-red-text)]">
               <AlertCircle className="h-4 w-4 shrink-0" /> {detailError || catalogError}
@@ -470,7 +459,7 @@ export default function CounterTicket() {
               <div className={shell}>
                 <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">Add a medicine</h3>
-                  {hasStore ? <span className="text-xs text-[var(--text-secondary)]">Selling from {storeName ?? 'your store'}</span> : null}
+                  <span className="text-xs text-[var(--text-secondary)]">Selling from {storeName ?? 'Pharmacy'}</span>
                 </div>
                 <div className="p-4 space-y-2">
                   <div className="grid grid-cols-1 md:grid-cols-[1fr_120px] gap-2">
@@ -498,14 +487,14 @@ export default function CounterTicket() {
                         // these numbers, so the desk finds out here rather than with the
                         // customer waiting at the desk.
                         const shortBy = item && Number.isSafeInteger(requestedQty) ? item.available - requestedQty : null;
-                        const blocked = !!item && hasStore && shortBy !== null && shortBy < 0;
+                        const blocked = !!item && shortBy !== null && shortBy < 0;
                         return (
                           <li key={row.id} className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-[var(--bg-main)]">
                             <span className="text-sm text-[var(--text-primary)]">
                               {row?.stockItem?.name || row.name}
                               {row?.stockItem?.strength ? <span className="text-xs text-[var(--text-secondary)]"> {row.stockItem.strength}</span> : null}
                               <span className="text-xs text-[var(--text-secondary)]"> · {row.code || 'no code'} · {catalogCashPrice(row) === null ? 'Price unavailable' : money(catalogCashPrice(row))}</span>
-                              {item && hasStore ? (
+                              {item ? (
                                 <span className={cn('text-xs block', blocked ? 'text-[var(--icon-red-text)]' : 'text-[var(--text-secondary)]')}>
                                   {blocked
                                     ? `Only ${item.available} in ${item.storeName ?? storeName ?? 'your store'} (${item.limitedBy}) — you asked for ${requestedQty}.`
@@ -588,7 +577,7 @@ export default function CounterTicket() {
                             <tr key={med.id} className={TR}>
                               <td className={cn(TD, 'whitespace-normal')}>
                                 {med.name}
-                                {item && hasStore ? (
+                                {item ? (
                                   <span className={cn('text-xs', shelfShortsPromise ? 'text-[var(--icon-red-text)]' : 'text-[var(--text-secondary)]')}>
                                     {' · '}{item.available} of {item.shelf} in {item.storeName ?? storeName ?? 'your store'}
                                   </span>
@@ -630,8 +619,6 @@ export default function CounterTicket() {
                                     <span className="text-xs text-[var(--text-secondary)]">stock left the shelf — return it through the pharmacy</span>
                                   ) : med.status === 'prescribed' && !canDispense ? (
                                     <span className="text-xs text-[var(--text-secondary)]">the counter bench hands this over</span>
-                                  ) : med.status === 'prescribed' && canDispense && !hasStore ? (
-                                    <span className="text-xs text-[var(--icon-orange-text)]">no department on your account, so you cannot hand over</span>
                                   ) : med.status === 'prescribed' && shelfShortsPromise ? (
                                     <span className="text-xs text-[var(--icon-red-text)]">short in {item?.storeName ?? 'your store'} — {item?.shelf} on the shelf, {item?.promised} promised</span>
                                   ) : null}
