@@ -1790,7 +1790,14 @@ export default function PatientBillingItems() {
                       <button
                         key={method}
                         type="button"
-                        onClick={() => setPaymentMethod(method)}
+                        onClick={() => {
+                          // A manual payment must use a fresh key after a MoMo attempt.
+                          // The backend still blocks collection while the provider intent is pending.
+                          if (paymentMethod === 'mobile_money' && method !== 'mobile_money' && selectedBill) {
+                            rotatePaymentAttemptKey(selectedBill.id);
+                          }
+                          setPaymentMethod(method);
+                        }}
                         className={cn(
                           'px-3 py-2 rounded-lg text-sm font-medium capitalize transition-colors border',
                           paymentMethod === method

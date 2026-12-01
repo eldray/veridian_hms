@@ -547,7 +547,15 @@ export default function ProcessPayment() {
                     <button
                       key={mode.value}
                       type="button"
-                      onClick={() => setPaymentMethod(mode.value)}
+                      onClick={() => {
+                        // A failed/declined MoMo request owns its idempotency key.
+                        // Switching to a manual method starts a distinct payment attempt.
+                        if (paymentMethod === 'mobile_money' && mode.value !== 'mobile_money' && billId) {
+                          paymentAttemptKey.current = uuid();
+                          try { sessionStorage.setItem(paymentAttemptStorageKey(billId), paymentAttemptKey.current); } catch { /* in-memory key remains usable */ }
+                        }
+                        setPaymentMethod(mode.value);
+                      }}
                       className={`p-4 border-2 rounded-lg transition-all duration-200 ${
                         isSelected
                           ? 'border-[var(--icon-cyan-text)] bg-[var(--icon-cyan-bg)]'
