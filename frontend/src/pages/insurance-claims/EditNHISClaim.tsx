@@ -68,6 +68,8 @@ interface MedicineItem {
   code: string;
   description: string;
   quantity: number;
+  dispensedQuantity?: number;
+  reviewReason?: string;
   date: string;
   prescription: string;
   strength?: string;
@@ -668,7 +670,9 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [pickedItem, setPickedItem] = useState<NhisMedicineQuote | null>(null);
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(0);
+  const [claimCode, setClaimCode] = useState('');
+  const [claimDescription, setClaimDescription] = useState('');
   const [serviceDate, setServiceDate] = useState(new Date().toISOString().split('T')[0]);
   const [prescription, setPrescription] = useState<PrescriptionDetails>({ ...EMPTY_PRESCRIPTION });
 
@@ -677,7 +681,9 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     if (!isOpen) return;
     setSearchTerm('');
     setPickedItem(null);
-    setQuantity(editing?.quantity || 1);
+    setQuantity(editing?.quantity ?? 0);
+    setClaimCode(editing?.code ?? '');
+    setClaimDescription(editing?.description ?? '');
     setServiceDate(editing?.date || new Date().toISOString().split('T')[0]);
     const parsed = parsePrescriptionDetails(editing?.prescription);
     setPrescription(editing ? { ...parsed, dosage: editing.dosage || parsed.dosage, frequency: editing.frequency || parsed.frequency, duration: editing.duration || parsed.duration, route: editing.route || parsed.route || 'oral', instructions: editing.instructions || parsed.instructions } : { ...EMPTY_PRESCRIPTION });
@@ -689,7 +695,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     : null);
   const setSelectedItem = setPickedItem;
 
-  const maxQuantity = selectedItem?.quantity ?? 0;
+  const maxQuantity = selectedItem?.dispensedQuantity ?? editing?.dispensedQuantity ?? selectedItem?.quantity ?? 0;
   const unitPrice = selectedItem?.unitPrice ?? (editing?.unitPrice ?? 0);
   const selectedStrength = (selectedItem as any)?.strength || selectedItem?.description?.match(/\b\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)(?:\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml)?/i)?.[0];
 
@@ -698,16 +704,16 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     (item.code || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const quantityIsValid = Number.isInteger(Number(quantity)) && Number(quantity) > 0 && Number(quantity) <= maxQuantity;
+  const quantityIsValid = Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 0 && Number(quantity) <= maxQuantity;
 
   const handleAdd = () => {
-    if (!selectedItem || !quantityIsValid) return;
+    if (!selectedItem || !quantityIsValid || !claimCode.trim() || !claimDescription.trim()) return;
     const prescriptionText = formatPrescriptionDetails(prescription) || editing?.prescription || 'As prescribed';
     const claimed = Number(quantity);
     onAdd({
       id: editing?.id,
-      code: selectedItem.code,
-      description: selectedItem.description,
+      code: claimCode.trim(),
+      description: claimDescription.trim(),
       quantity: claimed,
       date: serviceDate,
       // keep the original prescription text when no dose details were entered
@@ -721,7 +727,9 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     });
     setSelectedItem(null);
     setSearchTerm('');
-    setQuantity(1);
+    setQuantity(0);
+    setClaimCode('');
+    setClaimDescription('');
     setPrescription({ ...EMPTY_PRESCRIPTION });
     onClose();
   };
@@ -750,12 +758,22 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Quantity{maxQuantity ? ` (up to ${maxQuantity} prescribed)` : ''}</label>
-              <input type="number" min="1" max={maxQuantity || undefined} step="1" value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value) || 0)} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Claim quantity (0 to {maxQuantity} supplied)</label>
+              <input type="number" min="0" max={maxQuantity} step="1" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? 0 : Number(e.target.value))} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium text-[var(--text-secondary)]">Service Date</label>
               <input type="date" value={serviceDate} onChange={(e) => setServiceDate(e.target.value)} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">NHIS medicine description</label>
+              <input type="text" value={claimDescription} onChange={(e) => setClaimDescription(e.target.value)} placeholder="NHIS generic description" className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">NHIS drug code</label>
+              <input type="text" value={claimCode} onChange={(e) => setClaimCode(e.target.value.toUpperCase())} placeholder="NHIS code" className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
           </div>
           <PrescriptionFields value={prescription} onChange={setPrescription} strength={selectedStrength} />
@@ -763,7 +781,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
             <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
             {filtered.length === 0 && (
               <p className="text-xs text-[var(--text-secondary)] py-2">
-                No prescribed medicine on this visit is eligible for NHIS billing.
+                No medicine matches this search. Existing prescribed medicines remain available for claims review.
               </p>
             )}
             {capPickerRows(filtered).map((item) => (
@@ -1078,6 +1096,8 @@ export default function EditNHISClaim() {
             medicationId: q.medicationId,
             description: q.description,
             quantity: q.quantity,
+            dispensedQuantity: q.dispensedQuantity ?? q.quantity,
+            reviewReason: q.reviewReason,
             date: q.date,
             prescription: formatNhisPrescription(q.dosage, q.frequency, q.duration, q.prescription),
             strength: q.strength,
@@ -1101,7 +1121,7 @@ export default function EditNHISClaim() {
         const byCode = new Map(quotes.filter(q => q.code).map(q => [String(q.code), q]));
         const toMedicine = (q: NhisMedicineQuote): MedicineItem => ({
           code: q.code, medicationId: q.medicationId, description: q.description,
-          quantity: q.quantity, date: q.date,
+          quantity: q.quantity, dispensedQuantity: q.dispensedQuantity ?? q.quantity, reviewReason: q.reviewReason, date: q.date,
           prescription: formatPrescriptionDisplay(q.dosage, q.frequency, q.duration) || q.prescription,
           strength: q.strength, dosage: q.dosage, frequency: q.frequency, duration: q.duration, route: q.route, instructions: q.instructions,
           stockItemId: q.stockItemId, serviceCatalogId: q.serviceCatalogId ?? undefined,
