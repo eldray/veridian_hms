@@ -209,7 +209,7 @@ export const parseClaimItXmlReport = (xml: string): ClaimItReport | null => {
     .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
     .trim();
   const tag = (source: string, name: string): string | undefined => {
-    const match = source.match(new RegExp('<' + name + '(?:\s[^>]*)?>([\s\S]*?)</' + name + '\s*>', 'i'));
+    const match = source.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>', 'i'));
     return match ? decode(match[1].replace(/<[^>]+>/g, ' ')) : undefined;
   };
   const numeric = (source: string, name: string): number | undefined => {
