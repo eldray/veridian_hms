@@ -58,12 +58,8 @@ const formatDate = (d?: string | Date | null) => {
 const getPayerSellingPrice = (medication: any, paymentMode?: string): number => {
   const pricing = medication?.ServiceCatalog?.pricing?.[0];
   if (!pricing) return 0;
-  const field = paymentMode === 'nhis' && medication?.ServiceCatalog?.isNHISCovered === true ? 'nhisPrice'
-    : paymentMode === 'private_insurance' ? 'insurancePrice'
-      : paymentMode === 'corporate' ? 'corporatePrice' : 'cashPrice';
-  const configuredPrice = toNum(pricing[field]);
-  return ['private_insurance', 'corporate'].includes(String(paymentMode)) && configuredPrice <= 0
-    ? toNum(pricing.cashPrice) : configuredPrice;
+  const field = paymentMode === 'nhis' && medication?.ServiceCatalog?.isNHISCovered === true ? 'nhisPrice' : 'cashPrice';
+  return toNum(pricing[field]);
 };
 
 const formatTime = (d?: string | Date | null) => {
