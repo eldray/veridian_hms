@@ -1443,7 +1443,16 @@ export default function EditNHISClaim() {
     (sum, m) => sum + (m.lineTotal != null ? toNum(m.lineTotal) : toNum(m.unitPrice) * (Number(m.quantity) || 1)),
     0,
   );
-  const claimTotal = toNum((currentClaim as any)?.totalClaimAmount) || (gdrgAmount + medicinesAmount);
+  const investigationsAmount = investigations.reduce(
+    (sum, item) => sum + (item.lineTotal != null ? toNum(item.lineTotal) : toNum(item.unitPrice) * 1),
+    0,
+  );
+  const otherClaimAmount = claimLines
+    .filter((line: any) => !['diagnosis', 'gdrg', 'investigation', 'medicine'].includes(String(line.itemCategory)))
+    .reduce((sum: number, line: any) => sum + toNum(line.lineTotal), 0);
+  // Recalculate from the visible claim lines so older drafts with zero-valued
+  // investigation rows still include the active NHIS tariffs shown in the table.
+  const claimTotal = gdrgAmount + investigationsAmount + medicinesAmount + otherClaimAmount;
   const money = (value: number) => `GHS ${value.toFixed(2)}`;
 
   // A line the payer quote does not carry is one the save will refuse, so the desk can see which
