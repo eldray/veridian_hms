@@ -2222,9 +2222,6 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
         continue;
       }
       const rowPolicyDate = row.serviceDate ?? policyDate;
-      if (!Number.isSafeInteger(rowQuantity) || rowQuantity < 0) {
-        throw new ValidationError(`NHIS claim medicine "${row.description}" must have a whole-number dispensed quantity.`);
-      }
       const catalog = await this.prisma.serviceCatalog.findFirst({
         where: { OR: [{ code: row.code }, { nhisServiceCode: row.code }, { StockItem: { drugCode: row.code } }] },
         select: {
