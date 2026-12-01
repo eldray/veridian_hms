@@ -724,7 +724,7 @@ export default function EditPrivateClaim() {
   };
 
   const handleSave = async (): Promise<boolean> => {
-    if (!canEditClaim) return false;
+    if (!isDraft && !canEditClaim) return false;
     try {
       setIsSubmitting(true);
 
