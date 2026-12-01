@@ -65,7 +65,8 @@ export class CounterController extends BaseController {
       .filter(Boolean)
       .slice(0, 60);
     const excludeMedicationId = req.query.medicationId ? String(req.query.medicationId).trim() : undefined;
-    const data = await this.service.stockAvailability(ids, this.actor(req), excludeMedicationId);
+    const counterAttendanceId = req.query.attendanceId ? String(req.query.attendanceId).trim() : undefined;
+    const data = await this.service.stockAvailability(ids, this.actor(req), excludeMedicationId, counterAttendanceId);
     return this.ok(res, data, 'Stock availability retrieved');
   });
 
