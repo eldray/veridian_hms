@@ -129,6 +129,15 @@ const memberNumber = (patient: any): string => {
   return /^\d{8}$|^\d{10}$/.test(raw) ? raw : String(patient?.nhisNumber ?? '').trim();
 };
 
+/** Keep only the NHIS prescription fields accepted in the medicine XML. */
+const nhisPrescriptionText = (value: unknown): string => String(value ?? '')
+  .split(/\s*(?:·| X )\s*/i)
+  .filter((part) => !/^(?:Route|Instructions|Quantity unit):\s*/i.test(part.trim()))
+  .join(' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+
 /**
  * A claim as CLAIM-it wants it.
  *
@@ -139,6 +148,8 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
   const patient = claim?.Patient ?? claim?.patient ?? {};
   const attendance = claim?.Attendance ?? claim?.attendance ?? {};
   const admission = attendance?.Admission ?? attendance?.admission ?? null;
+  const memberDetails = claim?.metadata?.nhisMemberDetails ?? {};
+  const memberNhisNumber = memberDetails.nhisNumber ?? patient?.nhisNumber;
   const items: any[] = Array.isArray(claim?.items) ? claim.items : [];
   const byCategory = (category: string) => items.filter((item) => item?.itemCategory === category);
   const typeOfService = String(claim?.typeOfService ?? 'OPD');
@@ -167,17 +178,18 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
     medicineCode: String(item?.code ?? ''),
     dispensedQty: Number(item?.quantity ?? 1),
     serviceDate: isoDate(item?.serviceDate ?? claim?.createdAt),
-    prescription: { unparsed: String(item?.prescriptionText ?? '') },
+    prescription: { unparsed: nhisPrescriptionText(item?.prescriptionText) },
   }));
 
   const relationship = patient?.insuranceDetails?.relationship;
-  const gender = patient?.gender === 'male' ? 'M' : patient?.gender === 'female' ? 'F' : '';
+  const memberGender = memberDetails.gender ?? patient?.gender;
+  const gender = memberGender === 'male' ? 'M' : memberGender === 'female' ? 'F' : '';
   const recordedOutcome = String(claim?.serviceOutcome ?? '');
   const outcome = SERVICE_OUTCOME_ALIASES[recordedOutcome] ?? recordedOutcome ?? 'DISC';
 
   return {
     claimID: String(claim?.claimNumber ?? ''),
-    claimCheckCode: String(claim?.claimCheckCode || attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim(),
+    claimCheckCode: String(claim?.claimCheckCode ?? attendance?.nhisCCC ?? attendance?.nhisCCCCode ?? '').trim(),
     preAuthorizationCodes: String(claim?.preAuthNumber ?? '')
       .split(',')
       .map((code) => code.trim())
@@ -186,12 +198,12 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
     // The edit form stores the responsible clinician identifier in claim metadata.
     // Prefer that explicit value; generated item-level clinician data remains the fallback.
     physicianID: String(claim?.metadata?.physicianId ?? '').trim() || firstPhysician(items) || String(attendance?.User_Attendance_providerIdToUser?.licenseNumber ?? attendance?.user_Attendance_providerIdToUser?.licenseNumber ?? '').trim(),
-    memberNo: memberNumber(patient),
-    surname: String(patient?.surname ?? '').trim(),
-    otherNames: String(patient?.otherNames ?? '').trim(),
-    dateOfBirth: isoDate(patient?.dateOfBirth),
+    memberNo: memberNumber({ ...patient, nhisNumber: memberNhisNumber }),
+    surname: String(memberDetails.surname ?? patient?.surname ?? '').trim(),
+    otherNames: String(memberDetails.otherNames ?? patient?.otherNames ?? '').trim(),
+    dateOfBirth: isoDate(memberDetails.dateOfBirth ?? patient?.dateOfBirth),
     gender,
-    hospitalRecNo: String(patient?.folderNumber ?? '').trim(),
+    hospitalRecNo: String(memberDetails.folderNumber ?? patient?.folderNumber ?? '').trim(),
     isDependant: relationship && relationship !== 'self' ? '1' : '0',
     typeOfService: typeOfService,
     isUnbundled: isNHISClaimUnbundled(claim) ? '1' : '0',

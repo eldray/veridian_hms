@@ -120,12 +120,61 @@ describe('NHIS claim medicine pricing', () => {
     expect(tx.insuranceClaim.update.mock.calls[0][0].data.totalClaimAmount).toBe(178.7);
   });
 
-  it('does not allow an NHIS claim line to exceed the quantity actually dispensed', async () => {
-    const { service, tx } = setupDraft({ authorizationRequired: false }, 12);
+  it('re-prices NHIS investigation lines from Service Catalog and includes them in the saved claim total', async () => {
+    const { service, prisma, tx } = setupDraft({ authorizationRequired: false });
+    prisma.serviceCatalog.findMany = vi.fn().mockResolvedValue([{ id: 'service-1' }, { id: 'service-lab' }]);
+    prisma.serviceCatalog.findFirst = vi.fn().mockImplementation(async ({ where }: any) => {
+      if (where?.nhisServiceCode === 'INVE02D') {
+        return {
+          id: 'service-lab',
+          isNHISCovered: true,
+          nhisServiceCode: 'INVE02D',
+          pricing: [{ nhisPrice: 18.25 }],
+        };
+      }
+      return {
+        code: 'NHIS-MED-1',
+        StockItem: {
+          id: 'stock-1',
+          drugCode: 'NHIS-MED-1',
+          isNHISCovered: true,
+          payerRules: [{
+            isCovered: true,
+            authorizationRequired: false,
+            prescribingLevel: 'A',
+            effectiveFrom: new Date('2026-01-01'),
+            effectiveTo: null,
+            tariffPrice: null,
+            copaymentMode: null,
+            copaymentAmount: null,
+            copaymentPercentage: null,
+          }],
+        },
+        pricing: [{ cashPrice: 12.5, nhisPrice: 5 }],
+      };
+    });
 
-    await expect(service.replaceClaimItems('claim-1', draftLines(), 'user-1'))
-      .rejects.toThrow(/exceeds the dispensed quantity.*12 remaining/i);
-    expect(tx.insuranceClaimItem.createMany).not.toHaveBeenCalled();
+    await service.replaceClaimItems('claim-1', [
+      ...draftLines(),
+      { itemCategory: 'investigation', code: 'INVE02D', description: '24hr Urine for Protein', quantity: 1, serviceCatalogId: 'service-lab' },
+    ], 'user-1');
+
+    const saved = tx.insuranceClaimItem.createMany.mock.calls[0][0].data;
+    const investigation = saved.find((row: any) => row.itemCategory === 'investigation');
+    expect(investigation).toMatchObject({ code: 'INVE02D', unitPrice: 18.25, lineTotal: 18.25, serviceCatalogId: 'service-lab' });
+    expect(tx.insuranceClaim.update.mock.calls[0][0].data.totalClaimAmount).toBe(196.95);
+  });
+
+  it('allows the claims desk to enter a claim quantity without a supplied-quantity cap', async () => {
+    const { service, tx } = setupDraft({ authorizationRequired: false }, 0);
+
+    await service.replaceClaimItems('claim-1', draftLines(), 'user-1');
+
+    const saved = tx.insuranceClaimItem.createMany.mock.calls[0][0].data;
+    const medicine = saved.find((row: any) => row.itemCategory === 'medicine');
+    expect(medicine.quantity).toBe(30);
+    expect(medicine.unitPrice).toBe(5);
+    expect(medicine.lineTotal).toBe(150);
   });
 
   it('still refuses a medicine whose payer rule explicitly requires prior authorisation', async () => {

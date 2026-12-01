@@ -5,9 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useSmartBack } from '../../utils/useSmartBack';
 import { useInsuranceStore } from '../../store/insuranceStore';
 import { useMedicalServicesStore } from '../../store/medicalServicesStore';
-import { usePatientStore } from '../../store/patientStore';
 import { useAuthStore } from '../../store/authStore';
-import { canAccessPage } from '../../config/access';
 import { confirmDialog } from '../../context/ConfirmDialog';
 import { useGDRGTariffStore } from '../../store/gdrgTariffStore';
 import { capPickerRows, PickerRowsHint, MAX_PICKER_ROWS } from '../../components/reusable/PickerLimit';
@@ -36,7 +34,7 @@ import {
 import { nhisNumberError, sanitizeNhisInput } from '../../utils/nhisNumber';
 import { describeApiError, describeApiErrorTitle } from '../../utils/apiError';
 import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
-import { EMPTY_PRESCRIPTION, PrescriptionFields, formatPrescriptionDetails, parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
+import { parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -409,7 +407,6 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
   const { diagnoses, getDiagnoses } = useMedicalServicesStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [pickedDiagnosis, setPickedDiagnosis] = useState<any>(null);
-  const [gdrgCode, setGdrgCode] = useState('');
 
   useEffect(() => {
     if (isOpen) getDiagnoses();
@@ -420,7 +417,6 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
     if (!isOpen) return;
     setSearchTerm('');
     setPickedDiagnosis(null);
-    setGdrgCode(editing?.gdrgCode || '');
   }, [isOpen, editing]);
 
   // Current selection: what the user picked, else the row being edited
@@ -439,7 +435,7 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
     if (!selectedDiagnosis) return;
     onAdd({
       id: editing?.id,
-      gdrgCode: gdrgCode || 'OPDC06A',
+      gdrgCode: editing?.gdrgCode || 'OPDC06A',
       description: selectedDiagnosis.name,
       diagnosis: selectedDiagnosis.name,
       icd10: selectedDiagnosis.icdCode,
@@ -448,7 +444,6 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
     });
     setSelectedDiagnosis(null);
     setSearchTerm('');
-    setGdrgCode('');
     onClose();
   };
 
@@ -472,16 +467,6 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-medium text-[var(--text-secondary)]">G-DRG Code</label>
-            <input
-              type="text"
-              value={gdrgCode}
-              onChange={(e) => setGdrgCode(e.target.value.toUpperCase())}
-              placeholder="e.g., OPDC06A"
-              className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
             />
           </div>
           <div className="max-h-64 overflow-y-auto space-y-1">
@@ -676,7 +661,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
   const [claimCode, setClaimCode] = useState('');
   const [claimDescription, setClaimDescription] = useState('');
   const [serviceDate, setServiceDate] = useState(new Date().toISOString().split('T')[0]);
-  const [prescription, setPrescription] = useState<PrescriptionDetails>({ ...EMPTY_PRESCRIPTION });
+  const [prescription, setPrescription] = useState<Pick<PrescriptionDetails, 'dosage' | 'frequency' | 'duration'>>({ dosage: '', frequency: '', duration: '' });
 
   // Reset / pre-fill each time the dialog opens
   useEffect(() => {
@@ -688,7 +673,11 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     setClaimDescription(editing?.description ?? '');
     setServiceDate(editing?.date || new Date().toISOString().split('T')[0]);
     const parsed = parsePrescriptionDetails(editing?.prescription);
-    setPrescription(editing ? { ...parsed, dosage: editing.dosage || parsed.dosage, frequency: editing.frequency || parsed.frequency, duration: editing.duration || parsed.duration, route: editing.route || parsed.route || 'oral', instructions: editing.instructions || parsed.instructions } : { ...EMPTY_PRESCRIPTION });
+    setPrescription(editing ? {
+      dosage: editing.dosage || parsed.dosage || '',
+      frequency: editing.frequency || parsed.frequency || '',
+      duration: editing.duration || parsed.duration || '',
+    } : { dosage: '', frequency: '', duration: '' });
   }, [isOpen, editing]);
 
   // Current selection: what the user picked, else the row being edited
@@ -697,7 +686,8 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     : null);
   const setSelectedItem = setPickedItem;
 
-  const maxQuantity = selectedItem?.dispensedQuantity ?? editing?.dispensedQuantity ?? selectedItem?.quantity ?? 0;
+  // Claim quantity is entered by the claims officer; a zero/missing dispensed
+  // quantity must not lock the claim editor to a maximum of zero.
   const unitPrice = selectedItem?.unitPrice ?? (editing?.unitPrice ?? 0);
   const selectedStrength = (selectedItem as any)?.strength || selectedItem?.description?.match(/\b\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)(?:\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml)?/i)?.[0];
 
@@ -706,18 +696,18 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     (item.code || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const quantityIsValid = Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 0 && Number(quantity) <= maxQuantity;
+  const quantityIsValid = Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 0 && Number(quantity) <= 10000;
 
   const handleAdd = () => {
     if (!selectedItem || !quantityIsValid || !claimCode.trim() || !claimDescription.trim()) return;
-    const prescriptionText = formatPrescriptionDetails(prescription) || editing?.prescription || 'As prescribed';
+    const prescriptionText = formatNhisPrescription(prescription.dosage, prescription.frequency, prescription.duration);
     const claimed = Number(quantity);
     onAdd({
       id: editing?.id,
       code: claimCode.trim(),
       description: claimDescription.trim(),
       quantity: claimed,
-      dispensedQuantity: maxQuantity,
+      dispensedQuantity: selectedItem.dispensedQuantity ?? selectedItem.quantity ?? editing?.dispensedQuantity ?? 0,
       reviewReason: selectedItem.reviewReason,
       date: serviceDate,
       // keep the original prescription text when no dose details were entered
@@ -734,7 +724,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     setQuantity(0);
     setClaimCode('');
     setClaimDescription('');
-    setPrescription({ ...EMPTY_PRESCRIPTION });
+    setPrescription({ dosage: '', frequency: '', duration: '' });
     onClose();
   };
 
@@ -760,10 +750,22 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
               className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
             />
           </div>
+          <div className="max-h-44 overflow-y-auto space-y-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+            <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
+            {searchTerm.trim() && filtered.length === 0 && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">No prescribed medicine matches this search.</p>}
+            {searchTerm.trim() ? capPickerRows(filtered).map(item => (
+              <button type="button" key={item.medicationId || item.stockItemId} onClick={() => { setSelectedItem(item); setQuantity(item.quantity); setClaimCode(item.code); setClaimDescription(item.description); setSearchTerm(item.description); }}
+                className={`w-full rounded-md px-3 py-2 text-left transition-colors ${selectedItem?.medicationId === item.medicationId ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-primary)] hover:bg-[var(--bg-card)]'}`}>
+                <span className="block text-sm font-medium">{item.description}</span>
+                <span className="block text-xs text-[var(--text-secondary)]">{item.code} · {item.sourceStatus || 'recorded'} · supplied {item.dispensedQuantity ?? item.quantity}</span>
+              </button>
+            )) : null}
+            {!searchTerm.trim() && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">Type a medicine name or NHIS code, then select the prescribed medicine.</p>}
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Claim quantity (0 to {maxQuantity} supplied)</label>
-              <input type="number" min="0" max={maxQuantity} step="1" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? 0 : Number(e.target.value))} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Claim quantity</label>
+              <input type="number" min="0" max="10000" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? 0 : Number(e.target.value))} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium text-[var(--text-secondary)]">Service Date</label>
@@ -780,40 +782,14 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
               <input type="text" value={claimCode} onChange={(e) => setClaimCode(e.target.value.toUpperCase())} placeholder="NHIS code" className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
           </div>
-          <PrescriptionFields value={prescription} onChange={setPrescription} strength={selectedStrength} />
-          <div className="max-h-48 overflow-y-auto space-y-1">
-            <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
-            {filtered.length === 0 && (
-              <p className="text-xs text-[var(--text-secondary)] py-2">
-                No medicine matches this search. Existing prescribed medicines remain available for claims review.
-              </p>
-            )}
-            {capPickerRows(filtered).map((item) => (
-              <button
-                key={item.medicationId || item.stockItemId}
-                onClick={() => { setSelectedItem(item); setQuantity(item.quantity); setClaimCode(item.code); setClaimDescription(item.description); }}
-                className={`w-full text-left p-2 rounded-lg transition-colors ${
-                  (selectedItem?.medicationId && selectedItem.medicationId === item.medicationId) || (!selectedItem?.medicationId && selectedItem?.stockItemId === item.stockItemId)
-                    ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'
-                    : 'hover:bg-[var(--bg-main)] text-[var(--text-primary)]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-sm">{item.description}</span>
-                  <span className="text-xs font-semibold">GHS {Number(item.unitPrice).toFixed(2)}</span>
-                </div>
-                <div className="text-xs text-[var(--text-secondary)]">Code: {item.code} · {item.dispensedQuantity ?? item.quantity} supplied · {item.sourceStatus || 'recorded'}{item.reviewReason ? ` · ${item.reviewReason}` : ''}</div>
-              </button>
-            ))}
+          <div className="grid grid-cols-3 gap-2">
+            <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Dosage</label><input value={prescription.dosage} onChange={e => setPrescription(v => ({ ...v, dosage: e.target.value }))} placeholder={selectedStrength || 'e.g. 500 mg'} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)]" /></div>
+            <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Frequency</label><input value={prescription.frequency} onChange={e => setPrescription(v => ({ ...v, frequency: e.target.value.toUpperCase() }))} placeholder="e.g. TDS" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)] uppercase" /></div>
+            <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Days</label><input value={prescription.duration} onChange={e => setPrescription(v => ({ ...v, duration: e.target.value }))} placeholder="e.g. 5 days" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)]" /></div>
           </div>
-          {selectedItem && (
-            <div className="space-y-1">
-              <p className="text-xs text-[var(--text-secondary)]">
-                Current NHIS unit amount: GHS {Number(selectedItem.unitPrice).toFixed(2)}. Estimated line: GHS{' '}
-                {(Math.max(0, Number(quantity) || 0) * unitPrice).toFixed(2)}.
-              </p>
-              {!quantityIsValid && <p className="text-xs text-red-500">Enter a whole-number quantity from 0 to {maxQuantity} (the supplied quantity).</p>}
-            </div>
+
+          {!quantityIsValid && (
+            <p className="text-xs text-red-500">Enter a whole-number claim quantity from 0 to 10,000.</p>
           )}
         </div>
         <div className="p-4 border-t border-[var(--border-color)] flex gap-2">
@@ -968,11 +944,7 @@ export default function EditNHISClaim() {
     isLoading,
   } = useInsuranceStore();
 
-  const { updatePatient } = usePatientStore();
-  // Correcting the member record writes to /api/patients, which is limited to the
-  // patient-management roles; accounts staff edit the claim itself, not the register.
-  const { user, hasRole } = useAuthStore();
-  const canEditMember = canAccessPage(user?.role, 'patients');
+  const { hasRole } = useAuthStore();
   // Sending to CLAIM-it is the payer submission, so it follows the same admin/accounts gate
   // the backend routes use; a doctor reads the claim but does not push it.
   const canSendToClaimIt = hasRole(['admin', 'accounts']);
@@ -989,7 +961,6 @@ export default function EditNHISClaim() {
   const [age, setAge] = useState('');
   const [patientId, setPatientId] = useState('');
 
-  const [isEditingMember, setIsEditingMember] = useState(false);
   const [memberFormData, setMemberFormData] = useState({
     nhisNumber: '', cccCode: '', folderNumber: '', surname: '', otherNames: '', gender: '', dateOfBirth: '',
   });
@@ -1030,7 +1001,6 @@ export default function EditNHISClaim() {
   // The row currently being edited (opens the matching search dialog, pre-filled)
   const [editing, setEditing] = useState<{ kind: 'diagnosis' | 'investigation' | 'medicine' | 'procedure'; index: number } | null>(null);
   const closeModal = () => { setActiveModal(null); setEditing(null); };
-  const [isSavingMember, setIsSavingMember] = useState(false);
 
   // CLAIM-it: what the payer's server is configured to do, and what it answered about this claim.
   const [claimitStatus, setClaimItStatus] = useState<ClaimItStatus | null>(null);
@@ -1180,7 +1150,7 @@ export default function EditNHISClaim() {
 
     if (patient?.nhisNumber) setPatientNhisNumber(patient.nhisNumber);
     // The member number and attendance CCC are separate identifiers; load both.
-    setCccCode(String(attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim());
+    setCccCode(String(currentClaim.claimCheckCode || attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim());
     if (patient?.folderNumber) setFolderNumber(patient.folderNumber);
 
     setPatientId(patient?.id || '');
@@ -1196,7 +1166,7 @@ export default function EditNHISClaim() {
       dateOfBirth: patient?.dateOfBirth || '',
       nhisNumber: patient?.nhisNumber || '',
       folderNumber: patient?.folderNumber || '',
-      cccCode: String(attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim(),
+      cccCode: String(currentClaim.claimCheckCode || attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim(),
     });
 
     if (patient?.dateOfBirth) {
@@ -1281,35 +1251,54 @@ export default function EditNHISClaim() {
     }
 
     if (invFromServer.length) {
-      setInvestigations(invFromServer.map((i: any) => ({
-        id: i.id,
-        gdrgCode: i.code,
-        description: i.description,
-        date: i.serviceDate ? String(i.serviceDate).split('T')[0] : '',
-        serviceCatalogId: i.serviceCatalogId,
-        type: 'lab' as const,
-        unitPrice: i.unitPrice,
-        lineTotal: i.lineTotal,
-      })));
+      setInvestigations(invFromServer.map((i: any) => {
+        const tariffPrice = Number(i.serviceCatalog?.pricing?.[0]?.nhisPrice ?? 0);
+        const savedUnitPrice = Number(i.unitPrice ?? 0);
+        const unitPrice = savedUnitPrice > 0 ? savedUnitPrice : tariffPrice;
+        const savedLineTotal = Number(i.lineTotal ?? 0);
+        const lineTotal = savedLineTotal > 0 ? savedLineTotal : unitPrice * Number(i.quantity ?? 1);
+        return {
+          id: i.id,
+          gdrgCode: i.code,
+          description: i.description,
+          date: i.serviceDate ? String(i.serviceDate).split('T')[0] : '',
+          serviceCatalogId: i.serviceCatalogId,
+          type: 'lab' as const,
+          unitPrice,
+          lineTotal,
+        };
+      }));
     } else if (meta.investigations?.length) {
       setInvestigations(meta.investigations);
     } else {
-      const labs = (attendance?.labTest ?? attendance?.LabTest ?? []).map((l: any) => ({
-        id: l.id,
-        gdrgCode: l.labTestTemplate?.investigationCode || l.LabTestTemplate?.investigationCode || l.serviceCatalog?.nhisServiceCode || l.ServiceCatalog?.nhisServiceCode || '',
-        description: l.serviceCatalog?.name || l.ServiceCatalog?.name || l.name || '',
-        date: l.requestedAt ? new Date(l.requestedAt).toISOString().split('T')[0] : '',
-        serviceCatalogId: l.serviceCatalogId,
-        type: 'lab' as const,
-      }));
-      const scans = (attendance?.scan ?? attendance?.Scan ?? []).map((s: any) => ({
-        id: s.id,
-        gdrgCode: s.scanTemplate?.investigationCode || s.ScanTemplate?.investigationCode || s.serviceCatalog?.nhisServiceCode || s.ServiceCatalog?.nhisServiceCode || '',
-        description: s.serviceCatalog?.name || s.ServiceCatalog?.name || s.name || '',
-        date: s.requestedAt ? new Date(s.requestedAt).toISOString().split('T')[0] : '',
-        serviceCatalogId: s.serviceCatalogId,
-        type: 'scan' as const,
-      }));
+      const labs = (attendance?.labTest ?? attendance?.LabTest ?? []).map((l: any) => {
+        const catalog = l.serviceCatalog ?? l.ServiceCatalog ?? {};
+        const unitPrice = Number(catalog.pricing?.[0]?.nhisPrice ?? 0);
+        return {
+          id: l.id,
+          gdrgCode: l.labTestTemplate?.investigationCode || l.LabTestTemplate?.investigationCode || catalog.nhisServiceCode || '',
+          description: catalog.name || l.name || '',
+          date: l.requestedAt ? new Date(l.requestedAt).toISOString().split('T')[0] : '',
+          serviceCatalogId: l.serviceCatalogId,
+          type: 'lab' as const,
+          unitPrice,
+          lineTotal: unitPrice,
+        };
+      });
+      const scans = (attendance?.scan ?? attendance?.Scan ?? []).map((s: any) => {
+        const catalog = s.serviceCatalog ?? s.ServiceCatalog ?? {};
+        const unitPrice = Number(catalog.pricing?.[0]?.nhisPrice ?? 0);
+        return {
+          id: s.id,
+          gdrgCode: s.scanTemplate?.investigationCode || s.ScanTemplate?.investigationCode || catalog.nhisServiceCode || '',
+          description: catalog.name || s.name || '',
+          date: s.requestedAt ? new Date(s.requestedAt).toISOString().split('T')[0] : '',
+          serviceCatalogId: s.serviceCatalogId,
+          type: 'scan' as const,
+          unitPrice,
+          lineTotal: unitPrice,
+        };
+      });
       setInvestigations([...labs, ...scans]);
     }
 
@@ -1454,25 +1443,21 @@ export default function EditNHISClaim() {
     (sum, m) => sum + (m.lineTotal != null ? toNum(m.lineTotal) : toNum(m.unitPrice) * (Number(m.quantity) || 1)),
     0,
   );
-  const claimTotal = toNum((currentClaim as any)?.totalClaimAmount) || (gdrgAmount + medicinesAmount);
+  const investigationsAmount = investigations.reduce(
+    (sum, item) => sum + (item.lineTotal != null ? toNum(item.lineTotal) : toNum(item.unitPrice) * 1),
+    0,
+  );
+  const otherClaimAmount = claimLines
+    .filter((line: any) => !['diagnosis', 'gdrg', 'investigation', 'medicine'].includes(String(line.itemCategory)))
+    .reduce((sum: number, line: any) => sum + toNum(line.lineTotal), 0);
+  // Recalculate from the visible claim lines so older drafts with zero-valued
+  // investigation rows still include the active NHIS tariffs shown in the table.
+  const claimTotal = gdrgAmount + investigationsAmount + medicinesAmount + otherClaimAmount;
   const money = (value: number) => `GHS ${value.toFixed(2)}`;
 
   // A line the payer quote does not carry is one the save will refuse, so the desk can see which
   // row to delete instead of reading it out of the error toast.
   const claimableCodes = new Set(nhisQuotes.map(q => String(q.code)));
-
-  const handleMemberEdit = () => {
-    setIsEditingMember(true);
-    setMemberFormData({
-      surname: surname || '',
-      otherNames: otherNames || '',
-      gender: gender || '',
-      dateOfBirth: dateOfBirth ? new Date(dateOfBirth).toISOString().split('T')[0] : '',
-      nhisNumber: patientNhisNumber || '',
-      folderNumber: folderNumber || '',
-      cccCode: cccCode || '',
-    });
-  };
 
   const calculateAge = (dob: string) => {
     if (!dob) return '—';
@@ -1482,46 +1467,6 @@ export default function EditNHISClaim() {
     const m = today.getMonth() - birth.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) y--;
     return `${y} yrs`;
-  };
-
-  const handleMemberSave = async () => {
-    if (!patientId) {
-      toastError('Error', 'Patient ID not found');
-      return;
-    }
-    // A blank member number is legal here (the claim then runs on the CCC code), but a typed one
-    // must reach the server as 8 or 10 digits or the patient update is rejected.
-    const memberNumberError = nhisNumberError(memberFormData.nhisNumber);
-    if (memberNumberError) {
-      toastError('Check the form', memberNumberError);
-      return;
-    }
-    setIsSavingMember(true);
-    try {
-      await updatePatient(patientId, {
-        surname: memberFormData.surname,
-        otherNames: memberFormData.otherNames,
-        gender: memberFormData.gender,
-        dateOfBirth: memberFormData.dateOfBirth,
-        nhisNumber: memberFormData.nhisNumber,
-        folderNumber: memberFormData.folderNumber,
-      });
-      setSurname(memberFormData.surname);
-      setOtherNames(memberFormData.otherNames);
-      setGender(memberFormData.gender);
-      setDateOfBirth(memberFormData.dateOfBirth ? formatDate(memberFormData.dateOfBirth) : '');
-      setPatientNhisNumber(memberFormData.nhisNumber);
-      setFolderNumber(memberFormData.folderNumber);
-      setCccCode(memberFormData.cccCode);
-      if (memberFormData.dateOfBirth) setAge(calculateAge(memberFormData.dateOfBirth));
-      success('Updated', 'Member details updated successfully');
-      setIsEditingMember(false);
-      await getInsuranceClaim(id!);
-    } catch (error: any) {
-      toastError(describeApiErrorTitle(error, 'Update Failed'), describeApiError(error, 'The member details could not be updated.'));
-    } finally {
-      setIsSavingMember(false);
-    }
   };
 
   // Replace the row at `index`, or append when not editing
@@ -1628,7 +1573,13 @@ export default function EditNHISClaim() {
     try {
       setIsSubmitting(true);
 
+      const memberNumberError = nhisNumberError(memberFormData.nhisNumber);
+      if (memberNumberError) {
+        toastError('Check the member number', memberNumberError);
+        return false;
+      }
       await updateClaimDraft(id!, {
+        claimCheckCode: memberFormData.cccCode.trim(),
         principalGDRG,
         preAuthNumber,
         notes,
@@ -1638,6 +1589,14 @@ export default function EditNHISClaim() {
         datesOfService: datesOfServiceForSave(),
         mdcCode: primarySpecialty,
         metadata: {
+          nhisMemberDetails: {
+            surname: memberFormData.surname,
+            otherNames: memberFormData.otherNames,
+            gender: memberFormData.gender,
+            dateOfBirth: memberFormData.dateOfBirth || null,
+            nhisNumber: memberFormData.nhisNumber,
+            folderNumber: memberFormData.folderNumber,
+          },
           serviceFlags,
           // <isUnbundled> has no column of its own; the XML and CLAIM-it builders read it here.
           isUnbundled: serviceFlags.unbundled,
@@ -1791,49 +1750,22 @@ export default function EditNHISClaim() {
         onFinalize={isDraft ? handleFinalize : undefined}
         finalizing={isSubmitting}
       >
-        <ClaimCard
-          title="Member Details"
-          action={isDraft && !isEditingMember && canEditMember ? (
-            <button type="button" onClick={handleMemberEdit} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10">Edit</button>
-          ) : undefined}
-        >
-          {isEditingMember ? (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-4">
-                <UField className="md:col-span-3" label="Member No / HIN" value={memberFormData.nhisNumber} placeholder="8 digits, or 00 + 8 digits, or blank" error={nhisNumberError(memberFormData.nhisNumber) ?? undefined} onChange={v => setMemberFormData({ ...memberFormData, nhisNumber: sanitizeNhisInput(v) })} />
-                <UField label="Surname" value={memberFormData.surname} onChange={v => setMemberFormData({ ...memberFormData, surname: v })} />
-                <UField label="Other Names" value={memberFormData.otherNames} onChange={v => setMemberFormData({ ...memberFormData, otherNames: v })} />
-                <UField label="Folder No." value={memberFormData.folderNumber} onChange={v => setMemberFormData({ ...memberFormData, folderNumber: v })} />
-                <div>
-                  <label className="block text-[11px] text-[var(--text-tertiary)] mb-0.5">Gender</label>
-                  <select value={memberFormData.gender} onChange={e => setMemberFormData({ ...memberFormData, gender: e.target.value })} className="w-full border-b border-dotted border-[var(--border-color)] bg-transparent py-1.5 text-[15px] text-[var(--text-secondary)] focus:outline-none">
-                    <option value="">Select</option>
-                    <option value="male">MALE</option>
-                    <option value="female">FEMALE</option>
-                    <option value="other">OTHER</option>
-                  </select>
-                </div>
-                <UField label="Date of Birth" type="date" value={memberFormData.dateOfBirth ? String(memberFormData.dateOfBirth).split('T')[0] : ''} onChange={v => setMemberFormData({ ...memberFormData, dateOfBirth: v })} hint={memberFormData.dateOfBirth ? `Age: ${calculateAge(memberFormData.dateOfBirth)}` : undefined} />
-                <UField label="CCC No." value={memberFormData.cccCode} onChange={v => setMemberFormData({ ...memberFormData, cccCode: v })} />
-              </div>
-              <div className="flex justify-end gap-2 mt-4">
-                <button type="button" onClick={() => setIsEditingMember(false)} className="px-4 py-1.5 border border-[var(--border-color)] rounded text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-main)]">Cancel</button>
-                <button type="button" onClick={handleMemberSave} disabled={isSavingMember} className="px-4 py-1.5 border border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)] rounded text-sm hover:bg-[var(--icon-cyan-bg)] disabled:opacity-50 transition-colors">
-                  {isSavingMember ? 'Saving…' : 'Save member'}
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-4">
-              <UField className="md:col-span-3" label="Member No / HIN" value={patientNhisNumber || ''} icon="search" hint={!patientNhisNumber && cccCode ? 'No permanent member number: claim uses the CCC code' : undefined} />
-              <UField label="Surname" value={surname} />
-              <UField label="Other Names" value={otherNames} />
-              <UField label="Folder No." value={folderNumber} icon="search" />
-              <UField label="Gender" value={(gender || '').toUpperCase()} />
-              <UField label="Date of Birth" value={dateOfBirth} icon="calendar" hint={age ? `Age: ${age.replace(' yrs', 'yrs')}` : undefined} />
-              <UField label="CCC No." value={cccCode} />
+        <ClaimCard title="Member Details">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-4">
+            <UField className="md:col-span-3" label="Member No / HIN" value={memberFormData.nhisNumber} placeholder="8 digits, or 00 + 8 digits, or blank" error={canEditClaim ? nhisNumberError(memberFormData.nhisNumber) ?? undefined : undefined} onChange={v => setMemberFormData({ ...memberFormData, nhisNumber: sanitizeNhisInput(v) })} disabled={!canEditClaim} />
+            <UField label="Surname" value={memberFormData.surname} onChange={v => setMemberFormData({ ...memberFormData, surname: v })} disabled={!canEditClaim} />
+            <UField label="Other Names" value={memberFormData.otherNames} onChange={v => setMemberFormData({ ...memberFormData, otherNames: v })} disabled={!canEditClaim} />
+            <UField label="Folder No." value={memberFormData.folderNumber} onChange={v => setMemberFormData({ ...memberFormData, folderNumber: v })} disabled={!canEditClaim} />
+            <div>
+              <label className="block text-[11px] text-[var(--text-tertiary)] mb-0.5">Gender</label>
+              <select disabled={!canEditClaim} value={memberFormData.gender} onChange={e => setMemberFormData({ ...memberFormData, gender: e.target.value })} className="w-full border-b border-dotted border-[var(--border-color)] bg-transparent py-1.5 text-[15px] text-[var(--text-secondary)] focus:outline-none disabled:opacity-70">
+                <option value="">Select</option><option value="male">MALE</option><option value="female">FEMALE</option><option value="other">OTHER</option>
+              </select>
             </div>
-          )}
+            <UField label="Date of Birth" type="date" value={memberFormData.dateOfBirth ? String(memberFormData.dateOfBirth).split('T')[0] : ''} onChange={v => setMemberFormData({ ...memberFormData, dateOfBirth: v })} hint={memberFormData.dateOfBirth ? `Age: ${calculateAge(memberFormData.dateOfBirth)}` : undefined} disabled={!canEditClaim} />
+            <UField label="CCC No." value={memberFormData.cccCode} onChange={v => setMemberFormData({ ...memberFormData, cccCode: v.replace(/\\D/g, '').slice(0, 5) })} disabled={!canEditClaim} />
+          </div>
+          {canEditClaim && <p className="mt-2 text-xs text-[var(--text-secondary)]">Changes are saved with the claim and do not alter the patient's permanent registration record.</p>}
         </ClaimCard>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
