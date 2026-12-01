@@ -90,8 +90,8 @@ export default function NewAttendanceModal({
   const getPatientFullName = getPatientName;
   useEffect(() => { if (initialAttendanceType) setAttendanceType(initialAttendanceType); }, [initialAttendanceType]);
   useEffect(() => {
-    if (currentUserIsClinician && user?.id) setSelectedProviderId(String(user.id));
-  }, [currentUserIsClinician, user?.id]);
+    if (currentUserIsClinician && user?.id && !isEditMode) setSelectedProviderId(String(user.id));
+  }, [currentUserIsClinician, user?.id, isEditMode]);
 
   useEffect(() => {
     if (!isEditMode || !canAssignResponsibleProvider) return;
@@ -406,7 +406,7 @@ export default function NewAttendanceModal({
       complaints: complaints.trim() || (attendanceType === 'immunization' ? 'Routine immunization / vaccination' : 'No complaints recorded'),
       createdById: isEditMode ? attendanceData.createdById : user.id,
       ...(isEditMode && { updatedById: user.id }),
-      ...(currentUserIsClinician ? { providerId: user.id } : {}),
+      ...(!isEditMode && currentUserIsClinician ? { providerId: user.id } : {}),
       ...(isEditMode && canAssignResponsibleProvider ? { providerId: selectedProviderId || null } : {}),
       ...(!isEditMode ? { status: 'pending' } : {}),
     };
