@@ -949,7 +949,7 @@ export default function CounterTicket() {
                           >
                             Print statement
                           </Button>
-                          <span className="text-xs text-[var(--text-secondary)]">Choose the receipt you need from the payment history below.</span>                 </Button>
+                          <span className="text-xs text-[var(--text-secondary)]">Choose the receipt you need from the payment history below.</span>
                         </>
                       ) : null}
                     {canPrintMoneyDoc && (
