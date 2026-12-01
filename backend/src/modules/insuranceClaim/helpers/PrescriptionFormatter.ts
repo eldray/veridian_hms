@@ -3,22 +3,22 @@
  * sample: "{dosage} X {FREQ} X {DURATION}"
  *
  * Examples from the sample:
- *   "1 X OD X 30 DAYS"
- *   "5mg X OD X 30 DAYS"
+ *   "1 X DLY X 30 DAYS"
+ *   "5mg X DLY X 30 DAYS"
  *   "30g X TDS X 5 DAYS"
  *   "500ml X STAT X 24 HRS"
  *   "625mg X BD X 7 DAYS"
  */
 
 const FREQUENCY_MAP: Record<string, string> = {
-  once: 'OD',
-  dly: 'OD',
-  od: 'OD',
+  once: 'DLY',
+  dly: 'DLY',
+  od: 'DLY',
   bd: 'BD',
   tds: 'TDS',
   qid: 'QID',
-  stat: 'STAT',
-  st: 'STAT',
+  stat: 'ST',
+  st: 'ST',
   prn: 'PRN',
   nocte: 'NOCTE',
   mane: 'MANE',
