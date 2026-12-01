@@ -476,8 +476,8 @@ ${claimsXml}
     Attendance: {
       include: {
         AttendanceDiagnosis: { include: { Diagnosis: true } },
-        LabTest: { include: { LabTestTemplate: true, ServiceCatalog: true } },
-        Scan: { include: { ScanTemplate: true, ServiceCatalog: true } },
+        LabTest: { include: { LabTestTemplate: true, ServiceCatalog: { include: { pricing: ACTIVE_PRICING } } } },
+        Scan: { include: { ScanTemplate: true, ServiceCatalog: { include: { pricing: ACTIVE_PRICING } } } },
         Medication: { include: { StockItem: true, ServiceCatalog: { include: { pricing: ACTIVE_PRICING } } } },
         Procedure: { include: { ProcedureTemplate: true, ServiceCatalog: true } },
         referral: true,
@@ -490,7 +490,7 @@ ${claimsXml}
       include: {
         diagnosis: true,
         gdrgTariff: true,
-        serviceCatalog: true,
+        serviceCatalog: { include: { pricing: ACTIVE_PRICING } },
       },
       orderBy: { itemNumber: 'asc' as const },
     },
@@ -2161,6 +2161,42 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       gdrgRow.unitPrice = gdrgAmount;
       gdrgRow.lineTotal = gdrgAmount;
       gdrgRow.gdrgTariffId = tariff.id;
+    }
+
+    // Reprice investigation lines from the active NHIS Service Catalog tariff.
+    // Client-submitted amounts are display hints only; the stored tariff is authoritative.
+    const investigationRows = rows.filter(r => r.itemCategory === 'investigation');
+    for (const row of investigationRows) {
+      const rowPolicyDate = row.serviceDate ?? policyDate;
+      const catalog = await this.prisma.serviceCatalog.findFirst({
+        where: row.serviceCatalogId
+          ? { id: row.serviceCatalogId }
+          : { nhisServiceCode: row.code },
+        select: {
+          id: true,
+          isNHISCovered: true,
+          nhisServiceCode: true,
+          pricing: {
+            where: { isActive: true, effectiveDate: { lte: rowPolicyDate }, OR: [{ expiryDate: null }, { expiryDate: { gt: rowPolicyDate } }] },
+            orderBy: { effectiveDate: 'desc' },
+            take: 1,
+            select: { nhisPrice: true },
+          },
+        },
+      });
+      const tariffPrice = Number(catalog?.pricing?.[0]?.nhisPrice ?? 0);
+      if (!catalog || catalog.isNHISCovered !== true || !Number.isFinite(tariffPrice) || tariffPrice <= 0) {
+        throw new ValidationError(`NHIS investigation "${row.description}" (${row.code}) has no active covered tariff in Service Catalog for ${rowPolicyDate.toISOString().slice(0, 10)}.`);
+      }
+      const quantity = Number(row.quantity ?? 1);
+      if (!Number.isSafeInteger(quantity) || quantity < 1) {
+        throw new ValidationError(`NHIS investigation "${row.description}" must have a whole-number quantity greater than zero.`);
+      }
+      row.serviceCatalogId = catalog.id;
+      row.unitPrice = tariffPrice;
+      row.lineTotal = money(tariffPrice * quantity);
+      row.grossUnitPrice = tariffPrice;
+      row.grossLineTotal = row.lineTotal;
     }
 
     const medRows = rows.filter(r => r.itemCategory === 'medicine');
