@@ -85,6 +85,37 @@ export const ClaimItSubmissionHistory: React.FC<{ submissions: ClaimItSubmission
               The request went out but no import report came back: {row.reportSummary.transportError}
             </p>
           ) : null}
+          {row.reportSummary && (
+            <div className="mt-2 space-y-1 text-[12px] text-[var(--text-secondary)]">
+              {(row.reportSummary.importMode || row.reportSummary.importOption) && (
+                <p>
+                  {row.reportSummary.importMode ? `Import mode: ${row.reportSummary.importMode}` : ''}
+                  {row.reportSummary.importMode && row.reportSummary.importOption ? ' · ' : ''}
+                  {row.reportSummary.importOption ? `Import option: ${row.reportSummary.importOption}` : ''}
+                </p>
+              )}
+              {(row.reportSummary.passedClaims != null || row.reportSummary.warnedClaims != null || row.reportSummary.failedClaims != null) && (
+                <p>
+                  Passed: {row.reportSummary.passedClaims ?? 0} · Warnings: {row.reportSummary.warnedClaims ?? 0} · Failed: {row.reportSummary.failedClaims ?? 0}
+                  {row.reportSummary.totalVolume != null ? ` · Volume: ${row.reportSummary.totalVolume}` : ''}
+                  {row.reportSummary.totalCost != null ? ` · Total cost: GHS ${money(String(row.reportSummary.totalCost))}` : ''}
+                </p>
+              )}
+              {row.reportSummary.claimCostDifference != null && (
+                <p>Claim cost difference: GHS {money(String(row.reportSummary.claimCostDifference))}</p>
+              )}
+              {row.reportSummary.rawResponse && (
+                <details className="mt-2 rounded border border-[var(--border-color)] p-2">
+                  <summary className="cursor-pointer font-medium text-[var(--accent)]">View actual CLAIM-it response</summary>
+                  <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[11px] text-[var(--text-primary)]">{row.reportSummary.rawResponse}</pre>
+                  <button type="button" className="mt-2 text-[11px] font-medium text-[var(--accent)]"
+                    onClick={() => { void navigator.clipboard?.writeText(row.reportSummary?.rawResponse || ''); }}>
+                    Copy response
+                  </button>
+                </details>
+              )}
+            </div>
+          )}
         </li>
       ))}
     </ol>

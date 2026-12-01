@@ -223,7 +223,10 @@ const MOUNTS = ['/json-api', '/xml-api'] as const;
 export const scrubCredentials = (text: string): string =>
   String(text ?? '')
     .replace(/(username|password)=[^&\s"']*/gi, '$1=[hidden]')
-    .replace(/\/\/[^/\s:@]+:[^/\s@]+@/g, '//[hidden]@');
+    .replace(/\/\/[^/\s:@]+:[^/\s@]+@/g, '//[hidden]@')
+    .replace(/(<(?:[\w.-]+:)?(?:token|password|authorization)\b[^>]*>)[\s\S]*?(<\/(?:[\w.-]+:)?(?:token|password|authorization)\s*>)/gi, '$1[redacted]$2')
+    .replace(/("(?:access_?token|token|password|authorization)"\s*:\s*")[^"]*(")/gi, '$1[redacted]$2')
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+\/-]+=*/gi, '$1[redacted]');
 
 const decryptStoredPassword = (value: string | null | undefined): string => {
   if (!value) return '';
@@ -439,13 +442,22 @@ export class ClaimItClient {
       const text = String(data ?? '');
       const htmlReport = parseClaimItHtmlReport(text);
       if (htmlReport) return htmlReport;
-      if (/<claims|<report|<?xml/i.test(text)) {
-        // Preserve an XML response we cannot yet normalize; do not claim that it was accepted.
-        return { rawResponse: text.slice(0, 4000) };
-      }
-      throw httpError(`CLAIM-it returned an unreadable import response: ${text.slice(0, 200) || '(empty body)'}`, 502, { claimitRequestSent: true });
+      // A 2xx response alone is not proof of acceptance. Preserve the body for inspection and
+      // leave the claim unconfirmed until a recognised claim-level outcome is parsed.
+      return { rawResponse: scrubCredentials(text).slice(0, 4000) || '(empty response body)' };
     }
-    return data as ClaimItReport;
+
+    const candidate = data as Record<string, unknown>;
+    const looksLikeReport =
+      Array.isArray(candidate.claims) ||
+      ['passedClaims', 'failedClaims', 'warnedClaims', 'savedClaims', 'success', 'reportDate']
+        .some((key) => Object.prototype.hasOwnProperty.call(candidate, key));
+    if (looksLikeReport) return data as ClaimItReport;
+
+    let rawResponse: string;
+    try { rawResponse = JSON.stringify(candidate); }
+    catch { rawResponse = String(candidate); }
+    return { rawResponse: scrubCredentials(rawResponse).slice(0, 4000) || '(empty response body)' };
   }
 
   /** Withdraw one claim from the CLAIM-it database, referenced by the number this app gave it. */
