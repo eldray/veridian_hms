@@ -388,7 +388,9 @@ export default function NewAttendanceModal({
       complaints: complaints.trim() || (attendanceType === 'immunization' ? 'Routine immunization / vaccination' : 'No complaints recorded'),
       createdById: isEditMode ? attendanceData.createdById : user.id,
       ...(isEditMode && { updatedById: user.id }),
-      ...(isEditMode ? { status } : { status: 'pending' }),
+      // Encounter status is controlled only by its dedicated clinical workflows.
+      // General attendance edits must never submit the current status back to the API.
+      ...(!isEditMode ? { status: 'pending' } : {}),
     };
 
     // Clean up undefined/null values
