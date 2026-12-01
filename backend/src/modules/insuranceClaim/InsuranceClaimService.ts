@@ -1070,7 +1070,9 @@ ${claimsXml}
         }
         const stockItem = med.StockItem;
         if (!stockItem) {
-          throw new ValidationError(`NHIS claim cannot include medicine ${med.name ?? med.id}: its stock item is missing.`);
+          // The prescription remains in the clinical record, but a medicine without a
+          // stock identity cannot be priced or submitted as an NHIS claim line.
+          continue;
         }
         const payerRule = await tx.stockItemPayerRule.findUnique({
           where: {
@@ -1094,15 +1096,14 @@ ${claimsXml}
         if (!payerRule || payerRule.isCovered !== true ||
             (payerRule.effectiveFrom && payerRule.effectiveFrom > claimValidationDate) ||
             (payerRule.effectiveTo && payerRule.effectiveTo < claimValidationDate)) {
-          throw new ValidationError(
-            `NHIS claim cannot include ${med.name ?? stockItem.name}: its medicine coverage rule is missing, uncovered, or outside its effective dates.`,
-          );
+          // Unlisted, uncovered, or out-of-date medicines are excluded from the
+          // NHIS claim; they must never block otherwise valid claim generation.
+          continue;
         }
         const validPrescribingLevels = ['A', 'M', 'B1', 'B2', 'C', 'D', 'SM'];
         if (!payerRule.prescribingLevel || !validPrescribingLevels.includes(String(payerRule.prescribingLevel).trim().toUpperCase())) {
-          throw new ValidationError(
-            `NHIS claim cannot include ${med.name ?? stockItem.name}: its prescribing level is missing or invalid. Configure the medicine payer rule before claim generation.`,
-          );
+          // A covered medicine with an incomplete payer rule is not claimable yet.
+          continue;
         }
         // Blank legacy payer rules default to Not Required; only explicit true requires approval.
         if (payerRule.authorizationRequired === true) {
@@ -1124,9 +1125,8 @@ ${claimsXml}
             }, nhisClaimMedicineQuantity(med)),
           );
           if (!matchingApproval?.authNumber) {
-            throw new ValidationError(
-              `NHIS claim cannot include ${med.name ?? stockItem.name}: no current authorisation explicitly covering this medicine was found.`,
-            );
+            // Missing authorisation excludes this medicine line, not the entire claim.
+            continue;
           }
           authorizationNumbers.add(matchingApproval.authNumber);
         }
