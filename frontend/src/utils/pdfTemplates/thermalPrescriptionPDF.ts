@@ -1,5 +1,6 @@
 // src/utils/pdfTemplates/thermalPrescriptionPDF.ts
 // Prescription slip for a POS receipt printer: patient, allergy alert, each medicine with its directions.
+import { formatPrescriptionDisplay } from '../prescriptionDisplay';
 import { esc, orDash, multiline, fmtDate, fmtDateTime, ageText, sexText, patientName, allergyLine, diagnosesOf, clinicianOf } from './printKit';
 import {
   resolveHospital, slipHeader, slipTitle, rule, gap, centre, row, field, alertBox, signLine, slipFooter, slipShell,
@@ -42,7 +43,7 @@ export const generateThermalPrescriptionHTML = (
           const quantity = m?.quantity != null ? `Qty ${m.quantity}` : '';
           const route = m?.route || '';
           const instructions = m?.instructions || '';
-          const directions = [dose, frequency, duration, quantity].filter(Boolean).join(' · ');
+          const directions = [formatPrescriptionDisplay(dose, frequency, m?.duration), quantity].filter(Boolean).join(' X ');
           return `<tr><td class="med-name">${esc(name)}${strength ? ` ${esc(strength)}` : ''}</td><td>${esc(directions || 'As directed')}${route ? `<div class="secondary">${esc(route)}</div>` : ''}</td></tr>${instructions ? `<tr><td colspan="2" class="med-directions">${multiline(instructions)}</td></tr>` : ''}`;
         }).join('')}</tbody></table>
     `
