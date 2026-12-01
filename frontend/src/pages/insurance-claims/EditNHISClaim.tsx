@@ -675,7 +675,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
   const [claimCode, setClaimCode] = useState('');
   const [claimDescription, setClaimDescription] = useState('');
   const [serviceDate, setServiceDate] = useState(new Date().toISOString().split('T')[0]);
-  const [prescription, setPrescription] = useState<PrescriptionDetails>({ ...EMPTY_PRESCRIPTION });
+  const [prescription, setPrescription] = useState<Pick<PrescriptionDetails, 'dosage' | 'frequency' | 'duration'>>({ dosage: '', frequency: '', duration: '' });
 
   // Reset / pre-fill each time the dialog opens
   useEffect(() => {
@@ -687,7 +687,11 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     setClaimDescription(editing?.description ?? '');
     setServiceDate(editing?.date || new Date().toISOString().split('T')[0]);
     const parsed = parsePrescriptionDetails(editing?.prescription);
-    setPrescription(editing ? { ...parsed, dosage: editing.dosage || parsed.dosage, frequency: editing.frequency || parsed.frequency, duration: editing.duration || parsed.duration, route: editing.route || parsed.route || 'oral', instructions: editing.instructions || parsed.instructions } : { ...EMPTY_PRESCRIPTION });
+    setPrescription(editing ? {
+      dosage: editing.dosage || parsed.dosage || '',
+      frequency: editing.frequency || parsed.frequency || '',
+      duration: editing.duration || parsed.duration || '',
+    } : { dosage: '', frequency: '', duration: '' });
   }, [isOpen, editing]);
 
   // Current selection: what the user picked, else the row being edited
@@ -710,7 +714,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
 
   const handleAdd = () => {
     if (!selectedItem || !quantityIsValid || !claimCode.trim() || !claimDescription.trim()) return;
-    const prescriptionText = formatPrescriptionDetails(prescription) || editing?.prescription || 'As prescribed';
+    const prescriptionText = formatNhisPrescription(prescription.dosage, prescription.frequency, prescription.duration);
     const claimed = Number(quantity);
     onAdd({
       id: editing?.id,
@@ -734,7 +738,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     setQuantity(0);
     setClaimCode('');
     setClaimDescription('');
-    setPrescription({ ...EMPTY_PRESCRIPTION });
+    setPrescription({ dosage: '', frequency: '', duration: '' });
     onClose();
   };
 
@@ -780,7 +784,11 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
               <input type="text" value={claimCode} onChange={(e) => setClaimCode(e.target.value.toUpperCase())} placeholder="NHIS code" className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
           </div>
-          <PrescriptionFields value={prescription} onChange={setPrescription} strength={selectedStrength} />
+          <div className="grid grid-cols-3 gap-2">
+            <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Dosage</label><input value={prescription.dosage} onChange={e => setPrescription(v => ({ ...v, dosage: e.target.value }))} placeholder={selectedStrength || 'e.g. 500 mg'} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)]" /></div>
+            <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Frequency</label><input value={prescription.frequency} onChange={e => setPrescription(v => ({ ...v, frequency: e.target.value.toUpperCase() }))} placeholder="e.g. TDS" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)] uppercase" /></div>
+            <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Days</label><input value={prescription.duration} onChange={e => setPrescription(v => ({ ...v, duration: e.target.value }))} placeholder="e.g. 5 days" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)]" /></div>
+          </div>
           <div className="max-h-48 overflow-y-auto space-y-1">
             <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
             {filtered.length === 0 && (
