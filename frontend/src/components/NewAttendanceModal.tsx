@@ -85,11 +85,25 @@ export default function NewAttendanceModal({
 
   const getPatientFullName = getPatientName;
   useEffect(() => { if (initialAttendanceType) setAttendanceType(initialAttendanceType); }, [initialAttendanceType]);
-  // Load insurance providers
+  // Load only the account data needed for the selected payment mode.
+  // The Patients page opens this modal for ordinary cash visits too; fetching every
+  // insurance provider and up to 100 corporate accounts on every open caused
+  // unnecessary network/database work and made the page feel unresponsive.
   useEffect(() => {
-    getInsuranceProviders().catch(console.error);
-    getCorporateAccounts({ isActive: true, limit: 100 }).catch(console.error);
-  }, [getInsuranceProviders, getCorporateAccounts]);
+    if (paymentMode === 'private_insurance') {
+      getInsuranceProviders().catch((loadError) => {
+        console.error('Could not load insurance providers for attendance:', loadError);
+      });
+    }
+  }, [paymentMode, getInsuranceProviders]);
+
+  useEffect(() => {
+    if (paymentMode === 'corporate') {
+      getCorporateAccounts({ isActive: true, limit: 100 }).catch((loadError) => {
+        console.error('Could not load corporate accounts for attendance:', loadError);
+      });
+    }
+  }, [paymentMode, getCorporateAccounts]);
 
   // Load the latest persisted patient record before validating payment eligibility.
   // getPatientById only reads the in-memory list, which may be stale after an edit
