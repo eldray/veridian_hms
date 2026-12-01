@@ -85,37 +85,53 @@ export const ClaimItSubmissionHistory: React.FC<{ submissions: ClaimItSubmission
               The request went out but no import report came back: {row.reportSummary.transportError}
             </p>
           ) : null}
-          {row.reportSummary && (
-            <div className="mt-2 space-y-1 text-[12px] text-[var(--text-secondary)]">
-              {(row.reportSummary.importMode || row.reportSummary.importOption) && (
-                <p>
-                  {row.reportSummary.importMode ? `Import mode: ${row.reportSummary.importMode}` : ''}
-                  {row.reportSummary.importMode && row.reportSummary.importOption ? ' · ' : ''}
-                  {row.reportSummary.importOption ? `Import option: ${row.reportSummary.importOption}` : ''}
-                </p>
-              )}
-              {(row.reportSummary.passedClaims != null || row.reportSummary.warnedClaims != null || row.reportSummary.failedClaims != null) && (
-                <p>
-                  Passed: {row.reportSummary.passedClaims ?? 0} · Warnings: {row.reportSummary.warnedClaims ?? 0} · Failed: {row.reportSummary.failedClaims ?? 0}
-                  {row.reportSummary.totalVolume != null ? ` · Volume: ${row.reportSummary.totalVolume}` : ''}
-                  {row.reportSummary.totalCost != null ? ` · Total cost: GHS ${money(String(row.reportSummary.totalCost))}` : ''}
-                </p>
-              )}
-              {row.reportSummary.claimCostDifference != null && (
-                <p>Claim cost difference: GHS {money(String(row.reportSummary.claimCostDifference))}</p>
-              )}
-              {row.reportSummary.rawResponse && (
-                <details className="mt-2 rounded border border-[var(--border-color)] p-2">
-                  <summary className="cursor-pointer font-medium text-[var(--accent)]">View actual CLAIM-it response</summary>
-                  <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[11px] text-[var(--text-primary)]">{row.reportSummary.rawResponse}</pre>
-                  <button type="button" className="mt-2 text-[11px] font-medium text-[var(--accent)]"
-                    onClick={() => { void navigator.clipboard?.writeText(row.reportSummary?.rawResponse || ''); }}>
-                    Copy response
-                  </button>
-                </details>
-              )}
-            </div>
-          )}
+          {row.reportSummary && (() => {
+            const passed = Math.max(row.reportSummary.passedClaims ?? 0, row.outcome === 'passed' ? 1 : 0);
+            const warned = Math.max(row.reportSummary.warnedClaims ?? 0, row.outcome === 'warned' ? 1 : 0);
+            const failed = Math.max(row.reportSummary.failedClaims ?? 0, row.outcome === 'error' ? 1 : 0);
+            const volume = row.reportSummary.totalVolume ?? 1;
+            const totalCost = row.reportSummary.totalCost ?? (row.payerCost == null ? null : Number(row.payerCost));
+            return (
+              <div className="mt-3 space-y-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {[
+                    ['Passed', passed],
+                    ['Warnings', warned],
+                    ['Failed', failed],
+                    ['Volume', volume],
+                  ].map(([label, value]) => (
+                    <div key={String(label)} className="rounded-md border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)]">{label}</div>
+                      <div className="text-sm font-semibold text-[var(--text-primary)]">{value}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-[var(--text-secondary)]">
+                  {totalCost != null ? <span>Total CLAIM-it cost: <b className="text-[var(--text-primary)]">GHS {money(String(totalCost))}</b></span> : null}
+                  {row.reportSummary.claimCostDifference != null ? <span>Cost difference: <b className="text-[var(--text-primary)]">GHS {money(String(row.reportSummary.claimCostDifference))}</b></span> : null}
+                  {row.reportSummary.timeTaken ? <span>Processing time: {row.reportSummary.timeTaken}</span> : null}
+                  {row.reportSummary.reportDate ? <span>Report: {row.reportSummary.reportDate}</span> : null}
+                </div>
+                {(row.reportSummary.importMode || row.reportSummary.importOption) && (
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    {row.reportSummary.importMode ? `Import mode: ${row.reportSummary.importMode}` : ''}
+                    {row.reportSummary.importMode && row.reportSummary.importOption ? ' · ' : ''}
+                    {row.reportSummary.importOption ? `Import option: ${row.reportSummary.importOption}` : ''}
+                  </p>
+                )}
+                {row.reportSummary.rawResponse && (
+                  <details className="rounded-md border border-[var(--border-color)] p-2">
+                    <summary className="cursor-pointer text-[12px] font-medium text-[var(--accent)]">View original CLAIM-it report</summary>
+                    <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-[var(--bg-main)] p-2 text-[11px] text-[var(--text-primary)]">{row.reportSummary.rawResponse}</pre>
+                    <button type="button" className="mt-2 text-[11px] font-medium text-[var(--accent)]"
+                      onClick={() => { void navigator.clipboard?.writeText(row.reportSummary?.rawResponse || ''); }}>
+                      Copy original report
+                    </button>
+                  </details>
+                )}
+              </div>
+            );
+          })()}
         </li>
       ))}
     </ol>
