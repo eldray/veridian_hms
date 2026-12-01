@@ -1136,7 +1136,9 @@ export default function EditNHISClaim() {
             const quote = (m.medicationId ? byMedicationId.get(String(m.medicationId)) : undefined)
               ?? byCode.get(String(m.code));
             if (!quote) return m;
-            return { ...m, quantity: quote.quantity, unitPrice: quote.unitPrice, lineTotal: quote.lineTotal, sourceStatus: quote.sourceStatus };
+            // Preserve claims-officer corrections (NHIS code, description, quantity and
+            // saved amount). Refresh only the source-supplied ceiling/status from attendance.
+            return { ...m, dispensedQuantity: quote.dispensedQuantity ?? quote.quantity, sourceStatus: quote.sourceStatus };
           });
           const additions = quotes.filter(q => q.medicationId && !existingIds.has(String(q.medicationId))).map(toMedicine);
           return [...refreshed, ...additions];
