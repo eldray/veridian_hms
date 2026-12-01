@@ -12,6 +12,7 @@ import { capPickerRows, PickerRowsHint, MAX_PICKER_ROWS } from '../../components
 import { useToast } from '../../store/toastStore';
 import { ClaimFrame, ClaimCard, UField, ListSection, TH, ClaimFooter, Hint, fmtDate } from '../../components/claims/ClaimUI';
 import { payerUnitPrice, priceLabel, medicationCatalogByStockItemId } from '../../utils/pricing';
+import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
 import { EMPTY_PRESCRIPTION, PrescriptionFields, formatPrescriptionDetails, parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
 import { Download, Printer, XCircle, Plus, Search, Edit, Trash2 as TrashIcon } from 'lucide-react';
 import { reprintPremierClaimPatientPaymentReceipt } from '../../api';
@@ -94,7 +95,7 @@ function prescriptionTextForMedication(m: any): string {
     m.route && 'Route: ' + m.route,
     m.instructions && 'Instructions: ' + m.instructions,
   ].filter(Boolean);
-  return details.join(' · ');
+  return details.join(' X ');
 }
 
 function findAttendancePrescription(attendance: any, stockItemId?: string, serviceCatalogId?: string, description?: string): string {
@@ -633,7 +634,7 @@ export default function EditPrivateClaim() {
         const snapshot = m.prescriptionSnapshot ?? {};
         const prescriptionText = m.prescriptionText
           || prescriptionTextForMedication(linkedMedication)
-          || [snapshot.dosageText && 'Dose: ' + snapshot.dosageText, snapshot.frequencyText && 'Frequency: ' + snapshot.frequencyText, snapshot.durationText && 'Duration: ' + snapshot.durationText].filter(Boolean).join(' · ');
+          || formatPrescriptionDisplay(snapshot.dosageText, snapshot.frequencyText, snapshot.durationText);
         return {
           id: m.id,
           billLineItemId: m.billLineItemId ?? null,
