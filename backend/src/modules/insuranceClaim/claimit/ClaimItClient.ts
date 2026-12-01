@@ -222,11 +222,11 @@ const MOUNTS = ['/json-api', '/xml-api'] as const;
  */
 export const scrubCredentials = (text: string): string =>
   String(text ?? '')
-    .replace(/(username|password)=[^&\\s"']*/gi, '$1=[hidden]')
-    .replace(/\\/\\/[^/\\s:@]+:[^/\\s@]+@/g, '//[hidden]@')
-    .replace(/(<(?:[\\w.-]+:)?(?:token|password|authorization)\\b[^>]*>)[\\s\\S]*?(<\\/(?:[\\w.-]+:)?(?:token|password|authorization)\\s*>)/gi, '$1[redacted]$2')
-    .replace(/("(?:access_?token|token|password|authorization)"\\s*:\\s*")[^"]*(")/gi, '$1[redacted]$2')
-    .replace(/(Bearer\\s+)[A-Za-z0-9._~+\\/-]+=*/gi, '$1[redacted]');
+    .replace(/(username|password)=[^&\s"']*/gi, '$1=[hidden]')
+    .replace(/\/\/[^/\s:@]+:[^/\s@]+@/g, '//[hidden]@')
+    .replace(/(<(?:[\w.-]+:)?(?:token|password|authorization)\b[^>]*>)[\s\S]*?(<\/(?:[\w.-]+:)?(?:token|password|authorization)\s*>)/gi, '$1[redacted]$2')
+    .replace(/("(?:access_?token|token|password|authorization)"\s*:\s*")[^"]*(")/gi, '$1[redacted]$2')
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+\/-]+=*/gi, '$1[redacted]');
 
 const decryptStoredPassword = (value: string | null | undefined): string => {
   if (!value) return '';
