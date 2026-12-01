@@ -954,8 +954,8 @@ export default function DispensePatient() {
             ) : (
               <div className="divide-y divide-[var(--border-color)]">
                 <div className="overflow-x-auto border-b border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
-                  <div className="grid min-w-[920px] grid-cols-[1.5fr_2fr_0.75fr_0.75fr_1.1fr_1fr_0.8fr_1.2fr] gap-3 text-[9px] font-bold uppercase tracking-wide text-[var(--text-tertiary)]">
-                    <span>Medication</span><span>Prescription details</span><span>Quantity</span><span>Stock</span><span>Prescribed by</span><span>Prescribed on</span><span>Status</span><span className="text-right">Actions</span>
+                  <div className="grid min-w-[1180px] grid-cols-[2.3fr_1.7fr_0.65fr_0.65fr_1fr_0.9fr_0.65fr_0.75fr_1.1fr] gap-3 text-[9px] font-bold uppercase tracking-wide text-[var(--text-tertiary)]">
+                    <span>Medication</span><span>Prescription details</span><span>Quantity</span><span>Stock</span><span>Prescribed by</span><span>Date</span><span>Time</span><span>Status</span><span className="text-right">Actions</span>
                   </div>
                 </div>
                 {prescribedMeds.map((med: any) => {
@@ -976,10 +976,10 @@ export default function DispensePatient() {
                   return (
                     <article key={med.id} className="px-3 py-3 hover:bg-[var(--bg-main)]/50 transition-colors">
                       <div className="min-w-0 overflow-x-auto">
-                        <div className="grid min-w-[920px] grid-cols-[1.5fr_2fr_0.75fr_0.75fr_1.1fr_1fr_0.8fr_1.2fr] items-center gap-3">
+                        <div className="grid min-w-[1180px] grid-cols-[2.3fr_1.7fr_0.65fr_0.65fr_1fr_0.9fr_0.65fr_0.75fr_1.1fr] items-center gap-3">
                           <div className="flex min-w-0 items-center gap-2">
                             <Pill className="h-4 w-4 shrink-0 text-[var(--icon-purple-text)]" />
-                            <span className="truncate text-xs font-semibold text-[var(--text-primary)]" title={med.name}>{med.name}</span>
+                            <span className="whitespace-normal break-words text-xs font-semibold leading-snug text-[var(--text-primary)]" title={med.name}>{med.name}</span>
                           </div>
                           <div className="min-w-0">
                             <p className="truncate text-xs text-[var(--text-primary)]" title={[formatPrescriptionDisplay(med.dosage, med.frequency, med.duration), med.route].filter(Boolean).join(' X ')}>
@@ -1000,9 +1000,10 @@ export default function DispensePatient() {
                             <p className="truncate text-xs font-medium text-[var(--text-primary)]" title={prescriberName}>{prescriberName}</p>
                           </div>
                           <div className="min-w-0">
-                            <p className="text-[10px] text-[var(--text-tertiary)]">Prescribed on</p>
                             <p className="text-xs text-[var(--text-primary)]">{formatDate(prescribedAtRaw)}</p>
-                            <p className="text-[10px] text-[var(--text-tertiary)]">{formatTime(prescribedAtRaw)}</p>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs tabular-nums text-[var(--text-primary)]">{formatTime(prescribedAtRaw)}</p>
                           </div>
                           <div className="flex min-w-0 items-center">
                             <StatusBadge status={status} />
