@@ -407,7 +407,6 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
   const { diagnoses, getDiagnoses } = useMedicalServicesStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [pickedDiagnosis, setPickedDiagnosis] = useState<any>(null);
-  const [gdrgCode, setGdrgCode] = useState('');
 
   useEffect(() => {
     if (isOpen) getDiagnoses();
@@ -418,7 +417,6 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
     if (!isOpen) return;
     setSearchTerm('');
     setPickedDiagnosis(null);
-    setGdrgCode(editing?.gdrgCode || '');
   }, [isOpen, editing]);
 
   // Current selection: what the user picked, else the row being edited
@@ -437,7 +435,7 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
     if (!selectedDiagnosis) return;
     onAdd({
       id: editing?.id,
-      gdrgCode: gdrgCode || 'OPDC06A',
+      gdrgCode: editing?.gdrgCode || 'OPDC06A',
       description: selectedDiagnosis.name,
       diagnosis: selectedDiagnosis.name,
       icd10: selectedDiagnosis.icdCode,
@@ -446,7 +444,6 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
     });
     setSelectedDiagnosis(null);
     setSearchTerm('');
-    setGdrgCode('');
     onClose();
   };
 
@@ -470,16 +467,6 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-medium text-[var(--text-secondary)]">G-DRG Code</label>
-            <input
-              type="text"
-              value={gdrgCode}
-              onChange={(e) => setGdrgCode(e.target.value.toUpperCase())}
-              placeholder="e.g., OPDC06A"
-              className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
             />
           </div>
           <div className="max-h-64 overflow-y-auto space-y-1">
@@ -1264,35 +1251,54 @@ export default function EditNHISClaim() {
     }
 
     if (invFromServer.length) {
-      setInvestigations(invFromServer.map((i: any) => ({
-        id: i.id,
-        gdrgCode: i.code,
-        description: i.description,
-        date: i.serviceDate ? String(i.serviceDate).split('T')[0] : '',
-        serviceCatalogId: i.serviceCatalogId,
-        type: 'lab' as const,
-        unitPrice: i.unitPrice,
-        lineTotal: i.lineTotal,
-      })));
+      setInvestigations(invFromServer.map((i: any) => {
+        const tariffPrice = Number(i.serviceCatalog?.pricing?.[0]?.nhisPrice ?? 0);
+        const savedUnitPrice = Number(i.unitPrice ?? 0);
+        const unitPrice = savedUnitPrice > 0 ? savedUnitPrice : tariffPrice;
+        const savedLineTotal = Number(i.lineTotal ?? 0);
+        const lineTotal = savedLineTotal > 0 ? savedLineTotal : unitPrice * Number(i.quantity ?? 1);
+        return {
+          id: i.id,
+          gdrgCode: i.code,
+          description: i.description,
+          date: i.serviceDate ? String(i.serviceDate).split('T')[0] : '',
+          serviceCatalogId: i.serviceCatalogId,
+          type: 'lab' as const,
+          unitPrice,
+          lineTotal,
+        };
+      }));
     } else if (meta.investigations?.length) {
       setInvestigations(meta.investigations);
     } else {
-      const labs = (attendance?.labTest ?? attendance?.LabTest ?? []).map((l: any) => ({
-        id: l.id,
-        gdrgCode: l.labTestTemplate?.investigationCode || l.LabTestTemplate?.investigationCode || l.serviceCatalog?.nhisServiceCode || l.ServiceCatalog?.nhisServiceCode || '',
-        description: l.serviceCatalog?.name || l.ServiceCatalog?.name || l.name || '',
-        date: l.requestedAt ? new Date(l.requestedAt).toISOString().split('T')[0] : '',
-        serviceCatalogId: l.serviceCatalogId,
-        type: 'lab' as const,
-      }));
-      const scans = (attendance?.scan ?? attendance?.Scan ?? []).map((s: any) => ({
-        id: s.id,
-        gdrgCode: s.scanTemplate?.investigationCode || s.ScanTemplate?.investigationCode || s.serviceCatalog?.nhisServiceCode || s.ServiceCatalog?.nhisServiceCode || '',
-        description: s.serviceCatalog?.name || s.ServiceCatalog?.name || s.name || '',
-        date: s.requestedAt ? new Date(s.requestedAt).toISOString().split('T')[0] : '',
-        serviceCatalogId: s.serviceCatalogId,
-        type: 'scan' as const,
-      }));
+      const labs = (attendance?.labTest ?? attendance?.LabTest ?? []).map((l: any) => {
+        const catalog = l.serviceCatalog ?? l.ServiceCatalog ?? {};
+        const unitPrice = Number(catalog.pricing?.[0]?.nhisPrice ?? 0);
+        return {
+          id: l.id,
+          gdrgCode: l.labTestTemplate?.investigationCode || l.LabTestTemplate?.investigationCode || catalog.nhisServiceCode || '',
+          description: catalog.name || l.name || '',
+          date: l.requestedAt ? new Date(l.requestedAt).toISOString().split('T')[0] : '',
+          serviceCatalogId: l.serviceCatalogId,
+          type: 'lab' as const,
+          unitPrice,
+          lineTotal: unitPrice,
+        };
+      });
+      const scans = (attendance?.scan ?? attendance?.Scan ?? []).map((s: any) => {
+        const catalog = s.serviceCatalog ?? s.ServiceCatalog ?? {};
+        const unitPrice = Number(catalog.pricing?.[0]?.nhisPrice ?? 0);
+        return {
+          id: s.id,
+          gdrgCode: s.scanTemplate?.investigationCode || s.ScanTemplate?.investigationCode || catalog.nhisServiceCode || '',
+          description: catalog.name || s.name || '',
+          date: s.requestedAt ? new Date(s.requestedAt).toISOString().split('T')[0] : '',
+          serviceCatalogId: s.serviceCatalogId,
+          type: 'scan' as const,
+          unitPrice,
+          lineTotal: unitPrice,
+        };
+      });
       setInvestigations([...labs, ...scans]);
     }
 
