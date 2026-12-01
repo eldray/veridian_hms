@@ -2,6 +2,7 @@ import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/DispensePatient.tsx - REDESIGNED v3 (two-column card grid)
 import { useLiveRefresh } from '../api/realtime';
 import { confirmDialog } from '../context/ConfirmDialog';
+import { formatPrescriptionDisplay } from '../utils/prescriptionDisplay';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useAttendanceStore } from '../store/attendanceStore';
@@ -121,7 +122,7 @@ const DispenseModal: React.FC<{
           <div className="px-3 py-2.5 rounded-lg bg-[var(--bg-main)] border border-[var(--border-color)]">
             <p className="text-xs font-bold text-[var(--text-primary)]">{medication.name}</p>
             <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">
-              {[medication.dosage, medication.frequency, medication.duration].filter(Boolean).join(' · ') || 'As directed'}
+              {formatPrescriptionDisplay(medication.dosage, medication.frequency, medication.duration) || 'As directed'}
             </p>
           </div>
 
@@ -931,8 +932,8 @@ export default function DispensePatient() {
                             <span className="truncate text-xs font-semibold text-[var(--text-primary)]" title={med.name}>{med.name}</span>
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-xs text-[var(--text-primary)]" title={[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ')}>
-                              {[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ') || 'As directed'}
+                            <p className="truncate text-xs text-[var(--text-primary)]" title={[formatPrescriptionDisplay(med.dosage, med.frequency, med.duration), med.route].filter(Boolean).join(' X ')}>
+                              {[formatPrescriptionDisplay(med.dosage, med.frequency, med.duration), med.route].filter(Boolean).join(' X ') || 'As directed'}
                             </p>
                             {med.instructions && <p className="truncate text-[10px] text-[var(--text-tertiary)]" title={med.instructions}>{med.instructions}</p>}
                           </div>
@@ -1159,7 +1160,7 @@ export default function DispensePatient() {
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{med.name}</p>
-                            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ') || 'As directed'}</p>
+                            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{[formatPrescriptionDisplay(med.dosage, med.frequency, med.duration), med.route].filter(Boolean).join(' X ') || 'As directed'}</p>
                           </div>
                           <StatusBadge status="dispensed" />
                         </div>

@@ -1,3 +1,4 @@
+import { formatPrescriptionDisplay, normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 // src/pages/PatientDetails.tsx - COMPACT REDESIGNED VERSION
 import { getPatientName as resolvePatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import { useState, useEffect, useMemo } from 'react';
@@ -657,7 +658,7 @@ export default function PatientDetails() {
                       <Table heads={['Medication', 'Dosage', 'Frequency', 'Duration', 'Status']}>
                         {att.medications.map((m: Medication, i: number) => (
                           <tr key={m.id || i} className={TR}>
-                            <TdPrimary>{m.name}</TdPrimary><Td>{m.dosage || '—'}</Td><Td>{m.frequency || '—'}</Td><Td>{m.duration || '—'}</Td>
+                            <TdPrimary>{m.name}</TdPrimary><Td>{m.dosage || '—'}</Td><Td>{normalizePrescriptionFrequency(m.frequency) || '—'}</Td><Td>{normalizePrescriptionDuration(m.duration) || '—'}</Td>
                             <Td><StatusBadge status={m.status} /></Td>
                           </tr>
                         ))}
@@ -916,7 +917,7 @@ export default function PatientDetails() {
                     <ul className="space-y-1.5">{selectedAttendance.medications.map((m: Medication, i: number) => (
                       <li key={i} className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-2">
                         <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-[var(--text-primary)]">{m.name}</span><StatusBadge status={m.status} /></div>
-                        <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{[m.dosage, m.frequency, m.duration].filter(Boolean).join(' · ') || 'No dosage info'}</p>
+                        <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{formatPrescriptionDisplay(m.dosage, m.frequency, m.duration) || 'No dosage info'}</p>
                         {m.instructions && (<p className="mt-1 text-[11px] leading-relaxed text-[var(--text-tertiary)]">Instructions: {m.instructions}</p>)}
                       </li>))}
                     </ul>

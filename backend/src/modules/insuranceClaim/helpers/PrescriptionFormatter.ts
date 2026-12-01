@@ -1,13 +1,13 @@
 /**
  * Formats a medication row into the prescription text expected by the NHIS XML
- * sample: "{dosage} {FREQ} X {duration}"
+ * sample: "{dosage} X {FREQ} X {DURATION}"
  *
  * Examples from the sample:
- *   "1 DLY X 30 Days"
- *   "5mg DLY X 30 Days"
- *   "30g TDS X 5 Days"
- *   "500ml ST X 24HRS"
- *   "625mg BD X 7 Days"
+ *   "1 X DLY X 30 DAYS"
+ *   "5mg X DLY X 30 DAYS"
+ *   "30g X TDS X 5 DAYS"
+ *   "500ml X STAT X 24 HRS"
+ *   "625mg X BD X 7 DAYS"
  */
 
 const FREQUENCY_MAP: Record<string, string> = {
@@ -40,9 +40,9 @@ export function formatPrescription(med: MedicationForFormatter): string {
   const parts: string[] = [];
   if (dosage) parts.push(dosage);
   if (freq) parts.push(freq);
-  if (duration) parts.push(`X ${duration}`);
+  if (duration) parts.push(duration);
 
-  return parts.join(' ').trim();
+  return parts.join(' X ').trim();
 }
 
 function normalizeFrequency(freq: string): string {
@@ -55,23 +55,23 @@ function normalizeDuration(duration: string): string {
   const trimmed = duration.trim();
   if (!trimmed) return '';
   // Bare number → append "Days"
-  if (/^\d+$/.test(trimmed)) return `${trimmed} Days`;
+  if (/^\d+$/.test(trimmed)) return `${trimmed} DAYS`;
   // Preserve casing of unit, but normalise "days"/"DAYS"/"dys" → "Days"
   const match = trimmed.match(/^(\d+)\s*(.*)$/);
   if (!match) return trimmed;
   const [, num, unit] = match;
   const unitLower = unit.toLowerCase();
   if (unitLower === 'day' || unitLower === 'days' || unitLower === 'dys' || unitLower === 'd') {
-    return `${num} Days`;
+    return `${num} DAYS`;
   }
   if (unitLower === 'hr' || unitLower === 'hrs' || unitLower === 'hour' || unitLower === 'hours') {
-    return `${num}HRS`;
+    return `${num} HRS`;
   }
   if (unitLower === 'week' || unitLower === 'weeks' || unitLower === 'wk' || unitLower === 'wks') {
-    return `${num} Weeks`;
+    return `${num} WEEKS`;
   }
   if (unitLower === 'month' || unitLower === 'months') {
-    return `${num} Months`;
+    return `${num} MONTHS`;
   }
-  return `${num} ${unit}`.trim();
+  return `${num} ${unit}`.trim().toUpperCase();
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
 
 export interface PrescriptionDetails {
   dosage: string;
@@ -29,19 +30,28 @@ export const EMPTY_PRESCRIPTION: PrescriptionDetails = {
 
 export function formatPrescriptionDetails(value: PrescriptionDetails): string {
   return [
-    value.dosage && `Dose: ${value.dosage}`,
-    value.frequency && `Frequency: ${value.frequency}`,
-    value.duration && `Duration: ${value.duration}`,
-    
+    formatPrescriptionDisplay(value.dosage, value.frequency, value.duration),
     value.instructions && `Instructions: ${value.instructions}`,
     value.quantityUnit && `Quantity unit: ${value.quantityUnit}`,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' X ');
 }
 
 export function parsePrescriptionDetails(text?: string | null): PrescriptionDetails {
   const result = { ...EMPTY_PRESCRIPTION };
   if (!text) return result;
-  const parts = text.split(/\s*·\s*/);
+  const parts = text.split(/\s*(?:·| X )\s*/i);
+  const hasCoreLabels = parts.some((part) => /^(Dose|Frequency|Duration|Route):\s*/i.test(part));
+  if (!hasCoreLabels) {
+    result.dosage = parts[0] ?? '';
+    result.frequency = parts[1] ?? '';
+    result.duration = parts[2] ?? '';
+    for (const part of parts.slice(3)) {
+      if (/^Instructions:\s*/i.test(part)) result.instructions = part.replace(/^Instructions:\s*/i, '');
+      else if (/^Quantity unit:\s*/i.test(part)) result.quantityUnit = part.replace(/^Quantity unit:\s*/i, '');
+      else if (!result.instructions) result.instructions = part;
+    }
+    return result;
+  }
   for (const part of parts) {
     const match = part.match(/^(Dose|Frequency|Duration|Route|Instructions|Quantity unit):\s*(.*)$/i);
     if (!match) {
@@ -95,10 +105,10 @@ export function PrescriptionFields({ value, onChange, strength }: {
   const [showDurations, setShowDurations] = useState(false);
   useEffect(() => setDurationSearch(value.duration || ''), [value.duration]);
   const durations = useMemo(() => [
-    ...Array.from({ length: 30 }, (_, i) => `${i + 1} days`),
-    ...[1, 2, 3, 4, 6, 8, 12].map(weeks => `${weeks} weeks`),
-    ...[1, 2, 3].map(months => `${months} months`),
-    '24 hours', '48 hours',
+    ...Array.from({ length: 30 }, (_, i) => `${i + 1} DAYS`),
+    ...[1, 2, 3, 4, 6, 8, 12].map(weeks => `${weeks} WEEKS`),
+    ...[1, 2, 3].map(months => `${months} MONTHS`),
+    '24 HRS', '48 HRS',
   ].filter(option => option.toLowerCase().includes(durationSearch.toLowerCase())), [durationSearch]);
   const suggestions = useMemo(() => dosageSuggestions(strength), [strength]);
   const set = (patch: Partial<PrescriptionDetails>) => onChange({ ...value, ...patch });

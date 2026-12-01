@@ -1,6 +1,7 @@
 import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/Antenatal.tsx — restructured
+import { normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { confirmDialog } from '../context/ConfirmDialog';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
@@ -1386,8 +1387,8 @@ useEffect(() => {
             <tr key={m.id} className="hover:bg-[var(--bg-main)] transition-colors">
               <TDp>{m.name}</TDp>
               <TD>{m.dosage || '—'}</TD>
-              <TD>{m.frequency || '—'}</TD>
-              <TD>{m.duration || '—'}</TD>
+              <TD>{normalizePrescriptionFrequency(m.frequency) || '—'}</TD>
+              <TD>{normalizePrescriptionDuration(m.duration) || '—'}</TD>
               <TD className="text-right font-semibold text-[var(--text-primary)]">
                 {m.quantity ?? '—'}
               </TD>

@@ -35,6 +35,7 @@ import {
 } from '../../utils/nhisAttendanceMapping';
 import { nhisNumberError, sanitizeNhisInput } from '../../utils/nhisNumber';
 import { describeApiError, describeApiErrorTitle } from '../../utils/apiError';
+import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
 import { EMPTY_PRESCRIPTION, PrescriptionFields, formatPrescriptionDetails, parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -167,8 +168,7 @@ const moneyCell = (value: any): string => {
 };
 
 const formatNhisPrescription = (dosage?: string | null, frequency?: string | null, duration?: string | null, fallback?: string | null): string => {
-  const parts = [dosage?.trim(), frequency?.trim()?.toUpperCase(), duration?.trim() ? `x ${duration.trim()}` : ''].filter(Boolean);
-  return parts.join(' ') || fallback?.trim() || 'As prescribed';
+  return formatPrescriptionDisplay(dosage, frequency, duration) || fallback?.trim() || 'As prescribed';
 };
 
 const buildItemPayload = (args: {
@@ -1102,7 +1102,7 @@ export default function EditNHISClaim() {
         const toMedicine = (q: NhisMedicineQuote): MedicineItem => ({
           code: q.code, medicationId: q.medicationId, description: q.description,
           quantity: q.quantity, date: q.date,
-          prescription: [q.dosage, q.frequency, q.duration].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim() || q.prescription,
+          prescription: formatPrescriptionDisplay(q.dosage, q.frequency, q.duration) || q.prescription,
           strength: q.strength, dosage: q.dosage, frequency: q.frequency, duration: q.duration, route: q.route, instructions: q.instructions,
           stockItemId: q.stockItemId, serviceCatalogId: q.serviceCatalogId ?? undefined,
           unitPrice: q.unitPrice, lineTotal: q.lineTotal, sourceStatus: q.sourceStatus,

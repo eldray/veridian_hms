@@ -11,6 +11,7 @@ import { capPickerRows, PickerRowsHint, MAX_PICKER_ROWS } from '../../components
 import { useToast } from '../../store/toastStore';
 import { ClaimFrame, ClaimCard, UField, ListSection, TH, ClaimFooter, Hint, fmtDate } from '../../components/claims/ClaimUI';
 import { payerUnitPrice, priceLabel, medicationCatalogByStockItemId } from '../../utils/pricing';
+import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
 import { EMPTY_PRESCRIPTION, PrescriptionFields, formatPrescriptionDetails, parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
 import { Printer, XCircle, Plus, Search, Edit, Trash2 } from 'lucide-react';
 
@@ -122,7 +123,7 @@ function buildMedicinesFromBill(bill: any, attendance: any): MedicineItem[] {
         : '',
       stockItemId: m.stockItemId,
       serviceCatalogId: catalog?.id,
-      prescriptionText: [m.dosage && 'Dose: ' + m.dosage, m.frequency && 'Frequency: ' + m.frequency, m.duration && 'Duration: ' + m.duration, m.route && 'Route: ' + m.route, m.instructions && 'Instructions: ' + m.instructions].filter(Boolean).join(' · '),
+      prescriptionText: formatPrescriptionDisplay(m.dosage, m.frequency, m.duration),
     } as MedicineItem;
   });
 }
@@ -540,8 +541,8 @@ export default function EditCorporateClaim() {
         const linkedMedication = attendanceMedicines.find((row: any) => row.id === m.medicationId);
         const snapshot = m.prescriptionSnapshot ?? {};
         const prescriptionText = m.prescriptionText
-          || [linkedMedication?.dosage && 'Dose: ' + linkedMedication.dosage, linkedMedication?.frequency && 'Frequency: ' + linkedMedication.frequency, linkedMedication?.duration && 'Duration: ' + linkedMedication.duration].filter(Boolean).join(' · ')
-          || [snapshot.dosageText && 'Dose: ' + snapshot.dosageText, snapshot.frequencyText && 'Frequency: ' + snapshot.frequencyText, snapshot.durationText && 'Duration: ' + snapshot.durationText].filter(Boolean).join(' · ');
+          || formatPrescriptionDisplay(linkedMedication?.dosage, linkedMedication?.frequency, linkedMedication?.duration)
+          || formatPrescriptionDisplay(snapshot.dosageText, snapshot.frequencyText, snapshot.durationText);
         return {
           id: m.id,
           billLineItemId: m.billLineItemId ?? null,

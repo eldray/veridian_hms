@@ -1,4 +1,5 @@
 import { formatDate } from '../utils/dateFormat';
+import { formatPrescriptionDisplay, normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/MedicalEntries.tsx - UPDATED with Tab View like Antenatal
 import { useLiveRefresh } from '../api/realtime';
@@ -2048,8 +2049,8 @@ onEdit={canAddEntries && !isClinicalFinalized ? () => handleEditNote('assessment
                                                         
                                                     </TdPrimary>
                                                     <Td>{med.dosage || '—'}</Td>
-                                                    <Td>{med.frequency || '—'}</Td>
-                                                    <Td>{med.duration || '—'}</Td>
+                                                    <Td>{normalizePrescriptionFrequency(med.frequency) || '—'}</Td>
+                                                    <Td>{normalizePrescriptionDuration(med.duration) || '—'}</Td>
                                                     <Td>{med.route || '—'}</Td>
                                                     <Td><StatusBadge status={med.status} /></Td>
                                                     <Td>
@@ -2091,7 +2092,7 @@ onEdit={canAddEntries && !isClinicalFinalized ? () => handleEditNote('assessment
                                                             {med.name}
                                                             {(med.dosage || med.frequency) && (
                                                                 <p className="text-[10px] font-normal text-[var(--text-tertiary)] mt-0.5">
-                                                                    {[med.dosage, med.frequency].filter(Boolean).join(' · ')}
+                                                                    {formatPrescriptionDisplay(med.dosage, med.frequency, med.duration)}
                                                                 </p>
                                                             )}
                                                         </TdPrimary>
