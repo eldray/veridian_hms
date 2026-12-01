@@ -21,6 +21,7 @@ import { PatientAttendanceSelector } from '../components/vitals/PatientAttendanc
 import { AllergyBanner } from '../components/patients/AllergyBanner';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PageHeader } from '../components/ui';
+import { AbscondmentModal } from '../components/AbscondmentModal';
 import { getPatientName } from '../utils/patient';
 import { getWardName, getBedNumber } from '../utils/wardDisplay';
 import { getScanDisplayName, humanScanModality } from '../utils/scan';
@@ -662,6 +663,9 @@ const { stockItems, getStockItems } = useStockStore();
 const { user, hasRole } = useAuthStore();
 const { hospital } = useHospitalStore();
 const [isLoading, setIsLoading] = useState(true);
+const [showAbscondmentModal, setShowAbscondmentModal] = useState(false);
+const [abscondmentNotes, setAbscondmentNotes] = useState('');
+const [isRecordingAbscondment, setIsRecordingAbscondment] = useState(false);
 const [refreshing, setRefreshing] = useState(false);
 const [selectedPatientId, setSelectedPatientId] = useState('');
 const [selectedAttendanceId, setSelectedAttendanceId] = useState('');
@@ -1141,16 +1145,25 @@ toastError('Cannot finalize clinical record',
 err?.response?.data?.message || err.message || 'Complete all required clinical sections first.');
 }
 };
-const handleMarkAbsconded = async () => {
+const handleMarkAbsconded = () => {
 if (!selectedAttendanceId || !currentAttendance) return;
-const confirmed = await confirmDialog({ title: 'Mark patient as absconded', message: 'Confirm that this patient left the facility without authorization. The encounter will be closed as Absconded and any occupied bed will be released.', confirmText: 'Mark as absconded', type: 'warning' });
-if (!confirmed) return;
-const notes = window.prompt('Record circumstances, last-seen details and contact attempts (optional):') || '';
+setAbscondmentNotes('');
+setShowAbscondmentModal(true);
+};
+const confirmMarkAbsconded = async () => {
+if (!selectedAttendanceId || !currentAttendance || isRecordingAbscondment) return;
+setIsRecordingAbscondment(true);
 try {
-await abscondFromEncounter(selectedAttendanceId, { notes, abscondDate: new Date().toISOString() });
+await abscondFromEncounter(selectedAttendanceId, { notes: abscondmentNotes.trim(), abscondDate: new Date().toISOString() });
 success('Patient marked as absconded', 'The encounter is closed as Absconded. The patient record remains active.');
+setShowAbscondmentModal(false);
+setAbscondmentNotes('');
 await getAttendance(selectedAttendanceId); await getAttendances();
-} catch (err: any) { toastError('Could not mark patient as absconded', err?.response?.data?.message || err.message); }
+} catch (err: any) {
+toastError('Could not mark patient as absconded', err?.response?.data?.message || err.message);
+} finally {
+setIsRecordingAbscondment(false);
+}
 };
 const handleRecordDeath = async () => {
 if (!selectedAttendanceId || !currentAttendance) return;
@@ -2536,6 +2549,14 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 p
             </div>
         </div>
     ) : null}
+    <AbscondmentModal
+        isOpen={showAbscondmentModal}
+        notes={abscondmentNotes}
+        onNotesChange={setAbscondmentNotes}
+        onClose={() => { if (!isRecordingAbscondment) setShowAbscondmentModal(false); }}
+        onConfirm={confirmMarkAbsconded}
+        isLoading={isRecordingAbscondment}
+    />
     {isEditingTreatmentPlan && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
             onMouseDown={e => { if (e.target === e.currentTarget && !savingTreatmentPlan) { setTreatmentNoteDraft(''); setIsEditingTreatmentPlan(false); } }}>

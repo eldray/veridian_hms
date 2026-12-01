@@ -11,6 +11,7 @@ import { useToast } from '../store/toastStore';
 import { useLiveRefresh } from '../api/realtime';
 import { abscondFromEncounter, recordDeathFromEncounter } from '../api';
 import { ConfirmationModal } from '../components/ConfirmationModal';
+import { AbscondmentModal } from '../components/AbscondmentModal';
 import {
   Hospital, Calendar, Clock, CheckCircle, X, AlertTriangle,
   RefreshCw, FileText, Loader2, Eye,
@@ -207,6 +208,9 @@ export default function Admissions() {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [isDischarging, setIsDischarging] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
+  const [abscondAdmission, setAbscondAdmission] = useState<any>(null);
+  const [abscondNotes, setAbscondNotes] = useState('');
+  const [isRecordingAbscondment, setIsRecordingAbscondment] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem('admissionsViewMode');
     return (saved as ViewMode) || 'table';
@@ -585,14 +589,30 @@ export default function Admissions() {
     }
   };
 
-  const handleAbscondAdmission = async (admission: any) => {
-    if (!window.confirm('Confirm this inpatient left without authorization? The admission will be closed as Absconded and the bed released.')) return;
-    const notes = window.prompt('Record last-seen details, contact attempts and circumstances (optional):') || '';
+  const handleAbscondAdmission = (admission: any) => {
+    const attendanceId = admission?.attendance?.id || admission?.attendanceId;
+    if (!attendanceId) {
+      error('Cannot mark as absconded', 'This admission has no linked attendance record. Refresh the admissions list and try again.');
+      return;
+    }
+    setAbscondNotes('');
+    setAbscondAdmission({ ...admission, attendanceId });
+  };
+
+  const confirmAbscondAdmission = async () => {
+    if (!abscondAdmission?.attendanceId || isRecordingAbscondment) return;
+    setIsRecordingAbscondment(true);
     try {
-      await abscondFromEncounter(admission.attendanceId, { notes, abscondDate: new Date().toISOString() });
-      success('Patient marked as absconded', 'The patient record remains active; the admission is closed as Absconded.');
+      await abscondFromEncounter(abscondAdmission.attendanceId, { notes: abscondNotes.trim(), abscondDate: new Date().toISOString() });
+      success('Patient marked as absconded', 'The admission is closed as Absconded and the bed has been released where applicable.');
+      setAbscondAdmission(null);
+      setAbscondNotes('');
       await loadData();
-    } catch (err: any) { error('Abscondment failed', err?.response?.data?.message || err?.message || 'Unable to record abscondment'); }
+    } catch (err: any) {
+      error('Abscondment failed', err?.response?.data?.message || err?.message || 'Unable to record abscondment');
+    } finally {
+      setIsRecordingAbscondment(false);
+    }
   };
 
   const handleDeathAdmission = async (admission: any) => {
@@ -1183,6 +1203,15 @@ export default function Admissions() {
           </div>
         </div>
       )}
+
+      <AbscondmentModal
+        isOpen={!!abscondAdmission}
+        notes={abscondNotes}
+        onNotesChange={setAbscondNotes}
+        onClose={() => { if (!isRecordingAbscondment) setAbscondAdmission(null); }}
+        onConfirm={confirmAbscondAdmission}
+        isLoading={isRecordingAbscondment}
+      />
 
       {/* ═══════════ Convert Modal ═══════════ */}
       <ConfirmationModal
