@@ -108,7 +108,7 @@ function buildMedicinesFromBill(bill: any, attendance: any): MedicineItem[] {
     const catalog = m.ServiceCatalog ?? m.serviceCatalog;
     // A dispensed medicine already carries its batch cost; a prescribed one is quoted at the
     // corporate tariff of its catalog entry, which is the price billing would have charged.
-    const unitPrice = toNum(m.dispensedUnitCost ?? payerUnitPrice(catalog, 'corporate'));
+    const unitPrice = toNum(m.dispensedUnitPrice ?? payerUnitPrice(catalog, 'corporate'));
     return {
       id: m.id,
       description: m.name,
