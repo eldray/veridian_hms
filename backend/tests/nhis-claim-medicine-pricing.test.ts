@@ -120,12 +120,16 @@ describe('NHIS claim medicine pricing', () => {
     expect(tx.insuranceClaim.update.mock.calls[0][0].data.totalClaimAmount).toBe(178.7);
   });
 
-  it('does not allow an NHIS claim line to exceed the quantity actually dispensed', async () => {
-    const { service, tx } = setupDraft({ authorizationRequired: false }, 12);
+  it('allows the claims desk to enter a claim quantity without a supplied-quantity cap', async () => {
+    const { service, tx } = setupDraft({ authorizationRequired: false }, 0);
 
-    await expect(service.replaceClaimItems('claim-1', draftLines(), 'user-1'))
-      .rejects.toThrow(/exceeds the dispensed quantity.*12 remaining/i);
-    expect(tx.insuranceClaimItem.createMany).not.toHaveBeenCalled();
+    await service.replaceClaimItems('claim-1', draftLines(), 'user-1');
+
+    const saved = tx.insuranceClaimItem.createMany.mock.calls[0][0].data;
+    const medicine = saved.find((row: any) => row.itemCategory === 'medicine');
+    expect(medicine.quantity).toBe(30);
+    expect(medicine.unitPrice).toBe(5);
+    expect(medicine.lineTotal).toBe(150);
   });
 
   it('still refuses a medicine whose payer rule explicitly requires prior authorisation', async () => {
