@@ -85,11 +85,14 @@ export const ClaimItSubmissionHistory: React.FC<{ submissions: ClaimItSubmission
             </p>
           ) : null}
           {row.reportSummary && (() => {
-            const passed = Math.max(row.reportSummary.passedClaims ?? 0, row.outcome === 'passed' ? 1 : 0);
-            const warned = Math.max(row.reportSummary.warnedClaims ?? 0, row.outcome === 'warned' ? 1 : 0);
-            const failed = Math.max(row.reportSummary.failedClaims ?? 0, row.outcome === 'error' ? 1 : 0);
-            const volume = row.reportSummary.totalVolume ?? 1;
-            const totalCost = row.reportSummary.totalCost ?? (row.payerCost == null ? null : Number(row.payerCost));
+            const isBatchAttempt = Boolean(row.batchId);
+            const passed = isBatchAttempt ? (row.outcome === 'passed' ? 1 : 0) : Math.max(row.reportSummary.passedClaims ?? 0, row.outcome === 'passed' ? 1 : 0);
+            const warned = isBatchAttempt ? (row.outcome === 'warned' ? 1 : 0) : Math.max(row.reportSummary.warnedClaims ?? 0, row.outcome === 'warned' ? 1 : 0);
+            const failed = isBatchAttempt ? (row.outcome === 'error' ? 1 : 0) : Math.max(row.reportSummary.failedClaims ?? 0, row.outcome === 'error' ? 1 : 0);
+            const volume = isBatchAttempt ? 1 : (row.reportSummary.totalVolume ?? 1);
+            const totalCost = isBatchAttempt
+              ? (row.payerCost == null ? null : Number(row.payerCost))
+              : (row.reportSummary.totalCost ?? (row.payerCost == null ? null : Number(row.payerCost)));
             return (
               <div className="mt-3 space-y-2">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
