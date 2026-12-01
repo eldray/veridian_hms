@@ -241,7 +241,7 @@ export default function NHISConfigTab() {
           </div>
           {claimItResult && <div className={`rounded-lg border p-3 text-sm ${claimItResult.ok ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]'}`}>{claimItResult.message}</div>}
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-color)] pt-3">
-            <button type="button" onClick={testClaimItConnection} disabled={claimItTesting || !claimItPasswordConfigured && !claimItForm.password} className="px-3 py-1.5 border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-primary)] disabled:opacity-50">{claimItTesting ? 'Testing...' : 'Test Saved Connection'}</button>
+            <button type="button" onClick={testClaimItConnection} disabled={claimItTesting || !claimItPasswordConfigured} className="px-3 py-1.5 border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-primary)] disabled:opacity-50">{claimItTesting ? 'Testing...' : 'Test Saved Connection'}</button>
             <button type="button" onClick={saveClaimItConfig} disabled={claimItSaving} className="px-4 py-1.5 rounded-lg text-sm font-medium bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] disabled:opacity-50">{claimItSaving ? 'Saving...' : 'Save CLAIM-it Settings'}</button>
           </div>
         </div>
