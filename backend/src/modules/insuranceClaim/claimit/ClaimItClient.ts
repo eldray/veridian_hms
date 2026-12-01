@@ -33,14 +33,30 @@ export interface ClaimItReportClaim {
   claimID?: string;
   cost?: string;
   initCost?: string;
+  diff?: string;
   outcome?: string;
   errors?: ClaimItValidationIssue[];
   warnings?: ClaimItValidationIssue[];
 }
 
 /** `Claims-Import-Report` from the CLAIM-it Integration API OpenAPI document. */
+export interface ClaimItMonthSummary {
+  claimMonth: string;
+  passedClaims: number;
+  warnedClaims: number;
+  failedClaims: number;
+  totalVolume: number;
+  totalCost: number;
+  updatedCostDiff: number;
+}
+
 export interface ClaimItReport {
   reportDate?: string;
+  importMode?: string;
+  importOption?: string;
+  totalVolume?: number;
+  totalUpdatedCostDiff?: number;
+  monthSummaries?: ClaimItMonthSummary[];
   passedClaims?: number;
   failedClaims?: number;
   warnedClaims?: number;
@@ -126,6 +142,7 @@ export const parseClaimItHtmlReport = (html: string): ClaimItReport | null => {
       outcome,
       cost: decode(cells[3]) === '-' ? undefined : decode(cells[3]),
       initCost: decode(cells[4]) === '-' ? undefined : decode(cells[4]),
+      diff: decode(cells[5]) === '-' ? undefined : decode(cells[5]),
       errors,
       warnings,
     };
@@ -133,24 +150,45 @@ export const parseClaimItHtmlReport = (html: string): ClaimItReport | null => {
   }
 
   if (!rows.length) return null;
-  const passedClaims = rows.filter((row) => /^(SAVED|UPDATED|PASSED)$/.test(String(row.outcome))).length;
-  const warnedClaims = rows.filter((row) => /^WARNING/.test(String(row.outcome))).length;
-  const failedClaims = rows.filter((row) => /^ERROR/.test(String(row.outcome))).length;
-  const savedClaims = rows.filter((row) => /^SAVED/.test(String(row.outcome))).length;
+  const overview = html.match(/<table\b[^>]*class\s*=\s*['"][^'"]*\boverview\b[^'"]*['"][^>]*>([\s\S]*?)<\/table>/i)?.[1] ?? '';
+  const overviewRows = [...overview.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) =>
+    [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) => decode(cell[1])),
+  );
+  const monthSummaries = overviewRows
+    .filter((cells) => cells.length >= 7 && cells[0] && cells[0].toLowerCase() !== 'totals')
+    .map((cells) => ({
+      claimMonth: cells[0],
+      passedClaims: number(cells[1]) ?? 0,
+      warnedClaims: number(cells[2]) ?? 0,
+      failedClaims: number(cells[3]) ?? 0,
+      totalVolume: number(cells[4]) ?? 0,
+      totalCost: number(cells[5]) ?? 0,
+      updatedCostDiff: number(cells[6]) ?? 0,
+    }));
+  const totalCells = overviewRows.find((cells) => cells[0]?.toLowerCase() === 'totals') ?? [];
   const reportDateMatch = html.match(/Report Date<\/th>\s*<th[^>]*>([\s\S]*?)<\/th>/i);
-  const totalCostMatch = html.match(/<td[^>]*>\s*Totals\s*<\/td>([\s\S]*?)<\/tr>/i);
-  const totalCells = totalCostMatch
-    ? [...totalCostMatch[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) => decode(cell[1]))
-    : [];
-  const totalCost = totalCells.length >= 5 ? number(totalCells[4]) : undefined;
+  const importModeMatch = html.match(/Import Mode<\/th>\s*<th[^>]*>([\s\S]*?)<\/th>/i);
+  const importOptionMatch = html.match(/Import Option<\/th>\s*<th[^>]*>([\s\S]*?)<\/th>/i);
+  const passedClaims = number(totalCells[1]) ?? rows.filter((row) => /^(SAVED|UPDATED|PASSED)$/.test(String(row.outcome))).length;
+  const warnedClaims = number(totalCells[2]) ?? rows.filter((row) => /^WARNING/.test(String(row.outcome))).length;
+  const failedClaims = number(totalCells[3]) ?? rows.filter((row) => /^ERROR/.test(String(row.outcome))).length;
+  const totalVolume = number(totalCells[4]) ?? rows.length;
+  const totalCost = number(totalCells[5]);
+  const totalUpdatedCostDiff = number(totalCells[6]);
+  const savedClaims = rows.filter((row) => /^SAVED/.test(String(row.outcome))).length;
 
   return {
     reportDate: reportDateMatch ? decode(reportDateMatch[1]) : undefined,
+    importMode: importModeMatch ? decode(importModeMatch[1]) : undefined,
+    importOption: importOptionMatch ? decode(importOptionMatch[1]) : undefined,
     passedClaims,
     warnedClaims,
     failedClaims,
     savedClaims,
+    totalVolume,
     totalCost,
+    totalUpdatedCostDiff,
+    monthSummaries,
     success: failedClaims === 0,
     claims: rows.map((claim) => ({ claim })),
   };
