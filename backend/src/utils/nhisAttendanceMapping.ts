@@ -123,13 +123,18 @@ export function findSpecialtyServiceMismatch(
  *
  * The payer accepts DISC, DIED, TFOT and ABSC. This app's own workflow words — pending, admitted,
  * cancelled — have no equivalent, and a claim carrying CONT is rejected outright, so an encounter
- * that is still being treated cannot be claimed at all.
+ * that is still being treated cannot be claimed at all. The dedicated death workflow closes an
+ * attendance with status `expired`, which maps directly to the payer's DIED outcome.
  */
 export function nhisServiceOutcome(
   attendanceStatus: string | null | undefined,
   dischargeStatus: string | null | undefined
 ): 'DISC' | 'DIED' | 'TFOT' | 'ABSC' {
   switch (attendanceStatus) {
+    // Death workflow closes the attendance itself as `expired`; the admission's
+    // dischargeStatus may also be expired, but the attendance status is canonical.
+    case 'expired':
+      return 'DIED';
     case 'completed':
       return 'DISC';
     case 'discharged':
