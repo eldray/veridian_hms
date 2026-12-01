@@ -605,7 +605,7 @@ export class EncounterService extends BaseService {
 
       const transition = await tx.attendance.updateMany({
         where: { id: encounterId, status: encounter.status },
-        data: { status: 'absconded', bedId: null, updatedById: userId },
+        data: { status: 'absconded', bedId: null, updatedById: userId, medicalNotes: [encounter.medicalNotes?.trim(), `[${(data.abscondDate ? new Date(data.abscondDate) : new Date()).toISOString()}] Patient absconded. ${data.notes?.trim() || 'No additional circumstances recorded.'}`].filter(Boolean).join('\n\n') },
       });
       if (transition.count !== 1) {
         throw new ValidationError('Encounter changed while absconding was being processed. Refresh and try again.');
