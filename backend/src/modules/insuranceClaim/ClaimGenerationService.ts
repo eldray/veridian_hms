@@ -272,6 +272,33 @@ export async function buildNHISClaimItems(
       && (!payerRule.effectiveFrom || payerRule.effectiveFrom <= medicineServiceDate)
       && (!payerRule.effectiveTo || payerRule.effectiveTo >= medicineServiceDate);
     if (!med.StockItem || med.StockItem.isNHISCovered !== true || !med.StockItem.drugCode || !ruleEffective) {
+      // Keep the original prescription visible for claims review, but never
+      // submit an unmatched/uncovered medicine as supplied to NHIA.
+      push(
+        {
+          medication: { connect: { id: med.id } },
+          serviceCatalog: med.serviceCatalogId ? { connect: { id: med.serviceCatalogId } } : undefined,
+          itemCategory: 'medicine', itemType: 'N',
+          code: med.StockItem?.drugCode ?? '',
+          description: med.name ?? med.StockItem?.name ?? 'Prescribed medicine',
+          quantity: 0,
+          serviceDate: med.dispensedAt ?? med.prescribedAt,
+          prescriptionText: formatPrescription({ dosage: med.dosage, frequency: med.frequency, duration: med.duration }),
+          prescriptionSnapshot: {
+            medicationId: med.id, name: med.name ?? med.StockItem?.name ?? null,
+            stockItemId: med.stockItemId, prescribedQuantity: med.quantity,
+            dispensedQuantity, dispensedAt: med.dispensedAt?.toISOString?.() ?? null,
+            prescribedAt: med.prescribedAt?.toISOString?.() ?? null,
+            dosageText: med.dosage ?? null, frequencyText: med.frequency ?? null,
+            durationText: med.duration ?? null, route: med.route ?? null,
+          },
+          prescriptionSnapshotAt: new Date(),
+          prescriptionSnapshotVersion: med.prescriptionVersion ?? 1,
+          clinician: primaryPhysicianLicense,
+          prescriberNo: primaryPhysicianLicense,
+        },
+        0,
+      );
       continue;
     }
     const code = med.StockItem.drugCode;
