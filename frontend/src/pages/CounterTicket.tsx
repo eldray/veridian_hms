@@ -32,7 +32,7 @@ import {
   pickList, shell, ticketLabel, ticketTone, unwrap,
 } from '../utils/counterTicket';
 
-type Tab = 'sell' | 'orders' | 'bill';
+type Tab = 'sell' | 'labs' | 'scans' | 'bill';
 
 /** What the signed-in staff member's own store can hand over, keyed by stock item. */
 type Availability = Record<string, {
@@ -103,6 +103,7 @@ export default function CounterTicket() {
   const canPrintMoneyDoc = roleOk(['accounts', 'records']);
   const canPrintPrescription = roleOk(['pharmacist', 'records']);
   const canOpenLabEntries = roleOk(['lab_tech']);
+  const canOpenScanEntries = roleOk(['sonographer']);
   const canRegister = roleOk(['records']);
   const isOpen = !!ticket && !CLOSED_STATUSES.includes(String(ticket.status));
 
@@ -266,6 +267,9 @@ export default function CounterTicket() {
   const medications = useMemo(() => pickList(ticket, LIST_KEYS.medications), [ticket]);
   const labs = useMemo(() => pickList(ticket, LIST_KEYS.labs), [ticket]);
   const scans = useMemo(() => pickList(ticket, LIST_KEYS.scans), [ticket]);
+  const visibleOrders = tab === 'labs'
+    ? labs.map((order: any) => ({ ...order, kind: 'Lab test', icon: FlaskConical, nameLabel: order?.labTestTemplate?.name || order?.serviceCatalog?.name || 'Lab test' }))
+    : scans.map((study: any) => ({ ...study, kind: 'Scan', icon: Scan, nameLabel: getScanDisplayName(study) }));
   const identity = identityOf(ticket);
   const hasLabResults = labs.some((o: any) => String(o.status || '').toLowerCase() === 'completed');
   const hasScanResults = scans.some((s: any) => String(s.status || '').toLowerCase() === 'completed');
@@ -326,9 +330,10 @@ export default function CounterTicket() {
     contact: identity.client?.phone || identity.phone,
   };
   const hospitalInfo = hospital || { name: ticket?.hospitalName || 'Health Facility' };
-  const openDepartmentWorkspace = (workspace: 'dispense' | 'laboratory') => {
+  const openDepartmentWorkspace = (workspace: 'dispense' | 'laboratory' | 'scans') => {
     if (!ticket) return;
-    navigate(workspace === 'dispense' ? '/dashboard/dispense' : '/dashboard/laboratory/entry', {
+    const destination = workspace === 'dispense' ? '/dashboard/dispense' : workspace === 'laboratory' ? '/dashboard/laboratory/entry' : '/dashboard/scans/entry';
+    navigate(destination, {
       state: {
         patient: {
           id: ticket.patientId || undefined,
@@ -446,7 +451,8 @@ export default function CounterTicket() {
             <div className="flex gap-4">
               {([
                 ['sell', 'Sell items', Plus, medications.length],
-                ['orders', 'Labs & scans', FlaskConical, labs.length + scans.length],
+                ['labs', 'Labs', FlaskConical, labs.length],
+                ['scans', 'Scans', Scan, scans.length],
                 ['bill', 'Bill & print', Printer, 0],
               ] as const).map(([key, text, Icon, count]) => (
                 <button
@@ -648,8 +654,9 @@ export default function CounterTicket() {
             </div>
           ) : null}
 
-          {tab === 'orders' ? (
+          {tab === 'labs' || tab === 'scans' ? (
             <div className="space-y-4">
+              {tab === 'labs' ? (
               <div className={shell}>
                 <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2"><FlaskConical className="w-4 h-4" /> Request a lab test</h3>
@@ -685,7 +692,8 @@ export default function CounterTicket() {
                   ) : null}
                 </div>
               </div>
-
+              ) : null}
+              {tab === 'scans' ? (
               <div className={shell}>
                 <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2"><Scan className="w-4 h-4" /> Request a scan</h3>
@@ -715,17 +723,22 @@ export default function CounterTicket() {
                   <p className="text-xs text-[var(--text-secondary)]">Imaging has no stat priority, so a stat request becomes urgent for the scan.</p>
                 </div>
               </div>
-
+              ) : null}
               <div className={shell}>
                 <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">Orders on this ticket ({labs.length + scans.length})</h3>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">{tab === 'labs' ? `Laboratory orders (${labs.length})` : `Scan orders (${scans.length})`}</h3>
                   <div className="flex flex-wrap items-center gap-2">
-                    {canOpenLabEntries && labs.some((lab: any) => ['requested', 'in_progress'].includes(String(lab.status))) ? (
+                    {tab === 'labs' && canOpenLabEntries && labs.length > 0 ? (
                       <Button variant="soft" accent="cyan" size="sm" icon={FlaskConical} onClick={() => openDepartmentWorkspace('laboratory')}>
-                        Open lab entries
+                        Open Lab Management
                       </Button>
                     ) : null}
-                  {canPrintResults && labs.length > 0 ? (
+                    {tab === 'scans' && canOpenScanEntries && scans.length > 0 ? (
+                      <Button variant="soft" accent="cyan" size="sm" icon={Scan} onClick={() => openDepartmentWorkspace('scans')}>
+                        Open Scans Management
+                      </Button>
+                    ) : null}
+                  {tab === 'labs' && canPrintResults && labs.length > 0 ? (
                     <Button
                       variant="secondary"
                       icon={Printer}
@@ -749,7 +762,7 @@ export default function CounterTicket() {
                       Print lab results
                     </Button>
                   ) : null}
-                  {canPrintResults && scans.length > 0 ? (
+                  {tab === 'scans' && canPrintResults && scans.length > 0 ? (
                     <Button
                       variant="secondary"
                       icon={Printer}
@@ -772,24 +785,20 @@ export default function CounterTicket() {
                   ) : null}
                   </div>
                 </div>
-                {labs.length === 0 && scans.length === 0 ? (
-                  <p className="text-sm text-[var(--text-secondary)] p-4">No lab tests or scans requested.</p>
+                {visibleOrders.length === 0 ? (
+                  <p className="text-sm text-[var(--text-secondary)] p-4">{tab === 'labs' ? 'No laboratory tests requested.' : 'No scans requested.'}</p>
                 ) : (
                   <div className="overflow-auto">
                     <table className="w-full text-sm">
                       <thead className={TH_ROW}>
                         <tr>
                           <th className={TH}>Order</th>
-                          <th className={TH}>Type</th>
                           <th className={TH}>Status</th>
                           <th className={cn(TH, 'text-center')}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {[
-                          ...labs.map((order: any) => ({ ...order, kind: 'Lab test', icon: FlaskConical, nameLabel: order?.labTestTemplate?.name || order?.serviceCatalog?.name || 'Lab test' })),
-                          ...scans.map((study: any) => ({ ...study, kind: 'Scan', icon: Scan, nameLabel: getScanDisplayName(study) })),
-                        ].map((order: any) => {
+                        {visibleOrders.map((order: any) => {
                           const Icon = order.icon;
                           const cancellable = isOpen && CANCELLABLE_ORDER_STATUSES.includes(String(order.status));
                           return (
@@ -800,7 +809,6 @@ export default function CounterTicket() {
                                   {order.nameLabel}
                                 </span>
                               </td>
-                              <td className={cn(TD, 'text-[var(--text-secondary)]')}>{order.kind}</td>
                               <td className={TD}><Badge tone={ticketTone(order.status)} dot size="sm">{ticketLabel(order.status)}</Badge></td>
                               <td className={TD}>
                                 <div className="flex items-center justify-end gap-2">
@@ -844,8 +852,7 @@ export default function CounterTicket() {
                   </div>
                 )}
                 <p className="text-xs text-[var(--text-secondary)] px-4 py-3 border-t border-[var(--border-color)]">
-                  Results are entered by the lab or scan room on their own screen — this ticket shows up in their
-                  queue with the customer's name. A requested order can be deleted here, but once it has been
+                  Results are entered by the {tab === 'labs' ? 'laboratory' : 'imaging'} department on its own screen — this ticket appears in that department's queue with the customer's name. A requested order can be deleted here, but once it has been
                   picked up (in progress) only the department can drop it.
                   {/* The visit screen is role-gated separately, and the pharmacy bench has no route to it, so the
                       link only appears for the roles that can actually open it. */}
@@ -942,31 +949,7 @@ export default function CounterTicket() {
                           >
                             Print statement
                           </Button>
-                          <Button
-                            variant="secondary"
-                            icon={Printer}
-                            disabled={!!working || paymentHistory.length === 0}
-                            title={paymentHistory.length > 0 ? 'Print a receipt for the latest recorded payment' : 'A receipt is available after a payment is recorded'}
-                            onClick={() => {
-                              const latestPayment = paymentHistory[0];
-                              if (!latestPayment) return;
-                              void print('Print receipt', 'Receipt not printed', async () => {
-                                const rawBill: any = await getBillingInvoice(bill.id);
-                                if (!rawBill) throw new Error('Bill details could not be loaded.');
-                                const fullBill = {
-                                  ...rawBill,
-                                  BillLineItem: rawBill.BillLineItem || rawBill.billLineItem || rawBill.billLineItems || rawBill.lineItems || rawBill.items || [],
-                                  payments: rawBill.payments || rawBill.Payment || rawBill.Payments || rawBill.paymentHistory || [],
-                                };
-                                const currentPayments = fullBill.payments.filter((item: any) => !item?.isVoided);
-                                const selectedPayment = currentPayments.find((item: any) => item.id === latestPayment.id);
-                                if (!selectedPayment) throw new Error('This payment is no longer available or has been voided.');
-                                return generatePDF('thermalReceipt', { bill: fullBill, patient: fullBill.Patient || fullBill.patient || printPatient, payment: selectedPayment, paperWidth: 80 }, hospitalInfo);
-                              }, `counter_${bill.billNumber}_receipt`);
-                            }}
-                          >
-                            Print latest receipt
-                          </Button>
+                          <span className="text-xs text-[var(--text-secondary)]">Choose the receipt you need from the payment history below.</span>
                         </>
                       ) : null}
                     {canPrintMoneyDoc && (

@@ -34,7 +34,7 @@ import type { PaymentMethod } from '../types';
 import SendDocumentModal from '../components/SendDocumentModal';
 import RefundPaymentModal, { type RefundSubmission } from '../components/billing/RefundPaymentModal';
 import { useHospitalStore } from '../store/hospitalStore';
-import { latestRecordedPayment, printThermalReceipt } from '../utils/receiptPrinter';
+import { printThermalReceipt } from '../utils/receiptPrinter';
 import { generatePDF } from '../utils/pdfGenerator';
 import { checkMomoPaymentStatus, initiateMomoPayment } from '../api/momo';
 import { CURRENCY_CODE, formatCurrency } from '../utils/currency';
@@ -83,6 +83,7 @@ export default function ProcessPayment() {
   const [showSendReceipt, setShowSendReceipt] = useState(false);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [refundTarget, setRefundTarget] = useState<any | null>(null);
+  const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   const paymentAttemptKey = useRef(getOrCreatePaymentAttemptKey(billId || 'pending'));
   const mountedRef = useRef(true);
 
@@ -232,6 +233,7 @@ export default function ProcessPayment() {
       // Receipt generation is deliberately separate from payment posting: a receipt-template
       // failure must never make a successfully committed payment look unsuccessful.
       const recordedPayment = paymentResult?.payment ?? paymentResult?.data?.payment;
+      if (recordedPayment?.id) setSelectedReceiptId(recordedPayment.id);
       try {
         // Reload the persisted payment with its exact bill-line allocations before printing.
         await getBill(bill.id);
@@ -297,12 +299,16 @@ export default function ProcessPayment() {
     ? getPatientName(patient)
     : (counterClient?.name || 'Counter customer');
 
-  // Latest non-voided payment — drives both the "Print Receipt" button and the Send modal.
-  const latestPayment = latestRecordedPayment(bill);
-
-  // The API returns the Prisma relation names (`Payment`, `Refund`); older callers
-  // and cached bills used the lowercase variants, so both are accepted here.
-  const billPayments: any[] = ((bill as any)?.Payment || bill?.payments || []).filter((payment: any) => !payment.isVoided);
+  // Every non-voided payment remains individually selectable. Newest is the initial
+  // selection, but printing always follows the receipt the operator selected.
+  const billPayments: any[] = ((bill as any)?.Payment || bill?.payments || [])
+    .filter((payment: any) => !payment.isVoided)
+    .slice()
+    .sort((a: any, b: any) =>
+      new Date(b.transactionDate || b.paymentDate || b.createdAt || 0).getTime()
+      - new Date(a.transactionDate || a.paymentDate || a.createdAt || 0).getTime(),
+    );
+  const selectedPayment = billPayments.find((payment: any) => payment.id === selectedReceiptId) || billPayments[0] || null;
   const billRefunds: any[] = (bill as any)?.Refund || (bill as any)?.refunds || [];
   const roundMoney = (value: number) => Math.round((Number(value) || 0) * 100) / 100;
   const refundedOn = (payment: any) =>
@@ -384,12 +390,12 @@ export default function ProcessPayment() {
               variant="secondary"
               accent="cyan"
               icon={Printer}
-              disabled={!latestPayment}
-              onClick={() => latestPayment
-                ? printReceipt(latestPayment, false)
+              disabled={!selectedPayment}
+              onClick={() => selectedPayment
+                ? printReceipt(selectedPayment, false)
                 : toastError('No payment yet', 'Record a payment before printing a receipt.')}
             >
-              Print Receipt
+              Print Selected Receipt
             </Button>
             <Button variant="soft" accent="cyan" icon={MessageSquare} onClick={() => setShowSendReceipt(true)}>
               Send Receipt
@@ -404,7 +410,7 @@ export default function ProcessPayment() {
         patient={patient || (counterClient ? { id: counterClient.id, name: counterClient.name, phone: counterClient.phone, mobile: counterClient.phone } : null)}
         documentType="receipt"
         entityId={bill.id}
-        paymentId={latestPayment?.id}
+        paymentId={selectedPayment?.id}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -472,25 +478,35 @@ export default function ProcessPayment() {
                 {billPayments.map((payment: any) => {
                   const refundable = refundableOn(payment);
                   return (
-                    <div key={payment.id} className="flex flex-wrap justify-between items-center gap-3 bg-[var(--bg-main)] rounded-xl p-4 border border-[var(--border-color)]">
+                    <div key={payment.id} className={cn(
+                      'flex flex-wrap justify-between items-center gap-3 rounded-xl p-4 border transition-colors',
+                      selectedPayment?.id === payment.id
+                        ? 'bg-[var(--icon-cyan-bg)] border-[var(--icon-cyan-text)]'
+                        : 'bg-[var(--bg-main)] border-[var(--border-color)]',
+                    )}>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[var(--text-primary)]">
-                          {formatDate(payment.transactionDate)} - {payment.paymentMethod?.replace('_', ' ')}
+                          {payment.receiptNumber || `RCP-${String(payment.id).slice(-8).toUpperCase()}`}
+                          {selectedPayment?.id === payment.id ? <span className="ml-2 text-xs font-semibold text-[var(--icon-cyan-text)]">Selected</span> : null}
                         </p>
                         <p className="text-xs text-[var(--text-secondary)] mt-1">
-                          {payment.reference ? `Ref: ${payment.reference}` : 'No reference'}
+                          {formatDate(payment.transactionDate || payment.paymentDate || payment.createdAt)} · {String(payment.paymentMethod || payment.paymentMode || '').replace(/_/g, ' ')} · {payment.reference ? `Ref: ${payment.reference}` : 'No external reference'}
                           {refundedOn(payment) > 0 ? ` · ${formatCurrency(refundedOn(payment))} refunded` : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="text-lg font-bold text-[var(--icon-green-text)] tabular-nums">{formatCurrency(payment.amount)}</span>
                         <Button
-                          variant="ghost"
+                          variant={selectedPayment?.id === payment.id ? 'soft' : 'ghost'}
+                          accent="cyan"
                           size="sm"
                           icon={Printer}
-                          onClick={() => printReceipt(payment, false)}
+                          onClick={() => {
+                            setSelectedReceiptId(payment.id);
+                            printReceipt(payment, false);
+                          }}
                         >
-                          Receipt
+                          View / Print
                         </Button>
                         {canRefund && (
                           <Button

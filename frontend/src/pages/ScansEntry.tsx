@@ -208,10 +208,14 @@ const ScanSection: React.FC<{
 );
 
 export default function ScansEntry() {
-  const goBack = useSmartBack('/dashboard/scans');
+  const defaultGoBack = useSmartBack('/dashboard/scans');
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
+  const returnTo = typeof location.state?.returnTo === 'string' && location.state.returnTo.startsWith('/dashboard/')
+    ? location.state.returnTo
+    : null;
+  const goBack = () => returnTo ? navigate(returnTo) : defaultGoBack();
   const { success, error: toastError } = useToast();
   const { hospital } = useHospitalStore();
 
@@ -307,7 +311,26 @@ export default function ScansEntry() {
       const patientId = statePatient?.id || id;
       const initialAttendanceId = location.state?.attendanceId;
 
-      if (!patientId) await loadQueue();
+      if (!patientId && initialAttendanceId) {
+        // Counter walk-ins have no Patient row. Open the supplied attendance directly
+        // instead of falling back to the general scan queue and losing the ticket context.
+        const target = await getAttendance(initialAttendanceId);
+        if (target) {
+          const client = target.CounterClient || target.counterClient || {};
+          setPatient(statePatient || {
+            name: client.name || 'Counter customer',
+            age: client.ageYears ?? null,
+            gender: null,
+            folderNumber: null,
+            isCounter: true,
+          });
+          setSelectedPatientId('');
+          setSelectedAttendanceId(target.id);
+          await getAttendance(target.id);
+        }
+      } else if (!patientId) {
+        await loadQueue();
+      }
 
       if (patientId) {
         const patientAttendances = await getAttendances({ patientId });
