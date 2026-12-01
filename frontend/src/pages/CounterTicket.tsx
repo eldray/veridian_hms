@@ -284,7 +284,7 @@ export default function CounterTicket() {
   // Use the existing hospital print templates directly. Open the preview synchronously
   // from the click so the browser does not block it after an awaited invoice request.
   const print = async (busyLabel: string, failureTitle: string, render: () => string | Promise<string>, fileName: string) => {
-    const narrow = /receipt|dispensing/i.test(fileName);
+    const narrow = /receipt|dispensing|prescription/i.test(fileName);
     const printWindow = window.open('', '_blank', narrow ? 'width=440,height=760' : 'width=980,height=900');
     if (!printWindow) {
       toastError('Print preview blocked', 'Allow pop-ups for Veridian HMS to preview and print documents.');
@@ -529,11 +529,11 @@ export default function CounterTicket() {
               <div className={shell}>
                 <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">Basket ({medications.length})</h3>
-                  {canPrintPrescription && hasDispensed ? (
+                  {canPrintPrescription && medications.length > 0 ? (
                     <Button
                       variant="secondary"
                       icon={Printer}
-                      onClick={() => print('Print dispensing slip', 'Dispensing slip not printed', () => generatePDF('thermalPrescription', {
+                      onClick={() => print(hasDispensed ? 'Print dispensing slip' : 'Print prescription', 'Prescription not printed', () => generatePDF('thermalPrescription', {
                         medications: medications.map((med: any) => ({
                           ...med,
                           User_Medication_prescribedByIdToUser: med.User_Medication_prescribedByIdToUser || med.user_Medication_prescribedByIdToUser,
@@ -543,10 +543,10 @@ export default function CounterTicket() {
                         attendance: ticket,
                         prescriberName: '',
                         paperWidth: 80,
-                      }, hospitalInfo), `counter_${ticket.attendanceNumber}_dispensing_slip`)}
+                      }, hospitalInfo), `counter_${ticket.attendanceNumber}_${hasDispensed ? 'dispensing_slip' : 'prescription'}`)}
                       disabled={!!working}
                     >
-                      Print dispensing slip
+                      {hasDispensed ? 'Print dispensing slip' : 'Print prescription'}
                     </Button>
                   ) : null}
                 </div>
