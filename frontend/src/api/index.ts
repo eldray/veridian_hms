@@ -4654,8 +4654,10 @@ export const getCounterSummary = () =>
  * What the signed-in staff member's own store can hand over. `department: null` means
  * their account has no department, so handing over is not available to them at all.
  */
-export const getCounterStockAvailability = (stockItemIds: string[]) =>
-  api.get('/counter/stock-availability', { params: { stockItemIds: stockItemIds.join(',') } }).then(r => r.data);
+export const getCounterStockAvailability = (stockItemIds: string[], medicationId?: string) =>
+  api.get('/counter/stock-availability', {
+    params: { stockItemIds: stockItemIds.join(','), ...(medicationId ? { medicationId } : {}) },
+  }).then(r => r.data);
 
 export const getCounterTicket = (id: string) =>
   api.get(`/counter/tickets/${id}`).then(r => r.data);
