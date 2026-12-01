@@ -2,6 +2,7 @@
 // Insurance / NHIA claim form for one attendance.
 // Prints only what the claim actually holds. A missing member number, CCC, G-DRG or facility code
 // is shown as blank and listed in a "not ready to submit" box, never replaced by a made-up default.
+import { formatPrescriptionDisplay } from '../prescriptionDisplay';
 import {
   NHIS_ATTENDANCE_OPTIONS, NHIS_SERVICE_OUTCOME_LABELS, mapAttendanceToNHIS,
   nhisSpecialtiesFor, normalizeNHISAttendanceCode, normalizeNHISOutcomeCode, OPD_SCHEME_SPECIALTY,
@@ -65,7 +66,7 @@ export const generateInsuranceClaimHTML = (claim: any, patient: any, hospital: a
     return {
       code: m.StockItem?.drugCode || m.code || '',
       name: m.name || m.ServiceCatalog?.name || 'Medicine',
-      detail: [m.dosage, m.frequency, m.duration && `x ${m.duration}`].filter(Boolean).join(' '),
+      detail: formatPrescriptionDisplay(m.dosage, m.frequency, m.duration),
       qty, unit, total: qty * unit,
     };
   });
