@@ -2513,7 +2513,7 @@ className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-green-
 {currentAttendance?.status && !['discharged','referred','absconded','completed','cancelled','expired'].includes(currentAttendance.status) && currentAttendance?.patientId && (
 <>
 <button type="button" onClick={handleMarkAbsconded} className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-yellow-text)] px-3 py-1.5 text-xs font-semibold text-[var(--icon-yellow-text)] hover:bg-[var(--icon-yellow-bg)]">Mark as Absconded</button>
-<button type="button" onClick={handleRecordDeath} className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-red-text)] px-3 py-1.5 text-xs font-semibold text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)]">Record Death / Expired</button>
+{['admin','super_admin','doctor'].includes(String(user?.role || '').toLowerCase()) && <button type="button" onClick={handleRecordDeath} className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-red-text)] px-3 py-1.5 text-xs font-semibold text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)]">Record Death / Expired</button>}
 </>
 )}
 {currentAttendance?.encounterCategory === 'opd' && currentAttendance?.status === 'pending' && isClinicalFinalized && (
