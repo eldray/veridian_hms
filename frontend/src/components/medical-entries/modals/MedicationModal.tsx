@@ -20,6 +20,7 @@ interface MedicationModalProps {
   allergies?: Array<{ allergen?: string | null; reaction?: string | null; severity?: string | null }> | null;
   /** Swap the form to consumables without leaving the order flow. */
   onSwitchToConsumable?: () => void;
+  initialInstructions?: string;
 }
 
 function useDebounced<T>(value: T, delay = 150): T {
@@ -78,7 +79,7 @@ const getDosageSuggestions = (strength?: string, medicationName?: string): strin
 
 
 export const MedicationModal: React.FC<MedicationModalProps> = ({
-  isOpen, onClose, onSuccess, attendanceId, stockItems, canAdd, allergies, onSwitchToConsumable,
+  isOpen, onClose, onSuccess, attendanceId, stockItems, canAdd, allergies, onSwitchToConsumable, initialInstructions,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMed, setSelectedMed] = useState<any>(null);
@@ -118,7 +119,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
     setFrequency('');
     setDuration('');
     setRoute('oral');
-    setInstructions('');
+    setInstructions(initialInstructions || '');
     setPrnIndication('');
     setPrnMaxDosesPerDay('');
     setPrnMinimumIntervalHours('');
@@ -128,7 +129,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
     hasTriggeredCatalogLoad.current = false;
     const t = setTimeout(() => searchInputRef.current?.focus(), 60);
     return () => clearTimeout(t);
-  }, [isOpen]);
+  }, [isOpen, initialInstructions]);
 
   // Escape to close
   useEffect(() => {
