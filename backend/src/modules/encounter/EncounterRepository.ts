@@ -1782,7 +1782,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     });
   }
 
-  async updateMedication(encounterId: string, medicationId: string, data: any, userId: string) {
+  async updateMedication(encounterId: string, medicationId: string, data: any, userId: string, trustedIssuingDepartmentId?: string) {
     const actorId = await this.requireActorId(userId);
     return this.prisma.$transaction(async (tx) => {
       // The legacy medication-status endpoint can also record an administered dose.
@@ -1906,9 +1906,11 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         // Admins may issue stock from an explicitly selected department. Other roles
         // are always restricted to their own assigned department, even if a client
         // attempts to submit a different department ID.
-        const departmentId = isAdmin
+        // The counter service supplies this trusted server-side override so walk-in
+        // sales always deduct from Pharmacy. Ordinary API callers cannot choose it.
+        const departmentId = trustedIssuingDepartmentId || (isAdmin
           ? (typeof data.issuingDepartmentId === 'string' ? data.issuingDepartmentId : null)
-          : dispensingUser?.departmentId;
+          : dispensingUser?.departmentId);
         if (!departmentId) {
           throw new ValidationError(isAdmin
             ? 'Select an issuing department before dispensing'
