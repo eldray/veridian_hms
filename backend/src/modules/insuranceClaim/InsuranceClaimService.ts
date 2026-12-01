@@ -1328,7 +1328,7 @@ ${claimsXml}
         patientId: att.patientId, attendanceId: att.id, typeOfService, datesOfService,
       });
       const [specialty] = nhisSpecialtiesFor(typeOfService, [tariff.gdrgCode]);
-      const serviceOutcome = nhisServiceOutcome(att.status, att.Admission?.dischargeStatus);
+      const serviceOutcome = nhisServiceOutcome(att.status, att.Admission?.dischargeStatus, att.clinicalOutcome);
 
       // The payer prices a bundled case from the principal G-DRG and the medicines, so these
       // supporting lines carry no money. They exist because the claim must name every diagnosis,

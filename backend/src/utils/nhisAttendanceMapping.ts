@@ -128,8 +128,12 @@ export function findSpecialtyServiceMismatch(
  */
 export function nhisServiceOutcome(
   attendanceStatus: string | null | undefined,
-  dischargeStatus: string | null | undefined
+  dischargeStatus: string | null | undefined,
+  clinicalOutcome?: string | null
 ): 'DISC' | 'DIED' | 'TFOT' | 'ABSC' {
+  // Death is authoritative even for legacy rows whose attendance status was closed
+  // through a different terminal workflow.
+  if (clinicalOutcome === 'deceased') return 'DIED';
   switch (attendanceStatus) {
     // Death workflow closes the attendance itself as `expired`; the admission's
     // dischargeStatus may also be expired, but the attendance status is canonical.

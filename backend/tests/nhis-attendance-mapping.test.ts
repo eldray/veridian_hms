@@ -12,6 +12,8 @@ describe('nhisServiceOutcome', () => {
 
   it('preloads ABSC for absconded attendances', () => {
     expect(nhisServiceOutcome('absconded', null)).toBe('ABSC');
+    expect(nhisServiceOutcome('expired', null, 'deceased')).toBe('DIED');
+    expect(nhisServiceOutcome('completed', null, 'deceased')).toBe('DIED');
   });
 
   it('preloads DISC for completed and normally discharged attendances', () => {
