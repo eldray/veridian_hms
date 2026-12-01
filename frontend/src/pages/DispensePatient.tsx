@@ -1148,8 +1148,8 @@ export default function DispensePatient() {
                 <div className="divide-y divide-[var(--border-color)] xl:hidden">
                   {dispensedHistory.map((med: any) => {
                     const qty = toNum(med.dispensedQuantity, toNum(med.quantity, 1));
-                    const unitCost = toNum(med.dispensedUnitCost);
-                    const total = unitCost * qty;
+                    const unitPrice = toNum(med.dispensedUnitPrice, getPayerSellingPrice(med, attendance?.paymentMode));
+                    const total = unitPrice * qty;
                     const dispenserName = med.dispensedBy?.fullName ||
                       med.User_Medication_dispensedByIdToUser?.fullName ||
                       med.dispensedByName || '—';
@@ -1167,7 +1167,7 @@ export default function DispensePatient() {
                         </div>
                         <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3 sm:grid-cols-4">
                           <Col label="Quantity"><p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">{qty}</p></Col>
-                          <Col label="Unit cost"><p className="text-xs font-medium tabular-nums text-[var(--text-primary)]">GHS {unitCost.toFixed(2)}</p></Col>
+                          <Col label="Unit selling price"><p className="text-xs font-medium tabular-nums text-[var(--text-primary)]">GHS {unitPrice.toFixed(2)}</p></Col>
                           <Col label="Line total"><p className="text-xs font-bold tabular-nums text-[var(--icon-green-text)]">GHS {total.toFixed(2)}</p></Col>
                           <Col label="Batch"><p className="truncate text-xs text-[var(--text-primary)]">{med.batchNumber || '—'}</p></Col>
                           <Col label="Dispensed by"><p className="truncate text-xs text-[var(--text-primary)]">{dispenserName}</p></Col>
