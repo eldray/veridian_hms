@@ -34,7 +34,7 @@ import {
 import { nhisNumberError, sanitizeNhisInput } from '../../utils/nhisNumber';
 import { describeApiError, describeApiErrorTitle } from '../../utils/apiError';
 import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
-import { parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
+import { EMPTY_PRESCRIPTION, PrescriptionFields, parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -661,7 +661,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
   const [claimCode, setClaimCode] = useState('');
   const [claimDescription, setClaimDescription] = useState('');
   const [serviceDate, setServiceDate] = useState(new Date().toISOString().split('T')[0]);
-  const [prescription, setPrescription] = useState<Pick<PrescriptionDetails, 'dosage' | 'frequency' | 'duration'>>({ dosage: '', frequency: '', duration: '' });
+  const [prescription, setPrescription] = useState<PrescriptionDetails>({ ...EMPTY_PRESCRIPTION });
 
   // Reset / pre-fill each time the dialog opens
   useEffect(() => {
@@ -674,10 +674,14 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     setServiceDate(editing?.date || new Date().toISOString().split('T')[0]);
     const parsed = parsePrescriptionDetails(editing?.prescription);
     setPrescription(editing ? {
+      ...EMPTY_PRESCRIPTION,
+      ...parsed,
       dosage: editing.dosage || parsed.dosage || '',
       frequency: editing.frequency || parsed.frequency || '',
       duration: editing.duration || parsed.duration || '',
-    } : { dosage: '', frequency: '', duration: '' });
+      route: editing.route || parsed.route || 'oral',
+      instructions: editing.instructions || parsed.instructions || '',
+    } : { ...EMPTY_PRESCRIPTION });
   }, [isOpen, editing]);
 
   // Current selection: what the user picked, else the row being edited
@@ -700,7 +704,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
 
   const handleAdd = () => {
     if (!selectedItem || !quantityIsValid || !claimCode.trim() || !claimDescription.trim()) return;
-    const prescriptionText = formatNhisPrescription(prescription.dosage, prescription.frequency, prescription.duration);
+    const prescriptionText = formatPrescriptionDisplay(prescription.dosage, prescription.frequency, prescription.duration);
     const claimed = Number(quantity);
     onAdd({
       id: editing?.id,
@@ -724,7 +728,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     setQuantity(0);
     setClaimCode('');
     setClaimDescription('');
-    setPrescription({ dosage: '', frequency: '', duration: '' });
+    setPrescription({ ...EMPTY_PRESCRIPTION });
     onClose();
   };
 
@@ -754,7 +758,22 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
             <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
             {searchTerm.trim() && filtered.length === 0 && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">No prescribed medicine matches this search.</p>}
             {searchTerm.trim() ? capPickerRows(filtered).map(item => (
-              <button type="button" key={item.medicationId || item.stockItemId} onClick={() => { setSelectedItem(item); setQuantity(item.quantity); setClaimCode(item.code); setClaimDescription(item.description); setSearchTerm(item.description); }}
+              <button type="button" key={item.medicationId || item.stockItemId} onClick={() => {
+                setSelectedItem(item);
+                setQuantity(item.quantity);
+                setClaimCode(item.code);
+                setClaimDescription(item.description);
+                setSearchTerm(item.description);
+                const parsed = parsePrescriptionDetails((item as any).prescriptionText || '');
+                setPrescription({
+                  ...EMPTY_PRESCRIPTION,
+                  dosage: (item as any).dosage || parsed.dosage || '',
+                  frequency: (item as any).frequency || parsed.frequency || '',
+                  duration: (item as any).duration || parsed.duration || '',
+                  route: (item as any).route || parsed.route || 'oral',
+                  instructions: (item as any).instructions || parsed.instructions || '',
+                });
+              }}
                 className={`w-full rounded-md px-4 py-3 text-left transition-colors ${selectedItem?.medicationId === item.medicationId ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-primary)] hover:bg-[var(--bg-card)]'}`}>
                 <span className="block whitespace-normal break-words text-base font-semibold leading-snug">{item.description}</span>
                 <span className="block text-sm text-[var(--text-secondary)]">{item.code} · {item.sourceStatus || 'recorded'} · supplied {item.dispensedQuantity ?? item.quantity} · NHIS price {moneyCell(item.unitPrice)}</span>
@@ -786,10 +805,12 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
               <input type="text" value={claimCode} onChange={(e) => setClaimCode(e.target.value.toUpperCase())} placeholder="NHIS code" className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Dosage</label><input value={prescription.dosage} onChange={e => setPrescription(v => ({ ...v, dosage: e.target.value }))} placeholder={selectedStrength || 'e.g. 500 mg'} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)]" /></div>
-            <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Frequency</label><input value={prescription.frequency} onChange={e => setPrescription(v => ({ ...v, frequency: e.target.value.toUpperCase() }))} placeholder="e.g. TDS" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)] uppercase" /></div>
-            <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Days</label><input value={prescription.duration} onChange={e => setPrescription(v => ({ ...v, duration: e.target.value }))} placeholder="e.g. 5 days" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)]" /></div>
+          <PrescriptionFields value={prescription} onChange={setPrescription} strength={selectedStrength} />
+          <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
+            <p className="text-xs text-[var(--text-secondary)]">CLAIM-it prescription text</p>
+            <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
+              {formatPrescriptionDisplay(prescription.dosage, prescription.frequency, prescription.duration) || 'Enter dosage, frequency and duration'}
+            </p>
           </div>
 
           {!quantityIsValid && (
