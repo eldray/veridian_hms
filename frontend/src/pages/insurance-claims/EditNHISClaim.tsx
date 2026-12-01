@@ -718,7 +718,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
       code: claimCode.trim(),
       description: claimDescription.trim(),
       quantity: claimed,
-      dispensedQuantity: maxQuantity,
+      dispensedQuantity: selectedItem.dispensedQuantity ?? selectedItem.quantity ?? editing?.dispensedQuantity ?? 0,
       reviewReason: selectedItem.reviewReason,
       date: serviceDate,
       // keep the original prescription text when no dose details were entered
