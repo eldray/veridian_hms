@@ -2,6 +2,7 @@ import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/DispensePatient.tsx - REDESIGNED v3 (two-column card grid)
 import { useLiveRefresh } from '../api/realtime';
 import { confirmDialog } from '../context/ConfirmDialog';
+import { formatPrescriptionDisplay } from '../utils/prescriptionDisplay';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useAttendanceStore } from '../store/attendanceStore';
@@ -931,7 +932,7 @@ export default function DispensePatient() {
                             <span className="truncate text-xs font-semibold text-[var(--text-primary)]" title={med.name}>{med.name}</span>
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-xs text-[var(--text-primary)]" title={[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ')}>
+                            <p className="truncate text-xs text-[var(--text-primary)]" title={[formatPrescriptionDisplay(med.dosage, med.frequency, med.duration), med.route].filter(Boolean).join(' X ')}>
                               {[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ') || 'As directed'}
                             </p>
                             {med.instructions && <p className="truncate text-[10px] text-[var(--text-tertiary)]" title={med.instructions}>{med.instructions}</p>}
