@@ -10,22 +10,34 @@ const amt = (v: unknown): string => money(v).replace('GHS ', '');
 
 export const generateBillStatementHTML = (bill: any, patient: any, hospital: any): string => {
   const h = resolveHospital(hospital);
-  const items: any[] = (bill?.BillLineItem || bill?.items || []).filter((i: any) => !i?.isVoided);
-  const payments: any[] = bill?.payments || bill?.Payments || bill?.Payment || bill?.paymentHistory || [];
+  // Billing invoice responses have appeared with both Prisma relation casing and
+  // transport aliases. Resolve the line collection once so the PDF never silently
+  // prints an empty charges table when the bill itself contains items.
+  const sourceBill = bill?.bill || bill?.data?.bill || bill?.data || bill;
+  const rawItems = sourceBill?.BillLineItem
+    || sourceBill?.billLineItem
+    || sourceBill?.billLineItems
+    || sourceBill?.BillLineItems
+    || sourceBill?.lineItems
+    || sourceBill?.items
+    || sourceBill?.billItems
+    || [];
+  const items: any[] = (Array.isArray(rawItems) ? rawItems : []).filter((i: any) => !i?.isVoided);
+  const payments: any[] = sourceBill?.payments || sourceBill?.Payments || sourceBill?.Payment || sourceBill?.paymentHistory || [];
 
-  const billNo = bill?.billNumber || '';
-  const billDate = bill?.billDate || bill?.createdAt || new Date().toISOString();
+  const billNo = sourceBill?.billNumber || '';
+  const billDate = sourceBill?.billDate || sourceBill?.createdAt || new Date().toISOString();
 
-  const subtotal = n(bill?.subtotal) || items.reduce((s, i) => s + n(i?.lineTotal ?? i?.total), 0);
-  const discount = n(bill?.discount);
-  const waiver = n(bill?.waiverAmount);
-  const tax = n(bill?.taxAmount);
-  const total = n(bill?.totalAmount) || subtotal - discount - waiver + tax;
-  const insurance = n(bill?.insuranceCovered);
-  const patientPayable = bill?.patientPayable != null ? n(bill.patientPayable) : total - insurance;
-  const paid = n(bill?.paidAmount) || payments.reduce((s, p) => s + n(p?.amount), 0);
-  const balance = Math.max(0, bill?.balance != null ? n(bill.balance) : patientPayable - paid);
-  const status = String(bill?.status || '').replace(/_/g, ' ');
+  const subtotal = n(sourceBill?.subtotal) || items.reduce((s, i) => s + n(i?.lineTotal ?? i?.total), 0);
+  const discount = n(sourceBill?.discount);
+  const waiver = n(sourceBill?.waiverAmount);
+  const tax = n(sourceBill?.taxAmount);
+  const total = n(sourceBill?.totalAmount) || subtotal - discount - waiver + tax;
+  const insurance = n(sourceBill?.insuranceCovered);
+  const patientPayable = sourceBill?.patientPayable != null ? n(sourceBill.patientPayable) : total - insurance;
+  const paid = n(sourceBill?.paidAmount) || payments.reduce((s, p) => s + n(p?.amount), 0);
+  const balance = Math.max(0, sourceBill?.balance != null ? n(sourceBill.balance) : patientPayable - paid);
+  const status = String(sourceBill?.status || '').replace(/_/g, ' ');
 
   const itemRows = items.map((i, idx) => [
     String(idx + 1),
@@ -57,9 +69,9 @@ export const generateBillStatementHTML = (bill: any, patient: any, hospital: any
       patient,
       [
         ['Bill no.', orDash(billNo)],
-        ['Payer', payerText(bill?.paymentMode)],
-        ['Pre-authorisation', orDash(bill?.preAuthNumber)],
-        ['Claim no.', orDash(bill?.claimNumber)],
+        ['Payer', payerText(sourceBill?.paymentMode)],
+        ['Pre-authorisation', orDash(sourceBill?.preAuthNumber)],
+        ['Claim no.', orDash(sourceBill?.claimNumber)],
       ],
       billDate,
     )}
@@ -103,7 +115,7 @@ export const generateBillStatementHTML = (bill: any, patient: any, hospital: any
       { keepTogether: true },
     )}
 
-    ${bill?.graDeclarationCode ? note(`<b>GRA E-VAT declaration:</b> ${esc(bill.graDeclarationCode)}`) : ''}
+    ${sourceBill?.graDeclarationCode ? note(`<b>GRA E-VAT declaration:</b> ${esc(sourceBill.graDeclarationCode)}`) : ''}
     ${note(`This statement shows the position on ${esc(fmtDate(new Date()))}. Please settle any balance at the Accounts Office and quote the bill number.`)}
 
     ${signatures([{ role: 'Accounts officer', plain: true }, { role: 'Patient / guardian', plain: true }])}

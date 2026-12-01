@@ -54,6 +54,12 @@ const fetchCatalog = async (serviceType: string, search: string) => {
 };
 
 const stockItemOf = (row: any): string | null => row?.stockItem?.id || row?.StockItem?.id || row?.stockItemId || null;
+const catalogCashPrice = (row: any): number | null => {
+  const pricing = Array.isArray(row?.pricing) ? row.pricing[0] : row?.pricing;
+  const candidates = [pricing?.cashPrice, row?.cashPrice, row?.unitPrice, row?.price];
+  const value = candidates.find((candidate) => candidate !== null && candidate !== undefined && candidate !== '');
+  return value === undefined || !Number.isFinite(Number(value)) ? null : Number(value);
+};
 
 export default function CounterTicket() {
   const goBack = useSmartBack('/dashboard/counter');
@@ -293,11 +299,19 @@ export default function CounterTicket() {
     setWorking(busyLabel);
     try {
       const html = await render();
+      const autoPrint = /receipt/i.test(fileName);
+      if (autoPrint) {
+        printWindow.addEventListener('load', () => {
+          printWindow.focus();
+          printWindow.print();
+        }, { once: true });
+      }
       printWindow.document.write(html);
       printWindow.document.title = fileName;
       printWindow.document.close();
       printWindow.focus();
-      success('Print preview ready', 'Use the document Print button to print or save as PDF.');
+      success(autoPrint ? 'Receipt opened for printing' : 'Print preview ready',
+        autoPrint ? 'Choose your printer or Save as PDF in the print dialog.' : 'Use the document Print button to print or save as PDF.');
     } catch (err: any) {
       printWindow.close();
       toastError(failureTitle, describeApiError(err, 'The print template could not be prepared.'));
@@ -490,7 +504,7 @@ export default function CounterTicket() {
                             <span className="text-sm text-[var(--text-primary)]">
                               {row?.stockItem?.name || row.name}
                               {row?.stockItem?.strength ? <span className="text-xs text-[var(--text-secondary)]"> {row.stockItem.strength}</span> : null}
-                              <span className="text-xs text-[var(--text-secondary)]"> · {row.code || 'no code'} · {money(row?.pricing?.[0]?.cashPrice)}</span>
+                              <span className="text-xs text-[var(--text-secondary)]"> · {row.code || 'no code'} · {catalogCashPrice(row) === null ? 'Price unavailable' : money(catalogCashPrice(row))}</span>
                               {item && hasStore ? (
                                 <span className={cn('text-xs block', blocked ? 'text-[var(--icon-red-text)]' : 'text-[var(--text-secondary)]')}>
                                   {blocked
@@ -869,13 +883,27 @@ export default function CounterTicket() {
                   </>
                 ) : (
                   <div className="space-y-3">
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                      <dt className="text-[var(--text-secondary)]">Bill number</dt><dd className="text-[var(--text-primary)]">{bill.billNumber}</dd>
-                      <dt className="text-[var(--text-secondary)]">Total</dt><dd className="text-[var(--text-primary)]">{money(bill.totalAmount)}</dd>
-                      <dt className="text-[var(--text-secondary)]">Paid</dt><dd className="text-[var(--text-primary)]">{money(bill.paidAmount)}</dd>
-                      <dt className="text-[var(--text-secondary)]">Balance</dt><dd className="text-[var(--text-primary)] font-semibold">{money(bill.balance)}</dd>
-                      <dt className="text-[var(--text-secondary)]">Status</dt><dd><Badge tone={ticketTone(bill.status)} dot size="sm">{ticketLabel(bill.status)}</Badge></dd>
-                    </dl>
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-4">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">Bill reference</p>
+                        <p className="mt-1 text-base font-bold text-[var(--text-primary)]">{bill.billNumber}</p>
+                        <div className="mt-1"><Badge tone={ticketTone(bill.status)} dot size="sm">{ticketLabel(bill.status)}</Badge></div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">Total payable</p>
+                        <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">{money(bill.totalAmount)}</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-lg border border-[var(--border-color)] p-3">
+                        <p className="text-xs text-[var(--text-secondary)]">Paid to date</p>
+                        <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--text-primary)]">{money(bill.paidAmount)}</p>
+                      </div>
+                      <div className="rounded-lg border border-[var(--border-color)] p-3">
+                        <p className="text-xs text-[var(--text-secondary)]">Balance due</p>
+                        <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--icon-orange-text)]">{money(bill.balance)}</p>
+                      </div>
+                    </div>
                     <div className="flex flex-wrap gap-2 pt-1">
                       {canTakePayment && balance > 0 ? (
                         <Button variant="soft" accent="cyan" icon={DollarSign} onClick={() => navigate(`/dashboard/billing/${bill.id}/payment`, { state: { returnTo: `/dashboard/counter/${ticket.id}` } })}>
@@ -889,9 +917,14 @@ export default function CounterTicket() {
                             icon={Printer}
                             disabled={!!working}
                             onClick={() => print('Print statement', 'Statement not printed', async () => {
-                              const fullBill: any = await getBillingInvoice(bill.id);
-                              if (!fullBill) throw new Error('Bill details could not be loaded.');
-                              const payments = (fullBill.Payment || fullBill.Payments || fullBill.payments || fullBill.paymentHistory || []).filter((payment: any) => !payment?.isVoided);
+                              const rawBill: any = await getBillingInvoice(bill.id);
+                              if (!rawBill) throw new Error('Bill details could not be loaded.');
+                              const fullBill = {
+                                ...rawBill,
+                                BillLineItem: rawBill.BillLineItem || rawBill.billLineItem || rawBill.billLineItems || rawBill.lineItems || rawBill.items || [],
+                                payments: rawBill.payments || rawBill.Payment || rawBill.Payments || rawBill.paymentHistory || [],
+                              };
+                              const payments = fullBill.payments.filter((payment: any) => !payment?.isVoided);
                               const refunds = (fullBill.Refund || fullBill.refunds || []).map((refund: any) => ({
                                 transactionDate: refund.refundedAt,
                                 reference: refund.refundNumber,
@@ -918,9 +951,14 @@ export default function CounterTicket() {
                               const latestPayment = paymentHistory[0];
                               if (!latestPayment) return;
                               void print('Print receipt', 'Receipt not printed', async () => {
-                                const fullBill: any = await getBillingInvoice(bill.id);
-                                if (!fullBill) throw new Error('Bill details could not be loaded.');
-                                const currentPayments = (fullBill.Payment || fullBill.Payments || fullBill.payments || fullBill.paymentHistory || []).filter((item: any) => !item?.isVoided);
+                                const rawBill: any = await getBillingInvoice(bill.id);
+                                if (!rawBill) throw new Error('Bill details could not be loaded.');
+                                const fullBill = {
+                                  ...rawBill,
+                                  BillLineItem: rawBill.BillLineItem || rawBill.billLineItem || rawBill.billLineItems || rawBill.lineItems || rawBill.items || [],
+                                  payments: rawBill.payments || rawBill.Payment || rawBill.Payments || rawBill.paymentHistory || [],
+                                };
+                                const currentPayments = fullBill.payments.filter((item: any) => !item?.isVoided);
                                 const selectedPayment = currentPayments.find((item: any) => item.id === latestPayment.id);
                                 if (!selectedPayment) throw new Error('This payment is no longer available or has been voided.');
                                 return generatePDF('thermalReceipt', { bill: fullBill, patient: fullBill.Patient || fullBill.patient || printPatient, payment: selectedPayment, paperWidth: 80 }, hospitalInfo);
