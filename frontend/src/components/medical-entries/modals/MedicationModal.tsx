@@ -659,7 +659,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
             type="button"
             onClick={handleSubmit}
             disabled={!canEdit || !dosage.trim() || !frequency || !duration || isSubmitting || blockingClashes.length > 0}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--icon-green-text)] text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--icon-green-text)] text-[var(--icon-green-on-text)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
           >
             {isSubmitting
               ? <><div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Prescribing…</>
