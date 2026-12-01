@@ -216,7 +216,7 @@ describe('medical and maternal worklist views', () => {
 
     expect(where.finalizedAt).toBeNull();
     expect(where.AND).toEqual([{ AttendanceDiagnosis: { some: {} } }]);
-    expect(where.status).toBeUndefined();
+    expect(where.status).toEqual({ in: ['pending', 'admitted'] });
     expect(result.data[0].status).toBe('in_progress');
     expect(result.inProgress).toBe(1);
   });
@@ -230,22 +230,34 @@ describe('medical and maternal worklist views', () => {
     const result = await repository.getMedicalWorklist({ view: 'completed' });
     const where = firstWhere(findMany);
 
-    expect(where.finalizedAt).toEqual({ gte: expect.any(Date) });
-    expect(where.status).toBeUndefined();
+    expect(where.OR).toEqual(expect.arrayContaining([
+      expect.objectContaining({ finalizedAt: { gte: expect.any(Date) } }),
+      expect.objectContaining({ status: { in: CLOSED_ATTENDANCE_STATUSES }, updatedAt: { gte: expect.any(Date) } }),
+    ]));
     expect(result.data[0].status).toBe('completed');
     expect(result.data[0].finalizedAt).toEqual(finalizedAt);
     expect(result.buckets.closed).toBe(1);
   });
 
-  it('keeps unfinished clinical drafts visible even when the attendance has closed', async () => {
-    const { repository, findMany } = queueRepository([
-      attendanceRow({ status: 'completed', medicalNotes: 'Assessment started', finalizedAt: null }),
-    ]);
+  it.each(['absconded', 'referred'])('moves a %s attendance out of In Progress and into Completed', async (closedStatus) => {
+    const row = attendanceRow({
+      status: closedStatus,
+      AttendanceDiagnosis: [{ id: 'diagnosis-closed', diagnosis: 'Malaria' }],
+      finalizedAt: null,
+    });
+    const inProgress = queueRepository([row]);
+    const inProgressResult = await inProgress.repository.getMedicalWorklist({ view: 'in_progress' });
+    expect(firstWhere(inProgress.findMany).status).toEqual({ in: ['pending', 'admitted'] });
+    // The mock intentionally returns the row regardless of its where clause; the mapped
+    // status still follows the authoritative closed attendance outcome.
+    expect(inProgressResult.data[0].status).toBe('completed');
 
-    const result = await repository.getMedicalWorklist({ view: 'in_progress' });
-
-    expect(firstWhere(findMany).status).toBeUndefined();
-    expect(result.data[0].status).toBe('pending_doctor');
+    const completed = queueRepository([row]);
+    const completedResult = await completed.repository.getMedicalWorklist({ view: 'completed' });
+    expect(firstWhere(completed.findMany).OR).toEqual(expect.arrayContaining([
+      expect.objectContaining({ status: { in: CLOSED_ATTENDANCE_STATUSES } }),
+    ]));
+    expect(completedResult.data[0].status).toBe('completed');
   });
 
   it('uses the saved ANC visit record as completion even if attendance remains open', async () => {
