@@ -290,7 +290,7 @@ export class ClaimItClient {
 
   /** Withdraw one claim from the CLAIM-it database, referenced by the number this app gave it. */
   async deleteClaim(claimID: string): Promise<{ success: boolean; message?: string }> {
-    const cfg = resolveConfig();
+    const cfg = await resolveConfig();
     if (!cfg) throw httpError((await this.getReadiness()).message, 503);
     const response = await this.authorizedRequest(cfg, (token) =>
       axios.post(`${cfg.baseUrl}/claims/${encodeURIComponent(claimID)}/delete`, null, {
@@ -308,8 +308,8 @@ export class ClaimItClient {
 
   /** Withdraw a whole period from the CLAIM-it database. Destructive on the payer side. */
   async deleteBatch(year: number | string, month: number | string): Promise<{ success: boolean; message?: string }> {
-    const cfg = resolveConfig();
-    if (!cfg) throw httpError(this.getReadiness().message, 503);
+    const cfg = await resolveConfig();
+    if (!cfg) throw httpError((await this.getReadiness()).message, 503);
     const mm = String(month).padStart(2, '0');
     const response = await this.authorizedRequest(cfg, (token) =>
       axios.post(`${cfg.baseUrl}/batch/${encodeURIComponent(String(year))}/${mm}/delete`, null, {
@@ -331,7 +331,7 @@ export class ClaimItClient {
    * Fetching a token is the whole handshake this API has; nothing is written to the claims database.
    */
   async testConnection(): Promise<{ ok: boolean; message: string }> {
-    const cfg = resolveConfig();
+    const cfg = await resolveConfig();
     if (!cfg) return { ok: false, message: (await this.getReadiness()).message };
     try {
       await this.accessToken(cfg);
