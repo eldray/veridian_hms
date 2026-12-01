@@ -183,7 +183,9 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
       .map((code) => code.trim())
       .filter(Boolean)
       .join(','),
-    physicianID: firstPhysician(items),
+    // The edit form stores the responsible clinician identifier in claim metadata.
+    // Prefer that explicit value; generated item-level clinician data remains the fallback.
+    physicianID: String(claim?.metadata?.physicianId ?? '').trim() || firstPhysician(items),
     memberNo: memberNumber(patient),
     surname: String(patient?.surname ?? '').trim(),
     otherNames: String(patient?.otherNames ?? '').trim(),
@@ -201,7 +203,6 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
       String(claim?.principalGDRG ?? ''),
       ...diagnoses.map((d) => d.gdrgCode),
       ...procedures.map((p) => p.gdrgCode),
-      ...investigations.map((i) => i.gdrgCode),
     ], typeOfService),
     investigation: investigations,
     procedure: procedures,
@@ -226,12 +227,11 @@ function firstPhysician(items: any[]): string {
   return '';
 }
 
-/** The GDRG codes the claim's own lines carry; the principal is chosen from among these. */
+/** The GDRG codes carried by diagnosis/procedure lines; INVE investigation codes are not G-DRGs. */
 const lineGdrgCodes = (claim: ClaimItClaim): string[] =>
   Array.from(new Set([
     ...claim.diagnosis.map((d) => d.gdrgCode),
     ...claim.procedure.map((p) => p.gdrgCode),
-    ...claim.investigation.map((i) => i.gdrgCode),
   ].filter(Boolean)));
 
 /**
