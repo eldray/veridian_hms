@@ -1570,7 +1570,7 @@ export default function EditNHISClaim() {
   };
 
   const handleSave = async () => {
-    if (!canEditClaim) return false;
+    if (!isDraft && !canEditClaim) return false;
     const { isValid, errors } = validateNHISClaim();
     if (!isValid) {
       toastError('Validation Failed', errors.join(', '));
