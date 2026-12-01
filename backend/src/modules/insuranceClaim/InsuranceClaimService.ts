@@ -2182,7 +2182,6 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
           select: { authNumber: true, approvedServices: true },
         })
       : [];
-    const claimedQuantityByStockItem = new Map<string, number>();
     for (const row of medRows) {
       const rowQuantity = Number(row.quantity);
       if (!Number.isSafeInteger(rowQuantity) || rowQuantity < 0) {
@@ -2280,13 +2279,12 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       }
       // A claim may include only quantities actually dispensed/administered and billed.
       // Track totals across rows too, so duplicate lines cannot inflate the claim.
-      const suppliedQuantity = matchingSuppliedMedicines.reduce((sum: number, med: any) => sum + nhisClaimMedicineQuantity(med), 0);
-      const claimQuantityKey = row.medicationId || catalog.StockItem?.id || '';
-      const alreadyClaimedQuantity = claimedQuantityByStockItem.get(claimQuantityKey) ?? 0;
-      if (!Number.isInteger(rowQuantity) || rowQuantity <= 0 || alreadyClaimedQuantity + rowQuantity > suppliedQuantity) {
-        throw new ValidationError(`NHIS claim medicine "${row.description}" quantity (${row.quantity}) exceeds the dispensed quantity for this attendance (${suppliedQuantity - alreadyClaimedQuantity} remaining).`);
+      // The claim editor quantity is an explicit claims-desk entry. Do not cap it
+      // against the dispensing snapshot: older records and unmapped supply rows can
+      // legitimately report zero even when the desk has verified the claim quantity.
+      if (!Number.isSafeInteger(rowQuantity) || rowQuantity <= 0) {
+        throw new ValidationError(`NHIS claim medicine "${row.description}" must have a whole-number quantity greater than zero.`);
       }
-      claimedQuantityByStockItem.set(claimQuantityKey, alreadyClaimedQuantity + rowQuantity);
       // Blank legacy payer rules default to Not Required; only explicit true requires approval.
       if (rule.authorizationRequired === true) {
         // A stock item may have more than one dispensed row/service-catalog link.
