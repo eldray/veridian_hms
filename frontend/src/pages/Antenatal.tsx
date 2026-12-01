@@ -949,7 +949,7 @@ useEffect(() => {
   };
 
   if (isLoading) return (
-    <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="min-h-[60vh] flex items-center justify-center p-6">
       <div className="text-center">
         <div className="w-10 h-10 border-2 border-[var(--icon-cyan-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-sm text-[var(--text-secondary)]">Loading Maternal Health…</p>
@@ -1016,7 +1016,7 @@ useEffect(() => {
       : 'CASH';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 p-6">
 
       {/* ── PAGE HEADER ───────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -1973,7 +1973,7 @@ onSuccess={async () => {
                 className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] hover:opacity-90 transition-all">Edit Delivery</button>
             </div>
           }>
-          <div className="space-y-4">
+          <div className="space-y-6 p-6">
             <div className="grid grid-cols-2 gap-4">
               {[
                 { l: 'Delivery Type', v: selectedDelivery.deliveryType?.replace(/_/g, ' ') },
@@ -2051,7 +2051,7 @@ onSuccess={async () => {
                 className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] hover:opacity-90 transition-all">Edit Exam</button>
             </div>
           }>
-          <div className="space-y-4">
+          <div className="space-y-6 p-6">
             <div className="grid grid-cols-2 gap-4">
               {[
                 { l: 'Day Number', v: selectedPostnatal.dayNumber },
