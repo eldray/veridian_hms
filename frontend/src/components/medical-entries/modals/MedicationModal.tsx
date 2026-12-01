@@ -51,7 +51,7 @@ const DURATION_OPTIONS = [...Array.from({ length: 30 }, (_, index) => index + 1)
 const getDosageSuggestions = (strength?: string): string[] => {
   const value = strength?.trim();
   if (!value) return [];
-  const concentration = value.match(/^(\d+(?:\\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*(\d+(?:\\.\d+)?)\s*ml$/i);
+  const concentration = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*(\d+(?:\.\d+)?)\s*ml$/i);
   if (concentration) {
     const baseVolume = Number(concentration[3]);
     return [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => {
@@ -59,12 +59,14 @@ const getDosageSuggestions = (strength?: string): string[] => {
       return `${Number.isInteger(volume) ? volume : Number(volume.toFixed(2))} mL`;
     });
   }
-  const compound = value.match(/^(\d+(?:\\.\d+)?)\s*\/\s*(\d+(?:\\.\d+)?)\s*(mcg|μg|ug|mg|g)$/i);
+  const plusCompound = value.match(/^(\d+(?:\.\d+)?)\s*(?:mg)?\s*\+\s*(\d+(?:\.\d+)?)\s*(?:mg)?$/i);
+  if (plusCompound) return [1, 2, 3, 4].map(multiplier => `${Number(plusCompound[1]) * multiplier}/${Number(plusCompound[2]) * multiplier} mg`);
+  const compound = value.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g)$/i);
   if (compound) {
     const unit = compound[3].toLowerCase() === 'μg' ? 'mcg' : compound[3].toLowerCase();
     return [1, 2, 3, 4].map(multiplier => `${Number(compound[1]) * multiplier}/${Number(compound[2]) * multiplier} ${unit}`);
   }
-  const match = value.match(/^(\d+(?:\\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
+  const match = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
   if (!match) return [];
   const unit = match[2].toLowerCase() === 'μg' ? 'mcg' : match[2].toLowerCase();
   const amounts = unit === 'mg' ? [250, 500, 1000, 1500] : [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => Number(match[1]) * multiplier);
