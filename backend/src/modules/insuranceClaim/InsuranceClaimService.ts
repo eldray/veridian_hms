@@ -2391,7 +2391,13 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       row.lineTotal = Math.round(row.unitPrice * row.quantity * 100) / 100;
       medicinesTotal += row.lineTotal;
     }
-    totalClaimAmount = Math.round((gdrgAmount + medicinesTotal) * 100) / 100;
+    const investigationsTotal = rows
+      .filter(row => row.itemCategory === 'investigation')
+      .reduce((sum, row) => sum + Number(row.lineTotal || 0), 0);
+    const otherClaimTotal = rows
+      .filter(row => !['diagnosis', 'gdrg', 'medicine', 'investigation'].includes(String(row.itemCategory)))
+      .reduce((sum, row) => sum + Number(row.lineTotal || 0), 0);
+    totalClaimAmount = Math.round((gdrgAmount + medicinesTotal + investigationsTotal + otherClaimTotal) * 100) / 100;
   }
 
   if (!userId || !String(userId).trim()) throw new ValidationError('An authenticated user is required to edit claim items');
