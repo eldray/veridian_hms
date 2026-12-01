@@ -104,7 +104,7 @@ export const PAGES: PageDef[] = [
   // :medicationId/dispense and requirePharmacyStaff), so the queue is too — a
   // clinician who opened it could only ever hit a 403 on the save button.
   { key: 'pharmacy', paths: ['/dashboard/pharmacy'], roles: ['pharmacist'], label: 'Dispense Queue', icon: Pill, group: 'Pharmacy' },
-  { key: 'dispense_medication', paths: ['/dashboard/dispense'], patterns: ['/dashboard/dispense/:id'], roles: ['pharmacist'] },
+  { key: 'dispense_medication', paths: ['/dashboard/dispense'], patterns: ['/dashboard/dispense/:id'], roles: ['pharmacist', 'records', 'accounts'] },
   { key: 'inventory', paths: ['/dashboard/inventory'], roles: ['pharmacist'], label: 'Inventory', icon: Package, group: 'Pharmacy' },
   { key: 'stock_management', paths: ['/dashboard/stock'], roles: ['pharmacist'], label: 'Stock', icon: Warehouse, group: 'Pharmacy' },
   { key: 'stock_transactions', paths: ['/dashboard/transactions'], roles: ['pharmacist', 'accounts'], label: 'Stock Transactions', icon: FileText, group: 'Pharmacy' },
