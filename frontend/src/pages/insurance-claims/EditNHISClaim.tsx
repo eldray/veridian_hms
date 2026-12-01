@@ -33,7 +33,7 @@ import {
 } from '../../utils/nhisAttendanceMapping';
 import { nhisNumberError, sanitizeNhisInput } from '../../utils/nhisNumber';
 import { describeApiError, describeApiErrorTitle } from '../../utils/apiError';
-import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
+import { normalizePrescriptionDuration, normalizePrescriptionFrequency } from '../../utils/prescriptionDisplay';
 import { EMPTY_PRESCRIPTION, PrescriptionFields, parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -170,7 +170,12 @@ const moneyCell = (value: any): string => {
 };
 
 const formatNhisPrescription = (dosage?: string | null, frequency?: string | null, duration?: string | null, fallback?: string | null): string => {
-  return formatPrescriptionDisplay(dosage, frequency, duration) || fallback?.trim() || 'As prescribed';
+  const dose = String(dosage ?? '').trim();
+  const freq = normalizePrescriptionFrequency(frequency);
+  const rawDuration = normalizePrescriptionDuration(duration);
+  const days = rawDuration.replace(/\\bDAYS\\b/i, 'Days').replace(/\\bHRS\\b/i, 'Hrs').replace(/\\bWEEKS\\b/i, 'Weeks').replace(/\\bMONTHS\\b/i, 'Months');
+  const structured = [dose, freq].filter(Boolean).join(' ');
+  return [structured, days].filter(Boolean).join(' X ') || fallback?.trim() || '';
 };
 
 const buildItemPayload = (args: {
@@ -704,7 +709,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
 
   const handleAdd = () => {
     if (!selectedItem || !quantityIsValid || !claimCode.trim() || !claimDescription.trim()) return;
-    const prescriptionText = formatPrescriptionDisplay(prescription.dosage, prescription.frequency, prescription.duration);
+    const prescriptionText = formatNhisPrescription(prescription.dosage, prescription.frequency, prescription.duration);
     const claimed = Number(quantity);
     onAdd({
       id: editing?.id,
@@ -809,7 +814,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
           <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
             <p className="text-xs text-[var(--text-secondary)]">CLAIM-it prescription text</p>
             <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
-              {formatPrescriptionDisplay(prescription.dosage, prescription.frequency, prescription.duration) || 'Enter dosage, frequency and duration'}
+              {formatNhisPrescription(prescription.dosage, prescription.frequency, prescription.duration) || 'Enter dosage, frequency and duration'}
             </p>
           </div>
 
