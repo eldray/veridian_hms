@@ -1973,7 +1973,7 @@ onSuccess={async () => {
                 className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] hover:opacity-90 transition-all">Edit Delivery</button>
             </div>
           }>
-          <div className="space-y-6 p-6">
+          <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               {[
                 { l: 'Delivery Type', v: selectedDelivery.deliveryType?.replace(/_/g, ' ') },
@@ -2051,7 +2051,7 @@ onSuccess={async () => {
                 className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] hover:opacity-90 transition-all">Edit Exam</button>
             </div>
           }>
-          <div className="space-y-6 p-6">
+          <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               {[
                 { l: 'Day Number', v: selectedPostnatal.dayNumber },
