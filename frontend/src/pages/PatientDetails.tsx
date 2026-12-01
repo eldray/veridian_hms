@@ -657,7 +657,7 @@ export default function PatientDetails() {
                       <Table heads={['Medication', 'Dosage', 'Frequency', 'Duration', 'Status']}>
                         {att.medications.map((m: Medication, i: number) => (
                           <tr key={m.id || i} className={TR}>
-                            <TdPrimary>{m.name}</TdPrimary><Td>{m.dosage || '—'}</Td><Td>{m.frequency || '—'}</Td><Td>{m.duration || '—'}</Td>
+                            <TdPrimary>{m.name}</TdPrimary><Td>{m.dosage || '—'}</Td><Td>{normalizePrescriptionFrequency(m.frequency) || '—'}</Td><Td>{normalizePrescriptionDuration(m.duration) || '—'}</Td>
                             <Td><StatusBadge status={m.status} /></Td>
                           </tr>
                         ))}
