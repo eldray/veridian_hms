@@ -84,6 +84,31 @@ describe('CLAIM-it claim payload', () => {
     expect(buildClaimItClaim(claimFixture()).dateOfService).toEqual(['2026-03-02', '2026-03-04']);
   });
 
+  it('does not treat INVE investigation codes as G-DRGs or specialties', () => {
+    const raw = claimFixture({
+      typeOfService: 'OPD',
+      principalGDRG: 'OPDC06A',
+      items: [
+        { itemCategory: 'gdrg', code: 'OPDC06A', gdrgTariff: { gdrgCode: 'OPDC06A' } },
+        { itemCategory: 'diagnosis', code: 'B54', gdrgTariff: { gdrgCode: 'OPDC06A' }, diagnosis: { icdCode: 'B54', name: 'Malaria' } },
+        { itemCategory: 'investigation', code: 'INVE122', description: 'Malaria rapid test', serviceDate: new Date('2026-03-02T11:00:00Z') },
+      ],
+    });
+    const claim = buildClaimItClaim(raw);
+    expect(claim.principalGDRG).toBe('OPDC06A');
+    expect(claim.investigation[0].gdrgCode).toBe('INVE122');
+    expect(claim.specialtyAttended).toEqual(['OPDC']);
+    expect(findClaimItBlockers(claim, claimGdrgCodes(raw))).toEqual([]);
+  });
+
+  it('uses the explicit physician identifier saved in claim metadata', () => {
+    const claim = buildClaimItClaim(claimFixture({
+      metadata: { physicianId: 'DVA-CLIN-009' },
+      items: claimFixture().items.map((item: any) => ({ ...item, clinician: '', prescriberNo: '' })),
+    }));
+    expect(claim.physicianID).toBe('DVA-CLIN-009');
+  });
+
   it('reads the specialties off the GDRG codes on the claim', () => {
     // MEDI30A/MEDI28A are Adult Medicine and ASUR01A is Adult Surgery; INVE09D is not a specialty.
     expect(buildClaimItClaim(claimFixture()).specialtyAttended).toEqual(['MEDI', 'ASUR']);
