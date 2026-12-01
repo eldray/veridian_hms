@@ -122,7 +122,7 @@ const DispenseModal: React.FC<{
           <div className="px-3 py-2.5 rounded-lg bg-[var(--bg-main)] border border-[var(--border-color)]">
             <p className="text-xs font-bold text-[var(--text-primary)]">{medication.name}</p>
             <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">
-              {[medication.dosage, medication.frequency, medication.duration].filter(Boolean).join(' · ') || 'As directed'}
+              {formatPrescriptionDisplay(medication.dosage, medication.frequency, medication.duration) || 'As directed'}
             </p>
           </div>
 
@@ -1160,7 +1160,7 @@ export default function DispensePatient() {
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{med.name}</p>
-                            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{[med.dosage, med.frequency, med.duration, med.route].filter(Boolean).join(' · ') || 'As directed'}</p>
+                            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{[formatPrescriptionDisplay(med.dosage, med.frequency, med.duration), med.route].filter(Boolean).join(' X ') || 'As directed'}</p>
                           </div>
                           <StatusBadge status="dispensed" />
                         </div>
