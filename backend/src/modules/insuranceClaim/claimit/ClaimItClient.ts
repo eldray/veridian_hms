@@ -125,7 +125,7 @@ export class ClaimItClient {
 
   async getSettings() {
     const hospital = await prisma.hospital.findFirst({ where: { isActive: true }, select: { claimItBaseUrl: true, claimItUsername: true, claimItPasswordEncrypted: true, claimItFormat: true, claimItEnabled: true } }).catch(() => null);
-    return { baseUrl: hospital?.claimItBaseUrl || process.env.CLAIMIT_BASE_URL || '', username: hospital?.claimItUsername || process.env.CLAIMIT_USERNAME || '', passwordConfigured: Boolean(hospital?.claimItPasswordEncrypted || process.env.CLAIMIT_PASSWORD), format: hospital?.claimItFormat || process.env.CLAIMIT_FORMAT || 'json', enabled: hospital && (hospital.claimItBaseUrl || hospital.claimItUsername || hospital.claimItPasswordEncrypted) ? hospital.claimItEnabled : config.claimit.ENABLED };
+    return { baseUrl: hospital?.claimItBaseUrl || process.env.CLAIMIT_BASE_URL || '', username: hospital?.claimItUsername || process.env.CLAIMIT_USERNAME || '', passwordConfigured: Boolean(decryptStoredPassword(hospital?.claimItPasswordEncrypted) || process.env.CLAIMIT_PASSWORD), format: hospital?.claimItFormat || process.env.CLAIMIT_FORMAT || 'json', enabled: hospital && (hospital.claimItBaseUrl || hospital.claimItUsername || hospital.claimItPasswordEncrypted) ? hospital.claimItEnabled : config.claimit.ENABLED };
   }
 
   async saveSettings(input: { baseUrl: string; username: string; password?: string; format: 'xml' | 'json'; enabled: boolean }) {
@@ -253,7 +253,7 @@ export class ClaimItClient {
     // cannot send a claim by pressing the wrong button. testConnection is allowed regardless:
     // checking the handshake is how the operator earns the right to turn this on.
     if (!(await this.getSettings()).enabled) {
-      throw httpError('CLAIM-it sending is switched off. Set CLAIMIT_ENABLED=true once you are ready to submit claims to NHIS; the XML download still works.', 503);
+      throw httpError('CLAIM-it sending is switched off. Enable live claim submission in Settings → NHIS when you are ready; XML download remains available.', 503);
     }
 
     const useXml = cfg.format === 'xml';
