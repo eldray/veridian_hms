@@ -79,9 +79,10 @@ export class NHISClaimXMLBuilder {
     const patient = claim.Patient ?? claim.patient ?? {};
     const attendance = claim.Attendance ?? claim.attendance ?? {};
     const memberDetails = claim?.metadata?.nhisMemberDetails ?? {};
+    const exportPatient = { ...patient, ...memberDetails };
     const admission = attendance?.Admission ?? null;
     const items: any[] = claim.items ?? [];
-    this.validateClaimForExport(claim, patient, attendance, items);
+    this.validateClaimForExport(claim, exportPatient, attendance, items);
 
     // ── Header ──
     const claimId = this.esc(claim.claimNumber ?? '');
