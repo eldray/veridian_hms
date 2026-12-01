@@ -96,7 +96,7 @@ export default function CounterTicket() {
   const canPrintResults = roleOk(['lab_tech', 'sonographer', 'records']);
   const canPrintMoneyDoc = roleOk(['accounts', 'records']);
   const canPrintPrescription = roleOk(['pharmacist', 'records']);
-  const canOpenLabEntries = roleOk(['lab_tech', 'records']);
+  const canOpenLabEntries = roleOk(['lab_tech']);
   const canRegister = roleOk(['records']);
   const isOpen = !!ticket && !CLOSED_STATUSES.includes(String(ticket.status));
 
