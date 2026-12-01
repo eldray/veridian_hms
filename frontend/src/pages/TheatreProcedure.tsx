@@ -913,7 +913,7 @@ export default function TheatreProcedure() {
   // ── Loading / error ──────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="min-h-[60vh] flex items-center justify-center p-6">
         <div className="text-center">
           <div className="w-10 h-10 border-2 border-[var(--icon-purple-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-[var(--text-secondary)]">Loading Theatre Data…</p>
@@ -1062,7 +1062,7 @@ export default function TheatreProcedure() {
   const setCR = (patch: any) => setClinicalRecord((p: any) => ({ ...p, ...patch }));
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="space-y-6 p-6">
       {/* ── PAGE HEADER ─────────────────────────────────────────── */}
       <PageHeader
         title="Theatre Management"
