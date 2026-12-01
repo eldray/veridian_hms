@@ -45,7 +45,8 @@ describe('laboratory result audit integrity', () => {
         }),
       }),
     );
-    const auditEntry = vi.mocked(appendAuditLogWithinTransaction).mock.calls.at(-1)?.[1];
+    const auditCalls = vi.mocked(appendAuditLogWithinTransaction).mock.calls;
+    const auditEntry = auditCalls[auditCalls.length - 1]?.[1];
     expect(JSON.stringify(auditEntry)).not.toContain('corrected result');
     expect(JSON.stringify(auditEntry)).not.toContain('old result');
   });
