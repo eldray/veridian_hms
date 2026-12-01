@@ -593,6 +593,20 @@ ${claimsXml}
     const priced: any[] = [];
     const unclaimable: any[] = [];
     const reviewWarnings: any[] = [];
+    const pushZeroQuantityReviewLine = (med: any, stockItem: any, label: string, reason: string) => {
+      const dispensedQuantity = nhisClaimMedicineQuantity(med);
+      priced.push({
+        medicationId: med.id, stockItemId: stockItem?.id ?? med.stockItemId ?? '',
+        serviceCatalogId: med.serviceCatalogId ?? null, code: stockItem?.drugCode ?? '',
+        description: label, unitOfMeasure: stockItem?.unitOfMeasure ?? null,
+        quantity: 0, dispensedQuantity, sourceStatus: med.status,
+        date: isoDay(med.dispensedAt ?? med.prescribedAt ?? policyDate),
+        prescription: [med.dosage, (med.frequencyCode || med.frequency)?.toUpperCase(), med.duration ? `x ${med.duration}` : ''].filter(Boolean).join(' ').trim() || 'As prescribed',
+        dosage: med.dosage ?? null, frequency: med.frequencyCode || med.frequency || null, duration: med.duration ?? null,
+        route: med.route ?? null, instructions: med.instructions ?? null, strength: stockItem?.strength ?? null,
+        unitPrice: 0, lineTotal: 0, cashPrice: 0, authorizationRequired: false, reviewReason: reason,
+      });
+    };
     for (const med of medicines) {
       if (med.status === 'cancelled') continue;
       const stockItem = med.StockItem;
@@ -609,6 +623,7 @@ ${claimsXml}
           description: label,
           unitOfMeasure: stockItem?.unitOfMeasure ?? null,
           quantity: 0,
+          dispensedQuantity: 0,
           sourceStatus: med.status,
           date: isoDay(med.prescribedAt ?? policyDate),
           prescription: [med.dosage, (med.frequencyCode || med.frequency)?.toUpperCase(), med.duration ? `x ${med.duration}` : ''].filter(Boolean).join(' ').trim() || 'As prescribed',
@@ -627,19 +642,23 @@ ${claimsXml}
       }
       if (!stockItem) {
         unclaimable.push({ description: label, reason: 'its stock item is missing' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'Stock item is missing; review NHIS mapping.');
         continue;
       }
       if (stockItem.isNHISCovered !== true) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has a facility catalogue code and is not listed as NHIS-covered' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'Not currently marked as NHIS-covered; review the NHIS code and mapping.');
         continue;
       }
       const rule = ruleByStockItem.get(stockItem.id);
       if (!rule) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'is not on the NHIS medicine list' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'No matching NHIS payer rule; review the NHIS code and mapping.');
         continue;
       }
       if (rule.isCovered !== true) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'is on the NHIS list but marked not covered' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'Marked not covered by this NHIS scheme; review the NHIS code and mapping.');
         continue;
       }
       const prescribingLevelWarning = getNHISPrescribingLevelWarning({
@@ -660,10 +679,12 @@ ${claimsXml}
       }
       if (!validPrescribingLevels.includes(String(rule.prescribingLevel ?? '').trim().toUpperCase())) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no valid NHIS prescribing level configured' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'NHIS prescribing level is missing or invalid; review the item.');
         continue;
       }
       if ((rule.effectiveFrom && rule.effectiveFrom > policyDate) || (rule.effectiveTo && rule.effectiveTo < policyDate)) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'its payer rule is not in force on the service date' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'NHIS coverage rule is outside its effective dates; review the NHIS mapping.');
         continue;
       }
       const catalog = catalogByStockItem.get(stockItem.id);
@@ -672,10 +693,12 @@ ${claimsXml}
       const tariff = Number(rule.tariffPrice ?? pricing?.nhisPrice ?? 0);
       if (!Number.isFinite(cashPrice) || cashPrice <= 0) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no active cash price configured' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'No active cash price is configured; review pricing before claiming.');
         continue;
       }
       if (!Number.isFinite(tariff) || tariff <= 0) {
         unclaimable.push({ code: stockItem.drugCode, description: label, reason: 'has no NHIS tariff configured' });
+        pushZeroQuantityReviewLine(med, stockItem, label, 'No NHIS tariff is configured; review the NHIS mapping.');
         continue;
       }
       let unitPrice: number;
@@ -704,6 +727,7 @@ ${claimsXml}
         description: label,
         unitOfMeasure: stockItem.unitOfMeasure,
         quantity,
+        dispensedQuantity: quantity,
         sourceStatus: med.status,
         date: isoDay(med.dispensedAt ?? policyDate),
         prescription: [med.dosage, (med.frequencyCode || med.frequency)?.toUpperCase(), med.duration ? `x ${med.duration}` : ''].filter(Boolean).join(' ').trim() || 'As prescribed',
@@ -1932,7 +1956,11 @@ async updateDraftHeader(claimId: string, data: any, userId: string) {
  * Items are renumbered 1..n in the order received. The claim header total is not changed here.
  */
 async replaceClaimItems(claimId: string, items: any[], userId: string) {
-  const claim = await this.prisma.insuranceClaim.findUnique({ where: { id: claimId }, include: { InsuranceProvider: { select: { id: true, name: true, type: true, benefitPolicy: true } }, Attendance: { select: { id: true, patientId: true, dateTime: true, encounterCategory: true, Admission: { select: { id: true, admissionDate: true } }, Medication: { include: { StockItem: { select: { id: true, drugCode: true, name: true, strength: true, unitOfMeasure: true } }, ServiceCatalog: { select: { id: true, code: true } } } } } } } });
+  const claim = await this.prisma.insuranceClaim.findUnique({ where: { id: claimId }, include: {
+    InsuranceProvider: { select: { id: true, name: true, type: true, benefitPolicy: true } },
+    items: { where: { itemCategory: 'medicine' }, select: { medicationId: true, code: true, description: true, quantity: true, unitPrice: true, lineTotal: true } },
+    Attendance: { select: { id: true, patientId: true, dateTime: true, encounterCategory: true, Admission: { select: { id: true, admissionDate: true } }, Medication: { include: { StockItem: { select: { id: true, drugCode: true, name: true, strength: true, unitOfMeasure: true } }, ServiceCatalog: { select: { id: true, code: true } } } } } },
+  } });
   if (!claim) throw new NotFoundError('Claim', claimId);
   if (claim.status !== 'draft') throw new Error('Only draft claims can be edited');
   await this.assertNoLaterPremierClaims(this.prisma, {
@@ -2179,22 +2207,23 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
     const claimedQuantityByStockItem = new Map<string, number>();
     for (const row of medRows) {
       const rowQuantity = Number(row.quantity);
+      if (!Number.isSafeInteger(rowQuantity) || rowQuantity < 0) {
+        throw new ValidationError(`NHIS claim medicine "${row.description}" must have a whole-number quantity of zero or more.`);
+      }
+      const prescription = suppliedMedicines.find((med: any) =>
+        med.id === row.medicationId || (!row.medicationId && med.StockItem?.drugCode === row.code)
+      );
+      if (!prescription || prescription.status === 'cancelled') {
+        throw new ValidationError(`NHIS claim medicine "${row.description}" must match an active prescription on this attendance.`);
+      }
+      // Zero is the review state for an unmatched, uncovered or unverified item.
+      // Keep it on the claim without representing it as supplied or payable.
       if (rowQuantity === 0) {
-        const prescription = suppliedMedicines.find((med: any) =>
-          med.id === row.medicationId || (!row.medicationId && med.StockItem?.drugCode === row.code)
-        );
-        if (!prescription || prescription.status === 'cancelled') {
-          throw new ValidationError(`NHIS zero-quantity medicine "${row.description}" must match an active prescription on this attendance.`);
-        }
-        if (nhisClaimMedicineQuantity(prescription) > 0) {
-          throw new ValidationError(`NHIS claim medicine "${row.description}" has a recorded dispensed quantity. The claim must use the actual supplied quantity, not zero.`);
-        }
         row.unitPrice = 0;
         row.lineTotal = 0;
+        row.grossUnitPrice = 0;
+        row.grossLineTotal = 0;
         continue;
-      }
-      if (!Number.isSafeInteger(rowQuantity) || rowQuantity < 0) {
-        throw new ValidationError(`NHIS claim medicine "${row.description}" must have a whole-number dispensed quantity.`);
       }
       const rowPolicyDate = row.serviceDate ?? policyDate;
       const catalog = await this.prisma.serviceCatalog.findFirst({
@@ -2258,27 +2287,28 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       // Prefer the canonical stock-item identity. A matching drug/service code is
       // only a safe fallback when the prescription record has no stock-item relation;
       // otherwise a reused code must never pull quantities from a different item.
-      const matchesDispensedStockItem = (med: any) => {
-        if (med.StockItem?.id) return med.StockItem.id === catalog.StockItem?.id;
-        return !!row.code && (
-          med.StockItem?.drugCode === row.code ||
-          med.ServiceCatalog?.code === row.code
-        );
-      };
-      const matchingSuppliedMedicines = suppliedMedicines.filter((med: any) =>
-        ['dispensed', 'administered'].includes(String(med.status)) && matchesDispensedStockItem(med)
-      );
+      // The claim line remains linked to the original prescription even when
+      // the claims officer corrects its NHIS code/description to a generic equivalent.
+      const matchingSuppliedMedicines = row.medicationId
+        ? suppliedMedicines.filter((med: any) =>
+            med.id === row.medicationId && ['dispensed', 'administered'].includes(String(med.status))
+          )
+        : suppliedMedicines.filter((med: any) =>
+            ['dispensed', 'administered'].includes(String(med.status)) &&
+            (med.StockItem?.id === catalog.StockItem?.id || med.StockItem?.drugCode === row.code || med.ServiceCatalog?.code === row.code)
+          );
       if (!matchingSuppliedMedicines.length) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" does not match an active prescription for this attendance. Select a medicine prescribed for this attendance before saving the claim.`);
       }
       // A claim may include only quantities actually dispensed/administered and billed.
       // Track totals across rows too, so duplicate lines cannot inflate the claim.
       const suppliedQuantity = matchingSuppliedMedicines.reduce((sum: number, med: any) => sum + nhisClaimMedicineQuantity(med), 0);
-      const alreadyClaimedQuantity = claimedQuantityByStockItem.get(catalog.StockItem?.id ?? '') ?? 0;
+      const claimQuantityKey = row.medicationId || catalog.StockItem?.id || '';
+      const alreadyClaimedQuantity = claimedQuantityByStockItem.get(claimQuantityKey) ?? 0;
       if (!Number.isInteger(rowQuantity) || rowQuantity <= 0 || alreadyClaimedQuantity + rowQuantity > suppliedQuantity) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" quantity (${row.quantity}) exceeds the dispensed quantity for this attendance (${suppliedQuantity - alreadyClaimedQuantity} remaining).`);
       }
-      claimedQuantityByStockItem.set(catalog.StockItem?.id ?? '', alreadyClaimedQuantity + rowQuantity);
+      claimedQuantityByStockItem.set(claimQuantityKey, alreadyClaimedQuantity + rowQuantity);
       // Blank legacy payer rules default to Not Required; only explicit true requires approval.
       if (rule.authorizationRequired === true) {
         // A stock item may have more than one dispensed row/service-catalog link.
@@ -2362,9 +2392,19 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       entityId: claimId,
       action: 'update',
       performedById: userId,
-      previousState: { itemCount: replaced.count },
+      previousState: {
+        itemCount: replaced.count,
+        medicineLines: (claim.items ?? []).map((row: any) => ({
+          medicationId: row.medicationId, code: row.code, description: row.description,
+          quantity: Number(row.quantity), unitPrice: Number(row.unitPrice), lineTotal: Number(row.lineTotal),
+        })),
+      },
       newState: {
         itemCount: rows.length,
+        medicineLines: rows.filter((row: any) => row.itemCategory === 'medicine').map((row: any) => ({
+          medicationId: row.medicationId, code: row.code, description: row.description,
+          quantity: Number(row.quantity), unitPrice: Number(row.unitPrice), lineTotal: Number(row.lineTotal),
+        })),
         ...(totalClaimAmount !== undefined ? { totalClaimAmount } : {}),
       },
       metadata: {
