@@ -374,7 +374,7 @@ export default function ProcessPayment() {
         subtitle={`Bill: ${bill.billNumber}`}
         icon={DollarSign}
         accent="yellow"
-        backTo="/dashboard/billing"
+        backTo={returnTo || '/dashboard/billing'}
         actions={(
           <>
             <LinkButton variant="secondary" icon={BarChart3} className="hidden sm:flex" to="/dashboard/billing">
