@@ -132,10 +132,10 @@ const memberNumber = (patient: any): string => {
 /** Keep only CLAIM-it dose, frequency and duration; recover older rows from their immutable prescription snapshot. */
 const nhisPrescriptionText = (value: unknown, snapshot?: any): string => {
   const stored = String(value ?? '')
-    .split(/\\s*(?:·| X )\\s*/i)
-    .filter((part) => !/^(?:Route|Instructions|Quantity unit):\\s*/i.test(part.trim()))
+    .split(/\s*(?:·| X )\s*/i)
+    .filter((part) => !/^(?:Route|Instructions|Quantity unit):\s*/i.test(part.trim()))
     .join(' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
   if (stored) return stored;
   const dose = String(snapshot?.dosageText ?? snapshot?.dosage ?? '').trim();
