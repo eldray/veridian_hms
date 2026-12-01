@@ -1375,58 +1375,55 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         },
       });
 
-      if (!payerRule || payerRule.isCovered !== true) {
-        throw new ValidationError(
-          'This medicine has no verified active NHIS coverage rule. Check the NHIS medicine reference before prescribing it under NHIS.',
-        );
-      }
-
+      // Clinical prescribing must not be restricted by NHIS reimbursement policy.
+      // Only enforce NHIS-specific prescribing levels when there is a verified,
+      // currently effective covered-medicine rule. Uncovered, unlisted, or expired
+      // medicines may still be prescribed for patient care; claim generation decides
+      // separately whether a dispensed medicine is eligible for NHIA reimbursement.
       const now = new Date();
-      if ((payerRule.effectiveFrom && payerRule.effectiveFrom > now) ||
-          (payerRule.effectiveTo && payerRule.effectiveTo < now)) {
-        throw new ValidationError('The NHIS medicine payer rule is outside its effective date range.');
+      const hasActiveCoverageRule = payerRule?.isCovered === true &&
+        (!payerRule.effectiveFrom || payerRule.effectiveFrom <= now) &&
+        (!payerRule.effectiveTo || payerRule.effectiveTo >= now);
+
+      if (hasActiveCoverageRule) {
+        const hospital = await this.prisma.hospital.findFirst({
+          where: { isActive: true },
+          orderBy: { createdAt: 'asc' },
+          select: { nhisFacilityType: true },
+        });
+        if (!hospital) {
+          throw new ValidationError('Configure the active hospital NHIS facility type before prescribing NHIS-covered medicines.');
+        }
+
+        const actor = await this.prisma.user.findUnique({
+          where: { id: actorId },
+          select: { id: true, role: true, licenseNumber: true, specialization: true, isActive: true },
+        });
+        if (!actor || !actor.isActive) {
+          throw new UnauthorizedError('Your account is inactive. Please sign in again.');
+        }
+
+        // The active administrator account is permitted to perform and be
+        // recorded as the NHIS prescriber in this HMS; no clinician assignment
+        // is required for administrator workflow access.
+        const prescriber = resolveNHISPrescriber(actor, null);
+        prescribingUserId = prescriber.id;
+
+        let hasDoctorAtFacility: boolean | undefined;
+        if (hospital.nhisFacilityType === 'Health_Center' &&
+            ['B1', 'B2'].includes(String(payerRule?.prescribingLevel ?? '').trim().toUpperCase())) {
+          hasDoctorAtFacility = (await this.prisma.user.count({
+            where: { role: 'doctor', isActive: true },
+          })) > 0;
+        }
+
+        validateNHISPrescribingLevel({
+          level: payerRule?.prescribingLevel,
+          facilityType: hospital.nhisFacilityType,
+          prescriber,
+          hasDoctorAtFacility,
+        });
       }
-
-      const hospital = await this.prisma.hospital.findFirst({
-        where: { isActive: true },
-        orderBy: { createdAt: 'asc' },
-        select: { nhisFacilityType: true },
-      });
-      if (!hospital) {
-        throw new ValidationError('Configure the active hospital NHIS facility type before prescribing NHIS medicines.');
-      }
-
-      const actor = await this.prisma.user.findUnique({
-        where: { id: actorId },
-        select: { id: true, role: true, licenseNumber: true, specialization: true, isActive: true },
-      });
-      if (!actor || !actor.isActive) {
-        throw new UnauthorizedError('Your account is inactive. Please sign in again.');
-      }
-
-      // The active administrator account is permitted to perform and be
-      // recorded as the NHIS prescriber in this HMS; no clinician assignment
-      // is required for administrator workflow access.
-      const prescriber = resolveNHISPrescriber(actor, null);
-      prescribingUserId = prescriber.id;
-
-      prescribingUserId = prescriber.id;
-
-      let hasDoctorAtFacility: boolean | undefined;
-      if (hospital.nhisFacilityType === 'Health_Center' &&
-          ['B1', 'B2'].includes(String(payerRule.prescribingLevel ?? '').trim().toUpperCase())) {
-        hasDoctorAtFacility = (await this.prisma.user.count({
-          where: { role: 'doctor', isActive: true },
-        })) > 0;
-      }
-
-      validateNHISPrescribingLevel({
-        level: payerRule.prescribingLevel,
-        facilityType: hospital.nhisFacilityType,
-        prescriber,
-        hasDoctorAtFacility,
-      });
-
     }
 
     if (!data.serviceCatalogId) throw new ValidationError('A medication service is required');
