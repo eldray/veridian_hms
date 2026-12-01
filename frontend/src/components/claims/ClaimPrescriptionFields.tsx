@@ -62,7 +62,7 @@ export function parsePrescriptionDetails(text?: string | null): PrescriptionDeta
 
 function dosageSuggestions(strength?: string): string[] {
   const value = strength?.trim() || '';
-  const liquid = value.match(/^(\\d+(?:\\.\\d+)?)\\s*(mcg|μg|ug|mg|g|iu|units?)\\s*(?:\\/|per)\\s*(\\d+(?:\\.\\d+)?)\\s*ml$/i);
+  const liquid = value.match(/^(\d+(?:\\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*(\d+(?:\\.\d+)?)\s*ml$/i);
   if (liquid) {
     const baseVolume = Number(liquid[3]);
     return [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => {
@@ -70,12 +70,12 @@ function dosageSuggestions(strength?: string): string[] {
       return `${Number.isInteger(amount) ? amount : Number(amount.toFixed(2))} mL`;
     });
   }
-  const compound = value.match(/^(\\d+(?:\\.\\d+)?)\\s*\\/\\s*(\\d+(?:\\.\\d+)?)\\s*(mcg|μg|ug|mg|g)$/i);
+  const compound = value.match(/^(\d+(?:\\.\d+)?)\s*\/\s*(\d+(?:\\.\d+)?)\s*(mcg|μg|ug|mg|g)$/i);
   if (compound) {
     const unit = compound[3].toLowerCase() === 'μg' ? 'mcg' : compound[3].toLowerCase();
     return [1, 2, 3, 4].map(multiplier => `${Number(compound[1]) * multiplier}/${Number(compound[2]) * multiplier} ${unit}`);
   }
-  const match = value.match(/^(\\d+(?:\\.\\d+)?)\\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
+  const match = value.match(/^(\d+(?:\\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
   if (!match) return [];
   const unit = match[2].toLowerCase() === 'μg' ? 'mcg' : match[2].toLowerCase();
   const amounts = unit === 'mg' ? [250, 500, 1000, 1500] : [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => Number(match[1]) * multiplier);
@@ -107,7 +107,7 @@ export function PrescriptionFields({ value, onChange, strength }: {
       <div>
         <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Dosage</label>
         <input className={inputClass} value={value.dosage} onChange={e => set({ dosage: e.target.value })} placeholder="e.g. 500 mg or 5 mL" />
-        {suggestions.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1.5">{suggestions.map(option => <button type="button" key={option} onClick={() => set({ dosage: option })} className="rounded-md border border-[var(--border-color)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-card)]">{option.replace(/\\s*(mg|mcg|g|iu|units?)$/i, '$1').toUpperCase()}</button>)}</div>}
+        {suggestions.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1.5">{suggestions.map(option => <button type="button" key={option} onClick={() => set({ dosage: option })} className="rounded-md border border-[var(--border-color)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-card)]">{option.replace(/\s*(mg|mcg|g|iu|units?)$/i, '$1').toUpperCase()}</button>)}</div>}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
