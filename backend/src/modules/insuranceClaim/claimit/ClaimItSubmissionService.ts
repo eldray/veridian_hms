@@ -405,7 +405,7 @@ export class ClaimItSubmissionService {
     if (!batch) throw notFound('Claim batch not found');
     const rows = await this.prisma.claimItSubmission.findMany({
       where: { claimId: { in: batch.claims.map((claim: any) => claim.id) } },
-      orderBy: [{ attemptNo: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ createdAt: 'desc' }, { attemptNo: 'desc' }],
       include: {
         claim: { select: { claimNumber: true } },
         submittedBy: { select: { id: true, fullName: true, username: true } },
@@ -415,6 +415,8 @@ export class ClaimItSubmissionService {
     for (const row of rows) {
       if (!latest.has(row.claimId)) latest.set(row.claimId, row);
     }
+    const latestRequestId = rows[0]?.requestId ?? null;
+    const latestReportRows = latestRequestId ? rows.filter((row) => row.requestId === latestRequestId) : [];
     return {
       batchNumber: String(batch.batchNumber),
       claims: batch.claims.map((claim: any) => {
@@ -425,6 +427,11 @@ export class ClaimItSubmissionService {
           submission: row ? mapRow(row) : null,
         };
       }),
+      latestReportClaims: latestReportRows.map((row: any) => ({
+        claimId: row.claimId,
+        claimNumber: String(row.claim?.claimNumber ?? ''),
+        submission: mapRow(row),
+      })),
       totals: {
         submitted: latest.size,
         passed: countBy(latest, 'passed'),
@@ -432,7 +439,7 @@ export class ClaimItSubmissionService {
         failed: countBy(latest, 'error'),
         unknown: countBy(latest, 'unknown'),
       },
-      // The newest attempt's original CLAIM-it report summary is shared by every claim in that request.
+      // These rows share one request ID, so the report overview and its detail lines describe the same import.
       reportSummary: rows[0]?.reportSummary ?? null,
     };
   }
