@@ -2167,11 +2167,12 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
     // Client-submitted amounts are display hints only; the stored tariff is authoritative.
     const investigationRows = rows.filter(r => r.itemCategory === 'investigation');
     for (const row of investigationRows) {
-      const rowPolicyDate = row.serviceDate ?? policyDate;
+      const rowPolicyDate = row.serviceDate ? new Date(row.serviceDate) : policyDate;
+      if (Number.isNaN(rowPolicyDate.getTime())) {
+        throw new ValidationError(`NHIS investigation "${row.description}" has an invalid service date.`);
+      }
       const catalog = await this.prisma.serviceCatalog.findFirst({
-        where: row.serviceCatalogId
-          ? { id: row.serviceCatalogId }
-          : { nhisServiceCode: row.code },
+        where: { nhisServiceCode: String(row.code ?? '').trim().toUpperCase() },
         select: {
           id: true,
           isNHISCovered: true,
