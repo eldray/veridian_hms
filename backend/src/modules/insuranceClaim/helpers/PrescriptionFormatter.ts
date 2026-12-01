@@ -55,7 +55,7 @@ function normalizeDuration(duration: string): string {
   const trimmed = duration.trim();
   if (!trimmed) return '';
   // Bare number → append "Days"
-  if (/^\d+$/.test(trimmed)) return `${trimmed} Days`;
+  if (/^\d+$/.test(trimmed)) return `${trimmed} DAYS`;
   // Preserve casing of unit, but normalise "days"/"DAYS"/"dys" → "Days"
   const match = trimmed.match(/^(\d+)\s*(.*)$/);
   if (!match) return trimmed;
