@@ -2504,6 +2504,11 @@ model Hospital {
   nhisApiActive              Boolean   @default(false) @map("nhis_api_active")
   nhisApiLastTokenRefresh    DateTime? @map("nhis_api_last_token_refresh")
   nhisApiTokenExpiresAt      DateTime? @map("nhis_api_token_expires_at")
+  claimItBaseUrl              String?  @map("claimit_base_url")
+  claimItUsername             String?  @map("claimit_username")
+  claimItPasswordEncrypted    String?  @map("claimit_password_encrypted")
+  claimItFormat               String   @default("json") @map("claimit_format")
+  claimItEnabled              Boolean  @default(false) @map("claimit_enabled")
 
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())

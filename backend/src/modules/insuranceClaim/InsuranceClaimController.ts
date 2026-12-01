@@ -298,8 +298,27 @@ export class InsuranceClaimController extends BaseController {
   /**
    * What CLAIM-it setup looks like from the app's side, with no secrets in the answer.
    */
+  claimitConfig = this.asyncHandler(async (_req: AuthRequest, res: Response) => {
+    return this.ok(res, await claimItClient.getSettings(), 'CLAIM-it configuration retrieved');
+  });
+
+  claimitUpdateConfig = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    try {
+      const result = await claimItClient.saveSettings({
+        baseUrl: req.body?.baseUrl,
+        username: req.body?.username,
+        password: req.body?.password,
+        format: req.body?.format,
+        enabled: req.body?.enabled === true,
+      });
+      return this.ok(res, result, 'CLAIM-it configuration saved');
+    } catch (err: any) {
+      return res.status(400).json({ success: false, message: err?.message || 'Could not save CLAIM-it configuration.' });
+    }
+  });
+
   claimitStatus = this.asyncHandler(async (_req: AuthRequest, res: Response) => {
-    return this.ok(res, claimItClient.getReadiness(), 'CLAIM-it status retrieved');
+    return this.ok(res, await claimItClient.getReadiness(), 'CLAIM-it status retrieved');
   });
 
   /**

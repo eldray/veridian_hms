@@ -19,7 +19,7 @@ export const createInsuranceClaimRoutes = () => {
   // Match the application access policy: Accounts manage claims and Doctors may
   // review them; other authenticated staff must not gain claim-wide access by
   // calling the API directly instead of using the role-gated frontend.
-  router.use(requireRole(['admin', 'accounts', 'doctor']));
+  router.use(requireRole(['admin', 'accounts', 'doctor', 'super_admin']));
 
   router.use('/batches', createClaimBatchRoutes());
 
@@ -45,6 +45,8 @@ export const createInsuranceClaimRoutes = () => {
   router.get('/attendance/:attendanceId', insuranceClaimController.getClaimByAttendanceId);
 
   // CLAIM-it (NHIS claims server). Registered above /:id so "claimit" is never read as a claim id.
+  router.get('/claimit/config', requireRole(['admin', 'super_admin']), insuranceClaimController.claimitConfig);
+  router.put('/claimit/config', requireRole(['admin', 'super_admin']), insuranceClaimController.claimitUpdateConfig);
   router.get('/claimit/status', requireRole(['admin', 'accounts']), insuranceClaimController.claimitStatus);
   router.post('/claimit/test-connection', requireRole(['admin', 'accounts']), insuranceClaimController.claimitTestConnection);
 

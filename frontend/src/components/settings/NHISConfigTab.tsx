@@ -44,6 +44,57 @@ export default function NHISConfigTab() {
   const [error, setError] = useState<string | null>(null);
   const facilityTypes = ['CHPS', 'Tertiary', 'Secondary', 'Primary', 'Clinic', 'Health_Center', 'Maternity_Home'];
 
+  const [claimItForm, setClaimItForm] = useState({ baseUrl: '', username: '', password: '', format: 'json' as 'json' | 'xml', enabled: false });
+  const [claimItPasswordConfigured, setClaimItPasswordConfigured] = useState(false);
+  const [claimItSaving, setClaimItSaving] = useState(false);
+  const [claimItTesting, setClaimItTesting] = useState(false);
+  const [claimItResult, setClaimItResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const loadClaimItConfig = async () => {
+    try {
+      const response = await api.get('/insurance-claims/claimit/config');
+      const data = response.data?.data || response.data;
+      setClaimItForm({ baseUrl: data.baseUrl || '', username: data.username || '', password: '', format: data.format === 'xml' ? 'xml' : 'json', enabled: Boolean(data.enabled) });
+      setClaimItPasswordConfigured(Boolean(data.passwordConfigured));
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to load CLAIM-it configuration');
+    }
+  };
+
+  const saveClaimItConfig = async () => {
+    setClaimItSaving(true);
+    setError(null);
+    try {
+      const response = await api.put('/insurance-claims/claimit/config', {
+        baseUrl: claimItForm.baseUrl,
+        username: claimItForm.username,
+        password: claimItForm.password || undefined,
+        format: claimItForm.format,
+        enabled: claimItForm.enabled,
+      });
+      const data = response.data?.data || response.data;
+      setClaimItForm({ baseUrl: data.baseUrl || '', username: data.username || '', password: '', format: data.format === 'xml' ? 'xml' : 'json', enabled: Boolean(data.enabled) });
+      setClaimItPasswordConfigured(Boolean(data.passwordConfigured));
+      success('CLAIM-it Settings Saved', 'The connection details have been stored securely.');
+    } catch (err: any) {
+      const message = err.response?.data?.message || 'Failed to save CLAIM-it settings';
+      setError(message);
+      toastError('CLAIM-it Save Failed', message);
+    } finally { setClaimItSaving(false); }
+  };
+
+  const testClaimItConnection = async () => {
+    setClaimItTesting(true);
+    setClaimItResult(null);
+    try {
+      const response = await api.post('/insurance-claims/claimit/test-connection');
+      const data = response.data?.data || response.data;
+      setClaimItResult({ ok: Boolean(data.ok), message: data.message || (data.ok ? 'Connection successful.' : 'Connection failed.') });
+    } catch (err: any) {
+      setClaimItResult({ ok: false, message: err.response?.data?.message || 'Could not test CLAIM-it connection.' });
+    } finally { setClaimItTesting(false); }
+  };
+
   const loadNHISConfig = async () => {
     setIsLoading(true);
     setError(null);
@@ -87,7 +138,7 @@ export default function NHISConfigTab() {
     } finally { setIsTesting(false); }
   };
 
-  useEffect(() => { loadNHISConfig(); }, []);
+  useEffect(() => { loadNHISConfig(); loadClaimItConfig(); }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,6 +198,51 @@ export default function NHISConfigTab() {
             <div><label className={labelCls}>Token Endpoint</label><input type="url" name="nhisApiTokenEndpoint" value={formData.nhisApiTokenEndpoint || ''} onChange={handleChange} className={inputCls} /></div>
             <div><label className={labelCls}>Eligibility Endpoint</label><input type="url" name="nhisApiEligibilityEndpoint" value={formData.nhisApiEligibilityEndpoint || ''} onChange={handleChange} className={inputCls} /></div>
             <div><label className={labelCls}>CCC Endpoint</label><input type="url" name="nhisApiCccEndpoint" value={formData.nhisApiCccEndpoint || ''} onChange={handleChange} className={inputCls} /></div>
+          </div>
+        </div>
+
+        <div className="bg-[var(--bg-card)] rounded-xl p-3 border border-[var(--border-color)] space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-semibold text-[var(--text-primary)]">CLAIM-it Claims Server</h4>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">Configure the NHIS claims adjudication server used when submitting finalized claims. These settings are separate from eligibility and CCC API credentials.</p>
+            </div>
+            <span className={`text-xs font-semibold rounded-full px-2 py-1 ${claimItForm.enabled ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'bg-[var(--bg-main)] text-[var(--text-secondary)]'}`}>{claimItForm.enabled ? 'Live submission enabled' : 'Live submission disabled'}</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="md:col-span-2">
+              <label className={labelCls}>CLAIM-it Server URL</label>
+              <input type="url" className={inputCls} value={claimItForm.baseUrl} onChange={e => setClaimItForm(v => ({ ...v, baseUrl: e.target.value }))} placeholder="https://claims-server.example" />
+              <p className="text-xs text-[var(--text-tertiary)] mt-1">Enter the server host or the /json-api or /xml-api endpoint.</p>
+            </div>
+            <div>
+              <label className={labelCls}>CLAIM-it Username</label>
+              <input type="text" autoComplete="off" className={inputCls} value={claimItForm.username} onChange={e => setClaimItForm(v => ({ ...v, username: e.target.value }))} />
+            </div>
+            <div>
+              <label className={labelCls}>CLAIM-it Password</label>
+              <input type="password" autoComplete="new-password" className={inputCls} value={claimItForm.password} onChange={e => setClaimItForm(v => ({ ...v, password: e.target.value }))} placeholder={claimItPasswordConfigured ? 'Saved securely — enter a new password to replace' : 'Enter CLAIM-it password'} />
+              <p className="text-xs text-[var(--text-tertiary)] mt-1">{claimItPasswordConfigured ? 'A password is already saved. Leave blank to keep it.' : 'Password has not been configured.'}</p>
+            </div>
+            <div>
+              <label className={labelCls}>Submission Format</label>
+              <select className={inputCls} value={claimItForm.format} onChange={e => setClaimItForm(v => ({ ...v, format: e.target.value as 'json' | 'xml' }))}>
+                <option value="json">JSON API</option>
+                <option value="xml">XML API</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-3 rounded-lg border border-[var(--border-color)] p-3">
+              <input id="claimit-enabled" type="checkbox" checked={claimItForm.enabled} onChange={e => setClaimItForm(v => ({ ...v, enabled: e.target.checked }))} className="h-4 w-4 accent-[var(--icon-cyan-text)]" />
+              <label htmlFor="claimit-enabled" className="text-sm text-[var(--text-primary)]">Enable live claim submission</label>
+            </div>
+          </div>
+          <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-3 text-xs text-[var(--text-secondary)]">
+            Credentials are encrypted before they are saved. The password is never displayed again. Testing only checks the CLAIM-it login/token handshake; it does not send or change claims. Keep live submission disabled until the connection and claim mapping have been verified.
+          </div>
+          {claimItResult && <div className={`rounded-lg border p-3 text-sm ${claimItResult.ok ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]'}`}>{claimItResult.message}</div>}
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-color)] pt-3">
+            <button type="button" onClick={testClaimItConnection} disabled={claimItTesting || !claimItPasswordConfigured} className="px-3 py-1.5 border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-primary)] disabled:opacity-50">{claimItTesting ? 'Testing...' : 'Test Saved Connection'}</button>
+            <button type="button" onClick={saveClaimItConfig} disabled={claimItSaving} className="px-4 py-1.5 rounded-lg text-sm font-medium bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] disabled:opacity-50">{claimItSaving ? 'Saving...' : 'Save CLAIM-it Settings'}</button>
           </div>
         </div>
 

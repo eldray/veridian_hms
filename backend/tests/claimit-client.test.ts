@@ -48,12 +48,12 @@ describe('CLAIM-it client configuration', () => {
     clearEnv();
     vi.resetModules();
     const { ClaimItClient } = await import('../src/modules/insuranceClaim/claimit/ClaimItClient');
-    const readiness = new ClaimItClient().getReadiness();
+    const readiness = await new ClaimItClient().getReadiness();
 
     expect(readiness.configured).toBe(false);
-    expect(readiness.message).toContain('CLAIMIT_BASE_URL');
-    expect(readiness.message).toContain('CLAIMIT_USERNAME');
-    expect(readiness.message).toContain('CLAIMIT_PASSWORD');
+    expect(readiness.message).toContain('server URL');
+    expect(readiness.message).toContain('username');
+    expect(readiness.message).toContain('password');
     expect(readiness.message).not.toContain('hms-secret');
   });
 
@@ -70,15 +70,15 @@ describe('CLAIM-it client configuration', () => {
 
   it('picks the API mount that matches the configured format', async () => {
     const xml = await freshClient({ CLAIMIT_FORMAT: 'xml' });
-    expect(xml.client.getReadiness().baseUrl).toBe('http://localhost:31719/xml-api');
+    expect((await xml.client.getReadiness()).baseUrl).toBe('http://localhost:31719/xml-api');
 
     const json = await freshClient({ CLAIMIT_FORMAT: 'json' });
-    expect(json.client.getReadiness().baseUrl).toBe('http://localhost:31719/json-api');
+    expect((await json.client.getReadiness()).baseUrl).toBe('http://localhost:31719/json-api');
   });
 
   it('keeps a mount the operator already spelled out instead of appending a second one', async () => {
     const { client } = await freshClient({ CLAIMIT_BASE_URL: 'https://claims.hospital.gov.gh/json-api', CLAIMIT_FORMAT: 'xml' });
-    expect(client.getReadiness().baseUrl).toBe('https://claims.hospital.gov.gh/json-api');
+    expect((await client.getReadiness()).baseUrl).toBe('https://claims.hospital.gov.gh/json-api');
   });
 });
 
