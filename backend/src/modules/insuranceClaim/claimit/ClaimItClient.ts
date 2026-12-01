@@ -208,9 +208,11 @@ export const parseClaimItXmlReport = (xml: string): ClaimItReport | null => {
     .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
     .trim();
+  const innerXml = (source: string, name: string): string | undefined =>
+    source.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>', 'i'))?.[1];
   const tag = (source: string, name: string): string | undefined => {
-    const match = source.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>', 'i'));
-    return match ? decode(match[1].replace(/<[^>]+>/g, ' ')) : undefined;
+    const value = innerXml(source, name);
+    return value == null ? undefined : decode(value.replace(/<[^>]+>/g, ' '));
   };
   const numeric = (source: string, name: string): number | undefined => {
     const value = tag(source, name);
@@ -219,7 +221,7 @@ export const parseClaimItXmlReport = (xml: string): ClaimItReport | null => {
     return Number.isFinite(parsed) ? parsed : undefined;
   };
   const issueList = (source: string, container: string): ClaimItValidationIssue[] => {
-    const body = tag(source, container) ?? '';
+    const body = innerXml(source, container) ?? '';
     const entries = [...body.matchAll(/<(?:entry|error|warning)\b[^>]*>([\s\S]*?)<\/(?:entry|error|warning)\s*>/gi)];
     return entries.map((entry) => ({
       code: tag(entry[1], 'code') ?? '',
@@ -227,7 +229,7 @@ export const parseClaimItXmlReport = (xml: string): ClaimItReport | null => {
       help: tag(entry[1], 'help') ?? '',
     })).filter((item) => item.code || item.info || item.help);
   };
-  const claimsBody = tag(xml, 'claims') ?? '';
+  const claimsBody = innerXml(xml, 'claims') ?? '';
   const rows = [...claimsBody.matchAll(/<claim\b[^>]*>([\s\S]*?)<\/claim\s*>/gi)].map((match, index) => {
     const source = match[1];
     return {
