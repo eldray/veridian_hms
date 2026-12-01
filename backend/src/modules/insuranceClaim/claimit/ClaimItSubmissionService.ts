@@ -108,7 +108,7 @@ const findReportLine = (report: ClaimItReport, claimNumber: string): ClaimItRepo
 const classifyLine = (line: ClaimItReportClaim | null, report: ClaimItReport): ClaimItOutcomeValue => {
   if (!line) {
     // No line for this claim: nothing was validated, so nothing may be reported as saved.
-    return Number(report.failedClaims ?? 0) > 0 ? 'error' : 'unknown';
+    return 'unknown';
   }
   const outcome = String(line.outcome ?? '').trim().toUpperCase();
   if (outcome.startsWith('ERROR') || outcome.startsWith('FAIL')) return 'error';
