@@ -619,12 +619,25 @@ export default function DispensePatient() {
         });
         success('Medication removed', 'The returned stock has been restored and the stock correction recorded.');
       } else {
-        await updateMedicationStatus(attendance.id, medication.id, {
+        const response = await updateMedicationStatus(attendance.id, medication.id, {
           quantity: payload.quantity,
           returnConfirmed: payload.returnConfirmed,
           returnReason: payload.returnReason,
         });
-        success('Quantity updated', 'The stock ledgers and dispensing record have been adjusted.');
+        const adjustment = response?.data?.financialAdjustment;
+        if (Number(adjustment?.refundAmount) > 0) {
+          success(
+            'Quantity updated',
+            `GHS ${Number(adjustment.refundAmount).toFixed(2)} refund recorded against the original payment. Accounts should complete the payout using the original payment method.`,
+          );
+        } else if (Number(adjustment?.amountAdded) > 0) {
+          success(
+            'Quantity updated',
+            `GHS ${Number(adjustment.amountAdded).toFixed(2)} added to the medication charge and the patient's outstanding balance recalculated.`,
+          );
+        } else {
+          success('Quantity updated', 'The stock and dispensing records have been adjusted.');
+        }
       }
       setCorrectionModal(null);
       await Promise.all([getStockItems(), calculateBill(attendance.id)]);
