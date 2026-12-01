@@ -27,7 +27,7 @@ export interface StockAvailability {
 }
 
 export interface AvailabilityResult {
-  /** Null when the signed-in staff member has no department — they cannot hand over at all. */
+  /** Null when no active Pharmacy department is configured. */
   department: { id: string; name: string } | null;
   items: Record<string, StockAvailability>;
 }
@@ -100,7 +100,7 @@ export async function availabilityFor(
     promised.set(row.stockItemId, (promised.get(row.stockItemId) ?? 0) + row.quantity);
   });
 
-  const storeName = pharmacy.name;
+  const storeName = pharmacy?.name ?? 'Pharmacy';
   const itemsOut: Record<string, StockAvailability> = {};
   items.forEach((item) => {
     const layers: Array<{ value: number; label: StockAvailability['limitedBy'] }> = [
