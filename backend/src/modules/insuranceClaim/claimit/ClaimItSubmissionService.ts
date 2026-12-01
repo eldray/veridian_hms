@@ -444,7 +444,7 @@ export class ClaimItSubmissionService {
       if (!latest.has(row.claimId)) latest.set(row.claimId, row);
     }
     const latestRequestId = rows[0]?.requestId ?? null;
-    const latestReportRows = latestRequestId ? rows.filter((row) => row.requestId === latestRequestId) : [];
+    const latestReportRows = latestRequestId ? rows.filter((row: any) => row.requestId === latestRequestId) : [];
     return {
       batchNumber: String(batch.batchNumber),
       claims: batch.claims.map((claim: any) => {
