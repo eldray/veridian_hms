@@ -896,10 +896,12 @@ export default function DispensePatient() {
               className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${medicationSectionTab === 'medications' ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
               Prescribed Medications <span className="ml-1 inline-block opacity-75">({prescriptions.length})</span>
             </button>
-            <button type="button" onClick={() => setMedicationSectionTab('consumables')}
-              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${medicationSectionTab === 'consumables' ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
-              Consumables Issued <span className="ml-1 inline-block opacity-75">({consumableUses.length})</span>
-            </button>
+            {!isCounterTicket ? (
+              <button type="button" onClick={() => setMedicationSectionTab('consumables')}
+                className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${medicationSectionTab === 'consumables' ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
+                Consumables Issued <span className="ml-1 inline-block opacity-75">({consumableUses.length})</span>
+              </button>
+            ) : null}
           </div>
           {medicationSectionTab === 'medications' && (
           <Card
@@ -994,7 +996,7 @@ export default function DispensePatient() {
           </Card>
 
           )}
-          {medicationSectionTab === 'consumables' && (
+          {!isCounterTicket && medicationSectionTab === 'consumables' && (
           <Card
             padded={false}
             icon={Package}
@@ -1247,7 +1249,7 @@ export default function DispensePatient() {
         />
       )}
 
-      {attendance && (
+      {attendance && !isCounterTicket && (
         <ConsumableModal
           isOpen={isConsumableModalOpen}
           onClose={() => { setIsConsumableModalOpen(false); setEditingConsumable(null); }}
