@@ -103,7 +103,7 @@ export const compareAttendanceQueueRows = <T extends { status?: string | null; d
 };
 
 /** Visits closed, in every sense of the word — nothing a worklist should keep offering as work. */
-export const CLOSED_ATTENDANCE_STATUSES = ['completed', 'discharged', 'referred', 'absconded', 'cancelled'];
+export const CLOSED_ATTENDANCE_STATUSES = ['completed', 'discharged', 'referred', 'absconded', 'expired', 'cancelled'];
 
 /** An investigation asked for but never answered: the reason a closed visit shows on the warning tab. */
 export const UNANSWERED_INVESTIGATION = {
