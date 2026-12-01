@@ -200,10 +200,10 @@ export class ClaimItClient {
     // { token: "..." }. Axios leaves XML responses as strings, so reading
     // data.token directly incorrectly reports valid XML logins as bad credentials.
     const responseText = typeof data === 'string' ? data : '';
-    const xmlTokenMatch = responseText.match(/<(?:[\\w.-]+:)?token\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?token\\s*>/i);
+    const xmlTokenMatch = responseText.match(/<(?:[\w.-]+:)?token\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?token\s*>/i);
     const xmlToken = xmlTokenMatch?.[1]
-      ?.replace(/^\\s*<!\\[CDATA\\[/i, '')
-      .replace(/\\]\\]>\\s*$/i, '')
+      ?.replace(/^\s*<!\[CDATA\[/i, '')
+      .replace(/\]\]>\s*$/i, '')
       .trim();
     const token = typeof data?.token === 'string' ? data.token.trim() : xmlToken;
     const failed = data?.success === false || data?.failed === true ||
