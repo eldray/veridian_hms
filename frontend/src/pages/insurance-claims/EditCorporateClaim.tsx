@@ -632,7 +632,7 @@ export default function EditCorporateClaim() {
   };
 
   const handleSave = async (): Promise<boolean> => {
-    if (!canEditClaim) return false;
+    if (!isDraft && !canEditClaim) return false;
     if (creditWarning && !(await confirmDialog({
       title: 'Credit limit exceeded',
       message: `This claim (GHS ${finalAmount.toFixed(2)}) exceeds the available credit of GHS ${availableCredit.toFixed(2)}. Continue anyway?`,
