@@ -78,7 +78,7 @@ export class CounterService extends BaseService {
    */
   async stockAvailability(stockItemIds: string[], userId: string) {
     const actorId = await this.encounters.requireActorId(userId);
-    return availabilityFor(this.prisma, actorId, stockItemIds);
+    return availabilityFor(this.prisma, stockItemIds);
   }
 
   async createTicket(input: CreateTicketInput, userId: string) {
