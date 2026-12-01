@@ -574,7 +574,7 @@ export default function ScansEntry() {
   const totalScans = scansList.length;
 
   return (
-    <div className="space-y-5 p-4 sm:p-6">
+    <div className="space-y-6 p-6">
       {/* ── HEADER ── */}
       <PageHeader
         title="Scans Management"

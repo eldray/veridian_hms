@@ -679,7 +679,7 @@ export default function DispensePatient() {
   const handleBack = useSmartBack('/dashboard/pharmacy');
 
   if (isLoading) return (
-    <div className="space-y-4">
+    <div className="space-y-6 p-6">
       <PageHeader title="Dispense Medications" icon={Pill} accent="green" onBack={handleBack} />
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
@@ -693,7 +693,7 @@ export default function DispensePatient() {
   // Direct entry starts without a patient until one is picked in the selector; only a
   // patient named in the route that failed to load is an error.
   if (!patient && id) return (
-    <div className="space-y-4">
+    <div className="space-y-6 p-6">
       <PageHeader title="Dispense Medications" icon={Pill} accent="green" onBack={handleBack} />
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-10">
@@ -709,7 +709,7 @@ export default function DispensePatient() {
   const patientName = patient ? getPatientName(patient) : '';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 p-6">
 
       {/* ── HEADER ──────────────────────────────────────────────────────── */}
       <PageHeader
