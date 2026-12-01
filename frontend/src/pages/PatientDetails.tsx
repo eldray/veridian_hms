@@ -916,7 +916,7 @@ export default function PatientDetails() {
                     <ul className="space-y-1.5">{selectedAttendance.medications.map((m: Medication, i: number) => (
                       <li key={i} className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-2">
                         <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-[var(--text-primary)]">{m.name}</span><StatusBadge status={m.status} /></div>
-                        <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{[m.dosage, m.frequency, m.duration].filter(Boolean).join(' · ') || 'No dosage info'}</p>
+                        <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{formatPrescriptionDisplay(m.dosage, m.frequency, m.duration) || 'No dosage info'}</p>
                         {m.instructions && (<p className="mt-1 text-[11px] leading-relaxed text-[var(--text-tertiary)]">Instructions: {m.instructions}</p>)}
                       </li>))}
                     </ul>
