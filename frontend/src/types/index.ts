@@ -975,6 +975,7 @@ export interface VitalsEntry {
   spo2?: number;
   weight?: number;
   height?: number;
+  muac?: number;
   notes?: string;
 }
 
