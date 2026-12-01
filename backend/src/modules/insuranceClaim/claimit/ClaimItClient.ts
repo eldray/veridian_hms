@@ -17,6 +17,8 @@
 // 'skipped' and the claim keeps its existing manual XML route, so the app stays usable end to end.
 
 import axios from 'axios';
+import crypto from 'crypto';
+import prisma from '../../../core/database/prisma.client';
 import { config } from '../../../config';
 import type { ClaimItClaim } from './ClaimItClaimBuilder';
 
@@ -82,45 +84,73 @@ export const scrubCredentials = (text: string): string =>
     .replace(/(username|password)=[^&\s"']*/gi, '$1=[hidden]')
     .replace(/\/\/[^/\s:@]+:[^/\s@]+@/g, '//[hidden]@');
 
-const resolveConfig = (): ResolvedConfig | null => {
-  const configuredOrigin = (process.env.CLAIMIT_BASE_URL || '').replace(/\/+$/, '');
-  const username = process.env.CLAIMIT_USERNAME || '';
-  const password = process.env.CLAIMIT_PASSWORD || '';
-  if (!configuredOrigin || !username || !password) return null;
-
-  const format: 'xml' | 'json' = (process.env.CLAIMIT_FORMAT || 'json').toLowerCase() === 'xml' ? 'xml' : 'json';
-  // Point CLAIMIT_BASE_URL at the host, or straight at one mount if the facility reverse-proxies it.
-  const alreadyMounted = MOUNTS.some((mount) => configuredOrigin.toLowerCase().endsWith(mount));
-  const origin = alreadyMounted
-    ? configuredOrigin.replace(/\/(json|xml)-api$/i, '')
-    : configuredOrigin;
-  const baseUrl = alreadyMounted ? configuredOrigin : `${origin}${format === 'xml' ? '/xml-api' : '/json-api'}`;
-
-  return {
-    origin,
-    baseUrl,
-    username,
-    password,
-    format,
-    timeoutMs: Math.max(1000, parseInt(process.env.CLAIMIT_TIMEOUT_MS || '30000', 10) || 30000),
-    // The API returns no expiry, so the token is treated as short-lived and re-fetched on a 401.
-    tokenTtlMs: Math.max(60_000, parseInt(process.env.CLAIMIT_TOKEN_TTL_MS || '900000', 10) || 900000),
-  };
+const decryptStoredPassword = (value: string | null | undefined): string => {
+  if (!value) return '';
+  try {
+    const [version, ivHex, tagHex, encryptedHex] = value.split(':');
+    if (version !== 'v1' || !ivHex || !tagHex || !encryptedHex || !process.env.JWT_SECRET) return '';
+    const key = crypto.createHash('sha256').update(process.env.JWT_SECRET).digest();
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'));
+    decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+    return Buffer.concat([decipher.update(Buffer.from(encryptedHex, 'hex')), decipher.final()]).toString('utf8');
+  } catch { return ''; }
 };
 
+const encryptStoredPassword = (value: string): string => {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be configured before saving CLAIM-it credentials.');
+  const iv = crypto.randomBytes(12);
+  const key = crypto.createHash('sha256').update(process.env.JWT_SECRET).digest();
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  return ['v1', iv.toString('hex'), cipher.getAuthTag().toString('hex'), encrypted.toString('hex')].join(':');
+};
+
+const resolveConfig = async (): Promise<ResolvedConfig | null> => {
+  const hospital = await prisma.hospital.findFirst({ where: { isActive: true }, select: { claimItBaseUrl: true, claimItUsername: true, claimItPasswordEncrypted: true, claimItFormat: true } }).catch(() => null);
+  const configuredOrigin = (hospital?.claimItBaseUrl || process.env.CLAIMIT_BASE_URL || '').replace(/\/+$/, '');
+  const username = hospital?.claimItUsername || process.env.CLAIMIT_USERNAME || '';
+  const password = decryptStoredPassword(hospital?.claimItPasswordEncrypted) || process.env.CLAIMIT_PASSWORD || '';
+  if (!configuredOrigin || !username || !password) return null;
+  const format: 'xml' | 'json' = (hospital?.claimItFormat || process.env.CLAIMIT_FORMAT || 'json').toLowerCase() === 'xml' ? 'xml' : 'json';
+  const alreadyMounted = MOUNTS.some((mount) => configuredOrigin.toLowerCase().endsWith(mount));
+  const origin = alreadyMounted ? configuredOrigin.replace(/\/(json|xml)-api$/i, '') : configuredOrigin;
+  const baseUrl = alreadyMounted ? configuredOrigin : `${origin}${format === 'xml' ? '/xml-api' : '/json-api'}`;
+  return { origin, baseUrl, username, password, format, timeoutMs: Math.max(1000, parseInt(process.env.CLAIMIT_TIMEOUT_MS || '30000', 10) || 30000), tokenTtlMs: Math.max(60000, parseInt(process.env.CLAIMIT_TOKEN_TTL_MS || '900000', 10) || 900000) };
+};
 const httpError = (message: string, statusCode: number, extra?: Record<string, unknown>): Error & { statusCode: number } =>
   Object.assign(new Error(scrubCredentials(message)), { statusCode, ...(extra || {}) });
 
 export class ClaimItClient {
   private tokenCache: { token: string; expiresAt: number } | null = null;
 
-  static isConfigured(): boolean {
-    return resolveConfig() !== null;
+  async getSettings() {
+    const hospital = await prisma.hospital.findFirst({ where: { isActive: true }, select: { claimItBaseUrl: true, claimItUsername: true, claimItPasswordEncrypted: true, claimItFormat: true, claimItEnabled: true } });
+    return { baseUrl: hospital?.claimItBaseUrl || process.env.CLAIMIT_BASE_URL || '', username: hospital?.claimItUsername || process.env.CLAIMIT_USERNAME || '', passwordConfigured: Boolean(hospital?.claimItPasswordEncrypted || process.env.CLAIMIT_PASSWORD), format: hospital?.claimItFormat || process.env.CLAIMIT_FORMAT || 'json', enabled: hospital ? hospital.claimItEnabled : config.claimit.ENABLED };
   }
 
+  async saveSettings(input: { baseUrl: string; username: string; password?: string; format: 'xml' | 'json'; enabled: boolean }) {
+    const baseUrl = String(input.baseUrl || '').trim().replace(/\/+$/, '');
+    const username = String(input.username || '').trim();
+    if (baseUrl) { let parsed: URL; try { parsed = new URL(baseUrl); } catch { throw new Error('Enter a valid CLAIM-it server URL.'); } if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('CLAIM-it URL must use HTTP or HTTPS.'); }
+    if (input.format !== 'xml' && input.format !== 'json') throw new Error('CLAIM-it format must be JSON or XML.');
+    if (input.enabled && (!baseUrl || !username)) throw new Error('Enter the CLAIM-it URL and username before enabling live submissions.');
+    const hospital = await prisma.hospital.findFirst({ where: { isActive: true }, select: { id: true, claimItPasswordEncrypted: true } });
+    if (!hospital) throw new Error('Hospital details must be configured before CLAIM-it can be set up.');
+    const password = String(input.password || '');
+    const encryptedPassword = password ? encryptStoredPassword(password) : hospital.claimItPasswordEncrypted;
+    if (input.enabled && !encryptedPassword && !process.env.CLAIMIT_PASSWORD) throw new Error('Enter the CLAIM-it password before enabling live submissions.');
+    await prisma.hospital.update({ where: { id: hospital.id }, data: { claimItBaseUrl: baseUrl || null, claimItUsername: username || null, claimItPasswordEncrypted: encryptedPassword, claimItFormat: input.format, claimItEnabled: Boolean(input.enabled) } });
+    this.forgetToken();
+    return this.getSettings();
+  }
+
+  async getReadiness(): Promise<ClaimItReadiness> {
+    const cfg = await resolveConfig();
+    const settings = await this.getSettings();
+    const enabled = settings.enabled;
   /** For a status screen: what is set up, and what is missing, without ever naming the secret. */
   getReadiness(): ClaimItReadiness {
-    const cfg = resolveConfig();
+    const cfg = await resolveConfig();
     const enabled = config.claimit.ENABLED;
     if (cfg) {
       return {
@@ -222,11 +252,11 @@ export class ClaimItClient {
    */
   async submitClaims(claims: ClaimItClaim[], xml: string): Promise<ClaimItReport> {
     const cfg = resolveConfig();
-    if (!cfg) throw httpError(this.getReadiness().message, 503);
+    if (!cfg) throw httpError((await this.getReadiness()).message, 503);
     // Master switch, so a facility that has credentials loaded but is not ready to submit live
     // cannot send a claim by pressing the wrong button. testConnection is allowed regardless:
     // checking the handshake is how the operator earns the right to turn this on.
-    if (!config.claimit.ENABLED) {
+    if (!(await this.getSettings()).enabled) {
       throw httpError('CLAIM-it sending is switched off. Set CLAIMIT_ENABLED=true once you are ready to submit claims to NHIS; the XML download still works.', 503);
     }
 
@@ -306,7 +336,7 @@ export class ClaimItClient {
    */
   async testConnection(): Promise<{ ok: boolean; message: string }> {
     const cfg = resolveConfig();
-    if (!cfg) return { ok: false, message: this.getReadiness().message };
+    if (!cfg) return { ok: false, message: (await this.getReadiness()).message };
     try {
       await this.accessToken(cfg);
       return { ok: true, message: `Signed in to CLAIM-it at ${cfg.baseUrl}.` };
