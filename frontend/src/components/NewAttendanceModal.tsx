@@ -9,7 +9,7 @@ import { useCorporateStore } from '../store/corporateStore';
 import { useAuthStore } from '../store/authStore';
 import { useToast } from '../store/toastStore';
 import { describeApiError } from '../utils/apiError';
-import { verifyNHISEligibility, manualVerifyNHISMembership, generateCCC, getUsers } from '../api';
+import { verifyNHISEligibility, manualVerifyNHISMembership, generateCCC } from '../api';
 import { X, Save, User, CheckCircle, CreditCard, Tag, Shield, Building, AlertCircle, Calendar, Clock, FileText, Stethoscope, Syringe, Mars, Venus, FolderOpen, Phone, ClipboardList } from 'lucide-react';
 import type { AttendanceType, PaymentMode } from '../types';
 import ComplaintInput from './ComplaintInput';
@@ -44,11 +44,7 @@ export default function NewAttendanceModal({
   const { providers: insuranceProviders, getInsuranceProviders } = useInsuranceStore();
   const { corporateAccounts, getCorporateAccounts } = useCorporateStore();
   const { success, error } = useToast();
-  const { user, hasRole } = useAuthStore();
-  const currentUserIsClinician = ['doctor', 'nurse', 'midwife'].includes(String(user?.role || '').toLowerCase());
-  const canAssignResponsibleProvider = hasRole(['admin', 'super_admin']) && !currentUserIsClinician;
-  const [clinicalProviders, setClinicalProviders] = useState<any[]>([]);
-  const [selectedProviderId, setSelectedProviderId] = useState(currentUserIsClinician ? String(user?.id || '') : '');
+  const { user } = useAuthStore();
 
   const [attendanceType, setAttendanceType] = useState<AttendanceType>(initialAttendanceType || 'emergency_acute');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(initialPaymentMode || 'cash');
@@ -89,22 +85,6 @@ export default function NewAttendanceModal({
 
   const getPatientFullName = getPatientName;
   useEffect(() => { if (initialAttendanceType) setAttendanceType(initialAttendanceType); }, [initialAttendanceType]);
-  useEffect(() => {
-    if (currentUserIsClinician && user?.id && !isEditMode) setSelectedProviderId(String(user.id));
-  }, [currentUserIsClinician, user?.id, isEditMode]);
-
-  useEffect(() => {
-    if (!isEditMode || !canAssignResponsibleProvider) return;
-    let active = true;
-    getUsers().then((users: any[]) => {
-      if (!active) return;
-      setClinicalProviders((Array.isArray(users) ? users : []).filter((staff: any) =>
-        staff?.isActive !== false && ['doctor', 'nurse', 'midwife'].includes(String(staff?.role || '').toLowerCase())
-      ));
-    }).catch((loadError) => console.error('Could not load responsible clinicians:', loadError));
-    return () => { active = false; };
-  }, [isEditMode, canAssignResponsibleProvider]);
-
   // Load insurance providers
   useEffect(() => {
     getInsuranceProviders().catch(console.error);
@@ -167,7 +147,6 @@ export default function NewAttendanceModal({
       setNhisExpiryInput(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate ? String(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate).slice(0, 10) : '');
       setResolvedCorporateAccountId(corporateAccountId || attendanceData.corporateAccountId || attendanceData.patient?.corporateAccountId || attendanceData.patient?.employer?.corporateAccountId || '');
       setComplaints(attendanceData.complaints || '');
-      setSelectedProviderId(String(attendanceData.providerId || attendanceData.Provider?.id || attendanceData.provider?.id || ''));
 
       const pid = attendanceData.patientId || patientId;
       if (pid) {
@@ -406,8 +385,6 @@ export default function NewAttendanceModal({
       complaints: complaints.trim() || (attendanceType === 'immunization' ? 'Routine immunization / vaccination' : 'No complaints recorded'),
       createdById: isEditMode ? attendanceData.createdById : user.id,
       ...(isEditMode && { updatedById: user.id }),
-      ...(!isEditMode && currentUserIsClinician ? { providerId: user.id } : {}),
-      ...(isEditMode && canAssignResponsibleProvider ? { providerId: selectedProviderId || null } : {}),
       ...(!isEditMode ? { status: 'pending' } : {}),
     };
 
@@ -661,28 +638,6 @@ export default function NewAttendanceModal({
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-
-            {/* Responsible clinician assignment is an administrative correction, not a status change. */}
-            {isEditMode && canAssignResponsibleProvider && (
-              <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] mb-1">Responsible Clinician</h3>
-                <p className="text-xs text-[var(--text-tertiary)] mb-2">Assign the active doctor, nurse or midwife accountable for this OPD visit.</p>
-                <select
-                  value={selectedProviderId}
-                  onChange={(e) => setSelectedProviderId(e.target.value)}
-                  className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm"
-                  disabled={isLoading}
-                >
-                  <option value="">Select responsible clinician</option>
-                  {clinicalProviders.map((provider) => (
-                    <option key={provider.id} value={provider.id}>{provider.fullName || provider.name || provider.username} · {String(provider.role).replace(/_/g, ' ')}</option>
-                  ))}
-                </select>
-                {selectedProviderId && !clinicalProviders.some((provider) => provider.id === selectedProviderId) && (
-                  <p className="mt-1 text-xs text-[var(--icon-yellow-text)]">The currently assigned clinician is not in the active clinician list. Select an active clinician to replace them.</p>
-                )}
-              </div>
-            )}
 
             {/* Payment Mode Selection */}
             <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
