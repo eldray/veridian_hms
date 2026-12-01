@@ -1708,6 +1708,10 @@ export const abscondFromEncounter = (
 ) =>
   api.post(`/encounters/${encounterId}/abscond`, data).then(r => r.data?.data ?? r.data);
 
+export const recordDeathFromEncounter = (encounterId: string, data: {
+  deathDateTime: string; deathLocation: string; deathCause?: string; notes?: string;
+}) => api.post(`/encounters/${encounterId}/death`, data).then(r => r.data?.data ?? r.data);
+
 export const completeEncounter = (encounterId: string) =>
   api.post(`/encounters/${encounterId}/complete`).then(r => r.data?.data ?? r.data);
 
