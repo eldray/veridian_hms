@@ -1931,7 +1931,9 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         const priceField = med.Attendance?.paymentMode === 'nhis' && med.ServiceCatalog?.isNHISCovered === true ? 'nhisPrice'
           : med.Attendance?.paymentMode === 'private_insurance' ? 'insurancePrice'
             : med.Attendance?.paymentMode === 'corporate' ? 'corporatePrice' : 'cashPrice';
-        const dispensedUnitPrice = Number(activePricing[priceField]);
+        const configuredPrice = Number(activePricing[priceField]);
+        const dispensedUnitPrice = ['private_insurance', 'corporate'].includes(String(med.Attendance?.paymentMode)) && configuredPrice <= 0
+          ? Number(activePricing.cashPrice) : configuredPrice;
         if (!Number.isFinite(dispensedUnitPrice) || dispensedUnitPrice < 0) {
           throw new ValidationError('The configured selling price for this payer is invalid.');
         }
