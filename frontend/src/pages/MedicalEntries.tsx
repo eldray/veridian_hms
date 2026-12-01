@@ -1568,13 +1568,10 @@ const getActionButtons = () => {
 const category = currentAttendance?.encounterCategory;
 const status = currentAttendance?.status;
 const admissionType = currentAttendance?.admissionType;
-if (status === 'discharged' || status === 'completed') {
-return (
-<button type="button" onClick={handleReferPatient}
-className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] transition-all">
-<Send className="w-3.5 h-3.5" /> Refer patient
-</button>
-);
+// Every terminal attendance outcome is closed. Do not offer another admission,
+// detention, day-surgery or referral action on the same attendance.
+if (['completed', 'discharged', 'referred', 'absconded', 'expired', 'cancelled'].includes(String(status))) {
+return null;
 }
 if (category === 'ipd' && admissionType === 'detention_observation') {
 return (
