@@ -101,6 +101,17 @@ describe('CLAIM-it claim payload', () => {
     expect(findClaimItBlockers(claim, claimGdrgCodes(raw))).toEqual([]);
   });
 
+  it('falls back to the assigned attendance clinician licence when claim lines have no clinician', () => {
+    const raw = claimFixture({
+      Attendance: {
+        ...claimFixture().Attendance,
+        User_Attendance_providerIdToUser: { fullName: 'Attending Clinician', licenseNumber: 'DVA-ATT-0042' },
+      },
+      items: claimFixture().items.map((item: any) => ({ ...item, clinician: '', prescriberNo: '' })),
+    });
+    expect(buildClaimItClaim(raw).physicianID).toBe('DVA-ATT-0042');
+  });
+
   it('uses the explicit physician identifier saved in claim metadata', () => {
     const claim = buildClaimItClaim(claimFixture({
       metadata: { physicianId: 'DVA-CLIN-009' },
