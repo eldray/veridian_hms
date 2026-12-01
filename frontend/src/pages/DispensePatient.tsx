@@ -385,17 +385,19 @@ export default function DispensePatient() {
   }, [worklistView, worklistDateFrom, worklistDateTo, id]);
 
   const openQueuedVisit = (row: QueuedVisit) => {
-    navigate(`/dashboard/dispense/${row.patientId}`, {
+    navigate(row.patientId ? `/dashboard/dispense/${row.patientId}` : '/dashboard/dispense', {
       state: {
         patient: {
-          id: row.patientId,
+          id: row.patientId || undefined,
           name: row.name,
           imageUrl: row.imageUrl,
           folderNumber: row.folderNumber,
           age: row.age,
           gender: row.gender,
+          isCounter: !row.patientId,
         },
         attendanceId: row.attendanceId,
+        counterTicketId: !row.patientId ? row.attendanceId : undefined,
       },
     });
   };
@@ -431,7 +433,7 @@ export default function DispensePatient() {
       if (!foundPatient) setAllAttendances(patientAtts);
       if (foundPatient) {
         setPatient(foundPatient);
-        setSelectedPatientId(foundPatient.id);
+        setSelectedPatientId(foundPatient.id || '');
         setAllAttendances(patientAtts);
         const initId = (location.state as any)?.attendanceId;
         const pick = initId
