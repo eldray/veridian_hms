@@ -131,10 +131,10 @@ const memberNumber = (patient: any): string => {
 
 /** Keep only the NHIS prescription fields accepted in the medicine XML. */
 const nhisPrescriptionText = (value: unknown): string => String(value ?? '')
-  .split(/\\s*(?:·| X )\\s*/i)
-  .filter((part) => !/^(?:Route|Instructions|Quantity unit):\\s*/i.test(part.trim()))
+  .split(/\s*(?:·| X )\s*/i)
+  .filter((part) => !/^(?:Route|Instructions|Quantity unit):\s*/i.test(part.trim()))
   .join(' ')
-  .replace(/\\s+/g, ' ')
+  .replace(/\s+/g, ' ')
   .trim();
 
 
