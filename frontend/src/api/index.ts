@@ -1444,10 +1444,35 @@ export interface ClaimItReportCounters {
   totalCost?: number;
 }
 
+export interface ClaimItSubmissionPayload {
+  claimID: string;
+  claimCheckCode: string;
+  preAuthorizationCodes: string;
+  physicianID: string;
+  memberNo: string;
+  surname: string;
+  otherNames: string;
+  dateOfBirth: string;
+  gender: string;
+  hospitalRecNo: string;
+  typeOfService: string;
+  typeOfAttendance: string;
+  serviceOutcome: string;
+  dateOfService: string[];
+  specialtyAttended: string[];
+  principalGDRG: string;
+  diagnosis: Array<{ gdrgCode: string; icd10: string; diagnosis: string }>;
+  medicine: Array<{ medicineCode: string; dispensedQty: number; serviceDate: string; prescription: { unparsed: string } }>;
+  investigation: Array<{ serviceDate: string; gdrgCode: string }>;
+  procedure: Array<{ serviceDate: string; gdrgCode: string; icd10: string; diagnosis: string }>;
+  includesPharmacy: string;
+}
+
 export interface ClaimItSubmissionResult {
   submissionId: string | null;
   claimId: string;
   claimNumber: string;
+  payload: ClaimItSubmissionPayload;
   outcome: ClaimItOutcome;
   attemptNo: number;
   cost: string | null;
@@ -1489,6 +1514,7 @@ export interface ClaimItSubmissionRow {
   id: string;
   claimId: string;
   claimNumber?: string | null;
+  payload?: ClaimItSubmissionPayload | null;
   batchId: string | null;
   attemptNo: number;
   outcome: ClaimItOutcome;
