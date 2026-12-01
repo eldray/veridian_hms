@@ -104,6 +104,12 @@ interface NhisMedicineQuote {
   quantity: number;
   date: string;
   prescription: string;
+  strength?: string;
+  dosage?: string;
+  frequency?: string;
+  duration?: string;
+  route?: string;
+  instructions?: string;
   unitPrice: number;
   lineTotal: number;
   cashPrice?: number;
