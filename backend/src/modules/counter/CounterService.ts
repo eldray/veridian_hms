@@ -77,7 +77,7 @@ export class CounterService extends BaseService {
    * caller gets department: null and hides the hand-over step rather than guessing.
    */
   async stockAvailability(stockItemIds: string[], userId: string) {
-    const actorId = await this.encounters.requireActorId(userId);
+    await this.encounters.requireActorId(userId);
     return availabilityFor(this.prisma, stockItemIds);
   }
 
