@@ -21,7 +21,7 @@ import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { ConsumableModal } from '../components/medical-entries/modals/ConsumableModal';
 import { ConsumableUsesPanel } from '../components/medical-entries/ConsumableUsesPanel';
-import { deleteEncounterConsumableUse, dispenseCounterItem, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing, updateMedicationStatus, removeMedicationFromEncounter } from '../api';
+import { deleteEncounterConsumableUse, dispenseCounterItem, getCounterStockAvailability, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing, updateMedicationStatus, removeMedicationFromEncounter } from '../api';
 import { generatePDF, openPrintWindow } from '../utils/pdfGenerator';
 import { PrintFormatToggle, getPrintFormat } from '../components/PrintFormatToggle';
 import { getPatientName } from '../utils/patient';
@@ -514,6 +514,31 @@ export default function DispensePatient() {
 
   const handleDispenseClick = async (med: any) => {
     const stock = getStockFor(med);
+    const isCounterTicket = Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in';
+
+    // Counter walk-ins use the counter's own stock-allocation check and dispense
+    // endpoint. They do not use the signed-in user's department selector.
+    if (isCounterTicket) {
+      try {
+        const response = await getCounterStockAvailability([med.stockItemId]);
+        const result = response?.data ?? response;
+        const counterStock = result?.items?.[med.stockItemId];
+        const available = Math.max(0, Number(counterStock?.available) || 0);
+        if (!stock || available < 1) {
+          toastError('No counter stock', `${med.name} has no available quantity in the counter issuing store.`);
+          return;
+        }
+        setDispenseModal({
+          isOpen: true,
+          medication: med,
+          stockItem: { ...stock, dispenseAvailable: available },
+        });
+      } catch (err: any) {
+        toastError('Stock check failed', err.response?.data?.message || err.message || 'Could not check the counter issuing store.');
+      }
+      return;
+    }
+
     const issuingDepartmentId = getIssuingDepartmentId();
     if (!issuingDepartmentId) {
       toastError('Issuing department required', isDepartmentSelectingAdmin ? 'Select the department that will issue this medicine.' : 'Your account has no assigned department. Ask an administrator to assign one.');
@@ -525,8 +550,7 @@ export default function DispensePatient() {
       return;
     }
     try {
-      const isCounterTicket = Boolean((location.state as any)?.counterTicketId) || attendance?.attendanceType === 'walk_in';
-      if (!isCounterTicket && !med.dispensingStartedAt) {
+      if (!med.dispensingStartedAt) {
         await startMedicationDispensing(attendance?.id || selectedAttendanceId, med.id);
         med = { ...med, dispensingStartedAt: new Date().toISOString() };
         setPrescriptions((items) => items.map((item) => item.id === med.id ? med : item));
