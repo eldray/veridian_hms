@@ -35,6 +35,7 @@ import {
 } from '../../utils/nhisAttendanceMapping';
 import { nhisNumberError, sanitizeNhisInput } from '../../utils/nhisNumber';
 import { describeApiError, describeApiErrorTitle } from '../../utils/apiError';
+import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
 import { EMPTY_PRESCRIPTION, PrescriptionFields, formatPrescriptionDetails, parsePrescriptionDetails, type PrescriptionDetails } from '../../components/claims/ClaimPrescriptionFields';
 
 // ═══════════════════════════════════════════════════════════════════════════
