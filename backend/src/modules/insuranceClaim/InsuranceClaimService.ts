@@ -1,3 +1,4 @@
+import { formatPrescription } from './helpers/PrescriptionFormatter';
 import { getNHISPrescribingLevelWarning } from '../encounter/NHISPrescribingRules';
 import { NotFoundError, ValidationError } from '../../utils/errors';
 import { isValidNhisMemberNumber } from '../../utils/nhisMembership';
@@ -1059,7 +1060,7 @@ ${claimsXml}
             description: med.name || stockItem?.name || 'Prescribed medicine',
             quantity: 0, unitPrice: 0, lineTotal: 0,
             serviceDate: med.prescribedAt ?? att.dateTime,
-            prescriptionText: [med.dosage, med.frequency, med.duration, med.route, med.instructions].filter(Boolean).join(' · ') || 'As prescribed',
+            prescriptionText: formatPrescription({ dosage: med.dosage, frequency: med.frequency, duration: med.duration }) || 'As prescribed',
             medicationId: med.id,
             serviceCatalogId: med.ServiceCatalog?.id || null,
           });
