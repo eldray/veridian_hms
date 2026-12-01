@@ -1956,7 +1956,11 @@ async updateDraftHeader(claimId: string, data: any, userId: string) {
  * Items are renumbered 1..n in the order received. The claim header total is not changed here.
  */
 async replaceClaimItems(claimId: string, items: any[], userId: string) {
-  const claim = await this.prisma.insuranceClaim.findUnique({ where: { id: claimId }, include: { InsuranceProvider: { select: { id: true, name: true, type: true, benefitPolicy: true } }, Attendance: { select: { id: true, patientId: true, dateTime: true, encounterCategory: true, Admission: { select: { id: true, admissionDate: true } }, Medication: { include: { StockItem: { select: { id: true, drugCode: true, name: true, strength: true, unitOfMeasure: true } }, ServiceCatalog: { select: { id: true, code: true } } } } } } } });
+  const claim = await this.prisma.insuranceClaim.findUnique({ where: { id: claimId }, include: {
+    InsuranceProvider: { select: { id: true, name: true, type: true, benefitPolicy: true } },
+    items: { where: { itemCategory: 'medicine' }, select: { medicationId: true, code: true, description: true, quantity: true, unitPrice: true, lineTotal: true } },
+    Attendance: { select: { id: true, patientId: true, dateTime: true, encounterCategory: true, Admission: { select: { id: true, admissionDate: true } }, Medication: { include: { StockItem: { select: { id: true, drugCode: true, name: true, strength: true, unitOfMeasure: true } }, ServiceCatalog: { select: { id: true, code: true } } } } } },
+  } });
   if (!claim) throw new NotFoundError('Claim', claimId);
   if (claim.status !== 'draft') throw new Error('Only draft claims can be edited');
   await this.assertNoLaterPremierClaims(this.prisma, {
@@ -2388,9 +2392,19 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       entityId: claimId,
       action: 'update',
       performedById: userId,
-      previousState: { itemCount: replaced.count },
+      previousState: {
+        itemCount: replaced.count,
+        medicineLines: (claim.items ?? []).map((row: any) => ({
+          medicationId: row.medicationId, code: row.code, description: row.description,
+          quantity: Number(row.quantity), unitPrice: Number(row.unitPrice), lineTotal: Number(row.lineTotal),
+        })),
+      },
       newState: {
         itemCount: rows.length,
+        medicineLines: rows.filter((row: any) => row.itemCategory === 'medicine').map((row: any) => ({
+          medicationId: row.medicationId, code: row.code, description: row.description,
+          quantity: Number(row.quantity), unitPrice: Number(row.unitPrice), lineTotal: Number(row.lineTotal),
+        })),
         ...(totalClaimAmount !== undefined ? { totalClaimAmount } : {}),
       },
       metadata: {
