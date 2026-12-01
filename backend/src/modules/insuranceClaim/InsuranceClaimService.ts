@@ -2203,24 +2203,28 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
     const claimedQuantityByStockItem = new Map<string, number>();
     for (const row of medRows) {
       const rowQuantity = Number(row.quantity);
+      if (!Number.isSafeInteger(rowQuantity) || rowQuantity < 0) {
+        throw new ValidationError(`NHIS claim medicine "${row.description}" must have a whole-number quantity of zero or more.`);
+      }
+      const prescription = suppliedMedicines.find((med: any) =>
+        med.id === row.medicationId || (!row.medicationId && med.StockItem?.drugCode === row.code)
+      );
+      if (!prescription || prescription.status === 'cancelled') {
+        throw new ValidationError(`NHIS claim medicine "${row.description}" must match an active prescription on this attendance.`);
+      }
+      // Zero is the review state for an unmatched, uncovered or unverified item.
+      // Keep it on the claim without representing it as supplied or payable.
       if (rowQuantity === 0) {
-        const prescription = suppliedMedicines.find((med: any) =>
-          med.id === row.medicationId || (!row.medicationId && med.StockItem?.drugCode === row.code)
-        );
-        if (!prescription || prescription.status === 'cancelled') {
-          throw new ValidationError(`NHIS zero-quantity medicine "${row.description}" must match an active prescription on this attendance.`);
-        }
-        if (nhisClaimMedicineQuantity(prescription) > 0) {
-          throw new ValidationError(`NHIS claim medicine "${row.description}" has a recorded dispensed quantity. The claim must use the actual supplied quantity, not zero.`);
-        }
         row.unitPrice = 0;
         row.lineTotal = 0;
+        row.grossUnitPrice = 0;
+        row.grossLineTotal = 0;
         continue;
       }
+      const rowPolicyDate = row.serviceDate ?? policyDate;
       if (!Number.isSafeInteger(rowQuantity) || rowQuantity < 0) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" must have a whole-number dispensed quantity.`);
       }
-      const rowPolicyDate = row.serviceDate ?? policyDate;
       const catalog = await this.prisma.serviceCatalog.findFirst({
         where: { OR: [{ code: row.code }, { nhisServiceCode: row.code }, { StockItem: { drugCode: row.code } }] },
         select: {
@@ -2282,27 +2286,28 @@ async replaceClaimItems(claimId: string, items: any[], userId: string) {
       // Prefer the canonical stock-item identity. A matching drug/service code is
       // only a safe fallback when the prescription record has no stock-item relation;
       // otherwise a reused code must never pull quantities from a different item.
-      const matchesDispensedStockItem = (med: any) => {
-        if (med.StockItem?.id) return med.StockItem.id === catalog.StockItem?.id;
-        return !!row.code && (
-          med.StockItem?.drugCode === row.code ||
-          med.ServiceCatalog?.code === row.code
-        );
-      };
-      const matchingSuppliedMedicines = suppliedMedicines.filter((med: any) =>
-        ['dispensed', 'administered'].includes(String(med.status)) && matchesDispensedStockItem(med)
-      );
+      // The claim line remains linked to the original prescription even when
+      // the claims officer corrects its NHIS code/description to a generic equivalent.
+      const matchingSuppliedMedicines = row.medicationId
+        ? suppliedMedicines.filter((med: any) =>
+            med.id === row.medicationId && ['dispensed', 'administered'].includes(String(med.status))
+          )
+        : suppliedMedicines.filter((med: any) =>
+            ['dispensed', 'administered'].includes(String(med.status)) &&
+            (med.StockItem?.id === catalog.StockItem?.id || med.StockItem?.drugCode === row.code || med.ServiceCatalog?.code === row.code)
+          );
       if (!matchingSuppliedMedicines.length) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" does not match an active prescription for this attendance. Select a medicine prescribed for this attendance before saving the claim.`);
       }
       // A claim may include only quantities actually dispensed/administered and billed.
       // Track totals across rows too, so duplicate lines cannot inflate the claim.
       const suppliedQuantity = matchingSuppliedMedicines.reduce((sum: number, med: any) => sum + nhisClaimMedicineQuantity(med), 0);
-      const alreadyClaimedQuantity = claimedQuantityByStockItem.get(catalog.StockItem?.id ?? '') ?? 0;
+      const claimQuantityKey = row.medicationId || catalog.StockItem?.id || '';
+      const alreadyClaimedQuantity = claimedQuantityByStockItem.get(claimQuantityKey) ?? 0;
       if (!Number.isInteger(rowQuantity) || rowQuantity <= 0 || alreadyClaimedQuantity + rowQuantity > suppliedQuantity) {
         throw new ValidationError(`NHIS claim medicine "${row.description}" quantity (${row.quantity}) exceeds the dispensed quantity for this attendance (${suppliedQuantity - alreadyClaimedQuantity} remaining).`);
       }
-      claimedQuantityByStockItem.set(catalog.StockItem?.id ?? '', alreadyClaimedQuantity + rowQuantity);
+      claimedQuantityByStockItem.set(claimQuantityKey, alreadyClaimedQuantity + rowQuantity);
       // Blank legacy payer rules default to Not Required; only explicit true requires approval.
       if (rule.authorizationRequired === true) {
         // A stock item may have more than one dispensed row/service-catalog link.
