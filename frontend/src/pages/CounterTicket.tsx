@@ -879,7 +879,7 @@ export default function CounterTicket() {
                     <div className="flex flex-wrap gap-2 pt-1">
                       {canTakePayment && balance > 0 ? (
                         <Button variant="soft" accent="cyan" icon={DollarSign} onClick={() => navigate(`/dashboard/billing/${bill.id}/payment`, { state: { returnTo: `/dashboard/counter/${ticket.id}` } })}>
-                          Take payment at accounts
+                          Process payment
                         </Button>
                       ) : null}
                       {canPrintMoneyDoc ? (
