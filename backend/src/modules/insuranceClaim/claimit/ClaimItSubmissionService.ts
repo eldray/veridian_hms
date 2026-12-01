@@ -269,9 +269,19 @@ export class ClaimItSubmissionService {
         continue;
       }
       const previous = lastAttempt.get(claim.id);
-      if (options.onlyFailed && previous && ACCEPTED_OUTCOMES.includes(previous.outcome)) {
-        alreadyAccepted += 1;
-        continue;
+      if (options.onlyFailed) {
+        if (!previous) {
+          notReady.push({ claimId: claim.id, claimNumber: String(claim.claimNumber ?? ''), reasons: [{ field: 'submission', message: 'This claim has no previous CLAIM-it error to retry. Use the normal batch submission instead.' }] });
+          continue;
+        }
+        if (ACCEPTED_OUTCOMES.includes(previous.outcome)) {
+          alreadyAccepted += 1;
+          continue;
+        }
+        if (previous.outcome !== 'error') {
+          notReady.push({ claimId: claim.id, claimNumber: String(claim.claimNumber ?? ''), reasons: [{ field: 'submission', message: 'The previous CLAIM-it response was unconfirmed. Check the claim in CLAIM-it before retrying to avoid a duplicate.' }] });
+          continue;
+        }
       }
       ready.push({ claim, payload, attemptNo: (previous?.attemptNo ?? 0) + 1 });
     }
