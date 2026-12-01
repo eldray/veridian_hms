@@ -553,7 +553,7 @@ export default function DispensePatient() {
     try {
       // Refresh the stock quantities and this bill, then reload only the visit that
       // changed. Walking every live visit here used to cost ~50 requests per dispense.
-      await Promise.all([getStockItems(), calculateBill(attendanceId)]);
+      await Promise.all([getStockItems(), ...(attendance?.attendanceType === 'walk_in' ? [] : [calculateBill(attendanceId)])]);
       const refreshedAttendance = await getAttendance(attendanceId);
       if (refreshedAttendance?.id === attendanceId) {
         setAttendance(refreshedAttendance);
@@ -676,7 +676,11 @@ export default function DispensePatient() {
 
   const paymentLabel = attendance?.paymentMode === 'nhis' ? 'NHIS'
     : attendance?.paymentMode === 'private_insurance' ? 'Private Ins.' : 'Cash';
-  const handleBack = useSmartBack('/dashboard/pharmacy');
+  const defaultHandleBack = useSmartBack('/dashboard/pharmacy');
+  const returnTo = typeof (location.state as any)?.returnTo === 'string' && (location.state as any).returnTo.startsWith('/dashboard/')
+    ? (location.state as any).returnTo
+    : null;
+  const handleBack = () => returnTo ? navigate(returnTo) : defaultHandleBack();
 
   if (isLoading) return (
     <div className="space-y-6 p-6">
