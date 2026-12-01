@@ -993,7 +993,7 @@ ${claimsXml}
 
       const att = await tx.attendance.findUnique({
         where: { id: attendanceId },
-        include: { Patient: true, InsuranceProvider: true, Bill: true, Admission: true, User_Attendance_providerIdToUser: { select: { fullName: true, licenseNumber: true } }, AttendanceDiagnosis: { where: { diagnosisType: 'primary' }, include: { Diagnosis: true } }, ServiceRendered: { include: { ServiceCatalog: true } }, Medication: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: true, StockItem: true } }, LabTest: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: true, LabTestTemplate: true } }, Scan: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: true, ScanTemplate: true } }, Procedure: { where: { status: 'completed' }, include: { ServiceCatalog: true, ProcedureTemplate: true } }, referral: true, familyPlanningServices: true }
+        include: { Patient: true, InsuranceProvider: true, Bill: true, Admission: true, User_Attendance_providerIdToUser: { select: { fullName: true, licenseNumber: true } }, AttendanceDiagnosis: { where: { diagnosisType: 'primary' }, include: { Diagnosis: true } }, ServiceRendered: { include: { ServiceCatalog: true } }, Medication: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: true, StockItem: true } }, LabTest: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: { include: { pricing: { where: { isActive: true, effectiveDate: { lte: new Date() }, OR: [{ expiryDate: null }, { expiryDate: { gt: new Date() } }] }, orderBy: { effectiveDate: 'desc' }, take: 1 } } }, LabTestTemplate: true } }, Scan: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: { include: { pricing: { where: { isActive: true, effectiveDate: { lte: new Date() }, OR: [{ expiryDate: null }, { expiryDate: { gt: new Date() } }] }, orderBy: { effectiveDate: 'desc' }, take: 1 } } }, ScanTemplate: true } }, Procedure: { where: { status: 'completed' }, include: { ServiceCatalog: true, ProcedureTemplate: true } }, referral: true, familyPlanningServices: true }
       });
 
       if (!att) throw new NotFoundError('Attendance', attendanceId);
@@ -1332,9 +1332,9 @@ ${claimsXml}
       const [specialty] = nhisSpecialtiesFor(typeOfService, [tariff.gdrgCode]);
       const serviceOutcome = nhisServiceOutcome(att.status, att.Admission?.dischargeStatus, att.clinicalOutcome);
 
-      // The payer prices a bundled case from the principal G-DRG and the medicines, so these
-      // supporting lines carry no money. They exist because the claim must name every diagnosis,
-      // investigation and procedure the encounter actually produced.
+      // Supporting diagnoses and procedures remain informational lines. Investigation
+      // lines carry the configured NHIS tariff for the facility's internal claim valuation;
+      // the NHIA XML still submits their INVE codes as supporting claim entries.
       const otherDiagnoses = await tx.attendanceDiagnosis.findMany({
         where: { attendanceId: att.id, id: { not: pd.id } },
         include: { Diagnosis: true },
@@ -1373,6 +1373,13 @@ ${claimsXml}
         }
         return code;
       };
+      const requiredNhisInvestigationPrice = (catalog: any, label: string): number => {
+        const amount = Number(catalog?.pricing?.[0]?.nhisPrice ?? 0);
+        if (catalog?.isNHISCovered !== true || !Number.isFinite(amount) || amount <= 0) {
+          throw new ValidationError(`NHIS investigation "${label}" has no active covered tariff in Service Catalog for ${servicePolicyDate.toISOString().slice(0, 10)}.`);
+        }
+        return Math.round((amount + Number.EPSILON) * 100) / 100;
+      };
 
       const physicianLicense = String(att.User_Attendance_providerIdToUser?.licenseNumber ?? '').trim();
       const supportingItems: any[] = [
@@ -1400,30 +1407,38 @@ ${claimsXml}
           diagnosisId: d.diagnosisId,
           gdrgTariffId: gdrgIdForDiagnosis(d.diagnosisId),
         })),
-        ...att.LabTest.map((l) => ({
-          itemCategory: 'investigation',
-          itemType: 'N',
-          code: requiredNhisInvestigationCode(l.LabTestTemplate?.investigationCode ?? l.ServiceCatalog?.nhisServiceCode, l.ServiceCatalog?.name ?? l.LabTestTemplate?.name ?? 'laboratory investigation'),
-          description: l.ServiceCatalog?.name ?? '',
-          quantity: 1,
-          unitPrice: 0,
-          lineTotal: 0,
-          serviceDate: l.completedAt ?? l.requestedAt ?? att.dateTime,
-          labTestId: l.id,
-          serviceCatalogId: l.serviceCatalogId ?? null,
-        })),
-        ...att.Scan.map((s) => ({
-          itemCategory: 'investigation',
-          itemType: 'N',
-          code: requiredNhisInvestigationCode(s.ScanTemplate?.investigationCode ?? s.ServiceCatalog?.nhisServiceCode, s.ServiceCatalog?.name ?? s.ScanTemplate?.name ?? 'scan'),
-          description: s.ServiceCatalog?.name ?? '',
-          quantity: 1,
-          unitPrice: 0,
-          lineTotal: 0,
-          serviceDate: s.completedAt ?? s.requestedAt ?? att.dateTime,
-          scanId: s.id,
-          serviceCatalogId: s.serviceCatalogId ?? null,
-        })),
+        ...att.LabTest.map((l) => {
+          const label = l.ServiceCatalog?.name ?? l.LabTestTemplate?.name ?? 'laboratory investigation';
+          const amount = requiredNhisInvestigationPrice(l.ServiceCatalog, label);
+          return {
+            itemCategory: 'investigation',
+            itemType: 'N',
+            code: requiredNhisInvestigationCode(l.LabTestTemplate?.investigationCode ?? l.ServiceCatalog?.nhisServiceCode, label),
+            description: label,
+            quantity: 1,
+            unitPrice: amount,
+            lineTotal: amount,
+            serviceDate: l.completedAt ?? l.requestedAt ?? att.dateTime,
+            labTestId: l.id,
+            serviceCatalogId: l.serviceCatalogId ?? null,
+          };
+        }),
+        ...att.Scan.map((s) => {
+          const label = s.ServiceCatalog?.name ?? s.ScanTemplate?.name ?? 'scan';
+          const amount = requiredNhisInvestigationPrice(s.ServiceCatalog, label);
+          return {
+            itemCategory: 'investigation',
+            itemType: 'N',
+            code: requiredNhisInvestigationCode(s.ScanTemplate?.investigationCode ?? s.ServiceCatalog?.nhisServiceCode, label),
+            description: label,
+            quantity: 1,
+            unitPrice: amount,
+            lineTotal: amount,
+            serviceDate: s.completedAt ?? s.requestedAt ?? att.dateTime,
+            scanId: s.id,
+            serviceCatalogId: s.serviceCatalogId ?? null,
+          };
+        }),
         ...att.Procedure.map((p) => ({
           itemCategory: 'procedure',
           itemType: 'P',
@@ -1470,11 +1485,14 @@ ${claimsXml}
         }] : []),
       ];
 
+      const nhisInvestigationClaimTotal = supportingItems
+        .filter((item) => item.itemCategory === 'investigation')
+        .reduce((sum, item) => sum + Number(item.lineTotal ?? 0), 0);
       const claim = await tx.insuranceClaim.create({
         data: {
           claimNumber, billId: att.Bill?.id, patientId: att.patientId, attendanceId: att.id, insuranceProviderId: att.insuranceProviderId!,
           preAuthNumber: authorizationNumbers.size ? Array.from(authorizationNumbers).join(',') : undefined,
-          totalClaimAmount: Math.round((Number(tariff.nhiaTariff) + nhisMedicineClaimTotal) * 100) / 100, status: 'draft', createdById: userId,
+          totalClaimAmount: Math.round((Number(tariff.nhiaTariff) + nhisMedicineClaimTotal + nhisInvestigationClaimTotal) * 100) / 100, status: 'draft', createdById: userId,
           diagnosisCodes: safeMap([pd.Diagnosis?.icdCode], c => c),
           labTestCodes: safeMap(att.LabTest, l => requiredNhisInvestigationCode(l.LabTestTemplate?.investigationCode ?? l.ServiceCatalog?.nhisServiceCode, l.ServiceCatalog?.name ?? l.LabTestTemplate?.name ?? 'laboratory investigation')),
           scanCodes: safeMap(att.Scan, s => requiredNhisInvestigationCode(s.ScanTemplate?.investigationCode ?? s.ServiceCatalog?.nhisServiceCode, s.ServiceCatalog?.name ?? s.ScanTemplate?.name ?? 'scan')),
