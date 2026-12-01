@@ -5,7 +5,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useSmartBack } from '../../utils/useSmartBack';
 import { useInsuranceStore } from '../../store/insuranceStore';
 import { useMedicalServicesStore } from '../../store/medicalServicesStore';
-import { usePatientStore } from '../../store/patientStore';
 import { useAuthStore } from '../../store/authStore';
 import { confirmDialog } from '../../context/ConfirmDialog';
 import { useGDRGTariffStore } from '../../store/gdrgTariffStore';
@@ -1164,7 +1163,7 @@ export default function EditNHISClaim() {
 
     if (patient?.nhisNumber) setPatientNhisNumber(patient.nhisNumber);
     // The member number and attendance CCC are separate identifiers; load both.
-    setCccCode(String(attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim());
+    setCccCode(String(currentClaim.claimCheckCode || attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim());
     if (patient?.folderNumber) setFolderNumber(patient.folderNumber);
 
     setPatientId(patient?.id || '');
@@ -1180,7 +1179,7 @@ export default function EditNHISClaim() {
       dateOfBirth: patient?.dateOfBirth || '',
       nhisNumber: patient?.nhisNumber || '',
       folderNumber: patient?.folderNumber || '',
-      cccCode: String(attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim(),
+      cccCode: String(currentClaim.claimCheckCode || attendance?.nhisCCC || attendance?.nhisCCCCode || '').trim(),
     });
 
     if (patient?.dateOfBirth) {
