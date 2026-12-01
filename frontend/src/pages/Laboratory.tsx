@@ -189,7 +189,7 @@ export default function Laboratory() {
 
   if (isLoading || worklistLoading) {
     return (
-      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-6 overflow-x-hidden">
+      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-6 overflow-x-hidden p-6">
         {queueHeader}
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl py-8 text-center">
           <div className="w-12 h-12 border-4 border-[var(--icon-cyan-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -200,7 +200,7 @@ export default function Laboratory() {
   }
 
   return (
-    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-6 overflow-x-hidden">
+    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-6 overflow-x-hidden p-6">
       {queueHeader}
 
       {worklistError && (
