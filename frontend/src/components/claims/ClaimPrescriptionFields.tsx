@@ -32,7 +32,7 @@ export function formatPrescriptionDetails(value: PrescriptionDetails): string {
     value.dosage && `Dose: ${value.dosage}`,
     value.frequency && `Frequency: ${value.frequency}`,
     value.duration && `Duration: ${value.duration}`,
-    value.route && `Route: ${value.route}`,
+    
     value.instructions && `Instructions: ${value.instructions}`,
     value.quantityUnit && `Quantity unit: ${value.quantityUnit}`,
   ].filter(Boolean).join(' · ');
@@ -62,7 +62,7 @@ export function parsePrescriptionDetails(text?: string | null): PrescriptionDeta
 
 function dosageSuggestions(strength?: string): string[] {
   const value = strength?.trim() || '';
-  const liquid = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*(\d+(?:\.\d+)?)\s*ml$/i);
+  const liquid = value.match(/^(\\d+(?:\\.\\d+)?)\\s*(mcg|μg|ug|mg|g|iu|units?)\\s*(?:\\/|per)\\s*(\\d+(?:\\.\\d+)?)\\s*ml$/i);
   if (liquid) {
     const baseVolume = Number(liquid[3]);
     return [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => {
@@ -70,14 +70,16 @@ function dosageSuggestions(strength?: string): string[] {
       return `${Number.isInteger(amount) ? amount : Number(amount.toFixed(2))} mL`;
     });
   }
-  const match = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
+  const compound = value.match(/^(\\d+(?:\\.\\d+)?)\\s*\\/\\s*(\\d+(?:\\.\\d+)?)\\s*(mcg|μg|ug|mg|g)$/i);
+  if (compound) {
+    const unit = compound[3].toLowerCase() === 'μg' ? 'mcg' : compound[3].toLowerCase();
+    return [1, 2, 3, 4].map(multiplier => `${Number(compound[1]) * multiplier}/${Number(compound[2]) * multiplier} ${unit}`);
+  }
+  const match = value.match(/^(\\d+(?:\\.\\d+)?)\\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
   if (!match) return [];
-  const base = Number(match[1]);
   const unit = match[2].toLowerCase() === 'μg' ? 'mcg' : match[2].toLowerCase();
-  return [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => {
-    const amount = base * multiplier;
-    return `${Number.isInteger(amount) ? amount : Number(amount.toFixed(2))} ${unit}`;
-  });
+  const amounts = unit === 'mg' ? [250, 500, 1000, 1500] : [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => Number(match[1]) * multiplier);
+  return [...new Set(amounts)].sort((a, b) => a - b).map(amount => `${amount} ${unit}`);
 }
 
 const inputClass = 'w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-green-text)]';
