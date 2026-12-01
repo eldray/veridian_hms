@@ -70,8 +70,6 @@ interface MedicineItem {
   quantity: number;
   dispensedQuantity?: number;
   reviewReason?: string;
-  dispensedQuantity?: number;
-  reviewReason?: string;
   date: string;
   prescription: string;
   strength?: string;
