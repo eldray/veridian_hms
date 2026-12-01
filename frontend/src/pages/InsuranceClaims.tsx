@@ -32,7 +32,7 @@ export default function InsuranceClaims({ family }: { family: InsuranceFamily })
   const familyMeta = INSURANCE_FAMILIES.find((f) => f.key === family) ?? INSURANCE_FAMILIES[0];
   const navigate = useNavigate(); const { success, error: toastError } = useToast(); const { hasRole } = useAuthStore();
   const canDeleteDraft = hasRole(['admin', 'accounts']);
-  const canSendToClaimIt = activeTab === 'nhis' && hasRole(['admin', 'accounts']);
+  const canSendToClaimIt = family === 'nhis' && hasRole(['admin', 'accounts']);
   const { nhisClaims, getNHISClaims, generateNHISClaim, privateClaims, getPrivateInsuranceClaims, generatePrivateInsuranceClaim, corporateClaims, getCorporateClaims, generateCorporateClaim, finalizeClaim, deleteClaimDraft, downloadClaimXml, printClaim, getClaimsSummary, isLoading: claimsLoading } = useInsuranceStore();
   const { attendances, getAttendances, isLoading: attendanceLoading } = useAttendanceStore();
   const [searchTerm, setSearchTerm] = useState(''); const [filterStatus, setFilterStatus] = useState('all');
