@@ -312,7 +312,10 @@ export default function DispensePatient() {
   const { user } = useAuthStore();
   const { departments, getDepartments } = useDepartmentStore();
   const isDepartmentSelectingAdmin = ['admin', 'super_admin'].includes(String(user?.role || '').toLowerCase());
-  const [selectedIssuingDepartmentId, setSelectedIssuingDepartmentId] = useState<string>(isDepartmentSelectingAdmin ? '' : (user?.departmentId || ''));
+  // Start with the signed-in user's assigned department for every role. Admins may
+  // choose another issuing department, but must not lose their own assignment while
+  // the department list is loading.
+  const [selectedIssuingDepartmentId, setSelectedIssuingDepartmentId] = useState<string>(user?.departmentId || '');
 
   useEffect(() => {
     if (!isDepartmentSelectingAdmin) {
@@ -325,8 +328,12 @@ export default function DispensePatient() {
   useEffect(() => {
     if (!isDepartmentSelectingAdmin || !departments.length) return;
     if (selectedIssuingDepartmentId && departments.some((department: any) => department.id === selectedIssuingDepartmentId)) return;
+    // Preserve the user's assigned department when it is present in the active
+    // department list. Only use Pharmacy (then the first active department) when
+    // the account has no valid department assignment.
+    const assignedDepartment = departments.find((department: any) => department.id === user?.departmentId);
     const pharmacy = departments.find((department: any) => String(department.name || '').trim().toLowerCase() === 'pharmacy');
-    setSelectedIssuingDepartmentId(pharmacy?.id || user?.departmentId || departments[0].id);
+    setSelectedIssuingDepartmentId(assignedDepartment?.id || pharmacy?.id || departments[0].id);
   }, [isDepartmentSelectingAdmin, departments, selectedIssuingDepartmentId, user?.departmentId]);
 
   const [patient, setPatient] = useState<any>(null);
