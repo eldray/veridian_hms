@@ -764,6 +764,18 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
               className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
             />
           </div>
+          <div className="max-h-44 overflow-y-auto space-y-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+            <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
+            {searchTerm.trim() && filtered.length === 0 && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">No prescribed medicine matches this search.</p>}
+            {capPickerRows(filtered).map(item => (
+              <button type="button" key={item.medicationId || item.stockItemId} onClick={() => { setSelectedItem(item); setQuantity(item.quantity); setClaimCode(item.code); setClaimDescription(item.description); setSearchTerm(item.description); }}
+                className={`w-full rounded-md px-3 py-2 text-left transition-colors ${selectedItem?.medicationId === item.medicationId ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-primary)] hover:bg-[var(--bg-card)]'}`}>
+                <span className="block text-sm font-medium">{item.description}</span>
+                <span className="block text-xs text-[var(--text-secondary)]">{item.code} · {item.sourceStatus || 'recorded'} · supplied {item.dispensedQuantity ?? item.quantity}</span>
+              </button>
+            ))}
+            {!searchTerm.trim() && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">Type a medicine name or NHIS code, then select the prescribed medicine.</p>}
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-medium text-[var(--text-secondary)]">Claim quantity</label>
@@ -789,30 +801,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
             <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Frequency</label><input value={prescription.frequency} onChange={e => setPrescription(v => ({ ...v, frequency: e.target.value.toUpperCase() }))} placeholder="e.g. TDS" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)] uppercase" /></div>
             <div><label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Days</label><input value={prescription.duration} onChange={e => setPrescription(v => ({ ...v, duration: e.target.value }))} placeholder="e.g. 5 days" className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-2.5 py-2 text-sm text-[var(--text-primary)]" /></div>
           </div>
-          <div className="max-h-48 overflow-y-auto space-y-1">
-            <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
-            {filtered.length === 0 && (
-              <p className="text-xs text-[var(--text-secondary)] py-2">
-                No medicine matches this search. Existing prescribed medicines remain available for claims review.
-              </p>
-            )}
-            {capPickerRows(filtered).map((item) => (
-              <button
-                key={item.medicationId || item.stockItemId}
-                onClick={() => { setSelectedItem(item); setQuantity(item.quantity); setClaimCode(item.code); setClaimDescription(item.description); }}
-                className={`w-full text-left p-2 rounded-lg transition-colors ${
-                  (selectedItem?.medicationId && selectedItem.medicationId === item.medicationId) || (!selectedItem?.medicationId && selectedItem?.stockItemId === item.stockItemId)
-                    ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'
-                    : 'hover:bg-[var(--bg-main)] text-[var(--text-primary)]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-sm">{item.description}</span>
-                </div>
-                <div className="text-xs text-[var(--text-secondary)]">Code: {item.code} · {item.dispensedQuantity ?? item.quantity} supplied · {item.sourceStatus || 'recorded'}{item.reviewReason ? ` · ${item.reviewReason}` : ''}</div>
-              </button>
-            ))}
-          </div>
+
           {!quantityIsValid && (
             <p className="text-xs text-red-500">Enter a whole-number claim quantity from 0 to 10,000.</p>
           )}
