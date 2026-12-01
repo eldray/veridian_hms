@@ -46,35 +46,40 @@ const DURATION_OPTIONS = [...Array.from({ length: 30 }, (_, index) => index + 1)
   return { value, label: value, days };
 });
 
-// Offer relative dose suggestions from a simple, single-strength catalog value.
-// Compound concentrations (for example, mg/5 mL) are deliberately left to manual entry.
-const getDosageSuggestions = (strength?: string): string[] => {
-  const value = strength?.trim();
+const LIQUID_DOSE_OPTIONS = ['2.5 mL', '5 mL', '7.5 mL', '10 mL', '12.5 mL', '15 mL'];
+
+const isLiquidMedication = (medication?: any): boolean => {
+  const text = [medication?.name, medication?.category, medication?.dosageForm, medication?.form, medication?.strength]
+    .filter(Boolean).join(' ').toLowerCase();
+  return /\b(syrup|suspension|oral liquid)\b/.test(text) ||
+    /\b\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml\b/i.test(text);
+};
+
+const getDosageSuggestions = (strength?: string, medicationName?: string): string[] => {
+  const value = [strength, medicationName].filter(Boolean).join(' ').trim();
   if (!value) return [];
-  const concentration = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*(\d+(?:\.\d+)?)\s*ml$/i);
-  if (concentration) {
-    const baseVolume = Number(concentration[3]);
-    return [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => {
-      const volume = baseVolume * multiplier;
-      return `${Number.isInteger(volume) ? volume : Number(volume.toFixed(2))} mL`;
-    });
-  }
-  const plusCompound = value.match(/^(\d+(?:\.\d+)?)\s*(?:mg)?\s*\+\s*(\d+(?:\.\d+)?)\s*(?:mg)?$/i);
+  if (/\b(syrup|suspension|oral liquid)\b/i.test(value) ||
+      /\b\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml\b/i.test(value)) return LIQUID_DOSE_OPTIONS;
+  const plusCompound = value.match(/(\d+(?:\.\d+)?)\s*(?:mg)?\s*\+\s*(\d+(?:\.\d+)?)\s*(?:mg)?/i);
   if (plusCompound) return [1, 2, 3, 4].map(multiplier => `${Number(plusCompound[1]) * multiplier}/${Number(plusCompound[2]) * multiplier} mg`);
-  const compound = value.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g)$/i);
+  const compound = value.match(/(\d+(?:\.\d+)?)\s*(?:mg)?\s*\/\s*(\d+(?:\.\d+)?)\s*(?:mg)?\s*(mcg|μg|ug|mg|g)?/i);
   if (compound) {
-    const unit = compound[3].toLowerCase() === 'μg' ? 'mcg' : compound[3].toLowerCase();
+    const unit = (compound[3] || 'mg').toLowerCase() === 'μg' ? 'mcg' : (compound[3] || 'mg').toLowerCase();
     return [1, 2, 3, 4].map(multiplier => `${Number(compound[1]) * multiplier}/${Number(compound[2]) * multiplier} ${unit}`);
   }
-  const match = value.match(/^(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)$/i);
+  const match = value.match(/(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)/i);
   if (!match) return [];
   const unit = match[2].toLowerCase() === 'μg' ? 'mcg' : match[2].toLowerCase();
   const amounts = unit === 'mg' ? [250, 500, 1000, 1500] : [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => Number(match[1]) * multiplier);
   return [...new Set(amounts)].sort((a, b) => a - b).map(amount => `${amount} ${unit}`);
 };
 
-const isLiquidConcentration = (strength?: string): boolean =>
-  !!strength?.trim().match(/^\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml$/i);
+const formatMedicationDisplayName = (name?: string, strength?: string): string => {
+  const base = String(name || '').trim();
+  const extra = String(strength || '').trim();
+  if (!extra || base.toLowerCase().replace(/\s+/g, '').includes(extra.toLowerCase().replace(/\s+/g, ''))) return base;
+  return [base, extra].filter(Boolean).join(' ');
+};
 
 export const MedicationModal: React.FC<MedicationModalProps> = ({
   isOpen, onClose, onSuccess, attendanceId, stockItems, canAdd, allergies, onSwitchToConsumable,
@@ -83,6 +88,8 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
   const [selectedMed, setSelectedMed] = useState<any>(null);
   const [selectedServiceCatalog, setSelectedServiceCatalog] = useState<any>(null);
   const [dosage, setDosage] = useState('');
+  const [dosageSearch, setDosageSearch] = useState('');
+  const [showDosageOptions, setShowDosageOptions] = useState(false);
   const [frequency, setFrequency] = useState('');
   const [duration, setDuration] = useState('');
   const [route, setRoute] = useState('oral');
@@ -110,6 +117,8 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
     setSelectedMed(null);
     setSelectedServiceCatalog(null);
     setDosage('');
+    setDosageSearch('');
+    setShowDosageOptions(false);
     setFrequency('');
     setDuration('');
     setRoute('oral');
@@ -173,7 +182,9 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
     return ids;
   }, [filteredMeds, allergies]);
 
-  const dosageSuggestions = useMemo(() => getDosageSuggestions(selectedMed?.strength), [selectedMed?.strength]);
+  const liquidMedication = useMemo(() => isLiquidMedication(selectedMed), [selectedMed]);
+  const dosageSuggestions = useMemo(() => liquidMedication ? LIQUID_DOSE_OPTIONS : getDosageSuggestions(selectedMed?.strength, selectedMed?.name), [liquidMedication, selectedMed?.strength, selectedMed?.name]);
+  const filteredDosageSuggestions = useMemo(() => dosageSuggestions.filter(option => option.toLowerCase().includes(dosageSearch.toLowerCase().trim())), [dosageSuggestions, dosageSearch]);
 
   const selectedClashes: AllergenClash[] = useMemo(
     () => (selectedMed ? findContraindications(allergies, selectedMed.name) : []),
@@ -188,7 +199,9 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
     setShowDropdown(false);
     const svc = medicationServiceCatalogs.find(sc => sc.stockItemId === m.id);
     setSelectedServiceCatalog(svc || null);
-    if (m.strength && !dosage && !isLiquidConcentration(m.strength)) setDosage(m.strength);
+    setDosageSearch('');
+    setShowDosageOptions(false);
+    if (m.strength && !dosage && !isLiquidMedication(m) && !/\d\s*(?:mg)?\s*\/\s*\d/i.test(m.strength)) setDosage(m.strength);
   };
 
   const clearSelection = () => {
@@ -319,7 +332,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
                   const low = m.currentStock > 0 && m.currentStock < (m.reorderLevel || 50);
                   const noPricing = !medicationServiceCatalogs.some(sc => sc.stockItemId === m.id);
                   const blocked = blockedCandidateIds.has(m.id);
-                  const displayName = [m.name, m.strength].filter(Boolean).join(' ');
+                  const displayName = formatMedicationDisplayName(m.name, m.strength);
                   return (
                     <button
                       type="button"
@@ -386,7 +399,7 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                    {[selectedMed.name, selectedMed.strength].filter(Boolean).join(' ')}
+                    {formatMedicationDisplayName(selectedMed.name, selectedMed.strength)}
                   </p>
                   <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
                     {selectedMed.currentStock} {selectedMed.unitOfMeasure || 'unit(s)'} in stock
@@ -476,25 +489,30 @@ export const MedicationModal: React.FC<MedicationModalProps> = ({
               <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
                 Dosage
               </label>
-              <input
-                value={dosage}
-                onChange={e => setDosage(e.target.value)}
-                placeholder={isLiquidConcentration(selectedMed?.strength) ? 'Enter or choose volume (mL)' : 'Enter or choose dosage'}
-                className={inputCls}
-                disabled={!canEdit}
-                autoComplete="off"
-                list="prescription-dosage-options"
-              />
-              {dosageSuggestions.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {dosageSuggestions.map(option => (
-                    <button type="button" key={option} onClick={() => setDosage(option)}
-                      className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${dosage === option ? 'border-[var(--icon-green-text)] bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
-                      {option.replace(/\s*(mg|mcg|g|iu|units?)$/i, '$1').toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="relative">
+                <input
+                  value={dosageSearch || dosage}
+                  onChange={e => { setDosageSearch(e.target.value); setDosage(e.target.value); setShowDosageOptions(true); }}
+                  onFocus={() => { setDosageSearch(dosage); setShowDosageOptions(true); }}
+                  onBlur={() => setTimeout(() => setShowDosageOptions(false), 120)}
+                  placeholder={liquidMedication ? 'Search or select dose volume (mL)' : 'Search or enter dosage'}
+                  className={inputCls}
+                  disabled={!canEdit}
+                  autoComplete="off"
+                  aria-label="Dosage"
+                />
+                {showDosageOptions && dosageSuggestions.length > 0 && (
+                  <div className="absolute z-30 mt-1 max-h-44 w-full overflow-y-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] shadow-lg">
+                    {filteredDosageSuggestions.map(option => (
+                      <button type="button" key={option} onMouseDown={e => e.preventDefault()} onClick={() => { setDosage(option); setDosageSearch(option); setShowDosageOptions(false); }}
+                        className={`block w-full px-3 py-2 text-left text-xs transition-colors ${dosage === option ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] font-semibold' : 'text-[var(--text-primary)] hover:bg-[var(--bg-main)]'}`}>
+                        {option.toUpperCase()}
+                      </button>
+                    ))}
+                    {filteredDosageSuggestions.length === 0 && <div className="px-3 py-2 text-xs text-[var(--text-tertiary)]">No matching dose. You can enter a custom dose.</div>}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div>
