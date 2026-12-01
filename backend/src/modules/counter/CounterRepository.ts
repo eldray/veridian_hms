@@ -364,7 +364,7 @@ export class CounterRepository extends BaseRepository<any, any, any> {
    * atomic stock deduction on dispense and the bill generator's existing 'dispensed'
    * rule — no second, softer inventory path.
    */
-  async createSaleLine(ticketId: string, data: { stockItemId: string; quantity: number; notes?: string | null }, actorId: string) {
+  async createSaleLine(ticketId: string, data: { stockItemId: string; quantity: number; notes?: string | null }, actorId: string, pharmacyDepartmentId: string) {
     const stock = await this.prisma.stockItem.findUnique({
       where: { id: data.stockItemId },
       select: { id: true, name: true, unitOfMeasure: true, currentStock: true, isMedication: true, isActive: true },
@@ -392,7 +392,7 @@ export class CounterRepository extends BaseRepository<any, any, any> {
     // exists — otherwise the counter sells a drug its own store cannot release and the
     // customer finds out at the desk. A staff member with no department is skipped:
     // they cannot hand over at all, so blocking them here would only be a second error.
-    const availability = await availabilityFor(this.prisma, actorId, [data.stockItemId]);
+    const availability = await availabilityFor(this.prisma, actorId, [data.stockItemId], pharmacyDepartmentId);
     if (availability.department) {
       const item = availability.items[data.stockItemId];
       if (item && item.available < data.quantity) {
