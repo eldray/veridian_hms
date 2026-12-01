@@ -34,7 +34,7 @@ export default function ODQInput({ value, onChange }: ODQInputProps) {
       const parsed: Record<string, string> = {};
       const parts = value.split('; ');
       parts.forEach(part => {
-        const match = part.match(/^(Onset|Duration|Quality|Severity|Associated|Aggravated by|Relieved by):\s*(.+)$/);
+        const match = part.match(/^(Onset|Duration|Quality|Severity|Associated|Aggravated by|Relieved by):\\s*(.+)$/);
         if (match) {
           let key = match[1].toLowerCase();
           if (key === 'aggravated by') key = 'aggravating';
@@ -42,6 +42,16 @@ export default function ODQInput({ value, onChange }: ODQInputProps) {
           parsed[key] = match[2];
         }
       });
+
+      // Clean up records saved when the medication option was still a literal placeholder.
+      if (parsed.relieving?.trim().toLowerCase() === 'medication (specify which)') {
+        delete parsed.relieving;
+        const labels: Record<string, string> = {
+          onset: 'Onset', duration: 'Duration', quality: 'Quality', severity: 'Severity',
+          associated: 'Associated', aggravating: 'Aggravated by', relieving: 'Relieved by',
+        };
+        onChange(Object.entries(parsed).map(([key, answer]) => `${labels[key]}: ${answer}`).join('; '));
+      }
       setFieldValues(parsed);
     }
   }, [value]);
@@ -94,11 +104,20 @@ export default function ODQInput({ value, onChange }: ODQInputProps) {
   };
 
   const selectSuggestion = (suggestion: string) => {
-    if (activeField) {
-      setTempValue(suggestion);
-      updateField(activeField, suggestion);
-      closeField(true);
+    if (!activeField) return;
+
+    // This is an instruction to specify the medicine, not a clinical answer.
+    // Keep the field open so the clinician can enter the actual medication.
+    if (activeField === 'relieving' && suggestion === 'Medication (specify which)') {
+      setTempValue('');
+      setSuggestions([]);
+      requestAnimationFrame(() => inputRef.current?.focus());
+      return;
     }
+
+    setTempValue(suggestion);
+    updateField(activeField, suggestion);
+    closeField(true);
   };
 
   const clearField = (fieldId: string, e: React.MouseEvent) => {
@@ -194,7 +213,7 @@ export default function ODQInput({ value, onChange }: ODQInputProps) {
                   if (e.key === 'Escape') closeField(false);
                 }}
                 placeholder={fields.find(f => f.id === activeField)?.placeholder}
-                className="w-full px-2 py-1 text-sm bg-[var(--bg-main)] border border-[var(--border-color)] rounded focus:ring-1 focus:ring-[var(--icon-cyan-text)] text-[var(--text-primary)]"
+                className="w-full px-2 py-1 text-sm bg-[var(--bg-main)] border border-[var(--border-color)] rounded focus:ring-1 focus:ring-[var(--icon-cyan-text)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
               />
             </div>
             <button
@@ -214,7 +233,7 @@ export default function ODQInput({ value, onChange }: ODQInputProps) {
                   key={idx}
                   type="button"
                   onClick={() => selectSuggestion(suggestion)}
-                  className="px-1.5 py-0.5 text-xs bg-[var(--bg-main)] border border-[var(--border-color)] rounded hover:bg-[var(--icon-cyan-bg)] hover:text-[var(--icon-cyan-text)] transition-colors"
+                  className="px-1.5 py-0.5 text-xs bg-[var(--bg-main)] border border-[var(--border-color)] rounded text-[var(--text-primary)] hover:bg-[var(--icon-cyan-bg)] hover:text-[var(--icon-cyan-text)] transition-colors"
                 >
                   {suggestion.length > 30 ? suggestion.substring(0, 30) + '...' : suggestion}
                 </button>

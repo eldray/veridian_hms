@@ -53,7 +53,14 @@ export const OdqDetails: React.FC<{ value: string }> = ({ value }) => {
   const other: string[] = [];
   value.split(';').map((part) => part.trim()).filter(Boolean).forEach((part) => {
     const match = part.match(ODQ_PATTERN);
-    if (match) parsed.push({ label: match[1], text: match[2] });
+    if (match) {
+      const isUnspecifiedMedication = match[1].toLowerCase() === 'relieved by'
+        && match[2].trim().toLowerCase() === 'medication (specify which)';
+      parsed.push({
+        label: match[1],
+        text: isUnspecifiedMedication ? 'Medication (name not specified)' : match[2],
+      });
+    }
     // A semicolon inside an answer belongs to the answer before it.
     else if (parsed.length > 0) parsed[parsed.length - 1].text += `; ${part}`;
     else other.push(part);

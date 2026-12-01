@@ -1686,7 +1686,7 @@ className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-colo
 <div className="flex gap-3 pt-2">
 <button
 onClick={handleDetainPatient}
-className="flex-1 py-2 rounded-lg text-sm font-semibold bg-[var(--icon-orange-text)] text-white hover:opacity-90"
+className="flex-1 py-2 rounded-lg text-sm font-semibold bg-[var(--icon-orange-text)] text-[var(--icon-orange-on-text)] hover:opacity-90"
 >
 Start Observation
 </button>
@@ -2423,7 +2423,7 @@ className="rounded-md border border-[var(--icon-cyan-text)] bg-[var(--bg-card)] 
                     </span>
                     {canAddEntries && !isClinicalFinalized && (
                         <button type="button" onClick={() => { setTreatmentEntryMode('progress'); setTreatmentNoteDraft(''); setIsEditingTreatmentPlan(true); }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] px-3 py-2 text-[11px] font-semibold text-white hover:opacity-90">
+                            className="inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] px-3 py-2 text-[11px] font-semibold text-[var(--icon-cyan-on-text)] hover:opacity-90">
                             <Plus className="h-3.5 w-3.5" /> Add note
                         </button>
                     )}
@@ -2449,7 +2449,7 @@ Treatment Plan
 </span>
 {canAddEntries && !isClinicalFinalized && (
 <button type="button" onClick={() => { setTreatmentEntryMode('plan'); setTreatmentNoteDraft(''); setIsEditingTreatmentPlan(true); }}
-className="inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] px-3 py-2 text-[11px] font-semibold text-white hover:opacity-90">
+className="inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] px-3 py-2 text-[11px] font-semibold text-[var(--icon-cyan-on-text)] hover:opacity-90">
 <Plus className="h-3.5 w-3.5" /> Add plan
 </button>
 )}
@@ -2533,7 +2533,7 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 p
                         disabled={savingTreatmentPlan}
                         className="rounded-lg border border-[var(--border-color)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] disabled:opacity-50">Cancel</button>
                     <button type="button" onClick={handleSaveTreatmentNote} disabled={savingTreatmentPlan || !treatmentNoteDraft.trim()}
-                        className="rounded-lg bg-[var(--icon-cyan-text)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50">
+                        className="rounded-lg bg-[var(--icon-cyan-text)] px-5 py-2 text-xs font-semibold text-[var(--icon-cyan-on-text)] disabled:opacity-50">
                         {savingTreatmentPlan ? 'Saving…' : treatmentEntryMode === 'plan' ? 'Save Treatment Plan' : treatmentEntryMode === 'assessment' ? 'Save Assessment' : 'Save Clinical Note'}
                     </button>
                 </div>

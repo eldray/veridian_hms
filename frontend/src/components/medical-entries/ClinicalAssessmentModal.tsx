@@ -260,7 +260,7 @@ export const ClinicalAssessmentModal: React.FC<ClinicalAssessmentModalProps> = (
               Close
             </button>
             <button type="button" onClick={handleClose}
-              className="rounded-lg bg-[var(--icon-cyan-text)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 transition-all">
+              className="rounded-lg bg-[var(--icon-cyan-text)] px-4 py-2 text-xs font-semibold text-[var(--icon-cyan-on-text)] hover:opacity-90 transition-all">
               Done
             </button>
           </div>
