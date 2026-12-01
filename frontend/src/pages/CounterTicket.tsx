@@ -54,6 +54,12 @@ const fetchCatalog = async (serviceType: string, search: string) => {
 };
 
 const stockItemOf = (row: any): string | null => row?.stockItem?.id || row?.StockItem?.id || row?.stockItemId || null;
+const catalogCashPrice = (row: any): number | null => {
+  const pricing = Array.isArray(row?.pricing) ? row.pricing[0] : row?.pricing;
+  const candidates = [pricing?.cashPrice, row?.cashPrice, row?.unitPrice, row?.price];
+  const value = candidates.find((candidate) => candidate !== null && candidate !== undefined && candidate !== '');
+  return value === undefined || !Number.isFinite(Number(value)) ? null : Number(value);
+};
 
 export default function CounterTicket() {
   const goBack = useSmartBack('/dashboard/counter');
@@ -293,11 +299,19 @@ export default function CounterTicket() {
     setWorking(busyLabel);
     try {
       const html = await render();
+      const autoPrint = /receipt/i.test(fileName);
+      if (autoPrint) {
+        printWindow.onload = () => {
+          printWindow.focus();
+          printWindow.print();
+        };
+      }
       printWindow.document.write(html);
       printWindow.document.title = fileName;
       printWindow.document.close();
       printWindow.focus();
-      success('Print preview ready', 'Use the document Print button to print or save as PDF.');
+      success(autoPrint ? 'Receipt opened for printing' : 'Print preview ready',
+        autoPrint ? 'Choose your printer or Save as PDF in the print dialog.' : 'Use the document Print button to print or save as PDF.');
     } catch (err: any) {
       printWindow.close();
       toastError(failureTitle, describeApiError(err, 'The print template could not be prepared.'));
@@ -490,7 +504,7 @@ export default function CounterTicket() {
                             <span className="text-sm text-[var(--text-primary)]">
                               {row?.stockItem?.name || row.name}
                               {row?.stockItem?.strength ? <span className="text-xs text-[var(--text-secondary)]"> {row.stockItem.strength}</span> : null}
-                              <span className="text-xs text-[var(--text-secondary)]"> · {row.code || 'no code'} · {money(row?.pricing?.[0]?.cashPrice)}</span>
+                              <span className="text-xs text-[var(--text-secondary)]"> · {row.code || 'no code'} · {catalogCashPrice(row) === null ? 'Price unavailable' : money(catalogCashPrice(row))}</span>
                               {item && hasStore ? (
                                 <span className={cn('text-xs block', blocked ? 'text-[var(--icon-red-text)]' : 'text-[var(--text-secondary)]')}>
                                   {blocked
@@ -889,9 +903,14 @@ export default function CounterTicket() {
                             icon={Printer}
                             disabled={!!working}
                             onClick={() => print('Print statement', 'Statement not printed', async () => {
-                              const fullBill: any = await getBillingInvoice(bill.id);
-                              if (!fullBill) throw new Error('Bill details could not be loaded.');
-                              const payments = (fullBill.Payment || fullBill.Payments || fullBill.payments || fullBill.paymentHistory || []).filter((payment: any) => !payment?.isVoided);
+                              const rawBill: any = await getBillingInvoice(bill.id);
+                              if (!rawBill) throw new Error('Bill details could not be loaded.');
+                              const fullBill = {
+                                ...rawBill,
+                                BillLineItem: rawBill.BillLineItem || rawBill.billLineItem || rawBill.billLineItems || rawBill.lineItems || rawBill.items || [],
+                                payments: rawBill.payments || rawBill.Payment || rawBill.Payments || rawBill.paymentHistory || [],
+                              };
+                              const payments = fullBill.payments.filter((payment: any) => !payment?.isVoided);
                               const refunds = (fullBill.Refund || fullBill.refunds || []).map((refund: any) => ({
                                 transactionDate: refund.refundedAt,
                                 reference: refund.refundNumber,
@@ -918,9 +937,14 @@ export default function CounterTicket() {
                               const latestPayment = paymentHistory[0];
                               if (!latestPayment) return;
                               void print('Print receipt', 'Receipt not printed', async () => {
-                                const fullBill: any = await getBillingInvoice(bill.id);
-                                if (!fullBill) throw new Error('Bill details could not be loaded.');
-                                const currentPayments = (fullBill.Payment || fullBill.Payments || fullBill.payments || fullBill.paymentHistory || []).filter((item: any) => !item?.isVoided);
+                                const rawBill: any = await getBillingInvoice(bill.id);
+                                if (!rawBill) throw new Error('Bill details could not be loaded.');
+                                const fullBill = {
+                                  ...rawBill,
+                                  BillLineItem: rawBill.BillLineItem || rawBill.billLineItem || rawBill.billLineItems || rawBill.lineItems || rawBill.items || [],
+                                  payments: rawBill.payments || rawBill.Payment || rawBill.Payments || rawBill.paymentHistory || [],
+                                };
+                                const currentPayments = fullBill.payments.filter((item: any) => !item?.isVoided);
                                 const selectedPayment = currentPayments.find((item: any) => item.id === latestPayment.id);
                                 if (!selectedPayment) throw new Error('This payment is no longer available or has been voided.');
                                 return generatePDF('thermalReceipt', { bill: fullBill, patient: fullBill.Patient || fullBill.patient || printPatient, payment: selectedPayment, paperWidth: 80 }, hospitalInfo);
