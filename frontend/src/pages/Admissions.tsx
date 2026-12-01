@@ -449,7 +449,7 @@ export default function Admissions() {
     const filtered = allAdmissions.filter((admission) => {
       const isCancelled = admission.status === 'cancelled';
       const isDischarged =
-        admission.dischargeDate !== null || admission.attendance?.status === 'discharged';
+        admission.dischargeDate !== null || ['discharged', 'absconded', 'expired', 'referred', 'completed'].includes(admission.attendance?.status);
 
       // The admissions page is also the current inpatient census. Do not hide
       // an active inpatient simply because the original admission date is
