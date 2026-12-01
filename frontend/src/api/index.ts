@@ -4651,11 +4651,17 @@ export const getCounterSummary = () =>
   api.get('/counter/summary').then(r => r.data);
 
 /**
- * What the signed-in staff member's own store can hand over. `department: null` means
- * their account has no department, so handing over is not available to them at all.
+ * What Pharmacy can hand over for a counter ticket. The current medication line is
+ * excluded from other pending reservations so it does not reserve stock against itself.
  */
-export const getCounterStockAvailability = (stockItemIds: string[]) =>
-  api.get('/counter/stock-availability', { params: { stockItemIds: stockItemIds.join(',') } }).then(r => r.data);
+export const getCounterStockAvailability = (stockItemIds: string[], medicationId?: string, attendanceId?: string) =>
+  api.get('/counter/stock-availability', {
+    params: {
+      stockItemIds: stockItemIds.join(','),
+      ...(medicationId ? { medicationId } : {}),
+      ...(attendanceId ? { attendanceId } : {}),
+    },
+  }).then(r => r.data);
 
 export const getCounterTicket = (id: string) =>
   api.get(`/counter/tickets/${id}`).then(r => r.data);

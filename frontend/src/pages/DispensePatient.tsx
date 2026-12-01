@@ -20,6 +20,7 @@ import { AllergyBanner } from '../components/patients/AllergyBanner';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { ConsumableModal } from '../components/medical-entries/modals/ConsumableModal';
+import { MedicationModal } from '../components/medical-entries/modals/MedicationModal';
 import { ConsumableUsesPanel } from '../components/medical-entries/ConsumableUsesPanel';
 import { deleteEncounterConsumableUse, dispenseCounterItem, getCounterStockAvailability, getEncounterConsumableUses, getPharmacyWorklist, startMedicationDispensing, updateMedicationStatus, removeMedicationFromEncounter } from '../api';
 import { generatePDF, openPrintWindow } from '../utils/pdfGenerator';
@@ -29,7 +30,7 @@ import { pickVisit } from '../utils/visitSelection';
 import {
   Pill, CheckCircle, Package, Printer, RefreshCw,
   AlertCircle, User, X, FileText, Zap, History,
-  Clock, MessageSquare, Pencil, Trash2,
+  Clock, MessageSquare, Pencil, Trash2, Plus,
 } from 'lucide-react';
 import SendDocumentModal from '../components/SendDocumentModal';
 import {
@@ -298,6 +299,8 @@ export default function DispensePatient() {
   const [correctingMedicationId, setCorrectingMedicationId] = useState<string | null>(null);
   const [printingId, setPrintingId] = useState<string | null>(null);
   const [showSendRx, setShowSendRx] = useState(false);
+  const [isAddMedicationOpen, setIsAddMedicationOpen] = useState(false);
+  const [replacementTarget, setReplacementTarget] = useState<any | null>(null);
   const [isConsumableModalOpen, setIsConsumableModalOpen] = useState(false);
   const [medicationSectionTab, setMedicationSectionTab] = useState<'medications' | 'consumables'>('medications');
   const [editingConsumable, setEditingConsumable] = useState<any | null>(null);
@@ -520,12 +523,19 @@ export default function DispensePatient() {
     // endpoint. They do not use the signed-in user's department selector.
     if (isCounterTicket) {
       try {
-        const response = await getCounterStockAvailability([med.stockItemId]);
+        const response = await getCounterStockAvailability([med.stockItemId], med.id, attendance?.id || selectedAttendanceId);
         const result = response?.data ?? response;
         const counterStock = result?.items?.[med.stockItemId];
         const available = Math.max(0, Number(counterStock?.available) || 0);
-        if (!stock || available < 1) {
-          toastError('No counter stock', `${med.name} has no available quantity in the counter issuing store.`);
+        if (!stock) {
+          toastError('Medication stock record missing', `${med.name} is not linked to an active stock item. Check the prescription's stock item mapping.`);
+          return;
+        }
+        if (available < 1) {
+          const reason = counterStock?.limitedBy === 'reserved lines'
+            ? 'The available Pharmacy stock is reserved for other pending prescriptions.'
+            : `Pharmacy has no usable balance for this medicine (${counterStock?.limitedBy || 'stock unavailable'}).`;
+          toastError('No Pharmacy stock available', `${med.name}: ${reason} Check the Pharmacy department balance and active batches.`);
           return;
         }
         setDispenseModal({
@@ -534,7 +544,7 @@ export default function DispensePatient() {
           stockItem: { ...stock, dispenseAvailable: available },
         });
       } catch (err: any) {
-        toastError('Stock check failed', err.response?.data?.message || err.message || 'Could not check the counter issuing store.');
+        toastError('Stock check failed', err.response?.data?.message || err.message || 'Could not check Pharmacy stock.');
       }
       return;
     }
@@ -641,6 +651,28 @@ export default function DispensePatient() {
       );
     } finally {
       setCorrectingMedicationId(null);
+    }
+  };
+
+  const handleRemovePendingMedication = async (medication: any) => {
+    if (!attendance?.id) return;
+    const confirmed = await confirmDialog({
+      title: 'Remove unavailable prescription',
+      message: `Remove ${medication.name} from this visit? Use this only after the substitute medicine has been added and confirmed.`,
+      confirmText: 'Remove prescription',
+    });
+    if (!confirmed) return;
+    try {
+      await removeMedicationFromEncounter(attendance.id, medication.id);
+      const refreshed = await getAttendance(attendance.id);
+      if (refreshed?.id === attendance.id) {
+        setAttendance(refreshed);
+        setPrescriptions((refreshed.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
+        setAllAttendances((items) => items.map((item) => item.id === attendance.id ? refreshed : item));
+      }
+      success('Prescription removed', `${medication.name} was removed from the pending dispensing list.`);
+    } catch (err: any) {
+      toastError('Could not remove prescription', err?.response?.data?.message || err.message || 'Refresh the visit and try again.');
     }
   };
 
@@ -940,9 +972,16 @@ export default function DispensePatient() {
             icon={Package}
             accent="purple"
             title={(
-              <span className="flex items-center gap-2">
-                Prescribed Medications
-                {prescribedMeds.length > 0 && <Badge tone="purple">{prescribedMeds.length}</Badge>}
+              <span className="flex w-full flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  Prescribed Medications
+                  {prescribedMeds.length > 0 && <Badge tone="purple">{prescribedMeds.length}</Badge>}
+                </span>
+                {canDispense && !isCounterTicket && ['admin', 'super_admin', 'pharmacist'].includes(role) && (
+                  <Button size="sm" variant="soft" accent="green" icon={Plus} onClick={() => { setReplacementTarget(null); setIsAddMedicationOpen(true); }}>
+                    Add Medication
+                  </Button>
+                )}
               </span>
             )}
           >
@@ -1014,6 +1053,17 @@ export default function DispensePatient() {
                               <Button size="sm" variant="soft" accent="green" loading={dispensingId === med.id} disabled={!hasStock || dispensingId === med.id} onClick={() => handleDispenseClick(med)}>
                                 {med.dispensingStartedAt ? 'Continue' : 'Dispense'}
                               </Button>
+                            )}
+                            {!isDispensed && canDispense && !hasStock && ['admin', 'super_admin', 'pharmacist'].includes(role) && (
+                              <>
+                                <Button size="sm" variant="secondary" icon={Pill}
+                                  onClick={() => { setReplacementTarget(med); setIsAddMedicationOpen(true); }}>
+                                  Substitute
+                                </Button>
+                                <Button size="sm" variant="ghost" iconOnly icon={Trash2}
+                                  aria-label={`Remove ${med.name} prescription`}
+                                  onClick={() => handleRemovePendingMedication(med)} />
+                              </>
                             )}
                             {!isDispensed && !canDispense && <span className="text-[10px] text-[var(--text-tertiary)]">Unavailable</span>}
                             {isDispensed && <span className="text-[10px] font-medium text-[var(--icon-green-text)]">{dispensedQty} dispensed</span>}
@@ -1278,6 +1328,42 @@ export default function DispensePatient() {
           onConfirm={handleConfirmDispense}
           onClose={() => setDispenseModal({ isOpen: false, medication: null, stockItem: null })}
           isProcessing={dispensingId === dispenseModal.medication?.id}
+        />
+      )}
+
+      {attendance && !isCounterTicket && (
+        <MedicationModal
+          isOpen={isAddMedicationOpen}
+          onClose={() => setIsAddMedicationOpen(false)}
+          onSuccess={async () => {
+            setIsAddMedicationOpen(false);
+            if (!attendance?.id) return;
+            const target = replacementTarget;
+            if (target) {
+              try {
+                await removeMedicationFromEncounter(attendance.id, target.id);
+                success('Medication substituted', `${target.name} was replaced with the newly added prescription.`);
+              } catch (err: any) {
+                toastError('Substitute added; original still pending', err?.response?.data?.message || 'The new medicine was added, but the original prescription could not be removed. Remove it after checking the visit.');
+              }
+            } else {
+              success('Medication added', 'The prescription has been added to this visit. You can set or correct its dispensing quantity from this page.');
+            }
+            setReplacementTarget(null);
+            await Promise.all([getStockItems(), calculateBill(attendance.id)]);
+            const refreshed = await getAttendance(attendance.id);
+            if (refreshed?.id === attendance.id) {
+              setAttendance(refreshed);
+              setPrescriptions((refreshed.Medication || []).filter((m: any) => ['prescribed', 'dispensed'].includes(m.status)));
+              setAllAttendances((items) => items.map((item) => item.id === attendance.id ? refreshed : item));
+            }
+          }}
+          attendanceId={attendance.id}
+          stockItems={stockItems}
+          canAdd={canDispense && ['admin', 'super_admin', 'pharmacist'].includes(role)}
+          userId={user?.id}
+          allergies={patient?.allergies || []}
+          initialInstructions={replacementTarget ? `Pharmacy substitution for ${replacementTarget.name} due to stock unavailability.` : undefined}
         />
       )}
 

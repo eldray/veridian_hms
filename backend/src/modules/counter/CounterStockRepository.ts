@@ -41,6 +41,8 @@ export interface AvailabilityResult {
 export async function availabilityFor(
   prisma: PrismaClient,
   stockItemIds: string[],
+  excludeMedicationId?: string,
+  counterAttendanceId?: string,
 ): Promise<AvailabilityResult> {
   const uniqueIds = Array.from(new Set(stockItemIds.filter(Boolean)));
   if (uniqueIds.length === 0) return { department: null, items: {} };
@@ -51,6 +53,23 @@ export async function availabilityFor(
   });
   const departmentId = pharmacy?.id;
   if (!departmentId) return { department: null, items: {} };
+
+  // Only allow the caller to release the reservation for the exact open counter
+  // ticket and stock item being checked. A caller cannot hide another ticket's
+  // reservation by supplying an arbitrary medication ID.
+  const ownCounterMedication = excludeMedicationId && counterAttendanceId
+    ? await prisma.medication.findFirst({
+        where: {
+          id: excludeMedicationId,
+          attendanceId: counterAttendanceId,
+          stockItemId: { in: uniqueIds },
+          status: 'prescribed',
+          Attendance: { attendanceType: 'walk_in', status: { notIn: CLOSED_STATUSES } },
+        },
+        select: { id: true },
+      })
+    : null;
+  const safeExcludeMedicationId = ownCounterMedication?.id;
 
   const [items, batches, balances, anyBatch, promisedRows] = await Promise.all([
     prisma.stockItem.findMany({
@@ -81,6 +100,7 @@ export async function availabilityFor(
       where: {
         stockItemId: { in: uniqueIds },
         status: 'prescribed',
+        ...(safeExcludeMedicationId ? { id: { not: safeExcludeMedicationId } } : {}),
         Attendance: { status: { notIn: CLOSED_STATUSES } },
       },
       select: { stockItemId: true, quantity: true },

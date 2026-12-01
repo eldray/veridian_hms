@@ -76,9 +76,9 @@ export class CounterService extends BaseService {
    * it promises a drug it cannot release. No department means no answer to give — the
    * caller gets department: null and hides the hand-over step rather than guessing.
    */
-  async stockAvailability(stockItemIds: string[], userId: string) {
+  async stockAvailability(stockItemIds: string[], userId: string, excludeMedicationId?: string, counterAttendanceId?: string) {
     await this.encounters.requireActorId(userId);
-    return availabilityFor(this.prisma, stockItemIds);
+    return availabilityFor(this.prisma, stockItemIds, excludeMedicationId, counterAttendanceId);
   }
 
   async createTicket(input: CreateTicketInput, userId: string) {
