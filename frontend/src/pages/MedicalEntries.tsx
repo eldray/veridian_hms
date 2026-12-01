@@ -1606,7 +1606,7 @@ hover:bg-[var(--icon-green-text)] hover:text-[var(--icon-green-on-text)] transit
 );
 };
 if (isLoading) return (
-<div className="min-h-[60vh] flex items-center justify-center">
+<div className="min-h-[60vh] flex items-center justify-center p-2 sm:p-3">
 <div className="text-center">
 <div className="w-10 h-10 border-2 border-[var(--icon-cyan-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
 <p className="text-sm text-[var(--text-secondary)]">Loading medical entries…</p>
@@ -1620,7 +1620,7 @@ if (mode === 'private_insurance') return 'PRIVATE INS.';
 return 'CASH';
 })();
 return (
-<div className="space-y-3">
+<div className="space-y-3 p-2 sm:p-3">
 {/* Bed/Ward Selection Modal */}
 <BedWardSelectionModal
 isOpen={showBedWardModal}

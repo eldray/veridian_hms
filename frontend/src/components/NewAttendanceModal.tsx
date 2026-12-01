@@ -11,7 +11,7 @@ import { useToast } from '../store/toastStore';
 import { describeApiError } from '../utils/apiError';
 import { verifyNHISEligibility, manualVerifyNHISMembership, generateCCC } from '../api';
 import { X, Save, User, CheckCircle, CreditCard, Tag, Shield, Building, AlertCircle, Calendar, Clock, FileText, Stethoscope, Syringe, Mars, Venus, FolderOpen, Phone, ClipboardList } from 'lucide-react';
-import type { AttendanceType, PaymentMode, AttendanceStatus } from '../types';
+import type { AttendanceType, PaymentMode } from '../types';
 import ComplaintInput from './ComplaintInput';
 
 interface NewAttendanceModalProps {
@@ -54,7 +54,6 @@ export default function NewAttendanceModal({
   const [isGeneratingCcc, setIsGeneratingCcc] = useState(false);
   const [selectedCorporateAccountId, setResolvedCorporateAccountId] = useState(corporateAccountId || '');
   const [complaints, setComplaints] = useState('');
-  const [status, setStatus] = useState<AttendanceStatus>('pending');
   const [patient, setPatient] = useState<any>(patientData || null);
   const [showSuccess, setShowSuccess] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
@@ -86,7 +85,6 @@ export default function NewAttendanceModal({
 
   const getPatientFullName = getPatientName;
   useEffect(() => { if (initialAttendanceType) setAttendanceType(initialAttendanceType); }, [initialAttendanceType]);
-
   // Load insurance providers
   useEffect(() => {
     getInsuranceProviders().catch(console.error);
@@ -149,7 +147,6 @@ export default function NewAttendanceModal({
       setNhisExpiryInput(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate ? String(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate).slice(0, 10) : '');
       setResolvedCorporateAccountId(corporateAccountId || attendanceData.corporateAccountId || attendanceData.patient?.corporateAccountId || attendanceData.patient?.employer?.corporateAccountId || '');
       setComplaints(attendanceData.complaints || '');
-      setStatus(attendanceData.status || 'pending');
 
       const pid = attendanceData.patientId || patientId;
       if (pid) {
@@ -388,7 +385,7 @@ export default function NewAttendanceModal({
       complaints: complaints.trim() || (attendanceType === 'immunization' ? 'Routine immunization / vaccination' : 'No complaints recorded'),
       createdById: isEditMode ? attendanceData.createdById : user.id,
       ...(isEditMode && { updatedById: user.id }),
-      ...(isEditMode ? { status } : { status: 'pending' }),
+      ...(!isEditMode ? { status: 'pending' } : {}),
     };
 
     // Clean up undefined/null values
@@ -425,14 +422,6 @@ export default function NewAttendanceModal({
     { id: 'nhis', name: 'NHIS', icon: Shield, color: 'green' },
     { id: 'private_insurance', name: 'Private Insurance', icon: Building, color: 'purple' },
     { id: 'corporate', name: 'Corporate', icon: Building, color: 'indigo' }
-  ];
-
-  const statusOptions: { id: AttendanceStatus; name: string; color: string }[] = [
-    { id: 'pending', name: 'Pending', color: 'yellow' },
-    { id: 'completed', name: 'Completed', color: 'green' },
-    { id: 'cancelled', name: 'Cancelled', color: 'red' },
-    { id: 'admitted', name: 'Admitted', color: 'cyan' },
-    { id: 'discharged', name: 'Discharged', color: 'indigo' }
   ];
 
   const attendanceTypes: { id: AttendanceType; name: string; icon: ReactNode }[] = [
@@ -649,28 +638,6 @@ export default function NewAttendanceModal({
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-
-            {/* Status Selection (Edit Mode Only) */}
-            {isEditMode && (
-              <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] mb-2">Status</h3>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as AttendanceStatus)}
-                  className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm"
-                  disabled={isLoading}
-                >
-                  {statusOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-[var(--text-tertiary)] mt-1">
-                  Update the attendance status based on current progress
-                </p>
-              </div>
-            )}
 
             {/* Payment Mode Selection */}
             <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
