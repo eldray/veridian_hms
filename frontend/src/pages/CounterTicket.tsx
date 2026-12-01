@@ -96,6 +96,7 @@ export default function CounterTicket() {
   const canPrintResults = roleOk(['lab_tech', 'sonographer', 'records']);
   const canPrintMoneyDoc = roleOk(['accounts', 'records']);
   const canPrintPrescription = roleOk(['pharmacist', 'records']);
+  const canOpenLabEntries = roleOk(['lab_tech', 'records']);
   const canRegister = roleOk(['records']);
   const isOpen = !!ticket && !CLOSED_STATUSES.includes(String(ticket.status));
 
@@ -311,6 +312,25 @@ export default function CounterTicket() {
     contact: identity.client?.phone || identity.phone,
   };
   const hospitalInfo = hospital || { name: ticket?.hospitalName || 'Health Facility' };
+  const openDepartmentWorkspace = (workspace: 'dispense' | 'laboratory') => {
+    if (!ticket) return;
+    navigate(workspace === 'dispense' ? '/dashboard/dispense' : '/dashboard/laboratory/entry', {
+      state: {
+        patient: {
+          id: ticket.patientId || undefined,
+          name: identity.label,
+          age: identity.client?.ageYears ?? identity.patient?.age,
+          gender: identity.client?.gender ?? identity.patient?.gender,
+          folderNumber: identity.patient?.folderNumber || null,
+          imageUrl: identity.patient?.imageUrl || null,
+          isCounter: identity.kind === 'walk_in',
+        },
+        attendanceId: ticket.id,
+        counterTicketId: ticket.id,
+        returnTo: `/dashboard/counter/${ticket.id}`,
+      },
+    });
+  };
 
   return (
     <div className="space-y-6 p-6">
@@ -567,23 +587,10 @@ export default function CounterTicket() {
                               <td className={TD}>
                                 <div className="flex items-center justify-end gap-2">
                                   {med.status === 'prescribed' && canDispense && hasStore && isOpen ? (
-                                    <Button
-                                      variant="secondary"
-                                      size="sm"
-                                      icon={CheckCircle2}
-                                      disabled={!!working || shelfShortsPromise}
-                                      title={shelfShortsPromise ? `${item?.promised} promised in ${item?.storeName ?? 'your store'} but only ${item?.shelf} on the shelf` : undefined}
-                                      onClick={() => confirmThen(
-                                        {
-                                          title: 'Hand over this item?',
-                                          message: `${med.quantity} × ${med.name} leaves the shelf now, and the bill picks up the price.`,
-                                          confirmText: 'Hand over',
-                                          type: 'info',
-                                        },
-                                        () => run('Hand over', () => dispenseCounterItem(ticket.id, med.id, med.quantity), { failureTitle: 'Not handed over', successTitle: 'Handed over', successMessage: `${med.name} is out of stock and ready for the customer.` }),
-                                      )}
-                                    >
-                                      Hand over
+                                    <Button variant="soft" accent="green" size="sm" icon={CheckCircle2}
+                                      disabled={!!working}
+                                      onClick={() => openDepartmentWorkspace('dispense')}>
+                                      Open dispensing
                                     </Button>
                                   ) : null}
                                   {deletable && canCancelItem ? (
@@ -698,6 +705,12 @@ export default function CounterTicket() {
               <div className={shell}>
                 <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">Orders on this ticket ({labs.length + scans.length})</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canOpenLabEntries && labs.some((lab: any) => ['requested', 'in_progress'].includes(String(lab.status))) ? (
+                      <Button variant="soft" accent="cyan" size="sm" icon={FlaskConical} onClick={() => openDepartmentWorkspace('laboratory')}>
+                        Open lab entries
+                      </Button>
+                    ) : null}
                   {canPrintResults && labs.length > 0 ? (
                     <Button
                       variant="secondary"
@@ -743,6 +756,7 @@ export default function CounterTicket() {
                       Print scan report
                     </Button>
                   ) : null}
+                  </div>
                 </div>
                 {labs.length === 0 && scans.length === 0 ? (
                   <p className="text-sm text-[var(--text-secondary)] p-4">No lab tests or scans requested.</p>
@@ -864,7 +878,7 @@ export default function CounterTicket() {
                     </dl>
                     <div className="flex flex-wrap gap-2 pt-1">
                       {canTakePayment && balance > 0 ? (
-                        <Button variant="soft" accent="cyan" icon={DollarSign} onClick={() => navigate(`/dashboard/billing/${bill.id}/payment`)}>
+                        <Button variant="soft" accent="cyan" icon={DollarSign} onClick={() => navigate(`/dashboard/billing/${bill.id}/payment`, { state: { returnTo: `/dashboard/counter/${ticket.id}` } })}>
                           Take payment at accounts
                         </Button>
                       ) : null}
