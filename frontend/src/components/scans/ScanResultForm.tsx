@@ -414,13 +414,13 @@ export const ScanResultForm: React.FC<ScanResultFormProps> = ({
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">Examination findings</h3>
                   <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">Complete the fields relevant to this imaging study.</p>
                 </div>
-                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                   {template.map((field) => {
                     const isWide = field.fieldType === 'textarea';
                     return (
                       <div
                         key={field.fieldName}
-                        className={isWide ? 'sm:col-span-2' : 'min-w-0'}
+                        className={isWide ? 'sm:col-span-2 xl:col-span-3 min-w-0' : 'min-w-0'}
                       >
                         {field.fieldType === 'checkbox' ? (
                           renderInput(field)
