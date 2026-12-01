@@ -301,10 +301,10 @@ export default function CounterTicket() {
       const html = await render();
       const autoPrint = /receipt/i.test(fileName);
       if (autoPrint) {
-        printWindow.onload = () => {
+        printWindow.addEventListener('load', () => {
           printWindow.focus();
           printWindow.print();
-        };
+        }, { once: true });
       }
       printWindow.document.write(html);
       printWindow.document.title = fileName;
@@ -883,13 +883,27 @@ export default function CounterTicket() {
                   </>
                 ) : (
                   <div className="space-y-3">
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                      <dt className="text-[var(--text-secondary)]">Bill number</dt><dd className="text-[var(--text-primary)]">{bill.billNumber}</dd>
-                      <dt className="text-[var(--text-secondary)]">Total</dt><dd className="text-[var(--text-primary)]">{money(bill.totalAmount)}</dd>
-                      <dt className="text-[var(--text-secondary)]">Paid</dt><dd className="text-[var(--text-primary)]">{money(bill.paidAmount)}</dd>
-                      <dt className="text-[var(--text-secondary)]">Balance</dt><dd className="text-[var(--text-primary)] font-semibold">{money(bill.balance)}</dd>
-                      <dt className="text-[var(--text-secondary)]">Status</dt><dd><Badge tone={ticketTone(bill.status)} dot size="sm">{ticketLabel(bill.status)}</Badge></dd>
-                    </dl>
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-4">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">Bill reference</p>
+                        <p className="mt-1 text-base font-bold text-[var(--text-primary)]">{bill.billNumber}</p>
+                        <div className="mt-1"><Badge tone={ticketTone(bill.status)} dot size="sm">{ticketLabel(bill.status)}</Badge></div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">Total payable</p>
+                        <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">{money(bill.totalAmount)}</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-lg border border-[var(--border-color)] p-3">
+                        <p className="text-xs text-[var(--text-secondary)]">Paid to date</p>
+                        <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--text-primary)]">{money(bill.paidAmount)}</p>
+                      </div>
+                      <div className="rounded-lg border border-[var(--border-color)] p-3">
+                        <p className="text-xs text-[var(--text-secondary)]">Balance due</p>
+                        <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--icon-orange-text)]">{money(bill.balance)}</p>
+                      </div>
+                    </div>
                     <div className="flex flex-wrap gap-2 pt-1">
                       {canTakePayment && balance > 0 ? (
                         <Button variant="soft" accent="cyan" icon={DollarSign} onClick={() => navigate(`/dashboard/billing/${bill.id}/payment`, { state: { returnTo: `/dashboard/counter/${ticket.id}` } })}>
