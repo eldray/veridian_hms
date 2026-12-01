@@ -31,7 +31,7 @@ export function formatPrescriptionDetails(value: PrescriptionDetails): string {
   return [
     value.dosage,
     value.frequency && value.frequency.toUpperCase(),
-    value.duration && value.duration.replace(/\\b(days?|dys|hrs?|hours?|weeks?|months?)\\b/gi, unit => unit.toUpperCase()),
+    value.duration && value.duration.replace(/\b(days?|dys|hrs?|hours?|weeks?|months?)\b/gi, unit => unit.toUpperCase()),
     
     value.instructions && `Instructions: ${value.instructions}`,
     value.quantityUnit && `Quantity unit: ${value.quantityUnit}`,
@@ -41,7 +41,7 @@ export function formatPrescriptionDetails(value: PrescriptionDetails): string {
 export function parsePrescriptionDetails(text?: string | null): PrescriptionDetails {
   const result = { ...EMPTY_PRESCRIPTION };
   if (!text) return result;
-  const parts = text.split(/\s*·\s*/);
+  const parts = text.split(/\s*(?:·| X )\s*/i);
   for (const part of parts) {
     const match = part.match(/^(Dose|Frequency|Duration|Route|Instructions|Quantity unit):\s*(.*)$/i);
     if (!match) {
