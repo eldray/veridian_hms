@@ -61,7 +61,9 @@ const getPayerSellingPrice = (medication: any, paymentMode?: string): number => 
   const field = paymentMode === 'nhis' && medication?.ServiceCatalog?.isNHISCovered === true ? 'nhisPrice'
     : paymentMode === 'private_insurance' ? 'insurancePrice'
       : paymentMode === 'corporate' ? 'corporatePrice' : 'cashPrice';
-  return toNum(pricing[field]);
+  const configuredPrice = toNum(pricing[field]);
+  return ['private_insurance', 'corporate'].includes(String(paymentMode)) && configuredPrice <= 0
+    ? toNum(pricing.cashPrice) : configuredPrice;
 };
 
 const formatTime = (d?: string | Date | null) => {
@@ -672,7 +674,7 @@ export default function DispensePatient() {
       (sum: number, m: any) => sum + toNum(m.dispensedUnitPrice, getPayerSellingPrice(m, attendance?.paymentMode)) * toNum(m.dispensedQuantity, toNum(m.quantity, 1)),
       0
     ),
-    [dispensedHistory]
+    [dispensedHistory, attendance?.paymentMode]
   );
 
   const paymentLabel = attendance?.paymentMode === 'nhis' ? 'NHIS'
