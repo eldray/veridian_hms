@@ -1,3 +1,4 @@
+import { formatPrescriptionDisplay } from '../utils/prescriptionDisplay';
 // src/pages/Pharmacy.tsx — Dispensing queue on the shared UI primitives
 import { useEffect, useMemo, useState } from 'react';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
