@@ -46,16 +46,29 @@ export async function availabilityFor(
   prisma: PrismaClient,
   actorId: string,
   stockItemIds: string[],
+  issuingDepartmentId?: string,
 ): Promise<AvailabilityResult> {
   const uniqueIds = Array.from(new Set(stockItemIds.filter(Boolean)));
   if (uniqueIds.length === 0) return { department: null, items: {} };
 
-  const actor = await prisma.user.findUnique({
-    where: { id: actorId },
-    select: { departmentId: true, department: { select: { id: true, name: true } } },
-  });
-  const departmentId = actor?.departmentId;
-  if (!departmentId) return { department: null, items: {} };
+  // Counter sales always use the Pharmacy issuing store. Other callers retain the
+  // historical behaviour of checking the signed-in user's assigned department.
+  const actor = issuingDepartmentId
+    ? await prisma.department.findUnique({
+        where: { id: issuingDepartmentId },
+        select: { id: true, name: true, isActive: true },
+      })
+    : await prisma.user.findUnique({
+        where: { id: actorId },
+        select: { departmentId: true, department: { select: { id: true, name: true } } },
+      });
+  const department = issuingDepartmentId
+    ? (actor as { id: string; name: string; isActive: boolean } | null)
+    : (actor as { departmentId: string | null; department: { id: string; name: string } | null } | null)?.department;
+  const departmentId = issuingDepartmentId || (actor as any)?.departmentId;
+  if (!departmentId || !department || ('isActive' in department && !department.isActive)) {
+    return { department: null, items: {} };
+  }
 
   const [items, batches, balances, anyBatch, promisedRows] = await Promise.all([
     prisma.stockItem.findMany({
@@ -105,7 +118,7 @@ export async function availabilityFor(
     promised.set(row.stockItemId, (promised.get(row.stockItemId) ?? 0) + row.quantity);
   });
 
-  const storeName = actor.department?.name ?? null;
+  const storeName = department.name ?? null;
   const itemsOut: Record<string, StockAvailability> = {};
   items.forEach((item) => {
     const layers: Array<{ value: number; label: StockAvailability['limitedBy'] }> = [
