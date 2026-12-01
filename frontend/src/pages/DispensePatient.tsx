@@ -1224,6 +1224,7 @@ export default function DispensePatient() {
         <DispenseModal
           medication={dispenseModal.medication}
           stockItem={dispenseModal.stockItem}
+          paymentMode={attendance?.paymentMode}
           onConfirm={handleConfirmDispense}
           onClose={() => setDispenseModal({ isOpen: false, medication: null, stockItem: null })}
           isProcessing={dispensingId === dispenseModal.medication?.id}
