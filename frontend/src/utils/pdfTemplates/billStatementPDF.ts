@@ -29,14 +29,14 @@ export const generateBillStatementHTML = (bill: any, patient: any, hospital: any
   const billDate = sourceBill?.billDate || sourceBill?.createdAt || new Date().toISOString();
 
   const subtotal = n(sourceBill?.subtotal) || items.reduce((s, i) => s + n(i?.lineTotal ?? i?.total), 0);
-  const discount = n(bill?.discount);
-  const waiver = n(bill?.waiverAmount);
-  const tax = n(bill?.taxAmount);
-  const total = n(bill?.totalAmount) || subtotal - discount - waiver + tax;
-  const insurance = n(bill?.insuranceCovered);
-  const patientPayable = sourceBill?.patientPayable != null ? n(bill.patientPayable) : total - insurance;
-  const paid = n(bill?.paidAmount) || payments.reduce((s, p) => s + n(p?.amount), 0);
-  const balance = Math.max(0, sourceBill?.balance != null ? n(bill.balance) : patientPayable - paid);
+  const discount = n(sourceBill?.discount);
+  const waiver = n(sourceBill?.waiverAmount);
+  const tax = n(sourceBill?.taxAmount);
+  const total = n(sourceBill?.totalAmount) || subtotal - discount - waiver + tax;
+  const insurance = n(sourceBill?.insuranceCovered);
+  const patientPayable = sourceBill?.patientPayable != null ? n(sourceBill.patientPayable) : total - insurance;
+  const paid = n(sourceBill?.paidAmount) || payments.reduce((s, p) => s + n(p?.amount), 0);
+  const balance = Math.max(0, sourceBill?.balance != null ? n(sourceBill.balance) : patientPayable - paid);
   const status = String(sourceBill?.status || '').replace(/_/g, ' ');
 
   const itemRows = items.map((i, idx) => [
@@ -115,7 +115,7 @@ export const generateBillStatementHTML = (bill: any, patient: any, hospital: any
       { keepTogether: true },
     )}
 
-    ${sourceBill?.graDeclarationCode ? note(`<b>GRA E-VAT declaration:</b> ${esc(bill.graDeclarationCode)}`) : ''}
+    ${sourceBill?.graDeclarationCode ? note(`<b>GRA E-VAT declaration:</b> ${esc(sourceBill.graDeclarationCode)}`) : ''}
     ${note(`This statement shows the position on ${esc(fmtDate(new Date()))}. Please settle any balance at the Accounts Office and quote the bill number.`)}
 
     ${signatures([{ role: 'Accounts officer', plain: true }, { role: 'Patient / guardian', plain: true }])}
