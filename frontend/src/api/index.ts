@@ -4654,9 +4654,13 @@ export const getCounterSummary = () =>
  * What Pharmacy can hand over for a counter ticket. The current medication line is
  * excluded from other pending reservations so it does not reserve stock against itself.
  */
-export const getCounterStockAvailability = (stockItemIds: string[], medicationId?: string) =>
+export const getCounterStockAvailability = (stockItemIds: string[], medicationId?: string, attendanceId?: string) =>
   api.get('/counter/stock-availability', {
-    params: { stockItemIds: stockItemIds.join(','), ...(medicationId ? { medicationId } : {}) },
+    params: {
+      stockItemIds: stockItemIds.join(','),
+      ...(medicationId ? { medicationId } : {}),
+      ...(attendanceId ? { attendanceId } : {}),
+    },
   }).then(r => r.data);
 
 export const getCounterTicket = (id: string) =>
