@@ -9,6 +9,7 @@ import type {
   ClaimItIssue,
   ClaimItOutcome,
   ClaimItReportCounters,
+  ClaimItSubmissionPayload,
   ClaimItStatus,
   ClaimItSubmissionRow,
 } from '../../api';
@@ -155,6 +156,7 @@ export const ClaimItBatchReport: React.FC<{
     initCost?: string | null;
     costDifference?: string | null;
     attemptNo?: number;
+    payload?: ClaimItSubmissionPayload | null;
   }>;
 }> = ({ summary, totals, results }) => {
   const passed = summary?.passedClaims ?? totals?.passed ?? results.filter((row) => row.outcome === 'passed').length;
@@ -252,6 +254,53 @@ export const ClaimItBatchReport: React.FC<{
                 <td className="p-2 min-w-[260px]">
                   <ClaimItIssues issues={[...row.errors, ...row.warnings]} />
                   {!row.errors.length && !row.warnings.length ? <span className="text-[var(--text-secondary)]">—</span> : null}
+                  {row.payload ? (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-[var(--accent)] font-medium">Claim details</summary>
+                      <div className="mt-2 space-y-2 text-[11px] text-[var(--text-secondary)]">
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                          <span>Member No: <b className="text-[var(--text-primary)]">{row.payload.memberNo}</b></span>
+                          <span>CCC: <b className="text-[var(--text-primary)]">{row.payload.claimCheckCode}</b></span>
+                          <span>Member: <b className="text-[var(--text-primary)]">{row.payload.surname} {row.payload.otherNames}</b></span>
+                          <span>Gender: <b className="text-[var(--text-primary)]">{row.payload.gender || '—'}</b></span>
+                          <span>DOB: <b className="text-[var(--text-primary)]">{row.payload.dateOfBirth || '—'}</b></span>
+                          <span>Folder No: <b className="text-[var(--text-primary)]">{row.payload.hospitalRecNo || '—'}</b></span>
+                          <span>ToS: <b className="text-[var(--text-primary)]">{row.payload.typeOfService}</b></span>
+                          <span>ToA: <b className="text-[var(--text-primary)]">{row.payload.typeOfAttendance}</b></span>
+                          <span>Outcome: <b className="text-[var(--text-primary)]">{row.payload.serviceOutcome}</b></span>
+                          <span>Principal GDRG: <b className="text-[var(--text-primary)]">{row.payload.principalGDRG || '—'}</b></span>
+                          <span>Physician ID: <b className="text-[var(--text-primary)]">{row.payload.physicianID || '—'}</b></span>
+                          <span>Pharmacy: <b className="text-[var(--text-primary)]">{row.payload.includesPharmacy === '1' ? 'Yes' : 'No'}</b></span>
+                        </div>
+                        <div>Dates of service: <b className="text-[var(--text-primary)]">{row.payload.dateOfService.join(', ') || '—'}</b></div>
+                        <div>Specialties: <b className="text-[var(--text-primary)]">{row.payload.specialtyAttended.join(', ') || '—'}</b></div>
+                        {row.payload.diagnosis.length > 0 ? (
+                          <div>
+                            <div className="font-semibold text-[var(--text-primary)] mb-1">Diagnoses</div>
+                            <ul className="list-disc pl-4">{row.payload.diagnosis.map((d, index) => <li key={index}>{d.gdrgCode} · {d.icd10} {d.diagnosis}</li>)}</ul>
+                          </div>
+                        ) : null}
+                        {row.payload.medicine.length > 0 ? (
+                          <div>
+                            <div className="font-semibold text-[var(--text-primary)] mb-1">Medicines</div>
+                            <ul className="list-disc pl-4">{row.payload.medicine.map((m, index) => <li key={index}>{m.medicineCode} · {m.prescription?.unparsed || '—'} · Qty {m.dispensedQty} · {m.serviceDate}</li>)}</ul>
+                          </div>
+                        ) : null}
+                        {row.payload.investigation.length > 0 ? (
+                          <div>
+                            <div className="font-semibold text-[var(--text-primary)] mb-1">Investigations</div>
+                            <ul className="list-disc pl-4">{row.payload.investigation.map((item, index) => <li key={index}>{item.gdrgCode} · {item.serviceDate}</li>)}</ul>
+                          </div>
+                        ) : null}
+                        {row.payload.procedure.length > 0 ? (
+                          <div>
+                            <div className="font-semibold text-[var(--text-primary)] mb-1">Procedures</div>
+                            <ul className="list-disc pl-4">{row.payload.procedure.map((item, index) => <li key={index}>{item.gdrgCode} · {item.icd10} {item.diagnosis} · {item.serviceDate}</li>)}</ul>
+                          </div>
+                        ) : null}
+                      </div>
+                    </details>
+                  ) : null}
                 </td>
               </tr>
             ))}
