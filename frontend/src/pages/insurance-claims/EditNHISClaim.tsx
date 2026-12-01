@@ -69,6 +69,7 @@ interface MedicineItem {
   quantity: number;
   date: string;
   prescription: string;
+  strength?: string;
   dosage?: string;
   frequency?: string;
   duration?: string;
@@ -221,7 +222,7 @@ const buildItemPayload = (args: {
       unitPrice: m.unitPrice ?? 0,
       lineTotal: m.lineTotal ?? 0,
       serviceDate: m.date || null,
-      prescriptionText: m.prescription ?? null,
+      prescriptionText: [m.dosage, m.frequency, m.duration].filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim() || m.prescription || null,
     });
   }
 
@@ -1067,7 +1068,13 @@ export default function EditNHISClaim() {
             description: q.description,
             quantity: q.quantity,
             date: q.date,
-            prescription: q.prescription,
+            prescription: [q.dosage, q.frequency, q.duration].filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim() || q.prescription,
+            strength: q.strength,
+            dosage: q.dosage,
+            frequency: q.frequency,
+            duration: q.duration,
+            route: q.route,
+            instructions: q.instructions,
             stockItemId: q.stockItemId,
             serviceCatalogId: q.serviceCatalogId ?? undefined,
             unitPrice: q.unitPrice,
@@ -1083,7 +1090,9 @@ export default function EditNHISClaim() {
         const byCode = new Map(quotes.filter(q => q.code).map(q => [String(q.code), q]));
         const toMedicine = (q: NhisMedicineQuote): MedicineItem => ({
           code: q.code, medicationId: q.medicationId, description: q.description,
-          quantity: q.quantity, date: q.date, prescription: q.prescription,
+          quantity: q.quantity, date: q.date,
+          prescription: [q.dosage, q.frequency, q.duration].filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim() || q.prescription,
+          strength: q.strength, dosage: q.dosage, frequency: q.frequency, duration: q.duration, route: q.route, instructions: q.instructions,
           stockItemId: q.stockItemId, serviceCatalogId: q.serviceCatalogId ?? undefined,
           unitPrice: q.unitPrice, lineTotal: q.lineTotal, sourceStatus: q.sourceStatus,
           authorizationRequired: q.authorizationRequired === true,
