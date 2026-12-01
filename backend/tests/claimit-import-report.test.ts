@@ -3,7 +3,7 @@ import { parseClaimItHtmlReport } from '../src/modules/insuranceClaim/claimit/Cl
 
 describe('CLAIM-it HTML import report', () => {
   it('reads SAVED, WARNING and ERROR outcomes and preserves each validation message', () => {
-    const html = \`
+    const html = `
       <html class="cimp-stand-alone-import-report"><body>
         <h1>ClaimIt Import Report</h1>
         <table class='overview'>
@@ -33,7 +33,7 @@ describe('CLAIM-it HTML import report', () => {
             <td class='srz'>-</td>
           </tr>
         </table>
-      </body></html>\`
+      </body></html>`;
 
     const report = parseClaimItHtmlReport(html);
     expect(report).not.toBeNull();
