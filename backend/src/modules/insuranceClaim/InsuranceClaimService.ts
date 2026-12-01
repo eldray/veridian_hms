@@ -993,7 +993,7 @@ ${claimsXml}
 
       const att = await tx.attendance.findUnique({
         where: { id: attendanceId },
-        include: { Patient: true, InsuranceProvider: true, Bill: true, Admission: true, User_Attendance_providerIdToUser: { select: { fullName: true, licenseNumber: true } }, AttendanceDiagnosis: { where: { diagnosisType: 'primary' }, include: { Diagnosis: true } }, ServiceRendered: { include: { ServiceCatalog: true } }, Medication: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: true, StockItem: true } }, LabTest: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: { include: { pricing: { where: { isActive: true, effectiveDate: { lte: new Date() }, OR: [{ expiryDate: null }, { expiryDate: { gt: new Date() } }] }, orderBy: { effectiveDate: 'desc' }, take: 1 } } }, LabTestTemplate: true } }, Scan: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: { include: { pricing: { where: { isActive: true, effectiveDate: { lte: new Date() }, OR: [{ expiryDate: null }, { expiryDate: { gt: new Date() } }] }, orderBy: { effectiveDate: 'desc' }, take: 1 } } }, ScanTemplate: true } }, Procedure: { where: { status: 'completed' }, include: { ServiceCatalog: true, ProcedureTemplate: true } }, referral: true, familyPlanningServices: true }
+        include: { Patient: true, InsuranceProvider: true, Bill: true, Admission: true, User_Attendance_providerIdToUser: { select: { fullName: true, licenseNumber: true } }, AttendanceDiagnosis: { where: { diagnosisType: 'primary' }, include: { Diagnosis: true } }, ServiceRendered: { include: { ServiceCatalog: true } }, Medication: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: true, StockItem: true } }, LabTest: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: { include: { pricing: { where: { isActive: true }, orderBy: { effectiveDate: 'desc' } } } }, LabTestTemplate: true } }, Scan: { where: { status: { not: 'cancelled' } }, include: { ServiceCatalog: { include: { pricing: { where: { isActive: true }, orderBy: { effectiveDate: 'desc' } } } }, ScanTemplate: true } }, Procedure: { where: { status: 'completed' }, include: { ServiceCatalog: true, ProcedureTemplate: true } }, referral: true, familyPlanningServices: true }
       });
 
       if (!att) throw new NotFoundError('Attendance', attendanceId);
@@ -1374,7 +1374,13 @@ ${claimsXml}
         return code;
       };
       const requiredNhisInvestigationPrice = (catalog: any, label: string): number => {
-        const amount = Number(catalog?.pricing?.[0]?.nhisPrice ?? 0);
+        const pricing = (catalog?.pricing ?? []).find((row: any) => {
+          const effectiveFrom = row.effectiveDate ? new Date(row.effectiveDate) : null;
+          const effectiveTo = row.expiryDate ? new Date(row.expiryDate) : null;
+          return (!effectiveFrom || effectiveFrom <= servicePolicyDate) &&
+            (!effectiveTo || effectiveTo > servicePolicyDate);
+        });
+        const amount = Number(pricing?.nhisPrice ?? 0);
         if (catalog?.isNHISCovered !== true || !Number.isFinite(amount) || amount <= 0) {
           throw new ValidationError(`NHIS investigation "${label}" has no active covered tariff in Service Catalog for ${servicePolicyDate.toISOString().slice(0, 10)}.`);
         }
