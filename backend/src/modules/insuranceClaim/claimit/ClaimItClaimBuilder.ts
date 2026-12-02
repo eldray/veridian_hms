@@ -126,8 +126,8 @@ const specialtiesFrom = (gdrgCodes: string[], typeOfService: string): string[] =
 
 const memberNumber = (patient: any): string => {
   // HIN is the NHIA-issued 10-digit claims identifier and takes precedence over the legacy NHIS card number.
-  const raw = String(patient?.hinNumber ?? patient?.nhisNumber ?? '').replace(/[\s\-]/g, '');
-  return /^\d{8}$|^\d{10}$/.test(raw) ? raw : String(patient?.hinNumber ?? patient?.nhisNumber ?? '').trim();
+  const raw = String(patient?.hinNumber || patient?.nhisNumber || '').replace(/[\s\-]/g, '');
+  return /^\d{8}$|^\d{10}$/.test(raw) ? raw : String(patient?.hinNumber || patient?.nhisNumber || '').trim();
 };
 
 /** Keep only CLAIM-it dose, frequency and duration; recover older rows from their immutable prescription snapshot. */
@@ -163,7 +163,7 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
   const attendance = claim?.Attendance ?? claim?.attendance ?? {};
   const admission = attendance?.Admission ?? attendance?.admission ?? null;
   const memberDetails = claim?.metadata?.nhisMemberDetails ?? {};
-  const memberHIN = memberDetails.hinNumber ?? patient?.hinNumber;
+  const memberHIN = memberDetails.hinNumber || patient?.hinNumber;
   const memberNhisNumber = memberDetails.nhisNumber ?? patient?.nhisNumber;
   const items: any[] = Array.isArray(claim?.items) ? claim.items : [];
   const byCategory = (category: string) => items.filter((item) => item?.itemCategory === category);
