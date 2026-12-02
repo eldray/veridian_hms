@@ -162,7 +162,7 @@ export default function StockTransactions() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
       <PageHeader title="Stock Transactions" subtitle="Track all stock movements and inventory changes" icon={FileText} accent="blue" onBack={goBack}
         actions={(
           <>
