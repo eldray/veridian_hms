@@ -61,7 +61,7 @@ describe('finalized clinical record immutability', () => {
 
     await expect(repository.updateEncounter('enc-finalized', {
       medicalNotes: 'Changed after signature',
-    } as any, 'doctor-1')).rejects.toThrow(/clinical record is finalized/i);
+    } as any, 'doctor-1')).rejects.toThrow(/closed encounter/i);
     expect(tx.$queryRaw).toHaveBeenCalled();
     expect(attendanceUpdate).not.toHaveBeenCalled();
   });
@@ -86,7 +86,7 @@ describe('finalized clinical record immutability', () => {
       diagnosisId: 'diagnosis-1',
       diagnosisType: 'primary',
       classification: 'NEW_DIAGNOSIS',
-    } as any, 'doctor-1')).rejects.toThrow(/clinical record is finalized/i);
+    } as any, 'doctor-1')).rejects.toThrow(/closed encounter/i);
 
     expect(tx.$queryRaw).toHaveBeenCalled();
     expect(diagnosisFindUnique).not.toHaveBeenCalled();
@@ -106,7 +106,7 @@ describe('finalized clinical record immutability', () => {
     vi.spyOn(repository, 'requireActorId').mockResolvedValue('nurse-1');
 
     await expect(repository.addVitals('enc-finalized', { temperature: 37 }, 'nurse-1'))
-      .rejects.toThrow(/clinical record is finalized/i);
+      .rejects.toThrow(/closed encounter/i);
 
     expect(tx.$queryRaw).toHaveBeenCalled();
     expect(vitalsCreate).not.toHaveBeenCalled();
@@ -177,7 +177,7 @@ describe('finalized clinical record immutability', () => {
     } as any);
 
     await expect(repository.updateVitals('vitals-1', { temperature: 37 }))
-      .rejects.toThrow(/clinical record is finalized/i);
+      .rejects.toThrow(/closed encounter/i);
     expect(vitalsUpdate).not.toHaveBeenCalled();
   });
 
@@ -198,7 +198,7 @@ describe('finalized clinical record immutability', () => {
     } as any);
 
     await expect(repository.deleteVitals('vitals-1'))
-      .rejects.toThrow(/clinical record is finalized/i);
+      .rejects.toThrow(/closed encounter/i);
     expect(deleteMany).not.toHaveBeenCalled();
   });
 
