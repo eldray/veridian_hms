@@ -944,6 +944,16 @@ function NHISForm({
       </FormRow>
 
       <FormRow>
+        <FormField label="Ghana Card number">
+          <input type="text" value={safeInsurance.ghanaCardNumber || ''} onChange={(e) => updateInsuranceField('ghanaCardNumber', e.target.value.toUpperCase())} placeholder="GHA-XXXXXXXXX-X" autoComplete="off" style={inputStyle} />
+        </FormField>
+        <FormField label="HIN (from NHIA)">
+          <input type="text" inputMode="numeric" value={safeInsurance.hinNumber || ''} onChange={(e) => updateInsuranceField('hinNumber', e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit HIN" autoComplete="off" style={inputStyle} />
+          <p className="mt-1 text-[10px] text-[var(--text-secondary)]">Enter the HIN returned by NHIA. Leading zeroes are retained.</p>
+        </FormField>
+      </FormRow>
+
+      <FormRow>
         <FormField label="Start date *">
           <input
             type="date"
