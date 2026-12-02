@@ -432,99 +432,115 @@ export default function Departments() {
 
       ) : (
 
-        /* ── LIST VIEW ────────────────────────────────────────────────── */
+        /* ── LIST VIEW — each department field has its own column ─────── */
         <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">
               {filtered.length} department{filtered.length !== 1 ? 's' : ''}
             </p>
           </div>
-          <div className="divide-y divide-[var(--border-color)]">
-            {filtered.map(dept => {
-              const Icon = getDeptIcon(dept.icon || 'building');
-              return (
-                <div key={dept.id} className="flex items-center gap-4 px-4 py-3 hover:bg-[var(--bg-main)] transition-colors">
-                  <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white flex-shrink-0"
-                    style={{ background: dept.color || '#0891b2' }}>
-                    <Icon className="w-4 h-4" />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs font-semibold text-[var(--text-primary)]">{dept.name}</p>
-                      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold ${dept.isActive ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]'}`}>
-                        {dept.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
-                    {dept.description && (
-                      <p className="text-[10px] text-[var(--text-tertiary)] truncate mt-0.5">{dept.description}</p>
-                    )}
-                  </div>
-
-                  <div className="w-44 flex-shrink-0 hidden md:block">
-                    {dept.head ? (
-                      <button onClick={() => isAdmin && openHeadModal(dept)}
-                        disabled={!isAdmin}
-                        className="flex items-center gap-1.5 text-left w-full group/head">
-                        <div className="w-6 h-6 rounded-full bg-[var(--icon-yellow-bg)] flex items-center justify-center flex-shrink-0">
-                          <Crown className="w-3 h-3 text-[var(--icon-yellow-text)]" />
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1050px] table-fixed border-collapse">
+              <colgroup>
+                <col className="w-[19%]" />
+                <col className="w-[25%]" />
+                <col className="w-[22%]" />
+                <col className="w-[10%]" />
+                <col className="w-[10%]" />
+                <col className="w-[14%]" />
+              </colgroup>
+              <thead>
+                <tr className="bg-[var(--bg-main)] border-b border-[var(--border-color)]">
+                  {['Department', 'Description', 'Department Head', 'Staff', 'Status', 'Actions'].map(label => (
+                    <th key={label} scope="col" className="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] whitespace-nowrap">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-color)]">
+                {filtered.map(dept => {
+                  const Icon = getDeptIcon(dept.icon || 'building');
+                  return (
+                    <tr key={dept.id} className="hover:bg-[var(--bg-main)] transition-colors align-middle">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white flex-shrink-0"
+                            style={{ background: dept.color || '#0891b2' }}>
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <span className="text-xs font-semibold text-[var(--text-primary)] break-words">{dept.name}</span>
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-semibold text-[var(--text-primary)] truncate group-hover/head:text-[var(--icon-yellow-text)] transition-colors">
-                            {dept.head.fullName}
-                          </p>
-                          <p className="text-[10px] text-[var(--text-tertiary)] capitalize">{dept.head.role?.replace('_', ' ')}</p>
-                        </div>
-                      </button>
-                    ) : (
-                      isAdmin ? (
-                        <button onClick={() => openHeadModal(dept)}
-                          className="flex items-center gap-1.5 text-[var(--icon-yellow-text)] hover:underline text-[11px] font-semibold">
-                          <Crown className="w-3.5 h-3.5" /> Assign Head
-                        </button>
-                      ) : (
-                        <span className="text-[11px] text-[var(--text-tertiary)] italic">No head assigned</span>
-                      )
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5 w-16 flex-shrink-0 hidden sm:flex">
-                    <Users className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
-                    <span className="text-xs font-bold text-[var(--text-primary)]">{dept._count?.users || 0}</span>
-                    <span className="text-[10px] text-[var(--text-tertiary)]">staff</span>
-                  </div>
-
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                    {isAdmin && (
-                      <>
-                        <button onClick={() => openHeadModal(dept)} title={dept.head ? 'Change Head' : 'Assign Head'}
-                          className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-yellow-text)] hover:bg-[var(--icon-yellow-bg)] transition-all">
-                          <Crown className="w-3.5 h-3.5" />
-                        </button>
-                        {dept.head && (
-                          <button onClick={() => handleRemoveHead(dept)} title="Remove Head"
-                            className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)] transition-all">
-                            <UserMinus className="w-3.5 h-3.5" />
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[var(--text-secondary)] whitespace-normal break-words">
+                        {dept.description || <span className="text-[var(--text-tertiary)] italic">No description</span>}
+                      </td>
+                      <td className="px-4 py-3">
+                        {dept.head ? (
+                          <button onClick={() => isAdmin && openHeadModal(dept)} disabled={!isAdmin}
+                            className="flex items-center gap-2 text-left w-full min-w-0 group/head disabled:cursor-default">
+                            <div className="w-7 h-7 rounded-full bg-[var(--icon-yellow-bg)] flex items-center justify-center flex-shrink-0">
+                              <Crown className="w-3.5 h-3.5 text-[var(--icon-yellow-text)]" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold text-[var(--text-primary)] whitespace-normal break-words group-hover/head:text-[var(--icon-yellow-text)] transition-colors">{dept.head.fullName}</p>
+                              <p className="text-[10px] text-[var(--text-tertiary)] capitalize">{dept.head.role?.replace('_', ' ') || '—'}</p>
+                            </div>
                           </button>
+                        ) : isAdmin ? (
+                          <button onClick={() => openHeadModal(dept)}
+                            className="inline-flex items-center gap-1.5 text-[var(--icon-yellow-text)] hover:underline text-[11px] font-semibold">
+                            <Crown className="w-3.5 h-3.5" /> Assign Head
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-[var(--text-tertiary)] italic">No head assigned</span>
                         )}
-                        <button onClick={() => openStaffModal(dept)} title="Manage Staff"
-                          className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] transition-all">
-                          <Users className="w-3.5 h-3.5" />
-                        </button>
-                        <button onClick={() => openEdit(dept)} title="Edit"
-                          className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-green-text)] hover:bg-[var(--icon-green-bg)] transition-all">
-                          <Edit className="w-3.5 h-3.5" />
-                        </button>
-                        <button onClick={() => handleDelete(dept.id)} title="Delete"
-                          className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)] transition-all">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
+                          <span className="text-xs font-bold text-[var(--text-primary)] tabular-nums">{dept._count?.users || 0}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${dept.isActive ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]'}`}>
+                          {dept.isActive ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                          {dept.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        {isAdmin ? (
+                          <div className="flex items-center gap-1 whitespace-nowrap">
+                            <button onClick={() => openHeadModal(dept)} title={dept.head ? 'Change Head' : 'Assign Head'}
+                              className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-yellow-text)] hover:bg-[var(--icon-yellow-bg)] transition-all">
+                              <Crown className="w-3.5 h-3.5" />
+                            </button>
+                            {dept.head && (
+                              <button onClick={() => handleRemoveHead(dept)} title="Remove Head"
+                                className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)] transition-all">
+                                <UserMinus className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button onClick={() => openStaffModal(dept)} title="Manage Staff"
+                              className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] transition-all">
+                              <Users className="w-3.5 h-3.5" />
+                            </button>
+                            <button onClick={() => openEdit(dept)} title="Edit"
+                              className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-green-text)] hover:bg-[var(--icon-green-bg)] transition-all">
+                              <Edit className="w-3.5 h-3.5" />
+                            </button>
+                            <button onClick={() => handleDelete(dept.id)} title="Delete"
+                              className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)] transition-all">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : <span className="text-[10px] text-[var(--text-tertiary)]">—</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
