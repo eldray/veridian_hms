@@ -35,7 +35,7 @@ const antenatalTransactionMock = (modelName: string, model: Record<string, any>)
 describe('finalized clinical record immutability', () => {
   const finalized = {
     id: 'enc-finalized',
-    status: 'pending',
+    status: 'in-progress',
     finalizedAt: new Date('2026-11-24T06:00:00.000Z'),
     encounterCategory: 'opd',
     patientId: 'patient-1',
@@ -202,8 +202,8 @@ describe('finalized clinical record immutability', () => {
     expect(deleteMany).not.toHaveBeenCalled();
   });
 
-  it('blocks new prescriptions after clinical finalization', async () => {
-    const stockLookup = vi.fn();
+  it('allows new prescriptions after clinical sign-off while attendance remains open', async () => {
+    const stockLookup = vi.fn().mockResolvedValue(null);
     const repository = new EncounterRepository({
       attendance: { findUnique: vi.fn().mockResolvedValue(finalized) },
       stockItem: { findUnique: stockLookup },
@@ -216,8 +216,8 @@ describe('finalized clinical record immutability', () => {
       dosage: '1 tablet',
       frequency: 'daily',
       duration: '5 days',
-    } as any, 'doctor-1')).rejects.toThrow(/clinical record is finalized/i);
-    expect(stockLookup).not.toHaveBeenCalled();
+    } as any, 'doctor-1')).rejects.toThrow(/stock item.*not found/i);
+    expect(stockLookup).toHaveBeenCalled();
   });
 });
 
@@ -3104,15 +3104,19 @@ describe('rendered service writes and encounter closure', () => {
     expect(deleteMany).not.toHaveBeenCalled();
   });
 
-  it('blocks rendered service changes when the encounter is finalized but still pending', async () => {
-    const findFirst = vi.fn();
-    const deleteMany = vi.fn();
+  it('allows follow-on service changes after sign-off while attendance remains pending', async () => {
+    const findFirst = vi.fn().mockResolvedValue({
+      id: 'service-rendered-1', serviceItemId: 'service-1', quantity: 1, performedById: 'doctor-1',
+    });
+    const deleteMany = vi.fn().mockResolvedValue({ count: 1 });
     const tx: any = {
       $queryRaw: vi.fn().mockResolvedValue([]),
       attendance: { findUnique: vi.fn().mockResolvedValue({
         id: 'enc-1', status: 'pending', finalizedAt: new Date('2026-11-25T10:00:00Z'),
       }) },
       serviceRendered: { findFirst, deleteMany },
+      billLineItem: { findFirst: vi.fn().mockResolvedValue(null), updateMany: vi.fn() },
+      auditLog: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({ id: 'audit-1' }) },
     };
     const repository = new EncounterRepository({
       $transaction: vi.fn(async (callback: any) => callback(tx)),
@@ -3120,10 +3124,10 @@ describe('rendered service writes and encounter closure', () => {
     vi.spyOn(repository, 'requireActorId').mockResolvedValue('doctor-1');
 
     await expect(repository.removeService('enc-1', 'service-rendered-1', 'doctor-1'))
-      .rejects.toThrow(/finalized/i);
+      .resolves.toEqual({ id: 'service-rendered-1', removed: true });
     expect(tx.$queryRaw).toHaveBeenCalled();
-    expect(findFirst).not.toHaveBeenCalled();
-    expect(deleteMany).not.toHaveBeenCalled();
+    expect(findFirst).toHaveBeenCalled();
+    expect(deleteMany).toHaveBeenCalled();
   });
 });
 
