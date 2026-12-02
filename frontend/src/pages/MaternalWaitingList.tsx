@@ -95,8 +95,8 @@ export default function MaternalWaitingList() {
   const [itemsPerPage] = useState(10);
   const [activeVisitType, setActiveVisitType] = useState<'all' | 'antenatal' | 'delivery' | 'postnatal'>('all');
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    const saved = localStorage.getItem('maternalQueueView');
-    return (saved as ViewMode) || 'grid';
+    const saved = localStorage.getItem('maternalQueueViewV2');
+    return (saved as ViewMode) || 'table';
   });
 
   const { worklistItems, fetchWorklist, view } = useWorklistStore();
@@ -104,7 +104,7 @@ export default function MaternalWaitingList() {
   useLiveRefresh(['encounters', 'nursing'], () => fetchWorklist('maternal', { silent: true }));
 
   useEffect(() => {
-    localStorage.setItem('maternalQueueView', viewMode);
+    localStorage.setItem('maternalQueueViewV2', viewMode);
   }, [viewMode]);
 
   const loadData = async () => {
@@ -272,7 +272,7 @@ export default function MaternalWaitingList() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 p-6">
+      <div className="space-y-6 p-4 sm:p-6">
         {queueHeader}
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl py-6 text-center">
           <div className="w-8 h-8 border-4 border-[var(--icon-green-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -287,7 +287,7 @@ export default function MaternalWaitingList() {
       {queueHeader}
 
       {/* ── Stats ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard label={view === 'pending' ? "Pending" : view === 'in_progress' ? "In Progress" : "Completed"} value={stats.total} icon={Users} accent="cyan" />
         <StatCard label="High Risk" value={stats.highRisk} icon={AlertTriangle} accent="red" />
         <StatCard label="Urgent" value={stats.urgent} icon={AlertCircle} accent="orange" />
@@ -301,10 +301,10 @@ export default function MaternalWaitingList() {
             className="w-full"
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search by patient name, folder number, or complaint…"
+            placeholder="Search by patient name, folder number, or attendance number…"
           />
           <Segmented
-            options={[{ value: 'grid', icon: LayoutGrid }, { value: 'table', icon: List }]}
+            options={[{ value: 'table', label: 'Table', icon: List }, { value: 'grid', label: 'Cards', icon: LayoutGrid }]}
             value={viewMode}
             onChange={setViewMode}
             accent="green"
