@@ -623,7 +623,7 @@ export default function Referrals() {
 
       {/* Stats — same shape as Patients */}
       {showStats && stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { label: 'Total Referrals', value: stats.totalReferrals || 0, Icon: Send, bg: 'bg-[var(--icon-cyan-bg)]', color: 'text-[var(--icon-cyan-text)]' },
             { label: 'Outgoing', value: stats.byType?.find((t: any) => t.referralType === 'outgoing')?._count || 0, Icon: ArrowUpRight, bg: 'bg-[var(--icon-blue-bg)]', color: 'text-[var(--icon-blue-text)]' },
@@ -775,9 +775,9 @@ export default function Referrals() {
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => { setShowModal(false); resetForm(); }} />
           <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
-            <div className="relative bg-[var(--bg-card)] rounded-2xl w-full max-w-3xl max-h-[94vh] flex flex-col overflow-hidden border border-[var(--border-color)] shadow-2xl">
+            <div className="relative bg-[var(--bg-card)] rounded-2xl w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden border border-[var(--border-color)] shadow-2xl">
               {/* Header — bg-main, not the old slate gradient */}
-              <div className="px-6 py-5 bg-[var(--bg-main)] border-b border-[var(--border-color)] flex-shrink-0">
+              <div className="px-4 sm:px-6 py-4 sm:py-5 bg-[var(--bg-main)] border-b border-[var(--border-color)] flex-shrink-0">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-11 h-11 rounded-xl bg-[var(--icon-cyan-bg)] flex items-center justify-center flex-shrink-0">
@@ -802,7 +802,7 @@ export default function Referrals() {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5" style={{ scrollbarWidth: 'thin' }}>
+              <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5" style={{ scrollbarWidth: 'thin' }}>
                 <div className="sticky top-0 z-10 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 shadow-sm">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                     <span className={referralWizardStep === 0 ? 'text-[var(--icon-cyan-text)]' : 'text-[var(--text-tertiary)]'}>1. Patient</span>
