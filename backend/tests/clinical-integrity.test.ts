@@ -1934,10 +1934,10 @@ describe('encounter status workflow guards', () => {
         encounterCategory: 'opd', attendanceType: 'opd',
       })
       .mockResolvedValueOnce(updated);
-    const attendanceUpdate = vi.fn();
+    const attendanceUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
     const tx: any = {
       $queryRaw: vi.fn().mockResolvedValue([]),
-      attendance: { findUnique, update: attendanceUpdate },
+      attendance: { findUnique, updateMany: attendanceUpdateMany },
     };
     const repository = new EncounterRepository({
       $transaction: vi.fn(async (callback: any) => callback(tx)),
@@ -1945,8 +1945,8 @@ describe('encounter status workflow guards', () => {
     vi.spyOn(repository, 'requireActorId').mockResolvedValue('doctor-1');
 
     await expect(repository.updateStatus('attendance-1', 'in_progress', 'doctor-1')).resolves.toEqual(updated);
-    expect(attendanceUpdate).toHaveBeenCalledWith({
-      where: { id: 'attendance-1' },
+    expect(attendanceUpdateMany).toHaveBeenCalledWith({
+      where: { id: 'attendance-1', status: 'pending' },
       data: { status: 'in_progress', updatedById: 'doctor-1' },
     });
   });
