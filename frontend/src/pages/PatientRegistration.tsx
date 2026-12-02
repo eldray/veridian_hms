@@ -252,14 +252,18 @@ export default function PatientRegistration() {
           ? {
               ...currentPatient.insuranceDetails,
               nhisNumber: currentPatient.nhisNumber || (currentPatient.paymentMode === 'nhis' ? currentPatient.insuranceDetails.insuranceNumber : ''),
+              ghanaCardNumber: currentPatient.ghanaCardNumber || currentPatient.insuranceDetails.ghanaCardNumber || '',
+              hinNumber: currentPatient.hinNumber || currentPatient.insuranceDetails.hinNumber || '',
               insuranceNumber: currentPatient.paymentMode === 'nhis' ? '' : currentPatient.insuranceDetails.insuranceNumber,
               startDate: convertISODateToInputFormat(currentPatient.insuranceDetails.startDate),
               endDate: convertISODateToInputFormat(currentPatient.insuranceDetails.endDate),
               providerId: currentPatient.insuranceDetails.providerId || currentPatient.insuranceProviderId || '',
             }
-          : currentPatient.nhisNumber
+          : (currentPatient.nhisNumber || currentPatient.ghanaCardNumber || currentPatient.hinNumber)
             ? {
-                nhisNumber: currentPatient.nhisNumber,
+                nhisNumber: currentPatient.nhisNumber || '',
+                ghanaCardNumber: currentPatient.ghanaCardNumber || '',
+                hinNumber: currentPatient.hinNumber || '',
                 startDate: '',
                 endDate: currentPatient.nhisExpiryDate
                   ? convertISODateToInputFormat(currentPatient.nhisExpiryDate)
@@ -613,6 +617,8 @@ export default function PatientRegistration() {
       insuranceDetails: null,
       insuranceProviderId: null,
       nhisNumber: paymentData.insuranceDetails?.nhisNumber || currentPatient?.nhisNumber || null,
+      ghanaCardNumber: paymentData.insuranceDetails?.ghanaCardNumber || currentPatient?.ghanaCardNumber || null,
+      hinNumber: paymentData.insuranceDetails?.hinNumber || currentPatient?.hinNumber || null,
       nhisExpiryDate: currentPatient?.nhisExpiryDate || null,
       nhisActive: false,
       corporateAccountId: null,
@@ -625,6 +631,8 @@ export default function PatientRegistration() {
         ...common,
         insuranceDetails,
         nhisNumber: insuranceDetails?.nhisNumber || (currentPatient?.paymentMode === 'nhis' ? insuranceDetails?.insuranceNumber : null) || currentPatient?.nhisNumber || null,
+        ghanaCardNumber: insuranceDetails?.ghanaCardNumber || currentPatient?.ghanaCardNumber || null,
+        hinNumber: insuranceDetails?.hinNumber || currentPatient?.hinNumber || null,
         nhisExpiryDate: insuranceDetails?.endDate || currentPatient?.nhisExpiryDate || null,
         nhisActive: isNhisMembershipCurrentlyActive(),
       };
