@@ -1113,7 +1113,7 @@ export default function AttendanceDetails() {
             </p>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               Status: {currentAttendance.status 
-                ? currentAttendance.status.charAt(0).toUpperCase() + currentAttendance.status.slice(1) 
+                ? currentAttendance.status.replace(/_/g, ' ').replace(/^./, (value) => value.toUpperCase()) 
                 : 'N/A'} • Type: {currentAttendance.attendanceType 
                   ? getAttendanceTypeLabel(currentAttendance.attendanceType) 
                   : 'N/A'}
