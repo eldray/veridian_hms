@@ -98,7 +98,7 @@ export default function SupplierManagement() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
       <PageHeader
         title="Suppliers"
         subtitle="Manage supplier contacts and keep track of purchase history"
