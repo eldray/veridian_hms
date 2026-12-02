@@ -441,6 +441,10 @@ export interface Patient {
   corporateAccountId?: string | null;
   corporateEmployeeId?: string | null;
   nhisNumber?: string | null;
+  /** Ghana Card identity reference used in NHIA attendance authentication. */
+  ghanaCardNumber?: string | null;
+  /** NHIA-issued 10-digit HIN; keep as text to preserve leading zeroes. */
+  hinNumber?: string | null;
   nhisExpiryDate?: string | null;
   nhisActive?: boolean;
   insuranceDetails?: InsuranceDetails | null;
