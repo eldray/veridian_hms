@@ -50,7 +50,7 @@ describe('finalized clinical record immutability', () => {
     auditLog: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({ id: 'audit-1' }) },
       $queryRaw: vi.fn().mockResolvedValue([]),
       attendance: {
-        findUnique: vi.fn().mockResolvedValue({ id: 'enc-finalized', finalizedAt: finalized.finalizedAt }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'enc-finalized', status: 'completed', finalizedAt: finalized.finalizedAt }),
         update: attendanceUpdate,
       },
     };
