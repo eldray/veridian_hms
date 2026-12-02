@@ -35,7 +35,7 @@ const antenatalTransactionMock = (modelName: string, model: Record<string, any>)
 describe('finalized clinical record immutability', () => {
   const finalized = {
     id: 'enc-finalized',
-    status: 'in-progress',
+    status: 'completed',
     finalizedAt: new Date('2026-11-24T06:00:00.000Z'),
     encounterCategory: 'opd',
     patientId: 'patient-1',
@@ -202,10 +202,12 @@ describe('finalized clinical record immutability', () => {
     expect(deleteMany).not.toHaveBeenCalled();
   });
 
+  const finalizedOpen = { ...finalized, status: 'in-progress' };
+
   it('allows new prescriptions after clinical sign-off while attendance remains open', async () => {
     const stockLookup = vi.fn().mockResolvedValue(null);
     const repository = new EncounterRepository({
-      attendance: { findUnique: vi.fn().mockResolvedValue(finalized) },
+      attendance: { findUnique: vi.fn().mockResolvedValue(finalizedOpen) },
       stockItem: { findUnique: stockLookup },
     } as any);
     (repository as any).requireActorId = async () => 'doctor-1';
@@ -1896,6 +1898,31 @@ describe('ANC partial-update clinical completeness', () => {
 
 
 describe('encounter status workflow guards', () => {
+  it('activates a finalized pending OPD attendance as in-progress', async () => {
+    const updated = { id: 'attendance-1', status: 'in-progress' };
+    const findUnique = vi.fn()
+      .mockResolvedValueOnce({
+        id: 'attendance-1', status: 'pending', finalizedAt: new Date(),
+        encounterCategory: 'opd', attendanceType: 'opd',
+      })
+      .mockResolvedValueOnce(updated);
+    const attendanceUpdate = vi.fn();
+    const tx: any = {
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      attendance: { findUnique, update: attendanceUpdate },
+    };
+    const repository = new EncounterRepository({
+      $transaction: vi.fn(async (callback: any) => callback(tx)),
+    } as any);
+    vi.spyOn(repository, 'requireActorId').mockResolvedValue('doctor-1');
+
+    await expect(repository.updateStatus('attendance-1', 'in-progress', 'doctor-1')).resolves.toEqual(updated);
+    expect(attendanceUpdate).toHaveBeenCalledWith({
+      where: { id: 'attendance-1' },
+      data: { status: 'in-progress', updatedById: 'doctor-1' },
+    });
+  });
+
   it('rejects direct status changes that bypass the dedicated workflow', async () => {
     const findUnique = vi.fn();
     const repository = new EncounterRepository({ attendance: { findUnique } } as any);
