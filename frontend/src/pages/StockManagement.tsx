@@ -260,8 +260,8 @@ export default function StockManagement() {
         </div>
       )}
       <Card>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <SearchInput className="flex-1" value={searchTerm} onChange={(v) => { setSearchTerm(v); resetPage(); }} placeholder="Search by name, description, code, supplier, or batch..." />
+        <div className="flex flex-col lg:flex-row gap-3 min-w-0">
+          <SearchInput className="w-full lg:flex-1 min-w-0" value={searchTerm} onChange={(v) => { setSearchTerm(v); resetPage(); }} placeholder="Search by name, description, code, supplier, or batch..." />
           <FilterSelect aria-label="Filter by category" value={filterCategory} onChange={(v) => { setFilterCategory(v); resetPage(); }} className="min-w-[140px]" options={[{ value: 'all', label: 'All Categories' }, ...getUniqueCategories().map(c => ({ value: c, label: titleCase(c) }))]} />
           <FilterSelect aria-label="Filter by stock status" value={filterStatus} onChange={(v) => { setFilterStatus(v); resetPage(); }} className="min-w-[140px]" options={[{ value: 'all', label: 'All Status' }, { value: 'low-stock', label: 'Low Stock' }, { value: 'in-stock', label: 'In Stock' }, { value: 'out-of-stock', label: 'Out of Stock' }, { value: 'inactive', label: 'Inactive' }]} />
           <div className="flex items-center gap-1 p-1 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg self-start">
@@ -343,7 +343,7 @@ export default function StockManagement() {
           ))}
         </div>
       ) : (
-        <div className={TABLE_SHELL}><div className="w-full overflow-x-hidden"><table className="w-full table-fixed border-separate border-spacing-0 text-xs">
+        <div className={TABLE_SHELL}><div className="w-full overflow-x-auto"><table className="w-full min-w-[1180px] table-fixed border-separate border-spacing-0 text-xs">
           <colgroup>
             <col style={{ width: '17%' }} /><col style={{ width: '6%' }} /><col style={{ width: '8%' }} /><col style={{ width: '7%' }} />
             <col style={{ width: '4%' }} /><col style={{ width: '6%' }} /><col style={{ width: '6%' }} /><col style={{ width: '12%' }} />
