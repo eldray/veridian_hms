@@ -13,7 +13,7 @@ const PATIENT_WRITE_FIELDS = [
   'dateOfBirth', 'contact', 'address', 'residenceCommunity',
   'residenceDistrict', 'residenceRegion', 'paymentMode', 'insuranceDetails',
   'additionalInfo', 'billingAddress', 'employer', 'imageUrl',
-  'nhisNumber', 'cccId', 'nhisExpiryDate',
+  'nhisNumber', 'ghanaCardNumber', 'hinNumber', 'cccId', 'nhisExpiryDate',
   'nhisActive', 'phoneNumber',
 ] as const;
 
@@ -111,7 +111,26 @@ export class PatientService extends BaseService {
     throw new ValidationError('A 10-digit NHIS number must start with 00', [{ field: 'nhisNumber', message: 'A 10-digit NHIS number is the 8-digit number with a 00 prefix', code: 'INVALID_FORMAT' }]);
   }
 
+  private validateIdentityReferences(data: { ghanaCardNumber?: string | null; hinNumber?: string | null }): void {
+    const ghanaCardNumber = String(data.ghanaCardNumber ?? '').trim().toUpperCase();
+    if (ghanaCardNumber && !/^GHA-\d{9}-\d$/.test(ghanaCardNumber)) {
+      throw new ValidationError('Ghana Card number is invalid', [{ field: 'ghanaCardNumber', message: 'Use the Ghana Card format GHA-XXXXXXXXX-X', code: 'INVALID_FORMAT' }]);
+    }
+    const hinNumber = String(data.hinNumber ?? '').trim();
+    if (hinNumber && !/^\d{10}$/.test(hinNumber)) {
+      throw new ValidationError('HIN must contain exactly 10 digits', [{ field: 'hinNumber', message: 'Enter the 10-digit HIN exactly as returned by NHIA, including leading zeroes', code: 'INVALID_FORMAT' }]);
+    }
+  }
+
   private async checkDuplicates(data: CreatePatientDTO, excludeId?: string): Promise<void> {
+    if (data.ghanaCardNumber) {
+      const existing = await this.prisma.patient.findFirst({ where: { ghanaCardNumber: String(data.ghanaCardNumber).trim().toUpperCase() }, select: { id: true } });
+      if (existing && (!excludeId || existing.id !== excludeId)) throw new ValidationError('A patient with this Ghana Card number already exists', [{ field: 'ghanaCardNumber', message: 'Ghana Card number already registered', code: 'DUPLICATE' }]);
+    }
+    if (data.hinNumber) {
+      const existing = await this.prisma.patient.findFirst({ where: { hinNumber: String(data.hinNumber).trim() }, select: { id: true } });
+      if (existing && (!excludeId || existing.id !== excludeId)) throw new ValidationError('A patient with this HIN already exists', [{ field: 'hinNumber', message: 'HIN already registered', code: 'DUPLICATE' }]);
+    }
     if (data.nhisNumber) {
       const existing = await this.repository.findByNHISNumber(data.nhisNumber);
       if (existing && (!excludeId || existing.id !== excludeId)) {
@@ -221,6 +240,7 @@ export class PatientService extends BaseService {
     this.logInfo('Creating new patient', { nhisNumber: data.nhisNumber, paymentMode: data.paymentMode });
     this.validateCreateData(data);
     this.validateNhisNumber(data);
+    this.validateIdentityReferences(data);
     this.validateClinicalHistory(data);
     await this.checkDuplicates(data);
     const corporateAccount = await this.validateCorporateData(data);
@@ -323,6 +343,7 @@ export class PatientService extends BaseService {
     if (!actorId) throw new ValidationError('Authenticated staff identity is required for patient audit');
     this.logInfo('Updating patient', { id });
     this.validateNhisNumber(data);
+    this.validateIdentityReferences(data);
     this.validateClinicalHistory(data);
     await this.getPatientById(id);
     await this.checkDuplicates(data as CreatePatientDTO, id);
