@@ -188,7 +188,7 @@ export default function ScansWaitingList() {
 
   if (isLoading || worklistLoading) {
     return (
-      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-6 overflow-x-hidden p-6">
+      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-4 sm:gap-5 lg:gap-6 overflow-x-hidden p-3 sm:p-4 lg:p-6">
         {queueHeader}
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl py-6 text-center">
           <div className="w-8 h-8 border-4 border-[var(--icon-indigo-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -199,7 +199,7 @@ export default function ScansWaitingList() {
   }
 
   return (
-    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-6 overflow-x-hidden p-6">
+    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-4 sm:gap-5 lg:gap-6 overflow-x-hidden p-3 sm:p-4 lg:p-6">
       {queueHeader}
 
       {worklistError && (
