@@ -902,7 +902,7 @@ function NHISForm({
     } finally { setChecking(false); }
   };
   const recordManualCheck = async () => {
-    const memberNumber = String(safeInsurance.nhisNumber || '').trim();
+    const memberNumber = String(safeInsurance.nhisNumber || safeInsurance.hinNumber || '').trim();
     const expiryDate = String(safeInsurance.endDate || '').slice(0, 10);
     if (currentVerification?.status !== 'failed') { toastError('NHIA check required', 'Manual fallback is only available after NHIA connection failure.'); return; }
     if (!allowed) { toastError('Permission required', 'Your role cannot record a manual NHIS check.'); return; }
