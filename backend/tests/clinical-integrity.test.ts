@@ -93,6 +93,34 @@ describe('finalized clinical record immutability', () => {
     expect(tx.attendanceDiagnosis.create).not.toHaveBeenCalled();
   });
 
+  it('allows clinical entries after consultation sign-off while attendance is active', async () => {
+    const vitalsCreate = vi.fn().mockResolvedValue({ id: 'vital-active' });
+    const tx: any = {
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      attendance: { findUnique: vi.fn().mockResolvedValue({
+        ...finalized,
+        status: 'in-progress',
+        patientId: 'patient-1',
+      }) },
+      vitals: { create: vitalsCreate },
+      auditLog: { create: vi.fn().mockResolvedValue({ id: 'audit-active' }) },
+    };
+    const repository = new EncounterRepository({
+      $transaction: vi.fn(async (callback: any) => callback(tx)),
+    } as any);
+    vi.spyOn(repository, 'requireActorId').mockResolvedValue('nurse-1');
+
+    await repository.addVitals('enc-finalized', { temperature: 37 }, 'nurse-1');
+
+    expect(vitalsCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        attendanceId: 'enc-finalized',
+        patientId: 'patient-1',
+        temperature: 37,
+      }),
+    }));
+  });
+
   it('blocks adding new vital observations after clinical finalization', async () => {
     const vitalsCreate = vi.fn();
     const tx: any = {
