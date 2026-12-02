@@ -8,7 +8,7 @@ export class PatientRepository extends BaseRepository<Patient, CreatePatientDTO,
   }
 
   async findByNHISNumber(nhisNumber: string, include?: any): Promise<Patient | null> {
-    return this.getModel().findFirst({ where: { nhisNumber }, include });
+    return this.getModel().findFirst({ where: { OR: [{ nhisNumber }, { hinNumber: nhisNumber }] }, include });
   }
 
   async findByInsuranceNumber(insuranceNumber: string): Promise<Patient | null> {
