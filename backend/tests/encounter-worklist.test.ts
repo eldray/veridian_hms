@@ -57,6 +57,8 @@ const firstWhere = (findMany: any) => findMany.mock.calls[0][0].where;
 describe('attendance queue ranking', () => {
   it('puts today in front, then inpatients, then visits left open, and closed visits last', () => {
     expect(attendanceQueueRank({ status: 'pending', dateTime: new Date() })).toBe(0);
+    expect(attendanceQueueRank({ status: 'in_progress', dateTime: new Date() })).toBe(0);
+    expect(attendanceQueueRank({ status: 'in_progress', dateTime: daysAgo(9) })).toBe(2);
     expect(attendanceQueueRank({ status: 'admitted', dateTime: new Date() })).toBe(0);
     expect(attendanceQueueRank({ status: 'admitted', dateTime: daysAgo(9) })).toBe(1);
     expect(attendanceQueueRank({ status: 'pending', dateTime: daysAgo(9) })).toBe(2);
