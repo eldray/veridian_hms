@@ -85,6 +85,15 @@ describe('NHIS claim XML itemization safeguards', () => {
     expect(xml).toContain('<claimid>NHIS-1002</claimid>');
     expect(xml).toContain('Claims 2');
   });
+  it('exports the NHIA HIN as memberNo when present, preserving leading zeroes', () => {
+    const claim = exportableClaim({
+      Patient: { ...exportableClaim().Patient, hinNumber: '0012345678', ghanaCardNumber: 'GHA-123456789-0' },
+    });
+    const xml = builder.buildSingleClaimXml(claim, hospital);
+    expect(xml).toContain('<memberNo>0012345678</memberNo>');
+    expect(xml).not.toContain('GHA-123456789-0');
+  });
+
   it('blocks export when the NHIS number is invalid', () => {
     const claim = exportableClaim({ Patient: { ...exportableClaim().Patient, nhisNumber: '1234' } });
     expect(() => builder.buildSingleClaimXml(claim, hospital)).toThrow(/NHIS membership number must contain 8 or 10 digits/);

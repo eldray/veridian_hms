@@ -14,6 +14,8 @@ export interface CreatePatientDTO {
   corporateAccountId?: string | null;
   corporateEmployeeId?: string | null;
   nhisNumber?: string;
+  ghanaCardNumber?: string | null;
+  hinNumber?: string | null;
   cccId?: string;
   nhisExpiryDate?: Date | string | null;
   nhisActive?: boolean;
@@ -75,6 +77,8 @@ export interface PatientResponse {
   residenceRegion?: string | null;
   paymentMode?: string;
   nhisNumber?: string;
+  ghanaCardNumber?: string | null;
+  hinNumber?: string | null;
   corporateAccount?: { id: string; companyName: string; };
   insuranceProvider?: { id: string; name: string; };
   registeredAt: Date;

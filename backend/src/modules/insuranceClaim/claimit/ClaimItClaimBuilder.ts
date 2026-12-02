@@ -125,8 +125,9 @@ const specialtiesFrom = (gdrgCodes: string[], typeOfService: string): string[] =
   nhisSpecialtiesFor(typeOfService, gdrgCodes);
 
 const memberNumber = (patient: any): string => {
-  const raw = String(patient?.nhisNumber ?? '').replace(/[\s\-]/g, '');
-  return /^\d{8}$|^\d{10}$/.test(raw) ? raw : String(patient?.nhisNumber ?? '').trim();
+  // HIN is the NHIA-issued 10-digit claims identifier and takes precedence over the legacy NHIS card number.
+  const raw = String(patient?.hinNumber || patient?.nhisNumber || '').replace(/[\s\-]/g, '');
+  return /^\d{8}$|^\d{10}$/.test(raw) ? raw : String(patient?.hinNumber || patient?.nhisNumber || '').trim();
 };
 
 /** Keep only CLAIM-it dose, frequency and duration; recover older rows from their immutable prescription snapshot. */
@@ -162,6 +163,7 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
   const attendance = claim?.Attendance ?? claim?.attendance ?? {};
   const admission = attendance?.Admission ?? attendance?.admission ?? null;
   const memberDetails = claim?.metadata?.nhisMemberDetails ?? {};
+  const memberHIN = memberDetails.hinNumber || patient?.hinNumber;
   const memberNhisNumber = memberDetails.nhisNumber ?? patient?.nhisNumber;
   const items: any[] = Array.isArray(claim?.items) ? claim.items : [];
   const byCategory = (category: string) => items.filter((item) => item?.itemCategory === category);
@@ -211,7 +213,7 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
     // The edit form stores the responsible clinician identifier in claim metadata.
     // Prefer that explicit value; generated item-level clinician data remains the fallback.
     physicianID: String(claim?.metadata?.physicianId ?? '').trim() || firstPhysician(items) || String(attendance?.User_Attendance_providerIdToUser?.licenseNumber ?? attendance?.user_Attendance_providerIdToUser?.licenseNumber ?? '').trim(),
-    memberNo: memberNumber({ ...patient, nhisNumber: memberNhisNumber }),
+    memberNo: memberNumber({ ...patient, ...memberDetails, hinNumber: memberHIN, nhisNumber: memberNhisNumber }),
     surname: String(memberDetails.surname ?? patient?.surname ?? '').trim(),
     otherNames: String(memberDetails.otherNames ?? patient?.otherNames ?? '').trim(),
     dateOfBirth: isoDate(memberDetails.dateOfBirth ?? patient?.dateOfBirth),

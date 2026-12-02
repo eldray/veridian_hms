@@ -79,6 +79,18 @@ describe('CLAIM-it claim payload', () => {
     expect(claim.principalGDRG).toBe('MEDI30A');
   });
 
+  it('uses the NHIA-issued HIN for claims ahead of the Ghana Card and legacy NHIS number', () => {
+    const claim = buildClaimItClaim(claimFixture({
+      Patient: {
+        ...claimFixture().Patient,
+        ghanaCardNumber: 'GHA-123456789-0',
+        hinNumber: '0012345678',
+        nhisNumber: '11111111',
+      },
+    }));
+    expect(claim.memberNo).toBe('0012345678');
+  });
+
   it('sends the admission endpoints, the way this facility actually submitted', () => {
     // The August 2026 batch has 2,437 dates over 2,097 claims: one per visit, two per admission.
     expect(buildClaimItClaim(claimFixture()).dateOfService).toEqual(['2026-03-02', '2026-03-04']);

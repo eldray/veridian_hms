@@ -328,7 +328,7 @@ export default function PaymentModeTab({
   };
 
   const isInsuranceValid = () => {
-    const memberNumber = paymentMode === 'nhis' ? safeInsurance.nhisNumber : safeInsurance.insuranceNumber;
+    const memberNumber = paymentMode === 'nhis' ? (safeInsurance.nhisNumber || safeInsurance.hinNumber) : safeInsurance.insuranceNumber;
     if (!memberNumber || !safeInsurance.startDate || !safeInsurance.endDate)
       return false;
     if (!getCoverageDuration(safeInsurance.startDate, safeInsurance.endDate)?.active)
@@ -337,7 +337,9 @@ export default function PaymentModeTab({
       return false;
     // An NHIS number of the wrong length cannot be claimed with, so do not let the form
     // present itself as complete.
-    if (paymentMode === 'nhis' && !isNhisNumberValid(memberNumber))
+    if (paymentMode === 'nhis' && (safeInsurance.nhisNumber
+      ? !isNhisNumberValid(safeInsurance.nhisNumber)
+      : !/^\d{10}$/.test(String(safeInsurance.hinNumber || '').trim())))
       return false;
     return true;
   };
@@ -869,16 +871,16 @@ function NHISForm({
   handleAddAttendance,
   activeMode,
 }: any) {
-  const error = nhisNumberError(safeInsurance.nhisNumber || '');
+  const error = safeInsurance.nhisNumber ? nhisNumberError(safeInsurance.nhisNumber) : '';
   const { user } = useAuthStore();
   const { error: toastError, success: toastSuccess } = useToast();
   const [verification, setVerification] = useState<{ memberNumber: string; status: 'verified' | 'manual' | 'ineligible' | 'failed'; message: string } | null>(null);
   const [checking, setChecking] = useState(false);
   const [manualEvidenceConfirmed, setManualEvidenceConfirmed] = useState(false);
   const allowed = ['admin', 'administrator', 'super_admin', 'super administrator', 'accounts', 'records', 'nurse', 'midwife'].includes(String(user?.role || '').toLowerCase().replace(/[ -]+/g, '_'));
-  const currentVerification = verification?.memberNumber === String(safeInsurance.nhisNumber || '').trim() ? verification : null;
+  const currentVerification = verification?.memberNumber === String(safeInsurance.nhisNumber || safeInsurance.hinNumber || '').trim() ? verification : null;
   const checkNHIS = async () => {
-    const memberNumber = String(safeInsurance.nhisNumber || '').trim();
+    const memberNumber = String(safeInsurance.nhisNumber || safeInsurance.hinNumber || '').trim();
     if (!memberNumber) { toastError('NHIS number required', 'Enter the membership number first.'); return; }
     setChecking(true); setVerification(null); setManualEvidenceConfirmed(false);
     try {
@@ -900,7 +902,7 @@ function NHISForm({
     } finally { setChecking(false); }
   };
   const recordManualCheck = async () => {
-    const memberNumber = String(safeInsurance.nhisNumber || '').trim();
+    const memberNumber = String(safeInsurance.nhisNumber || safeInsurance.hinNumber || '').trim();
     const expiryDate = String(safeInsurance.endDate || '').slice(0, 10);
     if (currentVerification?.status !== 'failed') { toastError('NHIA check required', 'Manual fallback is only available after NHIA connection failure.'); return; }
     if (!allowed) { toastError('Permission required', 'Your role cannot record a manual NHIS check.'); return; }
@@ -918,10 +920,9 @@ function NHISForm({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <FormRow>
-        <FormField label="NHIS number *">
+        <FormField label="NHIS number (if available)">
           <input
             type="text"
-            required
             inputMode="numeric"
             value={safeInsurance.nhisNumber || ''}
             onChange={(e) => updateInsuranceField('nhisNumber', sanitizeNhisInput(e.target.value))}
@@ -940,6 +941,16 @@ function NHISForm({
             placeholder="NHIS"
             style={inputStyle}
           />
+        </FormField>
+      </FormRow>
+
+      <FormRow>
+        <FormField label="Ghana Card number">
+          <input type="text" value={safeInsurance.ghanaCardNumber || ''} onChange={(e) => updateInsuranceField('ghanaCardNumber', e.target.value.toUpperCase())} placeholder="GHA-XXXXXXXXX-X" autoComplete="off" style={inputStyle} />
+        </FormField>
+        <FormField label="HIN (from NHIA)">
+          <input type="text" inputMode="numeric" value={safeInsurance.hinNumber || ''} onChange={(e) => updateInsuranceField('hinNumber', e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit HIN" autoComplete="off" style={inputStyle} />
+          <p className="mt-1 text-[10px] text-[var(--text-secondary)]">Enter the HIN returned by NHIA. Leading zeroes are retained.</p>
         </FormField>
       </FormRow>
 
@@ -972,7 +983,7 @@ function NHISForm({
           <p className="text-xs font-semibold text-[var(--text-primary)]">NHIS Membership Verification</p>
           {currentVerification && <span className={`text-xs font-medium ${['verified','manual'].includes(currentVerification.status) ? 'text-[var(--icon-green-text)]' : currentVerification.status === 'failed' ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--icon-red-text)]'}`}>{currentVerification.status === 'verified' ? 'NHIA verified' : currentVerification.status === 'manual' ? 'Manual check' : currentVerification.status === 'failed' ? 'Connection unavailable' : 'Not eligible'}</span>}
         </div>
-        {allowed ? <button type="button" onClick={checkNHIS} disabled={checking || !safeInsurance.nhisNumber} className="inline-flex items-center rounded-lg px-3 py-2 text-xs font-semibold bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] disabled:opacity-50">{checking ? 'Checking NHIA…' : 'Check NHIS Card Status'}</button> : <p className="text-xs text-[var(--text-secondary)]">Membership verification is available to administrators, accounts, records, nurses and midwives.</p>}
+        {allowed ? <button type="button" onClick={checkNHIS} disabled={checking || !(safeInsurance.nhisNumber || safeInsurance.hinNumber)} className="inline-flex items-center rounded-lg px-3 py-2 text-xs font-semibold bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] disabled:opacity-50">{checking ? 'Checking NHIA…' : 'Check NHIS Card Status'}</button> : <p className="text-xs text-[var(--text-secondary)]">Membership verification is available to administrators, accounts, records, nurses and midwives.</p>}
         {currentVerification && <p className="text-xs text-[var(--text-secondary)]">{currentVerification.message}</p>}
         {currentVerification?.status === 'failed' && allowed && <div className="space-y-2 border-t border-[var(--border-color)] pt-2">
           <p className="text-xs text-[var(--text-secondary)]">Only use manual verification when NHIA is unavailable. Confirm the patient's physical or digital evidence; this is recorded as a manual check, not NHIA verification.</p>

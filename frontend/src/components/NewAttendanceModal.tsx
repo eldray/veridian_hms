@@ -264,6 +264,7 @@ export default function NewAttendanceModal({
     if (paymentMode === 'nhis') {
       const memberNumber = String(
         patientRecord?.nhisNumber ||
+        patientRecord?.hinNumber ||
         patientRecord?.insuranceDetails?.nhisNumber ||
         (patientRecord?.paymentMode === 'nhis' ? (patientRecord?.insuranceDetails?.memberId || patientRecord?.insuranceDetails?.insuranceNumber) : '') ||
         ''
@@ -464,7 +465,7 @@ export default function NewAttendanceModal({
 
   // ✅ FIXED: currentInsuranceProvider uses resolvedPatient + fallback object when list is loading
   const resolvedProviderId = resolveInsuranceProviderId(resolvedPatient);
-  const resolvedNhisNumber = resolvedPatient?.nhisNumber || resolvedPatient?.insuranceDetails?.nhisNumber || (resolvedPatient?.paymentMode === 'nhis' ? (resolvedPatient?.insuranceDetails?.memberId || resolvedPatient?.insuranceDetails?.insuranceNumber) : '') || '';
+  const resolvedNhisNumber = resolvedPatient?.nhisNumber || resolvedPatient?.hinNumber || resolvedPatient?.insuranceDetails?.nhisNumber || (resolvedPatient?.paymentMode === 'nhis' ? (resolvedPatient?.insuranceDetails?.memberId || resolvedPatient?.insuranceDetails?.insuranceNumber) : '') || '';
   const resolvedNhisActive = resolvedPatient?.nhisActive ?? (resolvedPatient?.paymentMode === 'nhis' ? resolvedPatient?.insuranceDetails?.isActive : undefined);
   const resolvedNhisExpiry = resolvedPatient?.nhisExpiryDate || (resolvedPatient?.paymentMode === 'nhis' ? resolvedPatient?.insuranceDetails?.endDate : undefined);
   const effectiveNhisExpiry = nhisExpiryInput || resolvedNhisExpiry;

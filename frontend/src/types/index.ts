@@ -360,6 +360,10 @@ export interface InsuranceDetails {
   memberId?: string;
   /** NHIS membership number; stored independently from a private insurer's policy number. */
   nhisNumber?: string;
+  /** Ghana Card identity reference used in NHIA attendance authentication. */
+  ghanaCardNumber?: string;
+  /** NHIA-issued Health Insurance Number (10-digit HIN), stored as text. */
+  hinNumber?: string;
   insuranceNumber?: string;
   policyNumber?: string;
   groupNumber?: string;
@@ -437,6 +441,10 @@ export interface Patient {
   corporateAccountId?: string | null;
   corporateEmployeeId?: string | null;
   nhisNumber?: string | null;
+  /** Ghana Card identity reference used in NHIA attendance authentication. */
+  ghanaCardNumber?: string | null;
+  /** NHIA-issued 10-digit HIN; keep as text to preserve leading zeroes. */
+  hinNumber?: string | null;
   nhisExpiryDate?: string | null;
   nhisActive?: boolean;
   insuranceDetails?: InsuranceDetails | null;
