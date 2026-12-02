@@ -661,7 +661,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
             familyPlanningServices: true,
           } },
           Bill: { select: { id: true } },
-          Admission: { select: { id: true } },
+          Admission: { select: { id: true, dischargeDate: true } },
         },
       });
       if (!current) throw new NotFoundError('Encounter', id);
@@ -701,16 +701,26 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
             familyPlanningServices: true,
           } },
           Bill: { select: { id: true } },
-          Admission: { select: { id: true } },
+          Admission: { select: { id: true, dischargeDate: true } },
         },
       });
       if (!current) throw new NotFoundError('Encounter', id);
       if (status === 'in_progress') {
-        if (current.status !== 'pending') throw new ConflictError('Only a pending attendance can be activated');
-        if (current.encounterCategory !== 'opd' || !current.finalizedAt || current.attendanceType === 'walk_in') {
-          throw new ConflictError('Finalize a registered OPD consultation before activating its attendance');
+        const reopeningCompleted = current.status === 'completed';
+        if (current.status !== 'pending' && !reopeningCompleted) {
+          throw new ConflictError('Only a pending or completed attendance can be activated');
         }
-        await tx.attendance.update({ where: { id }, data: { status: 'in_progress', updatedById: actorId } });
+        if (current.encounterCategory !== 'opd' || !current.finalizedAt || current.attendanceType === 'walk_in') {
+          throw new ConflictError('Only a finalized, registered OPD attendance can be activated');
+        }
+        if (reopeningCompleted && current.Admission && !current.Admission.dischargeDate) {
+          throw new ConflictError('An attendance with an active admission cannot be reopened from Medical Entries');
+        }
+        const transition = await tx.attendance.updateMany({
+          where: { id, status: current.status },
+          data: { status: 'in_progress', updatedById: actorId },
+        });
+        if (transition.count !== 1) throw new ConflictError('Attendance changed while activation was being saved. Refresh and try again.');
         return tx.attendance.findUnique({ where: { id } });
       }
       if (status === 'pending') {
