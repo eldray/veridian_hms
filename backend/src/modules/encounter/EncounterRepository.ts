@@ -240,7 +240,10 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     if (['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(String(encounter.status))) {
       throw new ConflictError('Clinical records cannot be changed for a closed encounter');
     }
-    if (encounter.finalizedAt) {
+    // A signed consultation remains editable while its attendance is still pending.
+    // Once the attendance progresses beyond pending, signed clinical content requires
+    // the approved correction/addendum workflow. Closed statuses are rejected above.
+    if (encounter.finalizedAt && encounter.status !== 'pending') {
       throw new ConflictError('This clinical record is finalized and cannot be overwritten. Use the facility-approved correction/addendum process.');
     }
     return encounter;
@@ -526,7 +529,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       }
       const currentClinicalRecord = await tx.attendance.findUnique({
         where: { id },
-        select: { id: true, finalizedAt: true, attendanceType: true },
+        select: { id: true, status: true, finalizedAt: true, attendanceType: true },
       });
       if (!currentClinicalRecord) throw new NotFoundError('Encounter', id);
       const clinicalKeys = [
@@ -534,7 +537,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         'physicalExamStructured', 'assessment', 'treatmentPlan', 'clinicalOutcome',
         'allergyReviewStatus', 'allergyReviewNotes', 'providerId', 'clinicalNotes', 'medicalNotes',
       ];
-      if (currentClinicalRecord.finalizedAt && clinicalKeys.some((key) => Object.prototype.hasOwnProperty.call(normalizedData, key))) {
+      if (currentClinicalRecord.finalizedAt && currentClinicalRecord.status !== 'pending' && clinicalKeys.some((key) => Object.prototype.hasOwnProperty.call(normalizedData, key))) {
         throw new ConflictError('This clinical record is finalized and cannot be overwritten. Use the facility-approved correction/addendum process.');
       }
       if (admissionType !== undefined) {
