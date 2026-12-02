@@ -551,7 +551,7 @@ export default function EstimateForm() {
             <p className="mt-2 text-xs text-[var(--text-tertiary)]">Pick a service — price and VAT come from the catalog. Press <span className="font-medium text-[var(--text-secondary)]">Add Item</span> (or Enter) and the line logs in the table below.</p>
 
             {/* ── Logged lines: simple read-only table ── */}
-            <table className="w-full text-sm mt-5">
+            <div className="mt-5 overflow-x-auto rounded-lg border border-[var(--border-color)]"><table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="bg-[var(--bg-main)]">
                   <th className="text-left font-semibold px-3 py-3 border-b-2 border-[var(--border-color)]">#</th>
@@ -579,7 +579,7 @@ export default function EstimateForm() {
                   <tr><td colSpan={6} className="px-3 py-8 text-center text-[var(--text-tertiary)]">No items yet — add your first line above.</td></tr>
                 )}
               </tbody>
-            </table>
+            </table></div>
           </div>
 
           {/* Totals + notes — same split as the details page */}
