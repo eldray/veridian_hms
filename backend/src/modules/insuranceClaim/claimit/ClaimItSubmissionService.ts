@@ -236,12 +236,16 @@ export class ClaimItSubmissionService {
         id: true,
         batchNumber: true,
         insuranceType: true,
+        status: true,
         claims: { select: { id: true } },
       },
     });
     if (!batch) throw notFound('Claim batch not found');
     if (batch.insuranceType !== 'nhis') {
       throw badRequest(`Batch ${batch.batchNumber} is a ${batch.insuranceType} batch. Only NHIS batches go to CLAIM-it.`);
+    }
+    if (batch.status !== 'finalized') {
+      throw badRequest(`Batch ${batch.batchNumber} must be finalized before it can be sent to CLAIM-it.`);
     }
     if (!batch.claims.length) {
       throw badRequest(`Batch ${batch.batchNumber} contains no claims, so there is nothing to send.`);
