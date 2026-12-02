@@ -202,8 +202,8 @@ describe('finalized clinical record immutability', () => {
     expect(deleteMany).not.toHaveBeenCalled();
   });
 
-  it('blocks new prescriptions after clinical finalization', async () => {
-    const stockLookup = vi.fn();
+  it('allows new prescriptions after clinical sign-off while attendance remains open', async () => {
+    const stockLookup = vi.fn().mockResolvedValue(null);
     const repository = new EncounterRepository({
       attendance: { findUnique: vi.fn().mockResolvedValue(finalized) },
       stockItem: { findUnique: stockLookup },
@@ -216,8 +216,8 @@ describe('finalized clinical record immutability', () => {
       dosage: '1 tablet',
       frequency: 'daily',
       duration: '5 days',
-    } as any, 'doctor-1')).rejects.toThrow(/clinical record is finalized/i);
-    expect(stockLookup).not.toHaveBeenCalled();
+    } as any, 'doctor-1')).rejects.toThrow(/stock item.*not found/i);
+    expect(stockLookup).toHaveBeenCalled();
   });
 });
 
