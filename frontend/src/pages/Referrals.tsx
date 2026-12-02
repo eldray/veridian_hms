@@ -283,11 +283,13 @@ export default function Referrals() {
       actionsTaken: searchParams.get('treatment') || '',
       reasonForReferral: searchParams.get('reason') || '',
       contactBackName: user?.fullName || '',
+      referrerName: user?.fullName || '',
+      referrerTitle: user?.role ? String(user.role).replace(/_/g, ' ') : '',
     }));
     setPartII(emptyPartII({
       institutionName: hospital?.name || '',
       receiverName: user?.fullName || '',
-      receiverTitle: user?.role || '',
+      receiverTitle: user?.role ? String(user.role).replace(/_/g, ' ') : '',
     }));
     setFormErrors([]);
     setReferralWizardStep(0);
@@ -346,7 +348,7 @@ export default function Referrals() {
       ...onlyKnownKeys(prev as unknown as Record<string, unknown>, {
         clientName: getPatientName(p), patientName: getPatientName(p), fullName: getPatientName(p),
         folderNumber: p.folderNumber || p.folderNo || '', folderNo: p.folderNumber || '',
-        age: age !== '' && age != null ? `${age} years` : '',
+        age: age !== '' && age != null ? (/^\d+(\.\d+)?$/.test(String(age).trim()) ? `${String(age).trim()} years` : String(age)) : '',
         sex: (() => { const value = String(p.gender || p.sex || '').trim().toLowerCase(); return value ? value.charAt(0).toUpperCase() + value.slice(1) : ''; })(),
         gender: (() => { const value = String(p.gender || p.sex || '').trim().toLowerCase(); return value ? value.charAt(0).toUpperCase() + value.slice(1) : ''; })(),
         dateOfBirth: fmtDate(dob), dob: fmtDate(dob),
@@ -810,7 +812,7 @@ export default function Referrals() {
                   <div className="mt-2 h-1.5 rounded-full bg-[var(--bg-main)] overflow-hidden">
                     <div className="h-full rounded-full bg-[var(--icon-cyan-text)] transition-all" style={{ width: `${((referralWizardStep + 1) / 3) * 100}%` }} />
                   </div>
-                  <p className="text-[10px] mt-1 text-[var(--text-secondary)]">Step {referralWizardStep + 1} of 3 — only the current page is shown</p>
+                  <p className="text-[10px] mt-1 text-[var(--text-secondary)]">Step {referralWizardStep + 1} of 3</p>
                 </div>
                 {referralWizardStep === 0 && (
                   <>
@@ -977,10 +979,10 @@ export default function Referrals() {
                     </span>
                   </div>
                   {referralType === 'outgoing' ? (
-                    <ReferralPartFields sections={PART_I_SECTIONS.slice(referralSectionPage, referralSectionPage + 1)} values={partI as unknown as Record<string, string>}
+                    <ReferralPartFields sections={PART_I_SECTIONS} values={partI as unknown as Record<string, string>}
                       onChange={(key, value) => setPartI(prev => ({ ...prev, [key]: value }))} tone="cyan" />
                   ) : (
-                    <ReferralPartFields sections={PART_II_SECTIONS.slice(referralSectionPage, referralSectionPage + 1)} values={partII as unknown as Record<string, string>}
+                    <ReferralPartFields sections={PART_II_SECTIONS} values={partII as unknown as Record<string, string>}
                       onChange={(key, value) => setPartII(prev => ({ ...prev, [key]: value }))} tone="green" />
                   )}
                   {formErrors.length > 0 && (
@@ -993,7 +995,7 @@ export default function Referrals() {
                   )}
                 </div>
 
-{referralSectionPage === (referralType === 'outgoing' ? PART_I_SECTIONS.length : PART_II_SECTIONS.length) - 1 && (
+{(
                 <div className="border-t border-[var(--border-color)] pt-4">
                   <div className="flex items-center gap-2 mb-3">
                     <FileText className="w-4 h-4 text-[var(--icon-cyan-text)]" />
