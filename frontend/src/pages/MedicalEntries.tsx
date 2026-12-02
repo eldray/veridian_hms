@@ -2110,21 +2110,20 @@ onEdit={canAddEntries ? () => handleEditNote('assessment', i) : undefined} />
                                 {dispensedMeds.length === 0
                                     ? <EmptyState icon={<CheckCircle className="w-9 h-9" />} label="No medications dispensed yet" />
                                     : (
-                                        <Table heads={['Medication', 'Qty', 'Unit Cost', 'Total', 'Dispensed']}
-                                            colWidths={['32%', '10%', '16%', '16%', '26%']}>
+                                        <Table heads={['Medication', 'Prescription', 'Qty', 'Unit Cost', 'Total', 'Dispensed']}
+                                            colWidths={['22%', '26%', '7%', '12%', '12%', '21%']}>
                                             {dispensedMeds.map((med: any) => {
                                                 const unitCost = Number(med.dispensedUnitCost ?? med.unitCost ?? 0);
                                                 const qty = Number(med.dispensedQuantity ?? med.quantity ?? 0);
                                                 return (
                                                     <tr key={med.id} className="hover:bg-[var(--bg-main)] transition-colors align-top">
-                                                        <TdPrimary>
-                                                            {med.name}
-                                                            {(med.dosage || med.frequency) && (
-                                                                <p className="text-[10px] font-normal text-[var(--text-tertiary)] mt-0.5">
-                                                                    {formatPrescriptionDisplay(med.dosage, med.frequency, med.duration)}
-                                                                </p>
-                                                            )}
-                                                        </TdPrimary>
+                                                        <TdPrimary>{med.name}</TdPrimary>
+                                                        <Td className="whitespace-normal">
+                                                            {med.dosage || med.frequency || med.duration
+                                                                ? <p className="text-[var(--text-primary)]">{formatPrescriptionDisplay(med.dosage, med.frequency, med.duration)}</p>
+                                                                : <p>—</p>}
+                                                            {med.route && <p className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">Route: {med.route}</p>}
+                                                        </Td>
                                                         <Td>{qty || '—'}</Td>
                                                         <Td>GHS {unitCost.toFixed(2)}</Td>
                                                         <Td className="font-semibold text-[var(--text-primary)]">GHS {(unitCost * qty).toFixed(2)}</Td>
