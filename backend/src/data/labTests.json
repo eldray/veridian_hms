@@ -2263,7 +2263,7 @@
     "investigationCode": "INVE53D",
     "category": "hematology",
     "subCategory": "complete",
-    "description": "Manual full blood count with differential and peripheral blood film comment.",
+    "description": "Manual full blood count with differential and peripheral blood film morphology/comment (red cells, white cells, platelets, parasites and blast cells).",
     "specimenType": "blood",
     "isActive": true,
     "resultTemplate": [
@@ -2362,6 +2362,40 @@
         "fieldType": "textarea",
         "label": "Film Comment",
         "referenceRange": "N/A"
+      },
+      {
+        "fieldName": "red_cell_morphology",
+        "fieldType": "textarea",
+        "label": "Red Cell Morphology",
+        "referenceRange": "Normocytic normochromic"
+      },
+      {
+        "fieldName": "white_cell_morphology",
+        "fieldType": "textarea",
+        "label": "White Cell Morphology",
+        "referenceRange": "Normal differential"
+      },
+      {
+        "fieldName": "platelet_morphology",
+        "fieldType": "textarea",
+        "label": "Platelet Morphology",
+        "referenceRange": "Adequate"
+      },
+      {
+        "fieldName": "parasites",
+        "fieldType": "textarea",
+        "label": "Blood Parasites",
+        "referenceRange": "None seen"
+      },
+      {
+        "fieldName": "blasts",
+        "fieldType": "select",
+        "label": "Blast Cells",
+        "referenceRange": "None seen",
+        "options": [
+          "None seen",
+          "Present"
+        ]
       }
     ],
     "isNHISCovered": true,
