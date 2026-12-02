@@ -82,7 +82,7 @@ export const attendanceQueueRank = (
   now: Date = new Date(),
 ): number => {
   const status = String(attendance?.status || '');
-  if (status !== 'pending' && status !== 'admitted') return 3;
+  if (!['pending', 'in_progress', 'admitted'].includes(status)) return 3;
   const at = attendance?.dateTime ? new Date(attendance.dateTime) : null;
   const readable = !!at && !Number.isNaN(at.getTime());
   if (readable && (at as Date).toDateString() === now.toDateString()) return 0;
@@ -242,7 +242,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     }
     // A signed consultation remains editable while its attendance is open (pending or active).
     // Clinical editing is blocked only after the attendance is closed.
-    if (encounter.finalizedAt && !['pending', 'in-progress'].includes(String(encounter.status))) {
+    if (encounter.finalizedAt && !['pending', 'in_progress'].includes(String(encounter.status))) {
       throw new ConflictError('This clinical record is finalized and cannot be overwritten. Use the facility-approved correction/addendum process.');
     }
     return encounter;
@@ -536,7 +536,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         'physicalExamStructured', 'assessment', 'treatmentPlan', 'clinicalOutcome',
         'allergyReviewStatus', 'allergyReviewNotes', 'providerId', 'clinicalNotes', 'medicalNotes',
       ];
-      if (currentClinicalRecord.finalizedAt && !['pending', 'in-progress'].includes(String(currentClinicalRecord.status)) && clinicalKeys.some((key) => Object.prototype.hasOwnProperty.call(normalizedData, key))) {
+      if (currentClinicalRecord.finalizedAt && !['pending', 'in_progress'].includes(String(currentClinicalRecord.status)) && clinicalKeys.some((key) => Object.prototype.hasOwnProperty.call(normalizedData, key))) {
         throw new ConflictError('This clinical record is finalized and cannot be overwritten. Use the facility-approved correction/addendum process.');
       }
       if (admissionType !== undefined) {
@@ -679,10 +679,10 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
   }
 
   async updateStatus(id: string, status: string, userId: string) {
-    if (!['pending', 'in-progress', 'cancelled'].includes(status)) {
+    if (!['pending', 'in_progress', 'cancelled'].includes(status)) {
       throw new ValidationError('Use the dedicated admission, completion, discharge, referral or absconded workflow to change an encounter to that status');
     }
-    const actorId = ['cancelled', 'in-progress'].includes(status) ? await this.requireActorId(userId) : undefined;
+    const actorId = ['cancelled', 'in_progress'].includes(status) ? await this.requireActorId(userId) : undefined;
     return this.prisma.$transaction(async (tx) => {
       // Use the same row lock as clinical writers and finalization. The activity
       // check and cancellation now share one transaction, closing the check/write race.
@@ -705,12 +705,12 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         },
       });
       if (!current) throw new NotFoundError('Encounter', id);
-      if (status === 'in-progress') {
+      if (status === 'in_progress') {
         if (current.status !== 'pending') throw new ConflictError('Only a pending attendance can be activated');
         if (current.encounterCategory !== 'opd' || !current.finalizedAt || current.attendanceType === 'walk_in') {
           throw new ConflictError('Finalize a registered OPD consultation before activating its attendance');
         }
-        await tx.attendance.update({ where: { id }, data: { status: 'in-progress', updatedById: actorId } });
+        await tx.attendance.update({ where: { id }, data: { status: 'in_progress', updatedById: actorId } });
         return tx.attendance.findUnique({ where: { id } });
       }
       if (status === 'pending') {
@@ -4234,7 +4234,7 @@ async addProcedure(encounterId: string, data: any, userId: string) {
     if (query.dateTo) range.lte = query.dateTo;
 
     if (view === 'pending') {
-      where.status = { in: ['pending', 'admitted'] };
+      where.status = { in: ['pending', 'in_progress', 'admitted'] };
       if (Object.keys(range).length) where.dateTime = range;
       return where;
     }
