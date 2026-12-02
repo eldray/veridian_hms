@@ -36,6 +36,7 @@ import {
   deleteVitals as apiDeleteVitals,
   generateNHISClaim as apiGenerateNHISClaim,
   calculateEncounterBill as apiCalculateBill,
+  generateBillFromEncounter as apiGenerateBillFromEncounter,
   getEncounterStats as apiGetAttendanceStats,
   addServiceToEncounter as apiAddService,
   removeServiceFromEncounter as apiRemoveService,
@@ -464,7 +465,51 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
         isLoading: false,
         error: null,
       });
-      
+
+      // A consultation service is recorded by the backend on the first substantive
+      // doctor/midwife clinical save. Synchronize that rendered service into the
+      // cash/NHIS bill immediately; merely creating an attendance or entering a
+      // presenting complaint must not create a consultation charge. Private and
+      // corporate attendances remain claims-only.
+      const consultationDocumentationKeys = [
+        'historyPresentingComplaint',
+        'reviewOfSystems',
+        'physicalExamination',
+        'physicalExamStructured',
+        'assessment',
+        'treatmentPlan',
+        'clinicalNotes',
+        'medicalNotes',
+        'physicianNotes',
+      ];
+      const mayHaveStartedConsultation = consultationDocumentationKeys.some((key) =>
+        Object.prototype.hasOwnProperty.call(cleanData, key)
+      );
+      if (
+        mayHaveStartedConsultation &&
+        !['private_insurance', 'corporate'].includes(String(updated?.paymentMode || ''))
+      ) {
+        try {
+          const refreshed = await get().refreshAttendance(id);
+          const renderedServices = Array.isArray((refreshed as any)?.ServiceRendered)
+            ? (refreshed as any).ServiceRendered
+            : [];
+          const hasConsultationService = renderedServices.some((item: any) =>
+            String(item?.ServiceCatalog?.serviceType || item?.serviceCatalog?.serviceType || '').toLowerCase() === 'consultation'
+          );
+          if (hasConsultationService) {
+            // This endpoint creates or incrementally synchronizes the bill using
+            // the effective payer tariff and source keys, so repeated saves do
+            // not duplicate the consultation line.
+            await apiGenerateBillFromEncounter(id);
+          }
+        } catch (billingError: any) {
+          // The clinical note has already been saved. Do not report it as failed
+          // because billing synchronization can be retried from the billing flow.
+          console.warn('Consultation saved; automatic bill synchronization needs attention:', billingError?.message || billingError);
+        }
+      }
+
       return updated;
     } catch (error: any) {
       console.error('❌ Error updating attendance:', {
