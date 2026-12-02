@@ -163,7 +163,7 @@ export default function EstimateDetails() {
           </div>
 
           {/* Line items — tall rows, generous padding */}
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-lg border border-[var(--border-color)]"><table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="bg-[var(--bg-main)]">
                 <th className="text-left font-semibold px-3 py-3 border-b-2 border-[var(--border-color)]">Code</th>
@@ -189,16 +189,16 @@ export default function EstimateDetails() {
                 <tr><td colSpan={6} className="px-3 py-8 text-center text-[var(--text-tertiary)]">No line items</td></tr>
               )}
             </tbody>
-          </table>
+          </table></div>
 
           {/* Totals + notes — pushed down the page like a real invoice */}
-          <div className="flex justify-between gap-8 mt-8 flex-1">
+          <div className="flex flex-col sm:flex-row sm:justify-between gap-5 sm:gap-8 mt-8 flex-1">
             <div className="text-sm max-w-[560px] flex-1 space-y-4">
               {est.notes && (<div><p className="font-semibold">Notes</p><p className="mt-1 leading-relaxed">{est.notes}</p></div>)}
               {est.termsAndConditions && (<div><p className="font-semibold">Terms &amp; conditions</p><p className="mt-1 leading-relaxed text-[var(--text-secondary)]">{est.termsAndConditions}</p></div>)}
               <p className="text-xs text-[var(--text-tertiary)] leading-relaxed">This is an estimate only and not a demand for payment. Prices are subject to change.</p>
             </div>
-            <table className="text-sm w-[340px] shrink-0 h-fit">
+            <table className="text-sm w-full sm:w-[340px] sm:shrink-0 h-fit">
               <tbody>
                 <tr><td className="py-1.5 text-right text-[var(--text-secondary)]">Subtotal</td><td className="py-1.5 text-right pl-4">GHS {fmt(est.subtotal)}</td></tr>
                 <tr><td className="py-1.5 text-right text-[var(--text-secondary)]">Discount</td><td className="py-1.5 text-right pl-4">- GHS {fmt(est.discount)}</td></tr>
@@ -209,7 +209,7 @@ export default function EstimateDetails() {
           </div>
 
           {/* Signature row — pinned to the bottom of the page */}
-          <div className="flex gap-12 mt-16 text-sm">
+          <div className="flex flex-col sm:flex-row gap-8 sm:gap-12 mt-10 sm:mt-16 text-sm">
             <div className="flex-1 border-t border-[var(--border-color)] pt-2"><p className="text-[11px] text-[var(--text-tertiary)]">PREPARED BY</p><p className="font-medium mt-1">{hospital?.name || 'Hospital'}</p></div>
             <div className="flex-1 border-t border-[var(--border-color)] pt-2"><p className="text-[11px] text-[var(--text-tertiary)]">CLIENT SIGNATURE</p></div>
           </div>

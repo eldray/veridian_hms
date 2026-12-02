@@ -454,7 +454,7 @@ export default function AdmissionDetails() {
             </div>
 
             {attendance && (
-              <div className="p-4 grid grid-cols-4 gap-1.5">
+              <div className="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
                   { count: attendance.AttendanceDiagnosis?.length || 0, label: 'Dx', Icon: Stethoscope, color: 'text-[var(--icon-cyan-text)]', bg: 'bg-[var(--icon-cyan-bg)]' },
                   { count: attendance.Medication?.length || 0, label: 'Rx', Icon: Pill, color: 'text-[var(--icon-blue-text)]', bg: 'bg-[var(--icon-blue-bg)]' },
@@ -485,9 +485,9 @@ export default function AdmissionDetails() {
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowDischargeModal(false)} />
           <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
-            <div className="relative bg-[var(--bg-card)] rounded-2xl shadow-2xl max-w-md w-full border border-[var(--border-color)] overflow-hidden">
+            <div className="relative bg-[var(--bg-card)] rounded-2xl shadow-2xl max-w-md w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]">
 
-              <div className="relative bg-[var(--bg-card)] border-b border-[var(--border-color)] px-6 py-5 text-[var(--text-primary)]">
+              <div className="relative bg-[var(--bg-card)] border-b border-[var(--border-color)] px-4 sm:px-6 py-4 sm:py-5 text-[var(--text-primary)]">
                 <div className="absolute top-0 left-0 right-0 h-0.5 bg-[var(--icon-green-text)]" />
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -506,7 +506,7 @@ export default function AdmissionDetails() {
                 </div>
               </div>
 
-              <div className="p-6 space-y-4">
+              <div className="p-4 sm:p-6 space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                     Discharge Status
