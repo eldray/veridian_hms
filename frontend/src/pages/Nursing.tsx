@@ -572,9 +572,9 @@ export default function Nursing() {
 
       {/* ── Filters Toolbar ── */}
       <Card>
-        <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap gap-3 lg:items-center min-w-0">
           <SearchInput
-            className="flex-1"
+            className="w-full sm:flex-1 min-w-0"
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder="Search by name, folder, bed, or attendance number…"
