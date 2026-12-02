@@ -793,7 +793,7 @@ export default function Admissions() {
           {/* ── Table ── */}
           <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[1050px] text-sm">
                 <thead className={TH_ROW}>
                   <tr>
                     {['Patient', 'Folder #', 'Attendance #', 'Type', 'ID', 'Admission', 'Location', 'Stay', 'Status', 'Actions'].map((h) => (
