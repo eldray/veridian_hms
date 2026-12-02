@@ -265,7 +265,7 @@ export default function VitalsWaitingList() {
       />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
         <StatCard
           label="Vitals Due"
           value={stats.pendingVitals}
@@ -331,7 +331,7 @@ export default function VitalsWaitingList() {
 
       {/* Table View */}
       <div className={TABLE_SHELL}>
-        <div className="bg-[var(--bg-main)] px-6 py-3 border-b border-[var(--border-color)]">
+        <div className="bg-[var(--bg-main)] px-3 sm:px-6 py-3 border-b border-[var(--border-color)]">
           <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
             {view === 'pending' ? (isPendingQueue ? (
               <>

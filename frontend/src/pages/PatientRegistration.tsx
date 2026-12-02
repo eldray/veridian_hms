@@ -772,7 +772,7 @@ export default function PatientRegistration() {
 
 return (
   <>
-  <div className="space-y-4 p-6">
+  <div className="space-y-4 p-4 sm:p-6">
 
     {/* ── Header ──────────────────────────────────────────────────────── */}
     <PageHeader
@@ -830,7 +830,7 @@ return (
     {/* ── Form card ───────────────────────────────────────────────────── */}
     <div className="rounded-xl overflow-hidden border border-[var(--border-color)] bg-[var(--bg-card)]">
       {/* Tab bar */}
-      <div className="flex gap-1.5 px-3 py-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
+      <div className="flex max-w-full gap-1.5 overflow-x-auto overscroll-x-contain px-3 py-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
         {tabs.map((tab, idx) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -839,7 +839,7 @@ return (
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2 sm:px-3.5 rounded-lg text-xs font-medium transition-all"
               style={{
                 background: isActive ? 'var(--bg-card)' : 'transparent',
                 border: isActive
@@ -880,7 +880,7 @@ return (
       </div>
 
       {/* Tab content */}
-      <div className="p-5" style={{ minHeight: 320 }}>
+      <div className="min-w-0 p-3 sm:p-5" style={{ minHeight: 320 }}>
         {activeTab === 'basic' && (
           <BasicInfoForm
             formData={formData}
@@ -934,7 +934,7 @@ return (
       </div>
 
       {/* ── Action bar ──────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-3 px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--bg-main)]">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--bg-main)]">
         {/* Basic tab actions */}
         {activeTab === 'basic' && (
           <>

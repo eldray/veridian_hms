@@ -528,9 +528,9 @@ const handlePrintStatement = async (billId: string) => {
   // Loading skeleton
   if (isLoading && !refreshing && bills.length === 0 && waivers.length === 0) {
     return (
-      <div className="space-y-6 p-6">
+      <div className="space-y-4 sm:space-y-6 p-3 sm:p-4 lg:p-6">
         {pageHeader}
-        <div className="grid grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           {[1, 2, 3, 4, 5].map(i => (
             <div key={i} className="bg-[var(--bg-card)] rounded-xl p-4 animate-pulse">
               <div className="w-10 h-10 bg-[var(--bg-main)] rounded-lg mb-2" />
@@ -561,10 +561,10 @@ const handlePrintStatement = async (billId: string) => {
       {pageHeader}
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-[var(--border-color)]">
+      <div className="flex max-w-full gap-1 sm:gap-2 overflow-x-auto overscroll-x-contain border-b border-[var(--border-color)]">
         <button
           onClick={() => { setActiveTab('bills'); setStatusFilter('all'); setSearchQuery(''); }}
-          className={`px-6 py-3 text-sm font-medium transition-all relative ${
+          className={`shrink-0 whitespace-nowrap px-3 sm:px-6 py-3 text-xs sm:text-sm font-medium transition-all relative ${
             activeTab === 'bills'
               ? 'text-[var(--icon-cyan-text)] border-b-2 border-[var(--icon-cyan-text)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
