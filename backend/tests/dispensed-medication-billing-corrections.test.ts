@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EncounterRepository } from '../src/modules/encounter/EncounterRepository';
 
+// The refund path requests the next refund number from the application-wide
+// counter singleton. Isolate that dependency in this repository unit test.
+vi.mock('../src/services/CounterService', () => ({
+  getCounterService: () => ({ nextRefundNumber: () => 'RFD-TEST-0001' }),
+}));
+
 describe('dispensed medication billing corrections', () => {
   it('adds an increased quantity to the original bill and reopens the outstanding balance', async () => {
     const line = {
