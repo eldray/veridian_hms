@@ -5,7 +5,6 @@ import { Syringe, RefreshCw, AlertCircle, CalendarClock } from 'lucide-react';
 import { Button, INPUT, cn } from '../../components/ui';
 
 type Vaccine = { id: string; code: string; name: string; isActive?: boolean; description?: string | null; defaultDoseVolume?: string | null; defaultRoute?: string | null; diseaseTargets?: string[]; recommendedAge?: string | null; StockItem?: { id: string; name: string; drugCode: string; currentStock: number } | null };
-type VaccineStockItem = { id: string; name: string; drugCode: string; currentStock: number; unitOfMeasure: string };
 type VaccineBatchAvailability = { stockItem: { id: string; name: string; currentStock: number }; batchTracked: boolean; departmentAssigned: boolean; batches: Array<{ id: string; batchNumber: string; expiryDate: string; quantity: number; receivedDate: string }>; usableQuantity: number };
 type RecordRow = { id: string; doseNumber: string; administeredAt: string; doseVolume?: string | null; route?: string | null; administrationSite?: string | null; batchNumber?: string | null; expiryDate?: string | null; nextDoseDue?: string | null; adverseReaction?: string | null; notes?: string | null; stockTransactionId?: string | null; StockTransaction?: { id: string; transactionType: string; quantity: number } | null; Vaccine?: Vaccine; Attendance?: { attendanceNumber?: string; dateTime?: string }; AdministeredBy?: { fullName?: string } };
 type Visit = { id: string; attendanceType?: string; attendanceNumber?: string; dateTime?: string; createdAt?: string; status?: string };
