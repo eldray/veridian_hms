@@ -720,8 +720,7 @@ export default function PatientDetails() {
               patientId={patient.id}
               attendances={patientAttendances as any}
               canRecord={hasRole(['admin', 'super_admin', 'doctor', 'nurse', 'midwife'])}
-              canManageCatalogue={hasRole(['admin', 'super_admin'])}
-              onCreateAttendance={handleCreateImmunizationAttendance}
+onCreateAttendance={handleCreateImmunizationAttendance}
             />
           )}
           {activeTab === 'billing' && (
