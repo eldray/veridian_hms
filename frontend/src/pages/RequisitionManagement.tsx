@@ -1060,19 +1060,19 @@ export default function RequisitionsPage() {
       {showDetailModal && selectedRequisition && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(false)}>
           <div
-            className="bg-[var(--bg-card)] rounded-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto"
+            className="bg-[var(--bg-card)] rounded-xl w-full max-w-3xl max-h-[90dvh] overflow-y-auto overscroll-contain"
             onClick={e => e.stopPropagation()}
           >
-            <div className="sticky top-0 bg-[var(--bg-card)] border-b border-[var(--border-color)] px-6 py-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-[var(--text-primary)]">Requisition Details</h2>
+            <div className="sticky top-0 z-10 bg-[var(--bg-card)] border-b border-[var(--border-color)] px-3 sm:px-4 md:px-6 py-3 sm:py-4 flex items-start sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">Requisition Details</h2>
                 <p className="text-xs text-[var(--text-secondary)] font-mono">{selectedRequisition.requisitionNumber}</p>
               </div>
               <Button variant="ghost" size="sm" iconOnly icon={X} aria-label="Close details" onClick={() => setShowDetailModal(false)} />
             </div>
 
-            <div className="p-6 space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-3 sm:p-4 md:p-6 space-y-4 sm:space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <p className="text-xs text-[var(--text-secondary)]">Purpose</p>
                   <p className="text-sm text-[var(--text-primary)] mt-0.5">{selectedRequisition.purpose || '—'}</p>
@@ -1108,7 +1108,8 @@ export default function RequisitionsPage() {
               <div>
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-3">Requested Items</h3>
                 <div className="border border-[var(--border-color)] rounded-lg overflow-hidden">
-                  <table className="w-full text-sm">
+                  <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-sm">
                     <thead className="bg-[var(--bg-main)]">
                       <tr>
                         <th className="px-4 py-2 text-left text-xs text-[var(--text-secondary)]">Item</th>
@@ -1160,6 +1161,7 @@ export default function RequisitionsPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
 
