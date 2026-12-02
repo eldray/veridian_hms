@@ -3405,18 +3405,20 @@
     "investigationCode": "INVE85D",
     "category": "biochemistry",
     "subCategory": "pancreatic",
-    "description": "Pancreatic specific amylase",
+    "description": "Serum lipase activity.",
     "specimenType": "blood",
     "isActive": true,
     "resultTemplate": [
       {
-        "fieldName": "pancreatic_amylase",
+        "fieldName": "lipase",
         "fieldType": "number",
-        "label": "Pancreatic Amylase",
-        "unit": "U/L",
-        "referenceRange": "13–53",
-        "lowThreshold": 13,
-        "highThreshold": 53
+        "label": "Lipase",
+        "unit": "U/L"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
       }
     ],
     "isNHISCovered": false,
@@ -5439,9 +5441,9 @@
     "resultTemplate": [
       {
         "fieldName": "trophozoites_detected",
-        "fieldType": "number",
+        "fieldType": "select",
         "label": "Trophozoites",
-        "unit": [
+        "options": [
           "Not seen",
           "Seen"
         ]
@@ -5450,7 +5452,7 @@
         "fieldName": "trophozoite_count",
         "fieldType": "number",
         "label": "Trophozoite Count",
-        "unit": "count as reported"
+        "unit": "As reported"
       },
       {
         "fieldName": "organism",
