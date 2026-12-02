@@ -99,7 +99,7 @@ describe('finalized clinical record immutability', () => {
       $queryRaw: vi.fn().mockResolvedValue([]),
       attendance: { findUnique: vi.fn().mockResolvedValue({
         ...finalized,
-        status: 'in-progress',
+        status: 'in_progress',
         patientId: 'patient-1',
       }) },
       vitals: { create: vitalsCreate },
@@ -230,7 +230,7 @@ describe('finalized clinical record immutability', () => {
     expect(deleteMany).not.toHaveBeenCalled();
   });
 
-  const finalizedOpen = { ...finalized, status: 'in-progress' };
+  const finalizedOpen = { ...finalized, status: 'in_progress' };
 
   it('allows new prescriptions after clinical sign-off while attendance remains open', async () => {
     const stockLookup = vi.fn().mockResolvedValue(null);
@@ -1927,7 +1927,7 @@ describe('ANC partial-update clinical completeness', () => {
 
 describe('encounter status workflow guards', () => {
   it('activates a finalized pending OPD attendance as in-progress', async () => {
-    const updated = { id: 'attendance-1', status: 'in-progress' };
+    const updated = { id: 'attendance-1', status: 'in_progress' };
     const findUnique = vi.fn()
       .mockResolvedValueOnce({
         id: 'attendance-1', status: 'pending', finalizedAt: new Date(),
@@ -1944,10 +1944,10 @@ describe('encounter status workflow guards', () => {
     } as any);
     vi.spyOn(repository, 'requireActorId').mockResolvedValue('doctor-1');
 
-    await expect(repository.updateStatus('attendance-1', 'in-progress', 'doctor-1')).resolves.toEqual(updated);
+    await expect(repository.updateStatus('attendance-1', 'in_progress', 'doctor-1')).resolves.toEqual(updated);
     expect(attendanceUpdate).toHaveBeenCalledWith({
       where: { id: 'attendance-1' },
-      data: { status: 'in-progress', updatedById: 'doctor-1' },
+      data: { status: 'in_progress', updatedById: 'doctor-1' },
     });
   });
 
