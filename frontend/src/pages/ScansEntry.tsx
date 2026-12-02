@@ -309,7 +309,7 @@ export default function ScansEntry() {
   };
 
   const canAddEntries = attendance ? canAddMedicalEntries(attendance) : false;
-  const canUpdateScan = attendance && ['pending', 'admitted'].includes(attendance.status);
+  const canUpdateScan = attendance && ['pending', 'in_progress', 'admitted'].includes(attendance.status);
 
   const scansList = useMemo(() => {
     if (!currentAttendance?.Scan) return [];
