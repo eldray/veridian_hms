@@ -223,17 +223,19 @@ export function PatientVisitHeader({
         </div>
 
         {/* Status and page actions never squeeze the patient details. */}
-        <div className={cn(
-          'flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] px-3 py-3 sm:px-4',
-          'lg:w-auto lg:shrink-0 lg:flex-col lg:items-start lg:justify-center lg:border-l lg:border-t-0',
-        )}>
-          {attendance?.status && (
-            <Badge tone={statusTone(attendance.status)} dot size="sm">
-              {humanStatus(attendance.status)}
-            </Badge>
-          )}
-          {aside}
-        </div>
+        {(attendance?.status || aside) && (
+          <div className={cn(
+            'flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] px-3 py-3 sm:px-4',
+            'lg:w-auto lg:shrink-0 lg:flex-col lg:items-start lg:justify-center lg:border-l lg:border-t-0',
+          )}>
+            {attendance?.status && (
+              <Badge tone={statusTone(attendance.status)} dot size="sm">
+                {humanStatus(attendance.status)}
+              </Badge>
+            )}
+            {aside}
+          </div>
+        )}
       </div>
     </div>
   );
