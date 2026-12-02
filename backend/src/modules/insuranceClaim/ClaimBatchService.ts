@@ -569,7 +569,7 @@ export class ClaimBatchService extends BaseService {
   async claimsForPeriod(
     periodYear: number,
     periodMonth: number,
-    options: { insuranceType?: string; batched?: string; page?: number; limit?: number } = {},
+    options: { insuranceType?: string; batched?: string; status?: string; page?: number; limit?: number } = {},
   ) {
     this.assertPeriod(periodYear, periodMonth);
 
@@ -583,10 +583,15 @@ export class ClaimBatchService extends BaseService {
     if (batched && !['batched', 'unbatched'].includes(batched)) {
       throw new ValidationError('batched must be batched or unbatched');
     }
+    const status = options.status && options.status !== 'all' ? options.status : undefined;
+    if (status && !['draft', 'finalized'].includes(status)) {
+      throw new ValidationError('status must be draft or finalized');
+    }
 
     return this.repo.findClaimsForPeriod(periodYear, periodMonth, {
       insuranceType,
       batched,
+      status,
       page: options.page ?? 1,
       limit: options.limit ?? 50,
     });

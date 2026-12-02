@@ -1667,7 +1667,7 @@ export default function EditNHISClaim() {
     try {
       await finalizeClaim(id!);
       success('Finalized', 'Claim is ready for submission');
-      navigate('/dashboard/insurance/nhis/claims');
+      navigate('/dashboard/insurance/nhis/batches');
     } catch (err: any) {
       toastError(describeApiErrorTitle(err, 'Finalize Failed'), describeApiError(err, 'The claim could not be finalized.'));
     }

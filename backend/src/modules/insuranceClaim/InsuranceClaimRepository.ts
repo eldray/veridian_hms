@@ -488,12 +488,13 @@ export class InsuranceClaimRepository extends BaseRepository<any, any, any> {
   async findClaimsForPeriod(
     periodYear: number,
     periodMonth: number,
-    options: { insuranceType?: string; batched?: string; page: number; limit: number },
+    options: { insuranceType?: string; batched?: string; status?: string; page: number; limit: number },
   ) {
     const range = monthRange(periodYear, periodMonth);
     const where: any = { Attendance: { dateTime: range } };
     const type = options.insuranceType && options.insuranceType !== 'all' ? options.insuranceType : null;
     if (type) where.InsuranceProvider = { type };
+    if (options.status) where.status = options.status;
     if (options.batched === 'batched') where.batchId = { not: null };
     if (options.batched === 'unbatched') where.batchId = null;
 

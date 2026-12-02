@@ -149,6 +149,7 @@ export class ClaimBatchController extends BaseController {
     const result = await this.service.claimsForPeriod(period.periodYear, period.periodMonth, {
       insuranceType: typeof req.query.insuranceType === 'string' ? req.query.insuranceType : undefined,
       batched: typeof req.query.batched === 'string' ? req.query.batched : undefined,
+      status: typeof req.query.status === 'string' ? req.query.status : undefined,
       page: req.query.page ? parseInt(req.query.page as string, 10) : 1,
       limit: req.query.limit ? parseInt(req.query.limit as string, 10) : 50,
     });
