@@ -1064,7 +1064,7 @@ export default function StockReports() {
 
       {/* ═══════════ Report picker ═══════════ */}
       <Card>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5">
           {REPORT_CONFIGS.map((report) => {
             const isActive = selectedReport === report.id;
             const a = ACCENT[report.accent];
@@ -1074,7 +1074,7 @@ export default function StockReports() {
                 key={report.id}
                 onClick={() => setSelectedReport(report.id)}
                 aria-pressed={isActive}
-                className="relative p-3 rounded-lg border text-left transition-all focus:outline-none focus:ring-2 hover:shadow-sm"
+                className="relative p-2 rounded-md border text-left transition-all focus:outline-none focus:ring-2 hover:shadow-sm"
                 style={{
                   background: isActive ? a.bg : 'var(--bg-card)',
                   borderColor: isActive ? a.text : 'var(--border-color)',
@@ -1082,24 +1082,24 @@ export default function StockReports() {
                 }}
               >
                 {isActive && (
-                  <div className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full flex items-center justify-center shadow-sm" style={{ background: a.text }}>
-                    <CheckCircle className="w-3 h-3 text-white" />
+                  <div className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full flex items-center justify-center shadow-sm" style={{ background: a.text }}>
+                    <CheckCircle className="w-2.5 h-2.5 text-white" />
                   </div>
                 )}
-                <div className="w-7 h-7 rounded-md flex items-center justify-center mb-1.5" style={{ background: isActive ? a.text : a.bg }}>
-                  <Icon className={cn('w-3.5 h-3.5', isActive && 'text-white')} style={{ color: isActive ? undefined : a.text }} />
+                <div className="w-6 h-6 rounded flex items-center justify-center mb-1" style={{ background: isActive ? a.text : a.bg }}>
+                  <Icon className={cn('w-3 h-3', isActive && 'text-white')} style={{ color: isActive ? undefined : a.text }} />
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <h3 className="font-semibold text-[12px] truncate" style={{ color: isActive ? a.text : 'var(--text-primary)' }}>
+                  <h3 className="font-semibold text-[11px] leading-tight truncate" style={{ color: isActive ? a.text : 'var(--text-primary)' }}>
                     {report.name}
                   </h3>
                   {report.popular && !isActive && (
-                    <span className="text-[8px] font-bold px-1 py-0.5 rounded uppercase tracking-wide" style={{ background: 'var(--icon-yellow-bg)', color: 'var(--icon-yellow-text)' }}>
+                    <span className="text-[7px] font-bold px-1 py-0.5 rounded uppercase tracking-wide" style={{ background: 'var(--icon-yellow-bg)', color: 'var(--icon-yellow-text)' }}>
                       Hot
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] mt-0.5 leading-tight line-clamp-2" style={{ color: 'var(--text-secondary)' }}>
+                <p className="text-[9px] mt-0.5 leading-tight line-clamp-2" style={{ color: 'var(--text-secondary)' }}>
                   {report.description}
                 </p>
               </button>
