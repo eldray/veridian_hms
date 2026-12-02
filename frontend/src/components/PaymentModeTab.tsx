@@ -1043,7 +1043,7 @@ function PrivateForm({
 
         <FormField label="Insurance provider *">
           {isLoadingProviders ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <Loader style={{ width: 14, height: 14, color: 'var(--text-tertiary)' }} className="animate-spin" />
               <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Loading providers…</span>
             </div>
@@ -1544,27 +1544,27 @@ function CoverageDuration({ startDate, endDate }: { startDate: string; endDate: 
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
-        gap: 12,
+        gap: 8,
         marginTop: 2,
-        padding: '12px 14px',
+        padding: '8px 10px',
         borderRadius: 10,
         border: '1px solid var(--border-color)',
         background: duration.active ? (urgent ? 'var(--icon-yellow-bg)' : 'var(--icon-green-bg)') : 'var(--bg-main)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
         <div style={{
-          width: 34, height: 34, borderRadius: 9, flexShrink: 0,
+          width: 27, height: 27, borderRadius: 7, flexShrink: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           background: 'var(--bg-card)', color: duration.active ? (urgent ? 'var(--icon-yellow-text)' : 'var(--icon-green-text)') : 'var(--text-secondary)',
         }}>
-          <Shield style={{ width: 17, height: 17 }} />
+          <Shield style={{ width: 14, height: 14 }} />
         </div>
         <div style={{ minWidth: 0 }}>
-          <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>
+          <p style={{ margin: 0, fontSize: 10, fontWeight: 700, color: 'var(--text-primary)' }}>
             {duration.active ? 'Coverage remaining' : duration.label}
           </p>
-          <p style={{ margin: '3px 0 0', fontSize: 10, color: 'var(--text-secondary)' }}>
+          <p style={{ margin: '2px 0 0', fontSize: 9, color: 'var(--text-secondary)' }}>
             {duration.active ? `Expires ${expiryDate}` : 'Check the coverage dates'}
           </p>
         </div>
@@ -1577,14 +1577,14 @@ function CoverageDuration({ startDate, endDate }: { startDate: string; endDate: 
             { value: duration.days, unit: 'DAY' },
           ].map((part) => (
             <div key={part.unit} style={{
-              minWidth: 48, padding: '7px 8px', borderRadius: 8, textAlign: 'center',
+              minWidth: 40, padding: '5px 6px', borderRadius: 6, textAlign: 'center',
               background: 'var(--bg-card)', border: '1px solid var(--border-color)',
             }}>
-              <div style={{ fontSize: 17, lineHeight: 1.1, fontWeight: 750, fontVariantNumeric: 'tabular-nums', color: urgent ? 'var(--icon-yellow-text)' : 'var(--text-primary)' }}>{part.value}</div>
-              <div style={{ marginTop: 3, fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>{part.unit}</div>
+              <div style={{ fontSize: 14, lineHeight: 1.1, fontWeight: 750, fontVariantNumeric: 'tabular-nums', color: urgent ? 'var(--icon-yellow-text)' : 'var(--text-primary)' }}>{part.value}</div>
+              <div style={{ marginTop: 2, fontSize: 8, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>{part.unit}</div>
             </div>
           ))}
-          <span style={{ fontSize: 10, fontWeight: 600, color: urgent ? 'var(--icon-yellow-text)' : 'var(--icon-green-text)' }}>left</span>
+          <span style={{ fontSize: 9, fontWeight: 600, color: urgent ? 'var(--icon-yellow-text)' : 'var(--icon-green-text)' }}>left</span>
         </div>
       ) : null}
     </div>
