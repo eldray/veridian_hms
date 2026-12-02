@@ -649,14 +649,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </aside>
 
         <main
-          className={`flex-1 min-w-0 transition-all duration-300 ${
+          className={`flex-1 min-w-0 transition-all duration-300 min-h-[calc(100vh-60px)] ${
             location.pathname === '/dashboard/theatre'
-              ? 'h-[calc(100dvh-60px)] min-h-0 overflow-hidden'
-              : 'min-h-[calc(100vh-60px)]'
+              ? 'lg:h-[calc(100dvh-60px)] lg:min-h-0 lg:overflow-hidden'
+              : ''
           } ${sidebarCollapsed ? 'lg:ml-[64px]' : 'lg:ml-[220px]'}`}
         >
 <div className={location.pathname === '/dashboard/theatre'
-  ? 'h-full min-h-0 overflow-hidden p-2'
+  ? 'min-w-0 p-3 sm:p-4 lg:h-full lg:min-h-0 lg:overflow-hidden lg:p-2'
   : 'min-w-0 p-0'}>          <Suspense
               fallback={
                 <div
