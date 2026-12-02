@@ -1293,12 +1293,12 @@ export default function Reports() {
           </>) : (!canExport ? <span className="text-[11px] text-[var(--text-tertiary)]">Reading only — exporting a report is limited to admin, accounts and records.</span> : null)}
           <button onClick={loadReportNow} disabled={isLoading_} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-all text-xs font-medium disabled:opacity-50"><RefreshCw className={`w-3.5 h-3.5 ${isLoading_ ? 'animate-spin' : ''}`} /> Refresh</button>
         </>) : undefined} />
-      <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-1 flex gap-1">
+      <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-1 overflow-x-auto">
         {CATEGORIES.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => { userPickedCategory.current = true; setActiveCategory(id); }}
-            className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all ${activeCategory === id ? 'bg-[var(--icon-cyan-text)] text-white shadow' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-main)]'}`}
+            className={`flex-none min-w-max flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-lg text-xs font-semibold transition-all ${activeCategory === id ? 'bg-[var(--icon-cyan-text)] text-white shadow' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-main)]'}`}
           >
             <Icon className="w-3.5 h-3.5" />{label}
           </button>
@@ -1319,8 +1319,8 @@ export default function Reports() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-[var(--text-tertiary)]" /><span className="text-xs font-semibold text-[var(--text-secondary)]">Period:</span></div>
           <div className="flex gap-1.5">{(['month', 'quarter', 'year'] as const).map(p => (<button key={p} onClick={() => setDatePreset(p)} className="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-main)] transition-all capitalize">This {p}</button>))}</div>
-          <div className="flex items-center gap-2 ml-auto">
-            <input type="date" value={dateRange.start} onChange={e => setDateRange({ ...dateRange, start: e.target.value })} className="px-3 py-1.5 text-xs text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)]" />
+          <div className="flex w-full sm:w-auto sm:ml-auto flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
+            <input type="date" value={dateRange.start} onChange={e => setDateRange({ ...dateRange, start: e.target.value })} className="w-full sm:w-auto min-w-0 px-3 py-1.5 text-xs text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)]" />
             <span className="text-[var(--text-tertiary)] text-xs">to</span>
             <input type="date" value={dateRange.end} onChange={e => setDateRange({ ...dateRange, end: e.target.value })} className="px-3 py-1.5 text-xs text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--icon-cyan-text)]" />
           </div>
