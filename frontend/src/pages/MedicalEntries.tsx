@@ -1040,7 +1040,8 @@ setAssessmentOpen(true);
 };
 const recordedSystems = (values: Record<string, string>) =>
 Object.values(values).filter(value => String(value || '').trim()).length;
-const draftStatusText = isClinicalFinalized ? 'Consultation signed — attendance remains open for entries'
+const draftStatusText = isClinicalFinalized && canAddEntries ? 'Consultation signed — attendance remains open for entries'
+: isClinicalFinalized ? 'Attendance completed — clinical record locked'
 : assessmentSaveStatus === 'saving' ? 'Saving draft…'
 : assessmentSaveStatus === 'saved' ? 'Draft saved'
 : assessmentSaveStatus === 'error' ? 'Autosave failed — edit to retry'
@@ -1196,7 +1197,7 @@ const handleCompleteAttendance = async () => {
 if (!selectedAttendanceId || !currentAttendance) return;
 const confirmed = await confirmDialog({
 title: 'Complete OPD attendance',
-message: 'The clinical record has been signed. Close this OPD attendance now? Any outstanding laboratory, scan or pharmacy work will remain visible in its respective worklist.',
+message: 'Close this OPD attendance now? Any outstanding laboratory, scan, prescription or procedure work must be resolved before the attendance can be completed.',
 confirmText: 'Complete attendance',
 type: 'info',
 });
@@ -2001,7 +2002,7 @@ note={recordedSystems(physicalExamStructured) ? `${recordedSystems(physicalExamS
 <header className="flex flex-shrink-0 items-center gap-2 border-b border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-1.5">
 <h3 className="text-xs font-bold text-[var(--text-primary)]">Clinical assessment</h3>
 <span className="text-[10px] text-[var(--text-secondary)]">required to sign</span>
-{canAddEntries && !isClinicalFinalized && (
+{canAddEntries && (
 <button type="button" onClick={() => { setTreatmentEntryMode('assessment'); setTreatmentNoteDraft(''); setIsEditingTreatmentPlan(true); }}
 className="ml-auto inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] px-3 py-1.5 text-[11px] font-semibold text-[var(--icon-cyan-on-text)] hover:opacity-90">
 <Plus className="h-3.5 w-3.5" /> Add assessment
@@ -2011,7 +2012,7 @@ className="ml-auto inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan
 <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3" style={{ scrollbarWidth: 'thin' }}>
 {assessmentEntries.length ? assessmentEntries.map((entry, i) => (
 <NoteCard key={`${entry.date}-${i}`} author={entry.author || 'Unknown user'} date={entry.date} text={entry.text} editedBy={entry.editedBy} editedAt={entry.editedAt}
-onEdit={canAddEntries && !isClinicalFinalized ? () => handleEditNote('assessment', i) : undefined} />
+onEdit={canAddEntries ? () => handleEditNote('assessment', i) : undefined} />
 )) : <p className="py-2 text-center text-[11px] text-[var(--text-tertiary)]">No assessment recorded for this visit.</p>}
 </div>
 </section>
@@ -2477,7 +2478,7 @@ className="rounded-md border border-[var(--icon-cyan-text)] bg-[var(--bg-card)] 
                         Clinical Notes
                         {treatmentNotes.length > 0 && <span className="rounded-full bg-[var(--icon-cyan-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--icon-cyan-text)]">{treatmentNotes.length}</span>}
                     </span>
-                    {canAddEntries && !isClinicalFinalized && (
+                    {canAddEntries && (
                         <button type="button" onClick={() => { setTreatmentEntryMode('progress'); setTreatmentNoteDraft(''); setIsEditingTreatmentPlan(true); }}
                             className="inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] px-3 py-2 text-[11px] font-semibold text-[var(--icon-cyan-on-text)] hover:opacity-90">
                             <Plus className="h-3.5 w-3.5" /> Add note
@@ -2488,7 +2489,7 @@ className="rounded-md border border-[var(--icon-cyan-text)] bg-[var(--bg-card)] 
                     {treatmentNotes.length > 0 ? [...treatmentNotes].map((note, i) => (
                         <NoteCard key={`${note.date}-${i}`} author={note.author} date={note.date} text={note.text}
                             editedBy={(note as any).editedBy} editedAt={(note as any).editedAt}
-                            onEdit={canAddEntries && !isClinicalFinalized ? () => handleEditNote('treatment', i) : undefined}
+                            onEdit={canAddEntries ? () => handleEditNote('treatment', i) : undefined}
                         />
                     )) : (
                         <div className="py-6 text-center text-[11px] text-[var(--text-tertiary)]">No clinical notes recorded for this visit.</div>
@@ -2503,7 +2504,7 @@ className="rounded-md border border-[var(--icon-cyan-text)] bg-[var(--bg-card)] 
 Treatment Plan
 {treatmentPlanEntries.length > 0 && <span className="rounded-full bg-[var(--icon-cyan-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--icon-cyan-text)]">{treatmentPlanEntries.length}</span>}
 </span>
-{canAddEntries && !isClinicalFinalized && (
+{canAddEntries && (
 <button type="button" onClick={() => { setTreatmentEntryMode('plan'); setTreatmentNoteDraft(''); setIsEditingTreatmentPlan(true); }}
 className="inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] px-3 py-2 text-[11px] font-semibold text-[var(--icon-cyan-on-text)] hover:opacity-90">
 <Plus className="h-3.5 w-3.5" /> Add plan
@@ -2511,7 +2512,7 @@ className="inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] 
 )}
 </div>
 <div className="flex-1 overflow-y-auto p-3 space-y-2 bg-[var(--bg-card)]" style={{ minHeight: 0, scrollbarWidth: 'thin' }}>
-{treatmentPlanEntries.length ? treatmentPlanEntries.map((entry, i) => <NoteCard key={`${entry.date}-${i}`} author={entry.author || 'Unknown user'} date={entry.date} text={entry.text} editedBy={entry.editedBy} editedAt={entry.editedAt} onEdit={canAddEntries && !isClinicalFinalized ? () => handleEditNote('plan', i) : undefined} />) : <div className="py-4 text-center text-[11px] text-[var(--text-tertiary)]">No treatment plan entries recorded for this visit.</div>}
+{treatmentPlanEntries.length ? treatmentPlanEntries.map((entry, i) => <NoteCard key={`${entry.date}-${i}`} author={entry.author || 'Unknown user'} date={entry.date} text={entry.text} editedBy={entry.editedBy} editedAt={entry.editedAt} onEdit={canAddEntries ? () => handleEditNote('plan', i) : undefined} />) : <div className="py-4 text-center text-[11px] text-[var(--text-tertiary)]">No treatment plan entries recorded for this visit.</div>}
 </div>
 </div>
             </div>
