@@ -240,10 +240,9 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     if (['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(String(encounter.status))) {
       throw new ConflictError('Clinical records cannot be changed for a closed encounter');
     }
-    // A signed consultation remains editable while its attendance is still pending.
-    // Once the attendance progresses beyond pending, signed clinical content requires
-    // the approved correction/addendum workflow. Closed statuses are rejected above.
-    if (encounter.finalizedAt && encounter.status !== 'pending') {
+    // A signed consultation remains editable while its attendance is open (pending or active).
+    // Clinical editing is blocked only after the attendance is closed.
+    if (encounter.finalizedAt && !['pending', 'in-progress'].includes(String(encounter.status))) {
       throw new ConflictError('This clinical record is finalized and cannot be overwritten. Use the facility-approved correction/addendum process.');
     }
     return encounter;
@@ -537,7 +536,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         'physicalExamStructured', 'assessment', 'treatmentPlan', 'clinicalOutcome',
         'allergyReviewStatus', 'allergyReviewNotes', 'providerId', 'clinicalNotes', 'medicalNotes',
       ];
-      if (currentClinicalRecord.finalizedAt && currentClinicalRecord.status !== 'pending' && clinicalKeys.some((key) => Object.prototype.hasOwnProperty.call(normalizedData, key))) {
+      if (currentClinicalRecord.finalizedAt && !['pending', 'in-progress'].includes(String(currentClinicalRecord.status)) && clinicalKeys.some((key) => Object.prototype.hasOwnProperty.call(normalizedData, key))) {
         throw new ConflictError('This clinical record is finalized and cannot be overwritten. Use the facility-approved correction/addendum process.');
       }
       if (admissionType !== undefined) {
@@ -680,10 +679,10 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
   }
 
   async updateStatus(id: string, status: string, userId: string) {
-    if (!['pending', 'cancelled'].includes(status)) {
+    if (!['pending', 'in-progress', 'cancelled'].includes(status)) {
       throw new ValidationError('Use the dedicated admission, completion, discharge, referral or absconded workflow to change an encounter to that status');
     }
-    const actorId = status === 'cancelled' ? await this.requireActorId(userId) : undefined;
+    const actorId = ['cancelled', 'in-progress'].includes(status) ? await this.requireActorId(userId) : undefined;
     return this.prisma.$transaction(async (tx) => {
       // Use the same row lock as clinical writers and finalization. The activity
       // check and cancellation now share one transaction, closing the check/write race.
@@ -706,6 +705,14 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         },
       });
       if (!current) throw new NotFoundError('Encounter', id);
+      if (status === 'in-progress') {
+        if (current.status !== 'pending') throw new ConflictError('Only a pending attendance can be activated');
+        if (current.encounterCategory !== 'opd' || !current.finalizedAt || current.attendanceType === 'walk_in') {
+          throw new ConflictError('Finalize a registered OPD consultation before activating its attendance');
+        }
+        await tx.attendance.update({ where: { id }, data: { status: 'in-progress', updatedById: actorId } });
+        return tx.attendance.findUnique({ where: { id } });
+      }
       if (status === 'pending') {
         if (current.status !== 'pending') throw new ConflictError('A non-pending encounter cannot be reset to pending through a generic status update');
         return current;
