@@ -1113,7 +1113,7 @@ export default function StockReports() {
         <div ref={configRef}>
           <Card title={`${activeConfig.name} Report`} icon={activeConfig.icon} accent={activeConfig.accent}>
             <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-2.5">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   {activeConfig.supportsDateRange && (
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">Date</span>
@@ -1153,9 +1153,11 @@ export default function StockReports() {
                       </div>
                     </div>
                   )}
-                <Button variant="primary" size="sm" loading={busy} icon={Play} iconRight={busy ? undefined : ArrowRight} onClick={generateReport}>
-                  {busy ? 'Generating…' : reportData ? 'Regenerate' : 'Generate'}
-                </Button>
+                <div className="ml-auto flex shrink-0 items-center">
+                  <Button variant="primary" size="sm" loading={busy} icon={Play} iconRight={busy ? undefined : ArrowRight} onClick={generateReport}>
+                    {busy ? 'Generating…' : reportData ? 'Regenerate' : 'Generate'}
+                  </Button>
+                </div>
               </div>
             </div>
 
