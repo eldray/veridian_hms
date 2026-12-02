@@ -1112,9 +1112,8 @@ export default function StockReports() {
       {activeConfig && (
         <div ref={configRef}>
           <Card title={`${activeConfig.name} Report`} icon={activeConfig.icon} accent={activeConfig.accent}>
-            {(activeConfig.supportsDateRange || activeConfig.supportsPeriod || activeConfig.supportsExpiryDays) && (
-              <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-2.5 mb-2.5">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-2.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   {activeConfig.supportsDateRange && (
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">Date</span>
@@ -1154,13 +1153,11 @@ export default function StockReports() {
                       </div>
                     </div>
                   )}
-                </div>
+                <Button variant="primary" size="sm" loading={busy} icon={Play} iconRight={busy ? undefined : ArrowRight} onClick={generateReport}>
+                  {busy ? 'Generating…' : reportData ? 'Regenerate' : 'Generate'}
+                </Button>
               </div>
-            )}
-
-            <Button variant="primary" fullWidth loading={busy} icon={Play} iconRight={busy ? undefined : ArrowRight} onClick={generateReport}>
-              {busy ? `Generating ${activeConfig.name.toLowerCase()}…` : reportData ? `Regenerate ${activeConfig.name}` : `Generate ${activeConfig.name}`}
-            </Button>
+            </div>
 
             {reportError && (
               <div className="mt-2.5 rounded-lg p-2.5 border border-[var(--border-color)] bg-[var(--icon-red-bg)] flex items-start gap-2">
