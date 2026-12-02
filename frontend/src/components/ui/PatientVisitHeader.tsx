@@ -179,52 +179,42 @@ export function PatientVisitHeader({
         }}
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-stretch">
-        {/* ── Zone 1: identity ─────────────────────────────────────────── */}
-        <div className="flex items-center gap-2.5 px-4 py-3 sm:flex-shrink-0 sm:max-w-[280px]">
+      <div className="flex flex-col lg:flex-row">
+        {/* Patient identity stays together and gets its own row on small screens. */}
+        <div className="flex min-w-0 items-center gap-3 px-3 py-3 sm:px-4 lg:w-[260px] lg:shrink-0">
           <PatientAvatar
             imageUrl={patient?.imageUrl}
             name={displayName}
             size="md"
-            className="rounded-lg border bg-[var(--icon-cyan-bg)]"
+            className="shrink-0 rounded-lg border bg-[var(--icon-cyan-bg)]"
             fallbackClassName="text-[var(--icon-cyan-text)]"
             fallbackText={initials}
             fallbackIcon={Icon}
           />
-          <div className="min-w-0">
-            <h2 className="font-bold text-[var(--text-primary)] text-[14px] leading-tight truncate">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[14px] font-bold leading-tight text-[var(--text-primary)]">
               {displayName || 'Unnamed patient'}
             </h2>
-            <span className="block text-[10.5px] text-[var(--text-secondary)] leading-tight mt-0.5 truncate">
+            <span className="mt-1 block truncate text-[10.5px] leading-tight text-[var(--text-secondary)]">
               {sexLabel(patient?.gender)} · {yearsOld(patient)}
               {ward && <span className="text-[var(--text-tertiary)]"> · {ward}</span>}
             </span>
           </div>
         </div>
 
-        {/* ── Zone 2: facts + locked financial pair ────────────────────── */}
-        <div
-          className={cn(
-            'min-w-0 px-4 pb-3 sm:py-3 sm:flex-1',
-            'border-t border-[var(--border-color)] sm:border-t-0 sm:border-l',
-            // Changed to justify-between to stretch the items evenly
-            'flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5',
-          )}
-        >
-          <div className="flex flex-wrap items-center gap-x-8 gap-y-2.5">
+        {/* Patient and visit facts use a predictable grid instead of competing flex rows. */}
+        <div className={cn(
+          'min-w-0 flex-1 border-t border-[var(--border-color)] px-3 py-3 sm:px-4',
+          'lg:border-l lg:border-t-0',
+        )}>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 xl:grid-cols-4">
             {facts.map((field) => (
               <Field key={field.label} {...field} />
             ))}
           </div>
 
-          {/* Payment Mode + Balance: flex-nowrap pair, pinned right */}
           {financials.length > 0 && (
-            <div
-              className={cn(
-                'flex flex-nowrap items-start gap-x-5',
-                'sm:pl-5 sm:border-l sm:border-[var(--border-color)]',
-              )}
-            >
+            <div className="mt-3 flex flex-wrap items-start gap-x-6 gap-y-3 border-t border-[var(--border-color)] pt-3">
               {financials.map((field) => (
                 <Field key={field.label} {...field} />
               ))}
@@ -232,13 +222,11 @@ export function PatientVisitHeader({
           )}
         </div>
 
-        {/* ── Zone 3: aside ───────────────────────────────────────────── */}
-        <div
-          className={cn(
-            'flex items-center gap-2 px-4 pb-3 sm:py-3 sm:flex-shrink-0',
-            'border-t border-[var(--border-color)] sm:border-t-0 sm:border-l',
-          )}
-        >
+        {/* Status and page actions never squeeze the patient details. */}
+        <div className={cn(
+          'flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] px-3 py-3 sm:px-4',
+          'lg:w-auto lg:shrink-0 lg:flex-col lg:items-start lg:justify-center lg:border-l lg:border-t-0',
+        )}>
           {attendance?.status && (
             <Badge tone={statusTone(attendance.status)} dot size="sm">
               {humanStatus(attendance.status)}
