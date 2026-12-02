@@ -296,8 +296,7 @@ function Tabs({
             key={t.id}
             onClick={() => onChange(t.id)}
             aria-pressed={isActive}
-            // INCREASED SIZE: px-4 py-2, text-sm (was text-[11px]), gap-2
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-t-lg text-sm font-semibold transition-all border-b-2 -mb-[10px]"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11px] font-semibold transition-all border-b-2 -mb-[9px]"
             style={
               isActive
                 ? { color: a.text, borderBottomColor: a.text, background: a.bg }
@@ -306,9 +305,8 @@ function Tabs({
           >
             {t.label}
             {t.count !== undefined && (
-              // INCREASED SIZE: text-xs (was text-[9px]), px-2 py-0.5
               <span
-                className="text-xs font-bold px-2 py-0.5 rounded-full"
+                className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
                 style={{ background: isActive ? a.text : a.bg, color: isActive ? '#fff' : a.text }}
               >
                 {t.count}
@@ -1056,10 +1054,10 @@ export default function StockReports() {
         onBack={goBack}
         actions={reportData && (
           <>
-            <Button size="sm" icon={RefreshCw} loading={busy} onClick={generateReport}>Refresh</Button>
-            <Button size="sm" icon={FileSpreadsheet} onClick={exportToCSV}>CSV</Button>
-            <Button size="sm" icon={FileSpreadsheet} onClick={exportToExcel}>Excel</Button>
-            <Button size="sm" icon={Printer} onClick={printReport}>Print / PDF</Button>
+            <Button size="xs" icon={RefreshCw} loading={busy} onClick={generateReport}>Refresh</Button>
+            <Button size="xs" icon={FileSpreadsheet} onClick={exportToCSV}>CSV</Button>
+            <Button size="xs" icon={FileSpreadsheet} onClick={exportToExcel}>Excel</Button>
+            <Button size="xs" icon={Printer} onClick={printReport}>Print / PDF</Button>
           </>
         )}
       />
@@ -1114,9 +1112,8 @@ export default function StockReports() {
       {activeConfig && (
         <div ref={configRef}>
           <Card title={`${activeConfig.name} Report`} icon={activeConfig.icon} accent={activeConfig.accent}>
-            {(activeConfig.supportsDateRange || activeConfig.supportsPeriod || activeConfig.supportsExpiryDays) && (
-              <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-2.5 mb-2.5">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-2.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   {activeConfig.supportsDateRange && (
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">Date</span>
@@ -1156,13 +1153,11 @@ export default function StockReports() {
                       </div>
                     </div>
                   )}
-                </div>
+                <Button variant="primary" size="sm" loading={busy} icon={Play} iconRight={busy ? undefined : ArrowRight} onClick={generateReport}>
+                  {busy ? 'Generating…' : reportData ? 'Regenerate' : 'Generate'}
+                </Button>
               </div>
-            )}
-
-            <Button variant="primary" fullWidth loading={busy} icon={Play} iconRight={busy ? undefined : ArrowRight} onClick={generateReport}>
-              {busy ? `Generating ${activeConfig.name.toLowerCase()}…` : reportData ? `Regenerate ${activeConfig.name}` : `Generate ${activeConfig.name}`}
-            </Button>
+            </div>
 
             {reportError && (
               <div className="mt-2.5 rounded-lg p-2.5 border border-[var(--border-color)] bg-[var(--icon-red-bg)] flex items-start gap-2">
