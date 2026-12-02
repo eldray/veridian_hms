@@ -473,7 +473,7 @@ export class PatientService extends BaseService {
     });
     return patients.map(p => ({
       id: p.id, folderNumber: p.folderNumber, fullName: `${p.surname} ${p.otherNames || ''}`.trim(),
-      age: this.calculateAge(p.dateOfBirth), gender: p.gender, nhisNumber: p.nhisNumber || undefined,
+      age: this.calculateAge(p.dateOfBirth), gender: p.gender, nhisNumber: p.hinNumber || p.nhisNumber || undefined,
       contact: p.contact, registeredAt: p.registeredAt, lastVisit: p.Attendance[0]?.dateTime || undefined
     }));
   }
