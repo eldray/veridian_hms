@@ -85,7 +85,6 @@ const Estimates = lazy(() => import('./pages/Estimates'));
 const EstimateDetails = lazy(() => import('./pages/EstimateDetails'));
 const EstimateForm = lazy(() => import('./pages/EstimateForm'));
 const Counter = lazy(() => import('./pages/Counter'));
-const CounterNewTicket = lazy(() => import('./pages/CounterNewTicket'));
 const CounterTicket = lazy(() => import('./pages/CounterTicket'));
 const UserManagement = lazy(() => import('./pages/UserManagement'));
 const ShiftManagement = lazy(() => import('./pages/ShiftManagement'));
@@ -305,7 +304,7 @@ function App() {
 
           {/* Counter: dashboard, entry page, and one ticket worked end to end */}
           <Route path="counter"        element={<ProtectedRoute><Counter /></ProtectedRoute>} />
-          <Route path="counter/new"    element={<ProtectedRoute><CounterNewTicket /></ProtectedRoute>} />
+          <Route path="counter/new"    element={<ProtectedRoute><Navigate to="/dashboard/counter" replace state={{ openNew: true }} /></ProtectedRoute>} />
           <Route path="counter/:id"    element={<ProtectedRoute><CounterTicket /></ProtectedRoute>} />
 
           {/* Estimates */}

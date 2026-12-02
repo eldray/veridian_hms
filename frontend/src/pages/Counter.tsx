@@ -1,12 +1,13 @@
 // src/pages/Counter.tsx - every data its own column + sort + pagination across pages
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../store/toastStore';
 import { useLiveRefresh } from '../api/realtime';
 import { AlertCircle, ClipboardList, CheckCircle2, DollarSign, RefreshCw, Store, Wallet, Grid, List, Filter } from 'lucide-react';
 import { Badge, Button, cn, FilterSelect, PageHeader, Pagination, SearchInput, Segmented, StatCard, TABLE_SHELL, TD, TH, TH_ROW, TR } from '../components/ui';
 import { describeApiError } from '../utils/apiError';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
+import { NewCounterTicketModal } from '../components/counter/NewCounterTicketModal';
 import { getCounterSummary, listCounterTickets } from '../api';
 import { dateTime, identityOf, ticketLabel, ticketTone, unwrap } from '../utils/counterTicket';
 
@@ -23,7 +24,14 @@ type SortKey = 'newest' | 'oldest' | 'customerName' | 'ticketNo' | 'status';
 
 export default function Counter() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { error: toastError } = useToast();
+  // /counter/new still works: it lands here with the pop-up open.
+  const [showNew, setShowNew] = useState(() => (location.state as any)?.openNew === true);
+  // The request is spent once the pop-up is open, so a refresh or the Back button doesn't reopen it.
+  useEffect(() => {
+    if ((location.state as any)?.openNew) navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate]);
   const [tickets, setTickets] = useState<any[]>([]);
   const [ticketQuery, setTicketQuery] = useState('');
   const [listParams, setListParams] = useState({ text: '', lens: null as string | null, page: 1, size: 25 });
@@ -77,7 +85,7 @@ export default function Counter() {
     <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
       <PageHeader title="Counter" subtitle="Walk-in sales, lab and scan requests for customers outside the patient register" icon={Store} accent="cyan" backTo="/dashboard"
         meta={<>{totalTickets} ticket(s){listParams.text ? ` matching “${listParams.text}”` : ''}{activeCard ? ` · filtered by ${activeCard.label.toLowerCase()}` : ''} · a ticket is a visit of its own: it orders, results, hands over stock and raises a bill without a folder number.</>}
-        actions={<><Button variant="secondary" icon={RefreshCw} loading={loadingList} disabled={loadingList} onClick={() => { loadTickets(listParams, sortKey); loadSummary(); }}>{loadingList ? 'Refreshing...' : 'Refresh'}</Button><Button variant="soft" accent="cyan" icon={Store} onClick={() => navigate('/dashboard/counter/new')}>New counter</Button></>} />
+        actions={<><Button variant="secondary" icon={RefreshCw} loading={loadingList} disabled={loadingList} onClick={() => { loadTickets(listParams, sortKey); loadSummary(); }}>{loadingList ? 'Refreshing...' : 'Refresh'}</Button><Button variant="soft" accent="cyan" icon={Store} onClick={() => setShowNew(true)}>New counter</Button></>} />
       {listError && (<div role="alert" className="flex items-center gap-2 rounded-lg border border-[var(--icon-red-text)] bg-[var(--icon-red-bg)] px-4 py-3 text-sm text-[var(--icon-red-text)]"><AlertCircle className="h-4 w-4 shrink-0" /><span>Could not load the counter tickets: {listError}</span></div>)}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {CARDS.map((card) => (<StatCard key={card.lens} label={card.label} value={summary ? Number(summary[card.summaryKey]) : '—'} icon={card.icon} accent={card.accent} hint={card.hint} onClick={() => pickLens(card.lens)} className={cn(lens === card.lens && 'ring-2 ring-[var(--icon-cyan-text)]')} />))}
@@ -114,7 +122,7 @@ export default function Counter() {
       )}
 
       {loadingList ? (<div className="space-y-2">{[1,2,3,4,5].map((i) => (<div key={i} className="h-12 bg-[var(--bg-main)] rounded-lg animate-pulse" />))}</div>)
-      : tickets.length === 0 ? (<div className="bg-[var(--bg-card)] rounded-xl p-8 text-center border border-[var(--border-color)]"><ClipboardList className="w-12 h-12 text-[var(--text-tertiary)] mx-auto mb-4" /><h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">{listParams.text ? 'No Tickets Found' : 'No Ticket Records'}</h3><p className="text-[var(--text-secondary)] text-sm mb-4">{listParams.text ? `No ticket matches “${listParams.text}”.` : activeCard ? `Nothing is in “${activeCard.label}”. The counter is clear.` : 'No counter tickets yet. Start one with “New counter”.'}</p>{listParams.text ? <Button onClick={() => setTicketQuery('')}>Clear Search</Button> : lens ? <Button variant="soft" accent="cyan" icon={ClipboardList} onClick={clearLens}>View All Tickets</Button> : <Button variant="soft" accent="cyan" icon={Store} onClick={() => navigate('/dashboard/counter/new')}>New counter</Button>}</div>)
+      : tickets.length === 0 ? (<div className="bg-[var(--bg-card)] rounded-xl p-8 text-center border border-[var(--border-color)]"><ClipboardList className="w-12 h-12 text-[var(--text-tertiary)] mx-auto mb-4" /><h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">{listParams.text ? 'No Tickets Found' : 'No Ticket Records'}</h3><p className="text-[var(--text-secondary)] text-sm mb-4">{listParams.text ? `No ticket matches “${listParams.text}”.` : activeCard ? `Nothing is in “${activeCard.label}”. The counter is clear.` : 'No counter tickets yet. Start one with “New counter”.'}</p>{listParams.text ? <Button onClick={() => setTicketQuery('')}>Clear Search</Button> : lens ? <Button variant="soft" accent="cyan" icon={ClipboardList} onClick={clearLens}>View All Tickets</Button> : <Button variant="soft" accent="cyan" icon={Store} onClick={() => setShowNew(true)}>New counter</Button>}</div>)
       : (<>
         {/* MOBILE cards — same shell as Patients / Attendance */}
         <div className="grid grid-cols-1 gap-3 md:hidden">
@@ -130,6 +138,7 @@ export default function Counter() {
         )}
         <Pagination page={listParams.page} totalPages={totalPages} itemsPerPage={listParams.size} totalItems={totalTickets} noun="tickets" onChange={goToPage} />
       </>)}
+      <NewCounterTicketModal open={showNew} onClose={() => setShowNew(false)} />
     </div>
   );
 }

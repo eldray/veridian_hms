@@ -28,6 +28,7 @@ import { generatePDF } from '../utils/pdfGenerator';
 import { useSettingsStore } from '../store/settingsStore';
 import { Badge, Button, cn, INPUT, PageHeader, PatientVisitHeader, SELECT, Tabs, TD, TH, TH_ROW, TR } from '../components/ui';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
+import { NewCounterTicketModal } from '../components/counter/NewCounterTicketModal';
 import { formatDateTime } from '../utils/dateFormat';
 import {
   CANCELLABLE_ORDER_STATUSES, CLOSED_STATUSES, dateTime, identityOf, label, LIST_KEYS, money, openedByLabel,
@@ -79,6 +80,7 @@ export default function CounterTicket() {
   const [loadingDetail, setLoadingDetail] = useState(true);
   const [tab, setTab] = useState<Tab>('sell');
   const [working, setWorking] = useState<string | null>(null);
+  const [showNew, setShowNew] = useState(false);
 
   const [drugSearch, setDrugSearch] = useState('');
   const [drugResults, setDrugResults] = useState<any[]>([]);
@@ -364,7 +366,7 @@ export default function CounterTicket() {
             <Button variant="secondary" icon={ArrowLeft} onClick={goBack}>
               Back to counter
             </Button>
-            <Button variant="soft" accent="cyan" icon={Plus} onClick={() => navigate('/dashboard/counter/new')}>
+            <Button variant="soft" accent="cyan" icon={Plus} onClick={() => setShowNew(true)}>
               New counter
             </Button>
           </>
@@ -1101,6 +1103,7 @@ export default function CounterTicket() {
           </div>
         </div>
       )}
+      <NewCounterTicketModal open={showNew} onClose={() => setShowNew(false)} />
     </div>
   );
 }
