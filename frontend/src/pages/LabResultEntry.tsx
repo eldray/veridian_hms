@@ -247,7 +247,7 @@ const MultiParameterResultForm: React.FC<{
             </div>
 
             {/* Live progress strip */}
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg px-3 py-2">
                 <p className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider font-semibold">Parameters</p>
                 <p className="text-sm font-bold text-[var(--text-primary)]">{filledCount} / {parameters.length}</p>
@@ -283,7 +283,7 @@ const MultiParameterResultForm: React.FC<{
           </div>
 
           {/* Body */}
-          <div className="flex-1 overflow-y-auto p-6" style={{ scrollbarWidth: 'thin' }}>
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-6" style={{ scrollbarWidth: 'thin' }}>
             <div className="overflow-x-auto rounded-xl border border-[var(--border-color)]">
               <table className="w-full text-sm">
                 <thead className={TH_ROW}>
