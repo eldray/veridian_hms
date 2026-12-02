@@ -260,9 +260,10 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     if (['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(encounter.status)) {
       throw new ConflictError('Clinical service orders cannot be added or changed for a closed encounter');
     }
-    if (encounter.finalizedAt) {
-      throw new ConflictError('This clinical record is finalized and cannot be changed. Use the facility-approved correction/addendum process.');
-    }
+    // A clinician's signature finalizes the consultation note, not the whole attendance.
+    // Keep the attendance open for follow-on orders (labs, scans, procedures, services,
+    // prescriptions and related workflow). The status guard above remains the hard stop
+    // after discharge, referral, completion, cancellation or other attendance closure.
     return encounter.id;
   }
   
@@ -1297,9 +1298,8 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     if (['discharged', 'referred', 'absconded', 'completed', 'cancelled'].includes(encounter.status)) {
       throw new ConflictError('Prescriptions cannot be added to a closed encounter');
     }
-    if (encounter.finalizedAt) {
-      throw new ConflictError('This clinical record is finalized. Use the facility-approved correction/addendum process before adding a prescription.');
-    }
+    // New prescriptions are separate orders and may be added while the attendance is open,
+    // even after the consultation note has been signed. Editing signed note content remains locked.
     // A claim is filed in a named patient's name, so a counter ticket can only be self-pay.
     if (!encounter.patientId && (encounter.paymentMode === 'nhis' || encounter.insuranceProviderId)) {
       throw new ValidationError('An NHIS or insurance prescription needs a registered patient; a counter customer pays cash.');
@@ -1474,7 +1474,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     // Keep the prescription and its medication-administration schedule atomic. If
     // dose creation fails, the prescription itself must roll back as well.
     const medication = await this.prisma.$transaction(async (tx) => {
-      await this.requireUnfinalizedClinicalEncounter(encounterId, tx);
+      await this.requireOpenEncounter(encounterId, tx);
       const created = await tx.medication.create({
         data: {
           attendanceId: encounterId,
