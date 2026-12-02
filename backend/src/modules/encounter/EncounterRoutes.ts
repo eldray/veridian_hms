@@ -136,7 +136,7 @@ export function createEncounterRoutes(prisma: PrismaClient): Router {
   router.get('/:id', requireRole(encounterDetailReaders), controller.getById);
   router.post('/:id/finalize-clinical', requireRole(['doctor', 'nurse', 'midwife']), controller.finalizeClinicalRecord);
   router.put('/:id', requireRole(['admin', 'super_admin', 'doctor', 'nurse', 'midwife']), controller.update);
-  router.put('/:id/status', requireRole(['admin', 'super_admin', 'doctor']), controller.updateStatus);
+  router.put('/:id/status', requireRole(['admin', 'super_admin', 'doctor', 'nurse', 'midwife']), controller.updateStatus);
   router.delete('/:id', requireRole(['admin', 'super_admin']), controller.delete);
 
   // ============================================
