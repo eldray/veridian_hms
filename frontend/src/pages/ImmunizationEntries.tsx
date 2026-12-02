@@ -78,7 +78,6 @@ export default function ImmunizationEntries() {
         attendances={attendances}
         initialAttendanceId={selectedAttendanceId}
         canRecord={hasRole(['admin','super_admin','doctor','nurse','midwife'])}
-        canManageCatalogue={hasRole(['admin','super_admin'])}
         onCreateAttendance={() => setShowAttendanceModal(true)}
       />
     </Card>
