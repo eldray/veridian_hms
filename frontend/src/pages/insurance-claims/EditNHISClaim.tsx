@@ -1780,6 +1780,7 @@ export default function EditNHISClaim() {
     <>
       <ClaimFrame
         title="Update Claim"
+        maxWidth="1280px"
         subtitle={`${currentClaim?.claimNumber ?? ''} · NHIS`}
         status={
           <div className="flex items-center gap-2">
