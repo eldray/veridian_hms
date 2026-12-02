@@ -1,1 +1,1 @@
-ALTER TYPE "AttendanceStatus" ADD VALUE 'in_progress';
+ALTER TYPE "AttendanceStatus" ADD VALUE 'in_progress' AFTER 'pending';
