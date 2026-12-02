@@ -57,43 +57,53 @@ type ModeKey = 'cash' | 'nhis' | 'private_insurance' | 'corporate';
 const getCoverageDuration = (startDate: string, endDate: string) => {
   if (!startDate || !endDate) return null;
 
-  const [startYear, startMonth, startDay] = startDate.split('-').map(Number);
-  const [endYear, endMonth, endDay] = endDate.split('-').map(Number);
-  const start = new Date(startYear, startMonth - 1, startDay);
-  const end = new Date(endYear, endMonth - 1, endDay);
+  // Parse date-only values in local time to avoid UTC date shifts.
+  const parseDate = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return new Date(Number.NaN);
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  };
+  const start = parseDate(startDate);
+  const end = parseDate(endDate);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   start.setHours(0, 0, 0, 0);
   end.setHours(0, 0, 0, 0);
 
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
-    return { label: 'Enter a valid end date', active: false };
+    return { label: 'Enter a valid end date', active: false, years: 0, months: 0, days: 0 };
   }
   if (start > today) {
-    return { label: `Coverage starts ${formatDate(start)}`, active: false };
+    return { label: `Coverage starts ${formatDate(start)}`, active: false, years: 0, months: 0, days: 0 };
   }
   if (end < today) {
-    return { label: 'Coverage expired', active: false };
+    return { label: 'Coverage expired', active: false, years: 0, months: 0, days: 0 };
   }
 
-  let months = (end.getFullYear() - today.getFullYear()) * 12 + end.getMonth() - today.getMonth();
-  if (end.getDate() < today.getDate()) months -= 1;
-  if (months >= 1) {
-    const years = Math.floor(months / 12);
-    const remainingMonths = months % 12;
-    const parts = [
-      years ? `${years} year${years === 1 ? '' : 's'}` : '',
-      remainingMonths ? `${remainingMonths} month${remainingMonths === 1 ? '' : 's'}` : '',
-    ].filter(Boolean);
-    return { label: `${parts.join(' ')} left`, active: true };
+  // Count complete calendar months first, then the exact remaining calendar days.
+  // Clamp month addition (e.g. 31 Jan + 1 month = last day of February).
+  let totalMonths = (end.getFullYear() - today.getFullYear()) * 12 + end.getMonth() - today.getMonth();
+  const addCalendarMonths = (date: Date, count: number) => {
+    const targetMonth = date.getMonth() + count;
+    const targetYear = date.getFullYear() + Math.floor(targetMonth / 12);
+    const normalizedMonth = ((targetMonth % 12) + 12) % 12;
+    const lastDay = new Date(targetYear, normalizedMonth + 1, 0).getDate();
+    return new Date(targetYear, normalizedMonth, Math.min(date.getDate(), lastDay));
+  };
+  let monthAnchor = addCalendarMonths(today, totalMonths);
+  if (monthAnchor > end) {
+    totalMonths -= 1;
+    monthAnchor = addCalendarMonths(today, totalMonths);
   }
-
-  const remainingDays = Math.ceil((end.getTime() - today.getTime()) / 86_400_000);
-  if (remainingDays >= 14) {
-    const weeks = Math.floor(remainingDays / 7);
-    return { label: `${weeks} week${weeks === 1 ? '' : 's'} left`, active: true };
-  }
-  return { label: `${remainingDays + 1} day${remainingDays === 0 ? '' : 's'} left`, active: true };
+  const days = Math.round((end.getTime() - monthAnchor.getTime()) / 86_400_000);
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
+  const parts = [
+    years ? `${years} year${years === 1 ? '' : 's'}` : '',
+    months ? `${months} month${months === 1 ? '' : 's'}` : '',
+    days ? `${days} day${days === 1 ? '' : 's'}` : '',
+  ].filter(Boolean);
+  return { label: `${parts.join(' ')} left`, active: true, years, months, days };
 };
 
 const MODES: {
@@ -1519,17 +1529,65 @@ function InsuranceNote() {
 function CoverageDuration({ startDate, endDate }: { startDate: string; endDate: string }) {
   const duration = getCoverageDuration(startDate, endDate);
   if (!duration) return null;
+
+  const expiryDate = /^(\d{4})-(\d{2})-(\d{2})$/.test(endDate)
+    ? formatDate(new Date(Number(endDate.slice(0, 4)), Number(endDate.slice(5, 7)) - 1, Number(endDate.slice(8, 10))))
+    : endDate;
+  const urgent = duration.active && duration.years === 0 && duration.months === 0 && duration.days <= 30;
+
   return (
-    <p
+    <div
       role="status"
+      aria-live="polite"
       style={{
-        margin: 0,
-        fontSize: 11,
-        color: duration.active ? 'var(--icon-green-text)' : 'var(--icon-yellow-text)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 12,
+        marginTop: 2,
+        padding: '12px 14px',
+        borderRadius: 10,
+        border: '1px solid var(--border-color)',
+        background: duration.active ? (urgent ? 'var(--icon-yellow-bg)' : 'var(--icon-green-bg)') : 'var(--bg-main)',
       }}
     >
-      {duration.label}
-    </p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <div style={{
+          width: 34, height: 34, borderRadius: 9, flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'var(--bg-card)', color: duration.active ? (urgent ? 'var(--icon-yellow-text)' : 'var(--icon-green-text)') : 'var(--text-secondary)',
+        }}>
+          <Shield style={{ width: 17, height: 17 }} />
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>
+            {duration.active ? 'Coverage remaining' : duration.label}
+          </p>
+          <p style={{ margin: '3px 0 0', fontSize: 10, color: 'var(--text-secondary)' }}>
+            {duration.active ? `Expires ${expiryDate}` : 'Check the coverage dates'}
+          </p>
+        </div>
+      </div>
+      {duration.active ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {[
+            { value: duration.years, unit: 'YR' },
+            { value: duration.months, unit: 'MO' },
+            { value: duration.days, unit: 'DAY' },
+          ].map((part) => (
+            <div key={part.unit} style={{
+              minWidth: 48, padding: '7px 8px', borderRadius: 8, textAlign: 'center',
+              background: 'var(--bg-card)', border: '1px solid var(--border-color)',
+            }}>
+              <div style={{ fontSize: 17, lineHeight: 1.1, fontWeight: 750, fontVariantNumeric: 'tabular-nums', color: urgent ? 'var(--icon-yellow-text)' : 'var(--text-primary)' }}>{part.value}</div>
+              <div style={{ marginTop: 3, fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>{part.unit}</div>
+            </div>
+          ))}
+          <span style={{ fontSize: 10, fontWeight: 600, color: urgent ? 'var(--icon-yellow-text)' : 'var(--icon-green-text)' }}>left</span>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
