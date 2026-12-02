@@ -351,7 +351,7 @@ export default function CounterTicket() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader
         title={ticket ? `${identity.label} · ticket #${ticket.attendanceNumber}` : 'Counter ticket'}
         subtitle="Sell, order, hand over and bill — the ticket is a visit of its own"
@@ -885,7 +885,7 @@ export default function CounterTicket() {
                       <span className="font-mono text-sm font-semibold text-[var(--text-primary)]">{bill.billNumber}</span>
                       <Badge tone={ticketTone(bill.status)} dot size="sm">{ticketLabel(bill.status)}</Badge>
                     </div>
-                    <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--border-color)]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-px overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--border-color)]">
                       {([
                         ['Total payable', bill.totalAmount, 'text-[var(--text-primary)]'],
                         ['Paid to date', bill.paidAmount, 'text-[var(--icon-green-text)]'],
