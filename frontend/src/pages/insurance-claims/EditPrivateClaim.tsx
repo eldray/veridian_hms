@@ -754,7 +754,7 @@ export default function EditPrivateClaim() {
       if (!saved) return;
       await finalizeClaim(id!);
       success('Finalized', 'Claim is ready for submission');
-      navigate('/dashboard/insurance/private/claims');
+      navigate('/dashboard/insurance/private/batches');
     } catch (err: any) {
       toastError('Finalize Failed', err.message);
     }
