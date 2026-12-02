@@ -744,11 +744,10 @@ export default function Dashboard() {
 
           {/* RIGHT column: sidebar, full row height, internal scroll */}
           <div
-            className="min-h-0 xl:h-full xl:overflow-hidden"
+            className="min-h-0 overflow-visible xl:h-full xl:overflow-hidden"
             style={{
               display: 'flex',
               flexDirection: 'column',
-              overflow: 'visible',
             }}
           >
             {renderPanel(config.sidebarPanel, 'sidebar')}
