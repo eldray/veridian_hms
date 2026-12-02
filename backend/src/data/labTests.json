@@ -31,9 +31,21 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "protein_24hr",
+        "fieldType": "number",
+        "label": "Total Urine Protein (24 hours)",
+        "unit": "mg/24 hours"
+      },
+      {
+        "fieldName": "urine_volume_24hr",
+        "fieldType": "number",
+        "label": "24-hour Urine Volume",
+        "unit": "mL/24 hours"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments / Interpretation"
       }
     ],
     "price": 14.5
@@ -122,9 +134,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "alt",
+        "fieldType": "number",
+        "label": "Alanine Aminotransferase (ALT)",
+        "unit": "U/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 14.63
@@ -204,9 +222,25 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "aso_result",
+        "fieldType": "select",
+        "label": "Anti-streptolysin Test",
+        "options": [
+          "Negative",
+          "Positive",
+          "Equivocal"
+        ]
+      },
+      {
+        "fieldName": "aso_titre",
+        "fieldType": "number",
+        "label": "ASO Titre (if quantified)",
+        "unit": "IU/mL"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 21.87
@@ -366,9 +400,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "ast",
+        "fieldType": "number",
+        "label": "Aspartate Aminotransferase (AST)",
+        "unit": "U/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 12.78
@@ -384,9 +424,27 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "total_bilirubin",
+        "fieldType": "number",
+        "label": "Total Bilirubin",
+        "unit": "µmol/L"
+      },
+      {
+        "fieldName": "direct_bilirubin",
+        "fieldType": "number",
+        "label": "Direct Bilirubin",
+        "unit": "µmol/L"
+      },
+      {
+        "fieldName": "indirect_bilirubin",
+        "fieldType": "number",
+        "label": "Indirect Bilirubin (calculated)",
+        "unit": "µmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 12.78
@@ -640,9 +698,34 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "parasites_detected",
+        "fieldType": "select",
+        "label": "Blood Parasites Detected",
+        "options": [
+          "Not seen",
+          "Seen"
+        ]
+      },
+      {
+        "fieldName": "parasite_species",
+        "fieldType": "text",
+        "label": "Parasite Species"
+      },
+      {
+        "fieldName": "parasite_stage",
+        "fieldType": "text",
+        "label": "Stage / Morphology"
+      },
+      {
+        "fieldName": "parasite_density",
+        "fieldType": "number",
+        "label": "Parasite Density",
+        "unit": "parasites/µL"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Microscopy Comments"
       }
     ],
     "price": 13.58
@@ -658,9 +741,20 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "glucose_pp",
+        "fieldType": "number",
+        "label": "Post-prandial Blood Glucose",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "collection_time",
+        "fieldType": "text",
+        "label": "Time After Meal"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 7.75
@@ -676,9 +770,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "urea",
+        "fieldType": "number",
+        "label": "Blood Urea",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 20.33
@@ -916,9 +1016,32 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "calcium_baseline",
+        "fieldType": "number",
+        "label": "Baseline Serum Calcium",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "calcium_post_infusion",
+        "fieldType": "number",
+        "label": "Post-infusion Serum Calcium",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "minutes_after_infusion",
+        "fieldType": "number",
+        "label": "Time After Infusion",
+        "unit": "minutes"
+      },
+      {
+        "fieldName": "protocol",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Test Protocol / Timing"
+      },
+      {
+        "fieldName": "interpretation",
+        "fieldType": "textarea",
+        "label": "Interpretation"
       }
     ],
     "price": 23.56
@@ -1391,9 +1514,24 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "heinz_bodies",
+        "fieldType": "select",
+        "label": "Heinz Bodies",
+        "options": [
+          "Not seen",
+          "Seen"
+        ]
+      },
+      {
+        "fieldName": "heinz_cells_percent",
+        "fieldType": "number",
+        "label": "Red Cells with Heinz Bodies",
+        "unit": "%"
+      },
+      {
+        "fieldName": "morphology",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Microscopic Description / Comments"
       }
     ],
     "price": 13.15
@@ -1507,9 +1645,27 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "direct_bilirubin",
+        "fieldType": "number",
+        "label": "Direct Bilirubin",
+        "unit": "µmol/L"
+      },
+      {
+        "fieldName": "total_bilirubin",
+        "fieldType": "number",
+        "label": "Total Bilirubin",
+        "unit": "µmol/L"
+      },
+      {
+        "fieldName": "indirect_bilirubin",
+        "fieldType": "number",
+        "label": "Indirect Bilirubin (calculated)",
+        "unit": "µmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 14.68
@@ -1861,9 +2017,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "ft3",
+        "fieldType": "number",
+        "label": "Free Triiodothyronine (FT3)",
+        "unit": "pmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 30.42
@@ -1879,9 +2041,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "ft4",
+        "fieldType": "number",
+        "label": "Free Thyroxine (FT4)",
+        "unit": "pmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 30.42
@@ -2441,9 +2609,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "ggt",
+        "fieldType": "number",
+        "label": "Gamma Glutamyl Transferase (GGT)",
+        "unit": "U/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 18.94
@@ -2559,9 +2733,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "haemoglobin",
+        "fieldType": "number",
+        "label": "Haemoglobin",
+        "unit": "g/dL"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 9.34
@@ -2630,9 +2810,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "hdl_cholesterol",
+        "fieldType": "number",
+        "label": "HDL Cholesterol",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 14.63
@@ -2693,9 +2879,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "hematocrit",
+        "fieldType": "number",
+        "label": "Haematocrit",
+        "unit": "%"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 18.61
@@ -3172,9 +3364,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "ldl_cholesterol",
+        "fieldType": "number",
+        "label": "LDL Cholesterol",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 13.15
@@ -3491,9 +3689,24 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "malaria_card_result",
+        "fieldType": "select",
+        "label": "Malaria Antigen Card Result",
+        "options": [
+          "Negative",
+          "Positive",
+          "Invalid"
+        ]
+      },
+      {
+        "fieldName": "test_kit",
+        "fieldType": "text",
+        "label": "Test Kit / Method"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 4.62
@@ -3612,9 +3825,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "sodium",
+        "fieldType": "number",
+        "label": "Sodium (Na⁺)",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 12.1
@@ -3813,9 +4032,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "potassium",
+        "fieldType": "number",
+        "label": "Potassium (K⁺)",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 12.8
@@ -4152,9 +4377,24 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "rh_type",
+        "fieldType": "select",
+        "label": "Rh(D) Type",
+        "options": [
+          "Positive",
+          "Negative",
+          "Weak D"
+        ]
+      },
+      {
+        "fieldName": "method",
+        "fieldType": "text",
+        "label": "Method"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 9.56
@@ -4324,9 +4564,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "albumin",
+        "fieldType": "number",
+        "label": "Serum Albumin",
+        "unit": "g/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 12.62
@@ -4342,9 +4588,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "alp",
+        "fieldType": "number",
+        "label": "Alkaline Phosphatase (ALP)",
+        "unit": "U/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 11.98
@@ -4382,9 +4634,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "creatinine",
+        "fieldType": "number",
+        "label": "Serum Creatinine",
+        "unit": "µmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 12.19
@@ -4400,9 +4658,33 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "sodium",
+        "fieldType": "number",
+        "label": "Sodium (Na⁺)",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "potassium",
+        "fieldType": "number",
+        "label": "Potassium (K⁺)",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "chloride",
+        "fieldType": "number",
+        "label": "Chloride (Cl⁻)",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "bicarbonate",
+        "fieldType": "number",
+        "label": "Bicarbonate (HCO₃⁻)",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 13.52
@@ -4418,9 +4700,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "ldh",
+        "fieldType": "number",
+        "label": "Lactate Dehydrogenase (LDH)",
+        "unit": "U/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 13.29
@@ -4436,9 +4724,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "total_protein",
+        "fieldType": "number",
+        "label": "Serum Total Protein",
+        "unit": "g/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 11.37
@@ -4454,9 +4748,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "triglycerides",
+        "fieldType": "number",
+        "label": "Serum Triglycerides",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 12.29
@@ -5067,9 +5367,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "total_protein",
+        "fieldType": "number",
+        "label": "Total Protein (Blood)",
+        "unit": "g/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 9.69
@@ -5085,9 +5391,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "total_cholesterol",
+        "fieldType": "number",
+        "label": "Total Serum Cholesterol",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 11.75
@@ -5126,9 +5438,29 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "trophozoites_detected",
+        "fieldType": "number",
+        "label": "Trophozoites",
+        "unit": [
+          "Not seen",
+          "Seen"
+        ]
+      },
+      {
+        "fieldName": "trophozoite_count",
+        "fieldType": "number",
+        "label": "Trophozoite Count",
+        "unit": "count as reported"
+      },
+      {
+        "fieldName": "organism",
+        "fieldType": "text",
+        "label": "Organism / Species"
+      },
+      {
+        "fieldName": "microscopy_comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Microscopy Comments"
       }
     ],
     "price": 14.18
@@ -5481,9 +5813,19 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "bence_jones_result",
+        "fieldType": "select",
+        "label": "Bence Jones Protein",
+        "options": [
+          "Negative",
+          "Positive",
+          "Indeterminate"
+        ]
+      },
+      {
+        "fieldName": "result_details",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Result / Method Details"
       }
     ],
     "price": 7.83
@@ -5499,9 +5841,22 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "urine_glucose",
+        "fieldType": "select",
+        "label": "Urine Glucose",
+        "options": [
+          "Negative",
+          "Trace",
+          "+1",
+          "+2",
+          "+3",
+          "+4"
+        ]
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 7.49
@@ -5517,9 +5872,32 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "vct_screening",
+        "fieldType": "select",
+        "label": "VCT Screening Result",
+        "options": [
+          "Non-reactive",
+          "Reactive",
+          "Indeterminate",
+          "Invalid"
+        ]
+      },
+      {
+        "fieldName": "vct_confirmatory",
+        "fieldType": "select",
+        "label": "Confirmatory Result",
+        "options": [
+          "Not indicated",
+          "Non-reactive",
+          "Reactive",
+          "Indeterminate",
+          "Invalid"
+        ]
+      },
+      {
+        "fieldName": "counselling_notes",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Counselling / Follow-up Notes"
       }
     ],
     "price": 4
@@ -5597,9 +5975,19 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "test_method",
+        "fieldType": "text",
+        "label": "Test Method / Parameter"
+      },
+      {
+        "fieldName": "result_findings",
         "fieldType": "textarea",
         "label": "Result / Findings"
+      },
+      {
+        "fieldName": "interpretation",
+        "fieldType": "textarea",
+        "label": "Interpretation"
       }
     ],
     "price": 24.82
@@ -5645,9 +6033,15 @@
     "isNHISCovered": true,
     "resultTemplate": [
       {
-        "fieldName": "result",
+        "fieldName": "vldl_cholesterol",
+        "fieldType": "number",
+        "label": "VLDL Cholesterol",
+        "unit": "mmol/L"
+      },
+      {
+        "fieldName": "comments",
         "fieldType": "textarea",
-        "label": "Result / Findings"
+        "label": "Comments"
       }
     ],
     "price": 9.83
