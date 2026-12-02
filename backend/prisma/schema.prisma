@@ -288,6 +288,9 @@ model Patient {
   updatedAt           DateTime @updatedAt
 
   nhisNumber     String?
+  // Ghana Card identity reference and NHIA-issued claims HIN are distinct identifiers.
+  ghanaCardNumber String?
+  hinNumber      String?
   cccId          String?
   nhisExpiryDate DateTime?
   nhisActive     Boolean   @default(false)
@@ -324,6 +327,8 @@ model Patient {
   consents          PatientConsent[]
 
   @@index([nhisNumber])
+  @@index([ghanaCardNumber])
+  @@index([hinNumber])
   @@index([phoneNumber])
   @@index([dateOfBirth])
   @@index([gender])
