@@ -61,6 +61,8 @@ export class PatientRepository extends BaseRepository<Patient, CreatePatientDTO,
         { otherNames: { contains: search, mode: 'insensitive' } },
         { folderNumber: { contains: search, mode: 'insensitive' } },
         { nhisNumber: { contains: search, mode: 'insensitive' } },
+        { ghanaCardNumber: { contains: search, mode: 'insensitive' } },
+        { hinNumber: { contains: search, mode: 'insensitive' } },
         { contact: { contains: search, mode: 'insensitive' } }
       ];
     }
