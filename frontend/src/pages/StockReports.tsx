@@ -296,8 +296,7 @@ function Tabs({
             key={t.id}
             onClick={() => onChange(t.id)}
             aria-pressed={isActive}
-            // INCREASED SIZE: px-4 py-2, text-sm (was text-[11px]), gap-2
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-t-lg text-sm font-semibold transition-all border-b-2 -mb-[10px]"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11px] font-semibold transition-all border-b-2 -mb-[9px]"
             style={
               isActive
                 ? { color: a.text, borderBottomColor: a.text, background: a.bg }
@@ -306,9 +305,8 @@ function Tabs({
           >
             {t.label}
             {t.count !== undefined && (
-              // INCREASED SIZE: text-xs (was text-[9px]), px-2 py-0.5
               <span
-                className="text-xs font-bold px-2 py-0.5 rounded-full"
+                className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
                 style={{ background: isActive ? a.text : a.bg, color: isActive ? '#fff' : a.text }}
               >
                 {t.count}
@@ -1056,10 +1054,10 @@ export default function StockReports() {
         onBack={goBack}
         actions={reportData && (
           <>
-            <Button size="sm" icon={RefreshCw} loading={busy} onClick={generateReport}>Refresh</Button>
-            <Button size="sm" icon={FileSpreadsheet} onClick={exportToCSV}>CSV</Button>
-            <Button size="sm" icon={FileSpreadsheet} onClick={exportToExcel}>Excel</Button>
-            <Button size="sm" icon={Printer} onClick={printReport}>Print / PDF</Button>
+            <Button size="xs" icon={RefreshCw} loading={busy} onClick={generateReport}>Refresh</Button>
+            <Button size="xs" icon={FileSpreadsheet} onClick={exportToCSV}>CSV</Button>
+            <Button size="xs" icon={FileSpreadsheet} onClick={exportToExcel}>Excel</Button>
+            <Button size="xs" icon={Printer} onClick={printReport}>Print / PDF</Button>
           </>
         )}
       />
