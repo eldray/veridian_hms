@@ -87,7 +87,7 @@ export default function Inventory() {
   ];
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 sm:space-y-6 p-3 sm:p-4 lg:p-6">
       <PageHeader title="Inventory Dashboard" subtitle="Manage medications, track inventory, and monitor stock levels" icon={Package} accent="blue"
         actions={<>
           <Button variant="secondary" icon={RefreshCw} loading={isRefreshing} onClick={() => loadStockItems()}>Refresh</Button>
@@ -145,7 +145,7 @@ export default function Inventory() {
         <div className="px-5 py-4 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2"><Package className="w-4 h-4 text-[var(--icon-cyan-text)]" />Current Stock Inventory</h2>
-            <SearchInput className="w-64" value={searchQuery} onChange={(v) => { setSearchQuery(v); setCurrentPage(1); }} placeholder="Search by name, category, code, supplier, or batch..." />
+            <SearchInput className="w-full sm:w-64 sm:max-w-full" value={searchQuery} onChange={(v) => { setSearchQuery(v); setCurrentPage(1); }} placeholder="Search by name, category, code, supplier, or batch..." />
           </div>
         </div>
         {isLoading ? (<LoadingSkeleton />) : filteredItems.length === 0 ? (
