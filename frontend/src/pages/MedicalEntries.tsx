@@ -1185,7 +1185,7 @@ await getAttendance(selectedAttendanceId); await getAttendances();
 const handleActivateAttendance = async () => {
 if (!selectedAttendanceId || !currentAttendance || currentAttendance.status !== 'pending') return;
 try {
-await updateEncounterStatus(selectedAttendanceId, { status: 'in-progress' });
+await updateEncounterStatus(selectedAttendanceId, { status: 'in_progress' });
 success('Attendance activated', 'The attendance is now active. You can continue making clinical entries here.');
 await getAttendance(selectedAttendanceId);
 await getAttendances();
@@ -2552,7 +2552,7 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-cyan-bg)] px-4 py
 <ArrowRight className="w-3.5 h-3.5" /> Activate Attendance
 </button>
 )}
-{currentAttendance?.encounterCategory === 'opd' && currentAttendance?.status === 'in-progress' && isClinicalFinalized && (
+{currentAttendance?.encounterCategory === 'opd' && currentAttendance?.status === 'in_progress' && isClinicalFinalized && (
 <button type="button" onClick={handleCompleteAttendance}
 className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-green-text)] hover:opacity-85">
 <CheckCircle className="w-3.5 h-3.5" /> Complete Attendance
