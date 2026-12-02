@@ -113,6 +113,8 @@ export class PatientService extends BaseService {
 
   private validateIdentityReferences(data: { ghanaCardNumber?: string | null; hinNumber?: string | null }): void {
     const ghanaCardNumber = String(data.ghanaCardNumber ?? '').trim().toUpperCase();
+    if (data.ghanaCardNumber) data.ghanaCardNumber = ghanaCardNumber;
+    if (data.hinNumber !== undefined && data.hinNumber !== null) data.hinNumber = String(data.hinNumber).trim();
     if (ghanaCardNumber && !/^GHA-\d{9}-\d$/.test(ghanaCardNumber)) {
       throw new ValidationError('Ghana Card number is invalid', [{ field: 'ghanaCardNumber', message: 'Use the Ghana Card format GHA-XXXXXXXXX-X', code: 'INVALID_FORMAT' }]);
     }
