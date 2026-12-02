@@ -45,6 +45,7 @@ const batchFixture = (claims: any[], overrides: Record<string, any> = {}) => ({
   id: 'batch_1',
   batchNumber: 'NHIS-BATCH-00123',
   insuranceType: 'nhis',
+  status: 'finalized',
   periodYear: 2026,
   periodMonth: 3,
   claims: claims.map((claim) => ({ id: claim.id })),
@@ -409,6 +410,21 @@ describe('sending a batch to CLAIM-it', () => {
     expect(rows.every((row) => row.outcome === 'unknown')).toBe(true);
     expect(result.message).toContain('recorded as unconfirmed');
     expect(result.message).toContain('check them in CLAIM-it before sending again');
+  });
+
+  it('refuses to send a generated batch until it has been finalized', async () => {
+    const claims = twoClaims();
+    const { prisma, rows } = fakePrisma(claims, { batch: batchFixture(claims, { status: 'generated' }) });
+    const service = await freshService(prisma);
+
+    const error: any = await service.submitBatch('batch_1', 'user_1').catch((err) => err);
+
+    expect(error).toMatchObject({
+      statusCode: 400,
+      message: expect.stringContaining('must be finalized before it can be sent'),
+    });
+    expect(post).not.toHaveBeenCalled();
+    expect(rows).toHaveLength(0);
   });
 
   it('refuses a batch that is not NHIS, and one with no claims in it', async () => {
