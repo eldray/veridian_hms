@@ -410,7 +410,7 @@ export default function AuditLogs() {
 
       {/* Filters */}
       {showFilters && (
-        <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-4 space-y-3">
+        <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-3 sm:p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1">
@@ -469,7 +469,7 @@ export default function AuditLogs() {
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1">
                   From
@@ -529,7 +529,7 @@ export default function AuditLogs() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full min-w-[900px]">
               <thead className="bg-[var(--bg-main)] border-b border-[var(--border-color)]">
                 <tr>
                   <th className="px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] whitespace-nowrap">
