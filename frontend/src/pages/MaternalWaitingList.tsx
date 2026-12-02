@@ -95,7 +95,7 @@ export default function MaternalWaitingList() {
   const [itemsPerPage] = useState(10);
   const [activeVisitType, setActiveVisitType] = useState<'all' | 'antenatal' | 'delivery' | 'postnatal'>('all');
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    const saved = localStorage.getItem('maternalQueueView');
+    const saved = localStorage.getItem('maternalQueueViewV2');
     return (saved as ViewMode) || 'table';
   });
 
@@ -104,7 +104,7 @@ export default function MaternalWaitingList() {
   useLiveRefresh(['encounters', 'nursing'], () => fetchWorklist('maternal', { silent: true }));
 
   useEffect(() => {
-    localStorage.setItem('maternalQueueView', viewMode);
+    localStorage.setItem('maternalQueueViewV2', viewMode);
   }, [viewMode]);
 
   const loadData = async () => {
