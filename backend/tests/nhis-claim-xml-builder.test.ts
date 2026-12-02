@@ -86,8 +86,8 @@ describe('NHIS claim XML itemization safeguards', () => {
     expect(xml).toContain('Claims 2');
   });
   it('exports the NHIA HIN as memberNo when present, preserving leading zeroes', () => {
-    const claim = claimFixture({
-      Patient: { ...claimFixture().Patient, hinNumber: '0012345678', ghanaCardNumber: 'GHA-123456789-0' },
+    const claim = exportableClaim({
+      Patient: { ...exportableClaim().Patient, hinNumber: '0012345678', ghanaCardNumber: 'GHA-123456789-0' },
     });
     const xml = builder.buildSingleClaimXml(claim, hospital);
     expect(xml).toContain('<memberNo>0012345678</memberNo>');
