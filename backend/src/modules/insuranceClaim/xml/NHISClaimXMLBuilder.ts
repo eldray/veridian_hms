@@ -89,7 +89,12 @@ export class NHISClaimXMLBuilder {
     const patient = claim.Patient ?? claim.patient ?? {};
     const attendance = claim.Attendance ?? claim.attendance ?? {};
     const memberDetails = claim?.metadata?.nhisMemberDetails ?? {};
-    const exportPatient = { ...patient, ...memberDetails };
+    const exportPatient = {
+      ...patient,
+      ...memberDetails,
+      // CLAIM-it memberNo uses the NHIA-issued HIN when present, never the Ghana Card number.
+      nhisNumber: memberDetails.hinNumber ?? patient.hinNumber ?? memberDetails.nhisNumber ?? patient.nhisNumber,
+    };
     const admission = attendance?.Admission ?? null;
     const items: any[] = claim.items ?? [];
     this.validateClaimForExport(claim, exportPatient, attendance, items);
@@ -108,7 +113,7 @@ export class NHISClaimXMLBuilder {
     const physicianId = this.esc(this.resolvePhysicianLicense(items, attendance));
 
     // ── Member info ──
-    const memberNo = this.esc(memberDetails.nhisNumber ?? patient.nhisNumber ?? '');
+    const memberNo = this.esc(memberDetails.hinNumber ?? patient.hinNumber ?? memberDetails.nhisNumber ?? patient.nhisNumber ?? '');
     const surname = this.esc(memberDetails.surname ?? patient.surname ?? '');
     const otherNames = this.esc(memberDetails.otherNames ?? patient.otherNames ?? '');
     const dob = this.isoDate(memberDetails.dateOfBirth ?? patient.dateOfBirth);
@@ -260,7 +265,7 @@ export class NHISClaimXMLBuilder {
     required(claim?.claimNumber, 'claim number');
     const ccc = String(claim?.claimCheckCode ?? attendance?.nhisCCC ?? '').trim();
     if (!/^\d{5}$/.test(ccc)) fail('Claim Check Code must contain exactly five digits');
-    const memberNo = String(patient?.nhisNumber ?? '').replace(/\s/g, '');
+    const memberNo = String(patient?.hinNumber ?? patient?.nhisNumber ?? '').replace(/\s/g, '');
     if (!/^(\d{8}|\d{10})$/.test(memberNo)) fail('NHIS membership number must contain 8 or 10 digits');
     required(patient?.surname, 'patient surname');
     required(patient?.otherNames, 'patient other names');
