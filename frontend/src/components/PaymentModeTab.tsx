@@ -59,7 +59,7 @@ const getCoverageDuration = (startDate: string, endDate: string) => {
 
   // Parse date-only values in local time to avoid UTC date shifts.
   const parseDate = (value: string) => {
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     if (!match) return new Date(Number.NaN);
     return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   };
@@ -1530,7 +1530,7 @@ function CoverageDuration({ startDate, endDate }: { startDate: string; endDate: 
   const duration = getCoverageDuration(startDate, endDate);
   if (!duration) return null;
 
-  const expiryDate = /^(\\d{4})-(\\d{2})-(\\d{2})$/.test(endDate)
+  const expiryDate = /^(\d{4})-(\d{2})-(\d{2})$/.test(endDate)
     ? formatDate(new Date(Number(endDate.slice(0, 4)), Number(endDate.slice(5, 7)) - 1, Number(endDate.slice(8, 10))))
     : endDate;
   const urgent = duration.active && duration.years === 0 && duration.months === 0 && duration.days <= 30;
