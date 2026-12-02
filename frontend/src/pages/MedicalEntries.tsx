@@ -1928,7 +1928,7 @@ className="inline-flex items-center justify-center gap-1.5 rounded-lg border bor
 {latestVitals && (
 <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] px-5 py-3"
 style={{ boxShadow: 'var(--shadow-sm)' }}>
-<div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
+<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
 {[
 { icon: <Gauge className="w-3.5 h-3.5 text-[var(--icon-blue-text)]" />, value: latestVitals.bloodPressure || '—', label: 'BP', type: 'bp' },
 { icon: <Thermometer className="w-3.5 h-3.5 text-[var(--icon-yellow-text)]" />, value: latestVitals.temperature ? `${latestVitals.temperature}°` : '—', label: 'Temp', type: 'temp' },

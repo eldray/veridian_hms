@@ -1062,7 +1062,7 @@ export default function TheatreProcedure() {
   const setCR = (patch: any) => setClinicalRecord((p: any) => ({ ...p, ...patch }));
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
       {/* ── PAGE HEADER ─────────────────────────────────────────── */}
       <PageHeader
         title="Theatre Management"

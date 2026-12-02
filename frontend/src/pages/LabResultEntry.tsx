@@ -228,7 +228,7 @@ const MultiParameterResultForm: React.FC<{
         <div role="dialog" aria-modal="true" className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl overflow-hidden shadow-2xl max-w-4xl w-full max-h-[94vh] flex flex-col">
 
           {/* Header */}
-          <div className="flex-shrink-0 bg-[var(--bg-main)] border-b border-[var(--border-color)] px-6 py-5">
+          <div className="flex-shrink-0 bg-[var(--bg-main)] border-b border-[var(--border-color)] px-3 py-3 sm:px-4 sm:py-4 lg:px-6 lg:py-5">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)]">
@@ -724,7 +724,7 @@ export default function LabResultEntry() {
   const totalTests = labTests.length;
 
   if (isLoading) return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader
         title="Laboratory Results"
         icon={Microscope}
@@ -739,7 +739,7 @@ export default function LabResultEntry() {
   );
 
   if (!patient && (id || (location.state as any)?.patient)) return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader
         title="Laboratory Results"
         icon={Microscope}
@@ -756,7 +756,7 @@ export default function LabResultEntry() {
   );
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
 
       {/* ── HEADER ── */}
       <PageHeader
@@ -898,7 +898,7 @@ export default function LabResultEntry() {
           )}
 
           {/* Stats */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
             <StatCard label="Pending" value={pendingTests.length} icon={Clock} accent="yellow" />
             <StatCard label="In Progress" value={inProgressTests.length} icon={Activity} accent="blue" />
             <StatCard label="Completed" value={completedTests.length} icon={CheckCircle} accent="green" />
@@ -1147,7 +1147,7 @@ export default function LabResultEntry() {
                       ) : (
                         /* Single-value result */
                         <div className="p-4">
-                          <div className="grid grid-cols-3 gap-4">
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
                             <div>
                               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">Result</span>
                               <p className="text-sm font-mono text-[var(--text-primary)] mt-1">
