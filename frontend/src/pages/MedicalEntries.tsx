@@ -1520,6 +1520,13 @@ await calculateBill(selectedAttendanceId);
 await loadConsumableUses(selectedAttendanceId);
 }
 };
+const afterMedicationPrescribed = async () => {
+if (selectedAttendanceId) {
+await getAttendance(selectedAttendanceId);
+await calculateBill(selectedAttendanceId);
+await loadConsumableUses(selectedAttendanceId);
+}
+};
 const afterConsumableUse = async () => {
 setModalType(null);
 setEditingConsumable(null);
@@ -2612,7 +2619,7 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 p
     <ProcedureModal isOpen={modalType === 'procedure'} onClose={() => setModalType(null)} onSuccess={afterModal}
         attendanceId={selectedAttendanceId} procedures={procedureTemplates} canAdd={canAddEntries}
         userId={user?.id} userName={user?.fullName} />
-    <MedicationModal isOpen={modalType === 'medication'} onClose={() => setModalType(null)} onSuccess={afterModal}
+    <MedicationModal isOpen={modalType === 'medication'} onClose={() => setModalType(null)} onSuccess={afterMedicationPrescribed}
         attendanceId={selectedAttendanceId} stockItems={stockItems} canAdd={canAddEntries}
         allergies={recordedAllergies}
         onSwitchToConsumable={() => { setEditingConsumable(null); setModalType('consumable'); }}
