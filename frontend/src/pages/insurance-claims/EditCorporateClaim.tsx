@@ -669,7 +669,7 @@ export default function EditCorporateClaim() {
       if (!saved) return;
       await finalizeClaim(id!);
       success('Finalized', 'Claim is ready for submission');
-      navigate('/dashboard/insurance/corporate/claims');
+      navigate('/dashboard/insurance/corporate/batches');
     } catch (err: any) {
       toastError('Finalize Failed', err.message);
     } finally {
