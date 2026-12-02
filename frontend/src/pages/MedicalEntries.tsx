@@ -1183,10 +1183,17 @@ await getAttendance(selectedAttendanceId); await getAttendances();
 } catch (err: any) { toastError('Could not record death', err?.response?.data?.message || err.message); }
 };
 const handleActivateAttendance = async () => {
-if (!selectedAttendanceId || !currentAttendance || currentAttendance.status !== 'pending') return;
+if (!selectedAttendanceId || !currentAttendance || currentAttendance.status !== 'completed') return;
+const confirmed = await confirmDialog({
+title: 'Activate completed attendance',
+message: 'Reopen this completed OPD attendance? Clinical entries and orders will become available again.',
+confirmText: 'Activate attendance',
+type: 'info',
+});
+if (!confirmed) return;
 try {
 await updateEncounterStatus(selectedAttendanceId, { status: 'in_progress' });
-success('Attendance activated', 'The attendance is now active. You can continue making clinical entries here.');
+success('Attendance activated', 'The completed attendance has been reopened and is active again.');
 await getAttendance(selectedAttendanceId);
 await getAttendances();
 } catch (err: any) {
@@ -2546,16 +2553,16 @@ className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-green-
 {['admin','super_admin','doctor'].includes(String(user?.role || '').toLowerCase()) && <button type="button" onClick={handleRecordDeath} className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-red-text)] px-3 py-1.5 text-xs font-semibold text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)]">Record Death / Expired</button>}
 </>
 )}
-{currentAttendance?.encounterCategory === 'opd' && currentAttendance?.status === 'pending' && isClinicalFinalized && (
-<button type="button" onClick={handleActivateAttendance}
-className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-cyan-bg)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-cyan-text)] hover:opacity-85">
-<ArrowRight className="w-3.5 h-3.5" /> Activate Attendance
-</button>
-)}
-{currentAttendance?.encounterCategory === 'opd' && currentAttendance?.status === 'in_progress' && isClinicalFinalized && (
+{currentAttendance?.encounterCategory === 'opd' && ['pending', 'in_progress'].includes(currentAttendance?.status) && isClinicalFinalized && (
 <button type="button" onClick={handleCompleteAttendance}
 className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-green-bg)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-green-text)] hover:opacity-85">
 <CheckCircle className="w-3.5 h-3.5" /> Complete Attendance
+</button>
+)}
+{currentAttendance?.encounterCategory === 'opd' && currentAttendance?.status === 'completed' && isClinicalFinalized && (
+<button type="button" onClick={handleActivateAttendance}
+className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-cyan-bg)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-cyan-text)] hover:opacity-85">
+<ArrowRight className="w-3.5 h-3.5" /> Activate Attendance
 </button>
 )}
 </div>
