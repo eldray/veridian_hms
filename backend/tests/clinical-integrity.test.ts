@@ -61,7 +61,7 @@ describe('finalized clinical record immutability', () => {
 
     await expect(repository.updateEncounter('enc-finalized', {
       medicalNotes: 'Changed after signature',
-    } as any, 'doctor-1')).rejects.toThrow(/closed encounter/i);
+    } as any, 'doctor-1')).rejects.toThrow(/clinical record is finalized/i);
     expect(tx.$queryRaw).toHaveBeenCalled();
     expect(attendanceUpdate).not.toHaveBeenCalled();
   });
