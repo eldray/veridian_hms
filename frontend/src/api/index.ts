@@ -1370,6 +1370,7 @@ export const getClaimPeriodClaims = (params: {
   periodMonth: number;
   insuranceType?: string;
   batched?: string;
+  status?: 'draft' | 'finalized' | 'all';
   page?: number;
   limit?: number;
 }): Promise<PeriodClaims> =>
