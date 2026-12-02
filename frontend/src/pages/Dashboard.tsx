@@ -615,15 +615,11 @@ export default function Dashboard() {
       */}
       <div
         style={{
-          height: '100dvh',
+          minHeight: 'calc(100dvh - 60px)',
           background: 'var(--bg-main)',
           display: 'grid',
-          gridTemplateRows: 'auto auto 1fr auto',
-          gap: '1.5rem',
-          padding: '1rem',
-          overflow: 'hidden',
         }}
-        className="lg:p-6"
+        className="grid grid-rows-[auto_auto_auto_auto] gap-4 overflow-visible p-3 sm:p-4 lg:h-[calc(100dvh-60px)] lg:min-h-0 lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] lg:gap-6 lg:overflow-hidden lg:p-6"
       >
         {/* ── HEADER ───────────────────────────────────────────── */}
         <PageHeader
@@ -664,25 +660,11 @@ export default function Dashboard() {
         {/* ── MAIN ────────────────────────────────────────────── */}
         {/* Two columns: main content (flex 1) and sidebar (320px).
             Both columns are constrained to the row's height. */}
-        <div
-          className="grid gap-4 min-h-0"
-          style={{
-            gridTemplateColumns: 'minmax(0, 1fr) 320px',
-            height: '100%',
-            minHeight: 0,
-          }}
-        >
+        <div className="grid grid-cols-1 gap-4 min-h-0 xl:grid-cols-[minmax(0,1fr)_320px] xl:h-full">
           {/* LEFT column: stats + panels stacked; stats auto, panels fill */}
-          <div
-            className="min-h-0"
-            style={{
-              display: 'grid',
-              gridTemplateRows: 'auto minmax(0, 1fr)',
-              gap: '1rem',
-            }}
-          >
+          <div className="flex min-h-0 flex-col gap-4 xl:grid xl:grid-rows-[auto_minmax(0,1fr)]">
             {/* Stats block */}
-            <div className="flex flex-col gap-3 min-h-0" style={{ maxHeight: '40vh' }}>
+            <div className="flex min-h-0 flex-col gap-3 xl:max-h-[40vh]">
               {showTabs && (
                 <StatTabs
                   groups={statGroups}
@@ -735,12 +717,8 @@ export default function Dashboard() {
             {/* Panels block — fills remaining height, each panel internally scrolled */}
             {config.primaryPanels.length > 0 && (
               <div
-                className="grid gap-4 min-h-0"
-                style={{
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                  gridAutoRows: 'minmax(0, 1fr)',
-                  overflow: 'hidden',
-                }}
+                className="grid min-h-0 grid-cols-1 gap-4 overflow-visible 2xl:grid-cols-2 xl:overflow-hidden"
+                style={{ gridAutoRows: 'minmax(0, 1fr)' }}
               >
                 {config.primaryPanels.map((spec, idx) => (
                   <div
@@ -766,12 +744,11 @@ export default function Dashboard() {
 
           {/* RIGHT column: sidebar, full row height, internal scroll */}
           <div
-            className="min-h-0"
+            className="min-h-0 xl:h-full xl:overflow-hidden"
             style={{
-              height: '100%',
               display: 'flex',
               flexDirection: 'column',
-              overflow: 'hidden',
+              overflow: 'visible',
             }}
           >
             {renderPanel(config.sidebarPanel, 'sidebar')}
@@ -785,7 +762,7 @@ export default function Dashboard() {
             description="Frequent operations"
             accent="cyan"
             padded={false}
-            className="flex flex-col min-h-0 max-h-[22vh] [&>div:last-child]:flex-1 [&>div:last-child]:min-h-0 [&>div:last-child]:overflow-y-auto"
+            className="flex flex-col min-h-0 max-h-none lg:max-h-[22vh] [&>div:last-child]:flex-1 [&>div:last-child]:min-h-0 [&>div:last-child]:overflow-y-auto"
           >
             <div
               className="p-4 grid gap-3"
