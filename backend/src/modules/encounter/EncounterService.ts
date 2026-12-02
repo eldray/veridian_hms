@@ -89,11 +89,11 @@ export class EncounterService extends BaseService {
         }
         const patient = await tx.patient.findUnique({
           where: { id: data.patientId },
-          select: { id: true, nhisNumber: true, nhisActive: true, nhisExpiryDate: true },
+          select: { id: true, nhisNumber: true, hinNumber: true, nhisActive: true, nhisExpiryDate: true },
         });
         if (!patient) throw new NotFoundError('Patient', data.patientId);
 
-        const membershipId = String(patient.nhisNumber ?? '').trim();
+        const membershipId = String(patient.nhisNumber || patient.hinNumber || '').trim();
         if (!membershipId || !patient.nhisExpiryDate) {
           throw new ValidationError('NHIS membership details are missing. Update the patient record with the membership number and expiry date before creating an NHIS attendance.');
         }
