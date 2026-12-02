@@ -171,7 +171,7 @@ const recordUnresolvedMembership = async (
   rawResponse: unknown,
 ): Promise<void> => {
   const patient = await prisma.patient.findFirst({
-    where: { nhisNumber: policyNumber },
+    OR: [{ nhisNumber: policyNumber }, { hinNumber: policyNumber }],
   });
   if (!patient) return;
 
@@ -252,7 +252,7 @@ export const verifyNHISEligibility = async (
     // Persist the NHIA response as the authoritative verification record. Patient.nhisActive
     // alone is not proof: registration can set it from coverage dates without an NHIA check.
     const patient = await prisma.patient.findFirst({
-      where: { nhisNumber: normalizedPolicyNumber },
+      OR: [{ nhisNumber: normalizedPolicyNumber }, { hinNumber: normalizedPolicyNumber }],
     });
 
     if (patient) {
@@ -488,7 +488,10 @@ export const recordManualNHISVerification = async (
 
   const patient = await prisma.patient.findUnique({ where: { id: patientId } });
   if (!patient) return { success: false, message: 'Patient record was not found' };
-  if (String(patient.nhisNumber ?? '').trim() !== normalizedPolicyNumber) {
+  if (
+    String(patient.nhisNumber ?? '').trim() !== normalizedPolicyNumber &&
+    String(patient.hinNumber ?? '').trim() !== normalizedPolicyNumber
+  ) {
     return { success: false, message: 'The membership number does not match this patient record' };
   }
 
