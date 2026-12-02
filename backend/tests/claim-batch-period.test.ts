@@ -179,6 +179,16 @@ describe('claim batch month totals', () => {
     expect(result.pagination).toEqual({ page: 1, limit: 25, total: 41, pages: 2 });
   });
 
+  it('can show finalized claims only in the batching workspace', async () => {
+    const { repo, findMany, count, aggregate, groupBy } = makeRepo();
+    await repo.findClaimsForPeriod(2026, 9, { status: 'finalized', page: 1, limit: 25 });
+
+    expect(findMany.mock.calls[0][0].where.status).toBe('finalized');
+    expect(count.mock.calls[0][0].where.status).toBe('finalized');
+    expect(aggregate.mock.calls[0][0].where.status).toBe('finalized');
+    expect(groupBy.mock.calls[0][0].where.status).toBe('finalized');
+  });
+
   it('caps a month’s claim page rather than silently truncating the total', async () => {
     const { repo, findMany } = makeRepo();
     await repo.findClaimsForPeriod(2026, 9, { page: 1, limit: 5000 });
