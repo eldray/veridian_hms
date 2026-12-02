@@ -77,6 +77,8 @@ export interface PatientResponse {
   residenceRegion?: string | null;
   paymentMode?: string;
   nhisNumber?: string;
+  ghanaCardNumber?: string | null;
+  hinNumber?: string | null;
   corporateAccount?: { id: string; companyName: string; };
   insuranceProvider?: { id: string; name: string; };
   registeredAt: Date;
