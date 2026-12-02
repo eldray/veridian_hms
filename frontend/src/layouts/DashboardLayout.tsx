@@ -504,8 +504,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   <div className="border-t" style={{ borderColor: 'var(--border-color)' }}>
                     <button
                       onClick={() => { setUserDropdownOpen(false); setShowLogoutConfirm(true); }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs transition-colors"
-                      style={{ color: 'var(--icon-red-text)' }}
+                      className="mx-2 mb-2 w-[calc(100%-1rem)] flex items-center gap-2.5 rounded-lg bg-red-600 px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-red-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                      style={{ color: '#fff' }}
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       Sign Out
@@ -687,7 +687,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         message="Are you sure you want to sign out? You will need to log in again to access your account."
         confirmText="Sign Out"
         cancelText="Cancel"
-        type="warning"
+        type="danger"
         isLoading={isLoggingOut}
       />
       <ConfirmationModal
