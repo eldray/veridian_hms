@@ -701,7 +701,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
             familyPlanningServices: true,
           } },
           Bill: { select: { id: true } },
-          Admission: { select: { id: true } },
+          Admission: { select: { id: true, dischargeDate: true } },
         },
       });
       if (!current) throw new NotFoundError('Encounter', id);
