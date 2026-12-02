@@ -444,7 +444,7 @@ export default function RequisitionsPage() {
   // Render
   // ─────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
       {/* Header */}
       <PageHeader
         title="Requisitions"

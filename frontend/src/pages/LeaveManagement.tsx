@@ -339,7 +339,7 @@ export default function LeaveManagement() {
       </div>
 
       {/* Tabs — same Segmented pill bar as Patients/Attendance */}
-      <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-1 flex gap-1 max-w-lg">
+      <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-1 grid grid-cols-1 sm:grid-cols-3 gap-1 max-w-lg">
         {[
           { id: 'pending', label: `Pending (${pendingCount})`, icon: Clock },
           { id: 'history', label: 'History', icon: History },
@@ -347,7 +347,7 @@ export default function LeaveManagement() {
         ].map((t) => {
           const Icon = t.icon;
           return (
-            <button key={t.id} onClick={() => setView(t.id as ViewMode)} className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${view === t.id ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>
+            <button key={t.id} onClick={() => setView(t.id as ViewMode)} className={`flex min-w-0 items-center justify-center gap-1.5 px-2 sm:px-3 py-2 rounded-lg text-xs font-semibold transition-all ${view === t.id ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>
               <Icon className="w-3.5 h-3.5" /> {t.label}
             </button>
           );

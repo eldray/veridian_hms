@@ -561,7 +561,7 @@ export default function ProcessPayment() {
         {/* Right Column - Payment Form */}
         <div className="lg:col-span-1">
           {canProcessPayment ? (
-          <form onSubmit={handleSubmit} className="bg-[var(--bg-card)] rounded-2xl shadow-sm border border-[var(--border-color)] p-6 space-y-6 sticky top-6">
+          <form onSubmit={handleSubmit} className="bg-[var(--bg-card)] rounded-2xl shadow-sm border border-[var(--border-color)] p-4 sm:p-6 space-y-5 sm:space-y-6 lg:sticky lg:top-6">
             <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
               <DollarSign className="w-5 h-5 text-[var(--icon-cyan-text)]" />
               Payment Details
