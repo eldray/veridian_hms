@@ -226,11 +226,11 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   error: null,
 
   // Status helpers
-  canAddActivities: (attendance) => ['pending', 'in-progress', 'admitted'].includes(String(attendance?.status)),
-  canModifyActivities: (attendance) => ['pending', 'in-progress', 'admitted'].includes(String(attendance?.status)),
-  canAddMedicalEntries: (attendance) => ['pending', 'in-progress', 'admitted'].includes(String(attendance?.status)),
-  canRecordVitals: (attendance) => ['pending', 'in-progress', 'admitted'].includes(String(attendance?.status)),
-  canCompleteAttendance: (attendance) => ['pending', 'in-progress', 'admitted'].includes(String(attendance?.status)),
+  canAddActivities: (attendance) => ['pending', 'in_progress, 'admitted'].includes(String(attendance?.status)),
+  canModifyActivities: (attendance) => ['pending', 'in_progress, 'admitted'].includes(String(attendance?.status)),
+  canAddMedicalEntries: (attendance) => ['pending', 'in_progress, 'admitted'].includes(String(attendance?.status)),
+  canRecordVitals: (attendance) => ['pending', 'in_progress, 'admitted'].includes(String(attendance?.status)),
+  canCompleteAttendance: (attendance) => ['pending', 'in_progress, 'admitted'].includes(String(attendance?.status)),
   isIPD: (attendance) => attendance?.encounterCategory === 'ipd',
   isDaycase: (attendance) => attendance?.encounterCategory === 'daycase',
   isOPD: (attendance) => attendance?.encounterCategory === 'opd',
