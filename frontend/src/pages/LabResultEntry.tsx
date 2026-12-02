@@ -689,8 +689,8 @@ export default function LabResultEntry() {
   };
 
   // ── Derived ──
-  const canAddEntries = attendance && ['pending', 'admitted'].includes(attendance.status);
-  const canUpdateLabTest = attendance && ['pending', 'admitted'].includes(attendance.status);
+  const canAddEntries = attendance && ['pending', 'in_progress', 'admitted'].includes(attendance.status);
+  const canUpdateLabTest = attendance && ['pending', 'in_progress', 'admitted'].includes(attendance.status);
 
   const pendingTests = labTests.filter(t => t.status === 'requested');
   const inProgressTests = labTests.filter(t => t.status === 'in_progress');

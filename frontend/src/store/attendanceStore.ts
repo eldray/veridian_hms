@@ -226,11 +226,11 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   error: null,
 
   // Status helpers
-  canAddActivities: (attendance) => attendance?.status === 'pending' || attendance?.status === 'admitted',
-  canModifyActivities: (attendance) => attendance?.status === 'pending' || attendance?.status === 'admitted',
-  canAddMedicalEntries: (attendance) => attendance?.status === 'pending' || attendance?.status === 'admitted',
-  canRecordVitals: (attendance) => attendance?.status === 'pending' || attendance?.status === 'admitted',
-  canCompleteAttendance: (attendance) => attendance?.status === 'pending' || attendance?.status === 'admitted',
+  canAddActivities: (attendance) => ['pending', 'in_progress', 'admitted'].includes(String(attendance?.status)),
+  canModifyActivities: (attendance) => ['pending', 'in_progress', 'admitted'].includes(String(attendance?.status)),
+  canAddMedicalEntries: (attendance) => ['pending', 'in_progress', 'admitted'].includes(String(attendance?.status)),
+  canRecordVitals: (attendance) => ['pending', 'in_progress', 'admitted'].includes(String(attendance?.status)),
+  canCompleteAttendance: (attendance) => ['pending', 'in_progress', 'admitted'].includes(String(attendance?.status)),
   isIPD: (attendance) => attendance?.encounterCategory === 'ipd',
   isDaycase: (attendance) => attendance?.encounterCategory === 'daycase',
   isOPD: (attendance) => attendance?.encounterCategory === 'opd',
@@ -255,7 +255,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       //                           admitted) + pending visits from the last 14 days + every visit
       //                           from the last 72 hours. All pages, max 5,000 rows.
       //  - patientId only      -> that patient's 100 most recent visits
-      //  - status only         -> open statuses (pending/admitted) are unbounded in age;
+      //  - status only         -> open statuses (pending/in_progress/admitted) are unbounded in age;
       //                           closed statuses are limited to the last 7 days
       //  - anything explicit   -> exactly what the caller asked for (limit > 100 walks the pages)
       const f: any = { ...filters };
@@ -265,7 +265,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
           f.limit = 100;
         } else if (f.status) {
           const statuses = String(f.status).split(',').map((x: string) => x.trim());
-          const openOnly = statuses.every((x: string) => x === 'pending' || x === 'admitted');
+          const openOnly = statuses.every((x: string) => ['pending', 'in_progress', 'admitted'].includes(x));
           if (!openOnly) {
             const since = new Date();
             since.setDate(since.getDate() - 7);

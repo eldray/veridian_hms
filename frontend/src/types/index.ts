@@ -35,7 +35,7 @@ export type AttendanceType =
   // may not be in the patient register at all.
   | 'walk_in';
 
-export type AttendanceStatus = 'pending' | 'completed' | 'cancelled' | 'admitted' | 'discharged';
+export type AttendanceStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'admitted' | 'discharged';
 export type EncounterCategory = 'opd' | 'ipd' | 'daycase';
 export type VisitCategory = 'general' | 'specialist' | 'emergency' | 'inpatient';
 

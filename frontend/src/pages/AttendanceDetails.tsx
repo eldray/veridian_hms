@@ -737,6 +737,7 @@ export default function AttendanceDetails() {
       case 'cancelled': return 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] border-[var(--icon-red-bg)]';
       case 'admitted': return 'bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)] border-[var(--icon-purple-bg)]';
       case 'pending': return 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)] border-[var(--icon-yellow-bg)]';
+      case 'in_progress': return 'bg-[var(--icon-blue-bg)] text-[var(--icon-blue-text)] border-[var(--icon-blue-bg)]';
       case 'discharged': return 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] border-[var(--icon-cyan-bg)]';
       default: return 'bg-[var(--bg-main)] text-[var(--text-secondary)] border-[var(--border-color)]';
     }
@@ -835,7 +836,7 @@ export default function AttendanceDetails() {
   const canIssueReceiptDocument = hasRole(['admin', 'records', 'accounts']);
   // Medical Entries keeps taking orders while the visit is open, so the shortcuts here stop
   // at the same point (status gate from attendanceStore.canAddMedicalEntries).
-  const visitIsOpen = currentAttendance?.status === 'pending' || currentAttendance?.status === 'admitted';
+  const visitIsOpen = ['pending', 'in_progress', 'admitted'].includes(String(currentAttendance?.status));
   // Every clinical order on a visit — diagnosis, lab test, scan, procedure, prescription — is
   // POST-guarded to admin + doctor in the API. Offering the shortcut to a nurse or midwife
   // would only lead them to a 403 on the save button.
@@ -1112,7 +1113,7 @@ export default function AttendanceDetails() {
             </p>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               Status: {currentAttendance.status 
-                ? currentAttendance.status.charAt(0).toUpperCase() + currentAttendance.status.slice(1) 
+                ? currentAttendance.status.replace(/_/g, ' ').replace(/^./, (value) => value.toUpperCase()) 
                 : 'N/A'} • Type: {currentAttendance.attendanceType 
                   ? getAttendanceTypeLabel(currentAttendance.attendanceType) 
                   : 'N/A'}
