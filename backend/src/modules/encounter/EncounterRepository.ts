@@ -3735,7 +3735,9 @@ async addProcedure(encounterId: string, data: any, userId: string) {
       vitalsCount: att?._count?.Vitals ?? 0,
       diagnosisCount: att?._count?.AttendanceDiagnosis ?? 0,
       lastVitalsAt: att?.Vitals?.[0]?.recordedAt ?? null,
-      readyForDecision: !a.dischargeDate && a.status !== 'cancelled' && hours >= 24
+      readyForDecision: !a.dischargeDate && a.status !== 'cancelled' && hours >= 24,
+      requiresIPDDecision: !a.dischargeDate && a.status !== 'cancelled' && hours >= 48,
+      observationStage: hours >= 48 ? 'ipd_decision_required' : hours >= 24 ? 'clinical_review_due' : 'within_observation_period'
     };
   }
 
