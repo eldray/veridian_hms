@@ -15,6 +15,7 @@ import {
   Circle, FileText, Hash, Send, Stethoscope, Target, User,
 } from 'lucide-react';
 import { useToast } from '../store/toastStore';
+import { canCreateAnyReferral, canCreateIncomingReferral, canCreateOutgoingReferral } from '../config/referralPermissions';
 import { usePatientStore } from '../store/patientStore';
 import { useAttendanceStore } from '../store/attendanceStore';
 import { useAuthStore } from '../store/authStore';
@@ -110,7 +111,7 @@ export default function NewReferral() {
   }, [location.state, urlSearchParams]);
   const linkedAttendanceId = searchParams.get('attendanceId') || '';
 
-  const [referralType, setReferralType] = useState<ReferralType>('outgoing');
+  const [referralType, setReferralType] = useState<ReferralType>(canCreateOutgoingReferral(useAuthStore.getState().user?.role) ? 'outgoing' : 'incoming');
   const [selectedPatientId, setSelectedPatientId] = useState('');
   const [selectedPatientRecord, setSelectedPatientRecord] = useState<any>(null);
   const [selectedAttendanceId, setSelectedAttendanceId] = useState('');
@@ -127,6 +128,8 @@ export default function NewReferral() {
   const lastAutoAttendanceId = useRef('');
   const prefillKeyApplied = useRef('');
 
+  const mayCreateOutgoing = canCreateOutgoingReferral(user?.role);
+  const mayCreateIncoming = canCreateIncomingReferral(user?.role);
   const signer = user?.fullName || '';
   const signerTitle = roleLabel(user?.role);
 
@@ -147,7 +150,7 @@ export default function NewReferral() {
     setSelectedPatientRecord(null);
     setSelectedPatientId(patientId);
     setSelectedAttendanceId(searchParams.get('attendanceId') || '');
-    setReferralType('outgoing');
+    setReferralType(mayCreateOutgoing ? 'outgoing' : 'incoming');
     const urgency = searchParams.get('urgency') || '';
     setDetails({
       ...EMPTY_DETAILS,
@@ -169,7 +172,7 @@ export default function NewReferral() {
     setPartII(emptyPartII({ institutionName: hospital?.name || '', receiverName: signer, receiverTitle: signerTitle }));
     setFormErrors([]);
     setDirty(false);
-  }, [searchParams, signer, signerTitle, hospital]);
+  }, [searchParams, signer, signerTitle, hospital, mayCreateOutgoing]);
 
   // A visit passed from another page must belong to the same patient.
   useEffect(() => {
@@ -358,6 +361,19 @@ export default function NewReferral() {
   const urgencyMeta = URGENCY_OPTIONS.find(o => o.value === details.urgency) ?? URGENCY_OPTIONS[0];
   const patientName = selectedPatient ? getPatientName(selectedPatient) : '';
 
+  if (!canCreateAnyReferral(user?.role)) {
+    return (
+      <div className="space-y-4 p-4 sm:p-6">
+        <PageHeader title="New Referral" subtitle="Record a referral to, or from, another facility" icon={Send} accent="cyan" onBack={() => navigate('/dashboard/referrals')} />
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-8 text-center">
+          <p className="text-sm font-semibold text-[var(--text-primary)]">Your role can read referrals but not create them</p>
+          <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-secondary)]">Ask a doctor or the records office to raise this referral, or contact an administrator if you should have access.</p>
+          <div className="mt-4"><Button variant="secondary" onClick={() => navigate('/dashboard/referrals')}>Back to referrals</Button></div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6">
       <PageHeader
@@ -376,7 +392,10 @@ export default function NewReferral() {
             <Segmented
               aria-label="Referral direction" accent="cyan" value={referralType}
               onChange={v => switchType(v as ReferralType)}
-              options={[{ value: 'outgoing', label: 'Outgoing', icon: ArrowUpRight }, { value: 'incoming', label: 'Incoming', icon: ArrowDownLeft }]}
+              options={[
+                ...(mayCreateOutgoing ? [{ value: 'outgoing', label: 'Outgoing', icon: ArrowUpRight }] : []),
+                ...(mayCreateIncoming ? [{ value: 'incoming', label: 'Incoming', icon: ArrowDownLeft }] : []),
+              ]}
             />
           </Card>
 

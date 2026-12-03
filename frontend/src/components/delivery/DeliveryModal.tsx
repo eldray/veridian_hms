@@ -1,4 +1,6 @@
 // src/components/delivery/DeliveryModal.tsx — clinical palette
+import { useAuthStore } from '../../store/authStore';
+import { canCreateOutgoingReferral } from '../../config/referralPermissions';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Hospital, Baby, AlertTriangle, Plus, Trash2, FileText } from 'lucide-react';
@@ -124,6 +126,7 @@ export const DeliveryModal: React.FC<DeliveryModalProps> = ({
     }
   }, [existingDelivery]);
 
+  const { user } = useAuthStore();
   const handleReferFromDelivery = () => {
     const params = new URLSearchParams({ patientId, attendanceId, source: 'Delivery Record' });
     const adverseMaternalOutcome = Boolean(formData.maternalOutcome) && formData.maternalOutcome !== 'alive';
@@ -290,10 +293,12 @@ export const DeliveryModal: React.FC<DeliveryModalProps> = ({
                 </p>
               </div>
             </div>
-            <button type="button" onClick={handleReferFromDelivery}
+            {canCreateOutgoingReferral(user?.role) && (
+<button type="button" onClick={handleReferFromDelivery}
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border-color)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)]">
                     Refer Patient
                   </button>
+)}
                   <button onClick={onClose}
               className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-color)] transition-all">
               <X className="w-4 h-4" />

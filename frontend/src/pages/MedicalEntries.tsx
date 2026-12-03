@@ -11,6 +11,7 @@ import { useAttendanceStore } from '../store/attendanceStore';
 import { useMedicalServicesStore } from '../store/medicalServicesStore';
 import { useStockStore } from '../store/stockStore';
 import { useAuthStore } from '../store/authStore';
+import { canCreateOutgoingReferral } from '../config/referralPermissions';
 import { useWardStore } from '../store/wardStore'; 
 import { useToast } from '../store/toastStore';
 import { useHospitalStore } from '../store/hospitalStore';
@@ -1622,9 +1623,11 @@ hover:bg-[var(--icon-green-text)] hover:text-[var(--icon-green-on-text)] transit
 >
 <CheckCircle className="w-3.5 h-3.5" /> Discharge
 </button>
+{canCreateOutgoingReferral(user?.role) && (
 <button type="button" onClick={handleReferPatient} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] transition-all">
 <ArrowRight className="w-3.5 h-3.5" /> Refer
 </button>
+)}
 </div>
 );
 }
@@ -1635,9 +1638,11 @@ return (
 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] hover:bg-[var(--icon-green-text)] hover:text-[var(--icon-green-on-text)] transition-all">
 <Hospital className="w-3.5 h-3.5" /> Manage Admission
 </button>
+{canCreateOutgoingReferral(user?.role) && (
 <button type="button" onClick={handleReferPatient} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] transition-all">
 <ArrowRight className="w-3.5 h-3.5" /> Refer
 </button>
+)}
 </div>
 );
 }
@@ -1667,9 +1672,11 @@ hover:bg-[var(--icon-green-text)] hover:text-[var(--icon-green-on-text)] transit
 >
 <Hospital className="w-3.5 h-3.5" /> Admit (IPD)
 </button>
+{canCreateOutgoingReferral(user?.role) && (
 <button type="button" onClick={handleReferPatient} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] transition-all">
 <ArrowRight className="w-3.5 h-3.5" /> Refer
 </button>
+)}
 </div>
 );
 };
