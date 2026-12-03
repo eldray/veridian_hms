@@ -396,7 +396,7 @@ default: return 'Assign Bed';
 const getSubtitle = () => {
 switch (admissionType) {
 case 'day_surgery': return 'Patient will be discharged same day after procedure';
-case 'detention': return 'Patient will be under observation for 12-72 hours';
+case 'detention': return 'Short-term observation for up to 48 hours; ongoing inpatient care must be recorded as formal IPD.';
 case 'ipd': return 'Formal admission for ongoing treatment';
 default: return '';
 }
@@ -682,7 +682,7 @@ const [showDetentionModal, setShowDetentionModal] = useState(false);
 // Bed/Ward selection modal state
 const [showBedWardModal, setShowBedWardModal] = useState(false);
 const [pendingAdmissionType, setPendingAdmissionType] = useState<'day_surgery' | 'detention' | 'ipd' | null>(null);
-const [detentionHours, setDetentionHours] = useState(24);
+const detentionHours = 24;
 const [detentionReason, setDetentionReason] = useState('');
 const [isProcessing, setIsProcessing] = useState(false);
 const [admissionNotes, setAdmissionNotes] = useState('');
@@ -1437,7 +1437,6 @@ success('Detained', `Patient placed under observation for ${detentionHours} hour
 await refreshAttendance(selectedAttendanceId);
 setShowBedWardModal(false);
 setPendingAdmissionType(null);
-setDetentionHours(24);
 setDetentionReason('');
 } catch (err: any) {
 toastError('Detention Failed', err.response?.data?.message || err.message);
@@ -1494,8 +1493,8 @@ if (!selectedAttendanceId || !currentAttendance) return;
 try {
 await convertDetentionToIPD(selectedAttendanceId, {
 admissionType: 'emergency',
-decisionReason: 'Clinical deterioration requiring full admission',
-clinicalNotes: treatmentPlan || 'Patient requires continued care beyond observation period'
+decisionReason: treatmentPlan?.trim() || 'Continued inpatient treatment required after clinical review',
+clinicalNotes: treatmentPlan?.trim() || assessment?.trim() || 'Patient requires continued inpatient care following clinical assessment'
 });
 success('Converted', 'Patient converted to formal IPD admission');
 await refreshAttendance(selectedAttendanceId);
@@ -1604,8 +1603,14 @@ if (['completed', 'discharged', 'referred', 'absconded', 'expired', 'cancelled']
 return null;
 }
 if (category === 'ipd' && admissionType === 'detention_observation') {
+const admittedAt = currentAttendance?.Admission?.admissionDate ? new Date(currentAttendance.Admission.admissionDate).getTime() : NaN;
+const observationHours = Number.isFinite(admittedAt) ? Math.max(0, (Date.now() - admittedAt) / 3_600_000) : 0;
 return (
-<div className="flex gap-2">
+<div className="flex flex-col gap-2">
+<div className={`rounded-lg px-3 py-2 text-xs ${observationHours >= 48 ? 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]' : observationHours >= 24 ? 'bg-[var(--icon-orange-bg)] text-[var(--icon-orange-text)]' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'}`}>
+{observationHours >= 48 ? '48-hour limit reached: clinician must decide on formal IPD admission, discharge or transfer.' : observationHours >= 24 ? '24-hour clinical review due: document the patient’s progress and next plan.' : 'Observation period: clinical review is required at 24 hours. Formal IPD decision is due by 48 hours.'}
+</div>
+<div className="flex flex-wrap gap-2">
 <button
 onClick={handleConvertToIPD}
 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold
@@ -1625,6 +1630,7 @@ hover:bg-[var(--icon-green-text)] hover:text-[var(--icon-green-on-text)] transit
 <button type="button" onClick={handleReferPatient} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] transition-all">
 <ArrowRight className="w-3.5 h-3.5" /> Refer
 </button>
+</div>
 </div>
 );
 }
@@ -1723,21 +1729,9 @@ onAdmissionSourceChange={setSelectedAdmissionSource}
 </button>
 </div>
 <div className="p-5 space-y-4">
-<div>
-<label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-Expected Observation Period (hours)
-</label>
-<select
-value={detentionHours}
-onChange={(e) => setDetentionHours(parseInt(e.target.value))}
-className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-sm"
->
-<option value={12}>12 hours (Half day)</option>
-<option value={24}>24 hours (1 day)</option>
-<option value={36}>36 hours (1.5 days)</option>
-<option value={48}>48 hours (2 days)</option>
-<option value={72}>72 hours (3 days)</option>
-</select>
+<div className="rounded-lg border border-[var(--icon-orange-text)] bg-[var(--icon-orange-bg)] px-3 py-3">
+<p className="text-xs font-semibold text-[var(--icon-orange-text)]">24-hour observation period</p>
+<p className="mt-1 text-xs text-[var(--text-secondary)]">A clinical review is required after 24 hours. If the patient still needs inpatient care at 48 hours, convert the detention to a formal IPD admission. Do not automatically discharge the patient.</p>
 </div>
 <div>
 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">

@@ -52,11 +52,14 @@ export class EncounterService extends BaseService {
 
     if (data.expectedStayHours && data.expectedStayHours <= 12) {
       encounterCategory = 'daycase';
-    } else if (data.isObservation || (data.expectedStayHours && data.expectedStayHours > 12 && data.expectedStayHours <= 72)) {
+    } else if (
+      (data.isObservation && (!data.expectedStayHours || data.expectedStayHours <= 48)) ||
+      (data.expectedStayHours && data.expectedStayHours > 12 && data.expectedStayHours <= 48)
+    ) {
       encounterCategory = 'ipd';
       admissionType = 'detention_observation';
       shouldCreateAdmission = true;
-    } else if (data.expectedStayHours && data.expectedStayHours > 72) {
+    } else if (data.expectedStayHours && data.expectedStayHours > 48) {
       encounterCategory = 'ipd';
       admissionType = data.admissionType || 'emergency';
       shouldCreateAdmission = true;
@@ -354,6 +357,20 @@ export class EncounterService extends BaseService {
         throw new ConflictError('The encounter changed while admission was being processed. Refresh and try again.');
       }
 
+      const admissionNote = String(data.admissionNotes || '').trim();
+      const existingDailyNotes = Array.isArray(encounter.Admission?.dailyNotes)
+        ? [...(encounter.Admission.dailyNotes as any[])]
+        : [];
+      const initialDailyNotes = admissionNote
+        ? [...existingDailyNotes, {
+            id: `admission-note-${data.attendanceId}-${admissionDate.getTime()}`,
+            noteType: data.admissionType === 'detention_observation' ? 'detention_observation' : 'admission',
+            notes: admissionNote,
+            recordedBy: userId,
+            recordedAt: admissionDate.toISOString(),
+          }]
+        : existingDailyNotes;
+
       if (encounter.Admission?.status === 'cancelled') {
         return tx.admission.update({
           where: { id: encounter.Admission.id },
@@ -367,6 +384,7 @@ export class EncounterService extends BaseService {
             admissionType: (data.admissionType as any) || encounter.Admission.admissionType,
             admissionSource: (data.admissionSource as any) || encounter.Admission.admissionSource,
             admissionDate,
+            dailyNotes: initialDailyNotes.length ? initialDailyNotes : undefined,
           },
           include: { attendance: { include: { Patient: true, Bed: true, Ward: true } } },
         });
@@ -380,6 +398,7 @@ export class EncounterService extends BaseService {
           admissionSource: (data.admissionSource as any) || 'home',
           admissionDate,
           status: 'active',
+          dailyNotes: initialDailyNotes.length ? initialDailyNotes : undefined,
         },
         include: { attendance: { include: { Patient: true, Bed: true, Ward: true } } },
       });
@@ -754,6 +773,9 @@ export class EncounterService extends BaseService {
 
   
   async convertDetentionToFormalIPD(encounterId: string, data: ConvertDetentionToIPDDTO, userId: string) {
+    const decisionReason = String(data.decisionReason || '').trim();
+    const clinicalNotes = String(data.clinicalNotes || '').trim();
+    if (!decisionReason) throw new ValidationError('Document the clinical reason for converting detention to formal IPD');
     const allowedAdmissionTypes = ['elective', 'emergency', 'transfer'];
     if (!allowedAdmissionTypes.includes(data.admissionType)) {
       throw new ValidationError(`admissionType must be one of: ${allowedAdmissionTypes.join(', ')}`);
@@ -790,7 +812,7 @@ export class EncounterService extends BaseService {
             ...existingNotes,
             {
               id: `conversion-${encounter.Admission.id}-${conversionDate.getTime()}`,
-              notes: `Converted to formal IPD. Reason: ${data.decisionReason?.trim() || 'Clinical'}`,
+              notes: `Converted to formal IPD. Reason: ${decisionReason}${clinicalNotes ? ` Clinical notes: ${clinicalNotes}` : ''}`,
               noteType: 'conversion',
               createdBy: userId,
               createdAt: conversionDate.toISOString(),
@@ -810,7 +832,7 @@ export class EncounterService extends BaseService {
           serviceCategory: 'ipd',
           medicalNotes: [
             encounter.medicalNotes?.trim(),
-            `[${conversionDate.toISOString()}] Converted from detention/observation to formal IPD. Reason: ${data.decisionReason?.trim() || 'Clinical'}`,
+            `[${conversionDate.toISOString()}] Converted from detention/observation to formal IPD. Reason: ${decisionReason}${clinicalNotes ? ` Clinical notes: ${clinicalNotes}` : ''}`,
           ].filter(Boolean).join('\n\n'),
           updatedById: userId,
         },
@@ -929,8 +951,9 @@ export class EncounterService extends BaseService {
   async getFormalIPDPatients(filters: any) { return this.repository.getAllAdmissions({ ...filters, excludeDetention: true }); }
   async getDetentionPatients(filters: any) {
     const result = await this.repository.getAllAdmissions({ ...filters, admissionType: 'detention_observation' });
-    const readyForDecision = await this.repository.countReadyForDecision(Number(filters?.observationHours) || 24);
-    return { ...result, summary: { total: result.total, readyForDecision } };
+    const readyForDecision = await this.repository.countReadyForDecision(24);
+    const requiresIPDDecision = await this.repository.countReadyForDecision(48);
+    return { ...result, summary: { total: result.total, readyForDecision, requiresIPDDecision } };
   }
   async getAdmissionById(id: string) {
     const admission = await this.repository.getAdmissionById(id);

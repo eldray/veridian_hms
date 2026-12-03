@@ -290,6 +290,7 @@ const startServer = async () => {
   });
   console.log('✅ OPD attendance auto-closure scheduled daily at 2:00 AM Africa/Accra');
 
+
   // Drain connections and close Prisma before exiting so scheduled work and
   // in-flight database queries are not killed mid-write.
   let shuttingDown = false;
