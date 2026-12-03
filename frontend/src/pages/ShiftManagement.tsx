@@ -751,13 +751,13 @@ export default function ShiftManagement() {
 
       {/* Add / Edit modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowForm(false)}>
-          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-md border border-[var(--border-color)]" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain" onClick={() => setShowForm(false)}>
+          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]" onClick={(e) => e.stopPropagation()}>
             <div className="bg-[var(--bg-main)] px-5 py-3 border-b border-[var(--border-color)] flex items-center justify-between">
               <h3 className="text-sm font-bold text-[var(--text-primary)]">{editingId ? 'Edit Shift' : 'Schedule Shift'}</h3>
               <button onClick={() => setShowForm(false)} className="p-1 rounded hover:bg-[var(--bg-card)]"><X className="w-4 h-4 text-[var(--text-secondary)]" /></button>
             </div>
-            <form onSubmit={handleSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4">
               <div>
                 <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Staff Member *</label>
                 <StaffPicker staff={staffForForm} departmentById={departmentById} value={formData.userId}
