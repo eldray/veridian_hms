@@ -286,8 +286,8 @@ function App() {
           <Route path="insurance/corporate/claims"   element={<ProtectedRoute><InsuranceClaims family="corporate" /></ProtectedRoute>} />
           <Route path="insurance/corporate/batches"  element={<ProtectedRoute><ClaimBatches family="corporate" /></ProtectedRoute>} />
           <Route path="insurance/corporate/tracking" element={<ProtectedRoute><InsuranceClaimsTracking family="corporate" /></ProtectedRoute>} />
-          <Route path="insurance/corporate/accounts"     element={<ProtectedRoute><CorporateAccounts /></ProtectedRoute>} />
-          <Route path="insurance/corporate/accounts/:id" element={<ProtectedRoute><CorporateAccounts /></ProtectedRoute>} />
+          <Route path="insurance/corporate/accounts"     element={<ProtectedRoute><CorporateAccounts family="corporate" /></ProtectedRoute>} />
+          <Route path="insurance/corporate/accounts/:id" element={<ProtectedRoute><CorporateAccounts family="corporate" /></ProtectedRoute>} />
           <Route path="insurance/claims/:id/edit"           element={<ProtectedRoute><EditInsuranceClaim /></ProtectedRoute>} />
           <Route path="insurance/claims/nhis/:id/edit"      element={<ProtectedRoute><EditNHISClaim /></ProtectedRoute>} />
           <Route path="insurance/claims/private/:id/edit"   element={<ProtectedRoute><EditPrivateClaim /></ProtectedRoute>} />
@@ -298,7 +298,7 @@ function App() {
           <Route path="insurance-claims/batches"     element={<Navigate to="/dashboard/insurance/nhis/batches" replace />} />
           <Route path="insurance-providers"          element={<Navigate to="/dashboard/insurance/private/providers" replace />} />
           <Route path="corporate-accounts"           element={<Navigate to="/dashboard/insurance/corporate/accounts" replace />} />
-          <Route path="corporate-accounts/:id"       element={<ProtectedRoute><CorporateAccounts /></ProtectedRoute>} />
+          <Route path="corporate-accounts/:id"       element={<ProtectedRoute><CorporateAccounts family="corporate" /></ProtectedRoute>} />
           <Route path="reports"                     element={<ProtectedRoute><Reports /></ProtectedRoute>} />
           <Route path="referrals/new"                element={<ProtectedRoute><NewReferral /></ProtectedRoute>} />
           <Route path="referrals/:id"                element={<ProtectedRoute><ReferralDetailPage /></ProtectedRoute>} />
