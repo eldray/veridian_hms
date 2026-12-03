@@ -1824,7 +1824,7 @@ useEffect(() => {
       <LabTestModal isOpen={modalType === 'lab'} onClose={() => setModalType(null)} onSuccess={afterModal} attendanceId={selectedAttendanceId} labTests={labTestTemplates} canAdd={canAddEntries} userId={user?.id} />
       <ProcedureModal isOpen={modalType === 'procedure'} onClose={() => setModalType(null)} onSuccess={afterModal} attendanceId={selectedAttendanceId} procedures={procedureTemplates} diagnoses={diagnosesList}
         patientId={selectedPatient?.id || selectedPatientId}
-        attendanceDate={(currentAttendance as any)?.attendanceDate || (currentAttendance as any)?.date || (currentAttendance as any)?.createdAt}
+        attendanceDate={(currentAttendance as any)?.dateTime || (currentAttendance as any)?.attendanceDate || (currentAttendance as any)?.date || (currentAttendance as any)?.createdAt}
         attendanceType={attendanceType} canAdd={canAddEntries} userId={user?.id} />
       <MedicationModal isOpen={modalType === 'medication'} onClose={() => setModalType(null)} onSuccess={afterModal} attendanceId={selectedAttendanceId} stockItems={stockItems} canAdd={canAddEntries} allergies={recordedAllergies} userId={user?.id} />
       <ScanModal isOpen={modalType === 'scan'} onClose={() => setModalType(null)} onSuccess={afterModal} attendanceId={selectedAttendanceId} scans={scanTemplates} canAdd={canAddEntries} userId={user?.id} />
