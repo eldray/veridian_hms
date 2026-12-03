@@ -354,6 +354,20 @@ export class EncounterService extends BaseService {
         throw new ConflictError('The encounter changed while admission was being processed. Refresh and try again.');
       }
 
+      const admissionNote = String(data.admissionNotes || '').trim();
+      const existingDailyNotes = Array.isArray(encounter.Admission?.dailyNotes)
+        ? [...(encounter.Admission.dailyNotes as any[])]
+        : [];
+      const initialDailyNotes = admissionNote
+        ? [...existingDailyNotes, {
+            id: `admission-note-${data.attendanceId}-${admissionDate.getTime()}`,
+            noteType: data.admissionType === 'detention_observation' ? 'detention_observation' : 'admission',
+            notes: admissionNote,
+            recordedBy: userId,
+            recordedAt: admissionDate.toISOString(),
+          }]
+        : existingDailyNotes;
+
       if (encounter.Admission?.status === 'cancelled') {
         return tx.admission.update({
           where: { id: encounter.Admission.id },
@@ -367,6 +381,7 @@ export class EncounterService extends BaseService {
             admissionType: (data.admissionType as any) || encounter.Admission.admissionType,
             admissionSource: (data.admissionSource as any) || encounter.Admission.admissionSource,
             admissionDate,
+            dailyNotes: initialDailyNotes.length ? initialDailyNotes : undefined,
           },
           include: { attendance: { include: { Patient: true, Bed: true, Ward: true } } },
         });
@@ -380,6 +395,7 @@ export class EncounterService extends BaseService {
           admissionSource: (data.admissionSource as any) || 'home',
           admissionDate,
           status: 'active',
+          dailyNotes: initialDailyNotes.length ? initialDailyNotes : undefined,
         },
         include: { attendance: { include: { Patient: true, Bed: true, Ward: true } } },
       });
