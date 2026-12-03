@@ -108,8 +108,8 @@ export default function UserEditModal({ user, onClose, onSave, isLoading }: User
   const busy = saving || !!isLoading;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-[var(--bg-card)] rounded-xl shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl shadow-lg max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain">
         <div className="p-4 border-b border-[var(--border-color)]">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-bold text-[var(--text-primary)]">Edit User</h3>
