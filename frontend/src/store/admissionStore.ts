@@ -181,7 +181,7 @@ interface AdmissionStore {
   // New state for detention
   detentionPatients: DetentionPatientWithDetails[];
   formalIPDPatients: Admission[];
-  detentionSummary: { totalDetention: number; readyForDecision: number; requiresIPDDecision: number; avgObservationHours: number } | null;
+  detentionSummary: { total: number; readyForDecision: number; requiresIPDDecision: number } | null;
   
   // Core Admission Operations
   getAdmissions: (filters?: { status?: 'active' | 'discharged'; wardId?: string; page?: number; limit?: number; admissionType?: string; excludeDetention?: boolean; admittedFrom?: string; admittedTo?: string }, options?: { silent?: boolean; alsoActive?: boolean }) => Promise<void>;
