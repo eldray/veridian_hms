@@ -1683,6 +1683,17 @@ export interface PayrollRecord {
   lineItems?: PayslipLineItem[];
 }
 
+export interface PayslipLineItem {
+  id: string;
+  payrollRecordId: string;
+  type: 'earning' | 'deduction';
+  category: string;
+  description: string | null;
+  amount: number | string;
+  taxable: boolean;
+  createdAt: string;
+}
+
 // ======================
 // GENERATOR-DERIVED TYPES
 // ======================

@@ -1,3 +1,4 @@
+import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
 import { formatDate } from '../../utils/dateFormat';
 // src/pages/insurance-claims/EditNHISClaim.tsx
 import { useEffect, useState, useRef } from 'react';
