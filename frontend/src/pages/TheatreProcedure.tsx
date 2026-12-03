@@ -75,6 +75,15 @@ const isTheatreRequiredProcedure = (procedure: any): boolean => {
   if (configured === 'minor' || configured === 'clinic') return false;
   if (typeof metadata.requiresTheatre === 'boolean') return metadata.requiresTheatre;
 
+  // NHIA G-DRG day-procedure codes (ZOOM01A…ZOOM13A) are minor procedures by definition, whatever
+  // they are called. Only the procedure's own code counts: a theatre procedure that merely carries a
+  // ZOOM cross-code for day-case billing keeps its own (ASUR/OBGY/…) code and stays major.
+  const ownCode = String(
+    procedure?.ProcedureTemplate?.procedureCode || procedure?.ServiceCatalog?.ProcedureTemplate?.procedureCode
+    || procedure?.procedureCode || procedure?.ServiceCatalog?.code || '',
+  ).trim().toUpperCase();
+  if (/^ZOOM\d/.test(ownCode)) return false;
+
   const name = String(procedure?.name || procedure?.ServiceCatalog?.name || '').toLowerCase();
   // Common bedside/minor work is explicitly kept out of the full theatre form.
   if (/\b(dressing|wound\s+toilet|sutur(e|ing)|suture\s+removal|incision\s+and\s+drainage|abscess\s+drainage|catheterisation|catheterization|urinary\s+catheter|cannulation|venepuncture|venipuncture|injection|aspiration|nail\s+avulsion|wound\s+care|packing|simple\s+biopsy|circumcision)\b/.test(name)) return false;
@@ -701,12 +710,8 @@ export default function TheatreProcedure() {
         toastError('Procedure outcome required', 'Select the documented outcome before completing the theatre record.');
         return;
       }
-      if (
-        !String(clinicalRecord.indication || '').trim() ||
-        !String(clinicalRecord.preOpDiagnosis || '').trim() ||
-        !String(clinicalRecord.operativeSite || '').trim()
-      ) {
-        toastError('Operative details incomplete', 'Record the clinical indication, pre-operative diagnosis and operative site before completing the theatre record.');
+      if (!String(clinicalRecord.indication || '').trim()) {
+        toastError('Indication required', 'Record the clinical indication before completing the theatre record.');
         return;
       }
       const missingProtocolField = customProtocolFields.find((field: any) => field.required === true && (
@@ -714,10 +719,6 @@ export default function TheatreProcedure() {
       ));
       if (missingProtocolField) {
         toastError('Hospital protocol field required', `Complete the required field: ${missingProtocolField.label || 'Unnamed protocol field'}`);
-        return;
-      }
-      if (!clinicalRecord.identityConfirmed || !clinicalRecord.procedureAndSiteConfirmed) {
-        toastError('Safety checks incomplete', 'Confirm patient identity and the planned procedure/site before completion.');
         return;
       }
       if (!clinicalRecord.consentConfirmed && clinicalRecord.consentStatus !== 'emergency_exception') {
@@ -731,24 +732,12 @@ export default function TheatreProcedure() {
         toastError('Emergency exception details required', 'Document the reason and circumstances for proceeding without informed consent.');
         return;
       }
-      if (String(clinicalRecord.specimens || '').trim() && clinicalRecord.specimenLabelled !== true) {
-        toastError('Specimen labelling required', 'Confirm that the specimen is correctly labelled before completing the procedure.');
+      if (clinicalRecord.instrumentCountsStatus === 'discrepancy') {
+        toastError('Count discrepancy', 'Resolve and escalate the instrument/swab/needle count discrepancy before completing the procedure.');
         return;
       }
-      if (!clinicalRecord.allergyStatusReviewed || !clinicalRecord.preOpAssessmentCompleted) {
-        toastError('Pre-operative checks incomplete', 'Review allergies and complete the pre-operative assessment.');
-        return;
-      }
-      if (clinicalRecord.instrumentCountsStatus !== 'correct' && !(clinicalRecord.instrumentCountsStatus === 'not_applicable' && String(clinicalRecord.instrumentCountNotes || '').trim())) {
-        toastError('Counts not confirmed', 'Confirm counts or document why they are not applicable. Resolve any discrepancy before completion.');
-        return;
-      }
-      if (!String(clinicalRecord.postOpDestination || '').trim() || !String(clinicalRecord.postOpPlan || '').trim()) {
-        toastError('Post-operative handover incomplete', 'Record the post-operative destination and care plan.');
-        return;
-      }
-      if (!String(clinicalRecord.handoverNotes || '').trim()) {
-        toastError('Clinical handover required', 'Document the key information handed over to the receiving recovery or ward team.');
+      if (!String(clinicalRecord.postOpPlan || '').trim()) {
+        toastError('Post-operative plan required', 'Record the post-operative care plan.');
         return;
       }
     }
@@ -962,21 +951,27 @@ export default function TheatreProcedure() {
   if (selectedIsMajor) {
     const protocolFields: any[] = Array.isArray(clinicalRecord.customProtocolFields) ? clinicalRecord.customProtocolFields : [];
     need(blank(clinicalRecord.indication), 'indication', 'preop');
-    need(blank(clinicalRecord.preOpDiagnosis), 'pre-op diagnosis', 'preop');
-    need(blank(clinicalRecord.operativeSite), 'operative site', 'preop');
     need(!clinicalRecord.consentConfirmed && clinicalRecord.consentStatus !== 'emergency_exception', 'consent', 'preop');
     need(clinicalRecord.consentStatus === 'emergency_exception' && blank(clinicalRecord.consentNotes), 'emergency exception details', 'preop');
-    need(!clinicalRecord.identityConfirmed || !clinicalRecord.procedureAndSiteConfirmed, 'identity and site checks', 'safety');
-    need(!clinicalRecord.allergyStatusReviewed || !clinicalRecord.preOpAssessmentCompleted, 'allergy and pre-op review', 'safety');
-    need(clinicalRecord.instrumentCountsStatus !== 'correct' && !(clinicalRecord.instrumentCountsStatus === 'not_applicable' && !blank(clinicalRecord.instrumentCountNotes)), 'instrument counts', 'operation');
-    need(!blank(clinicalRecord.specimens) && clinicalRecord.specimenLabelled !== true, 'specimen labelling', 'operation');
     need(!outcomeOptions.some(option => option.value === outcome), 'outcome', 'outcome');
-    need(blank(clinicalRecord.postOpDestination) || blank(clinicalRecord.postOpPlan), 'post-op destination and plan', 'postop');
-    need(blank(clinicalRecord.handoverNotes), 'handover notes', 'postop');
+    need(clinicalRecord.instrumentCountsStatus === 'discrepancy', 'resolve count discrepancy', 'operation');
+    need(blank(clinicalRecord.postOpPlan), 'post-op plan', 'postop');
     need(protocolFields.some(field => blank(field.label)), 'protocol field name', 'protocol');
     need(protocolFields.some(field => field.required === true && (field.type === 'checkbox' ? field.value !== true : String(field.value ?? '').trim() === '')), 'required protocol field', 'protocol');
   } else {
     need(!minorProcedureRecord.procedureDetails.trim(), 'procedure performed', 'minor-note');
+  }
+
+  // Not required to complete, but worth a nudge before the record is closed.
+  const reminders: string[] = [];
+  if (selectedIsMajor) {
+    if (blank(clinicalRecord.preOpDiagnosis)) reminders.push('pre-op diagnosis');
+    if (blank(clinicalRecord.operativeSite)) reminders.push('operative site');
+    if (!clinicalRecord.identityConfirmed || !clinicalRecord.procedureAndSiteConfirmed) reminders.push('identity and site checks');
+    if (!clinicalRecord.allergyStatusReviewed || !clinicalRecord.preOpAssessmentCompleted) reminders.push('allergy and pre-op review');
+    if (clinicalRecord.instrumentCountsStatus !== 'correct' && clinicalRecord.instrumentCountsStatus !== 'not_applicable' && clinicalRecord.instrumentCountsStatus !== 'discrepancy') reminders.push('instrument counts');
+    if (!blank(clinicalRecord.specimens) && clinicalRecord.specimenLabelled !== true) reminders.push('specimen labelling');
+    if (blank(clinicalRecord.handoverNotes)) reminders.push('handover notes');
   }
 
   const noteAuthor = user?.fullName || user?.username || user?.email || 'Unknown user';
@@ -1878,6 +1873,9 @@ Procedures
 className="shrink-0 whitespace-nowrap rounded-full border border-[var(--icon-yellow-text)] bg-[var(--icon-yellow-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--icon-yellow-text)]">{gap.label}</button>
 ))}
 </div>
+)}
+{procedureRecordEditable && reminders.length > 0 && (
+<span className="shrink-0 text-[11px] text-[var(--text-tertiary)]" title="Optional — the record can be completed without these">Optional: {reminders.join(', ')}</span>
 )}
 {selectedProcedure.status === 'completed' && (
 <span className="text-xs text-[var(--text-tertiary)] italic">

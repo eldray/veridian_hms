@@ -3154,38 +3154,24 @@ async addProcedure(encounterId: string, data: any, userId: string) {
           }
         }
       } else {
-        if (!record || record.identityConfirmed !== true || record.procedureAndSiteConfirmed !== true) {
-          throw new ValidationError('Before completing a procedure, confirm patient identity and the planned procedure/site');
-        }
-        if (record.consentConfirmed !== true && record.consentStatus !== 'emergency_exception') {
+        // Required to complete: indication, consent (or documented emergency exception), outcome and
+        // post-op plan. Identity/site checks, allergy review, counts, specimen labelling, handover,
+        // pre-op diagnosis and operative site are recorded when known but do not block completion.
+        if (record?.consentConfirmed !== true && record?.consentStatus !== 'emergency_exception') {
           throw new ValidationError('Before completing a procedure, record consent or document the emergency exception');
         }
         if (record.consentStatus === 'emergency_exception' && !String(record.consentNotes || '').trim()) {
           throw new ValidationError('Document the reason and circumstances for the emergency consent exception');
         }
-        if (record.allergyStatusReviewed !== true || record.preOpAssessmentCompleted !== true) {
-          throw new ValidationError('Before completing a procedure, complete the allergy review and pre-operative assessment');
-        }
-        const countStatus = record.instrumentCountsStatus;
-        if (countStatus === 'discrepancy') {
+        // A count discrepancy that has been recorded is never silently completed over.
+        if (record.instrumentCountsStatus === 'discrepancy') {
           throw new ValidationError('Resolve and escalate the instrument/swab/needle count discrepancy before completing the procedure');
         }
-        if (countStatus !== 'correct' && !(countStatus === 'not_applicable' && String(record.instrumentCountNotes || '').trim())) {
-          throw new ValidationError('Confirm instrument/swab/needle counts, or document why counts are not applicable before completing the procedure');
+        if (!String(record.postOpPlan || '').trim()) {
+          throw new ValidationError('Before completing a procedure, record the post-operative care plan');
         }
-        if (String(record.specimens || '').trim() && record.specimenLabelled !== true) {
-          throw new ValidationError('Confirm specimen labelling when specimens are recorded');
-        }
-        if (!String(record.postOpDestination || '').trim() || !String(record.postOpPlan || '').trim()) {
-          throw new ValidationError('Before completing a procedure, record the post-operative destination and plan');
-        }
-        if (!String(record.handoverNotes || '').trim()) {
-          throw new ValidationError('Before completing a procedure, document the clinical handover to the receiving recovery or ward team');
-        }
-        if (!String(record.indication || '').trim() ||
-            !String(record.preOpDiagnosis || '').trim() ||
-            !String(record.operativeSite || '').trim()) {
-          throw new ValidationError('Before completing a procedure, document the clinical indication, pre-operative diagnosis and operative site');
+        if (!String(record.indication || '').trim()) {
+          throw new ValidationError('Before completing a procedure, document the clinical indication');
         }
         if (!String(data.outcome || '').trim()) {
           throw new ValidationError('Select and document the theatre procedure outcome before completing the record');

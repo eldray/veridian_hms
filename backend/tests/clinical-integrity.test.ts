@@ -2575,27 +2575,42 @@ describe('theatre procedure safety documentation', () => {
     return prisma;
   };
 
-  it('blocks completion when mandatory pre-operative safety checks are missing', async () => {
+  it.each([
+    ['consent', { consentConfirmed: false, consentStatus: '' }, /record consent or document the emergency exception/i],
+    ['post-op plan', { postOpPlan: '' }, /post-operative care plan/i],
+    ['indication', { indication: '' }, /clinical indication/i],
+  ])('blocks completion when %s is missing', async (_label, override, message) => {
     const prisma = makeProcedurePrisma();
     const repository = new EncounterRepository(prisma);
 
     await expect(repository.updateProcedureStatus('procedure-1', 'completed', {
-      clinicalRecord: { identityConfirmed: true },
-    }, 'nurse-1')).rejects.toThrow(/confirm patient identity and the planned procedure\/site/i);
-
+      outcome: 'successful',
+      clinicalRecord: { ...validTheatreRecord, ...override },
+    }, 'nurse-1')).rejects.toThrow(message);
     expect(prisma.procedure.updateMany).not.toHaveBeenCalled();
   });
 
-  it('blocks completion when the receiving-team clinical handover is missing', async () => {
+  it('blocks completion over a recorded count discrepancy', async () => {
     const prisma = makeProcedurePrisma();
     const repository = new EncounterRepository(prisma);
-    const { handoverNotes: _handoverNotes, ...recordWithoutHandover } = validTheatreRecord;
 
     await expect(repository.updateProcedureStatus('procedure-1', 'completed', {
-      clinicalRecord: recordWithoutHandover,
-    }, 'nurse-1')).rejects.toThrow(/clinical handover to the receiving recovery or ward team/i);
-
+      outcome: 'successful',
+      clinicalRecord: { ...validTheatreRecord, instrumentCountsStatus: 'discrepancy' },
+    }, 'nurse-1')).rejects.toThrow(/count discrepancy/i);
     expect(prisma.procedure.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('allows completion without the optional checks (identity, allergy review, counts, handover, pre-op diagnosis, site)', async () => {
+    const prisma = makeProcedurePrisma();
+    const repository = new EncounterRepository(prisma);
+    const { handoverNotes, identityConfirmed, procedureAndSiteConfirmed, allergyStatusReviewed, preOpAssessmentCompleted,
+      instrumentCountsStatus, preOpDiagnosis, operativeSite, postOpDestination, ...core } = validTheatreRecord as any;
+
+    await expect(repository.updateProcedureStatus('procedure-1', 'completed', {
+      outcome: 'successful',
+      clinicalRecord: core,
+    }, 'nurse-1')).resolves.toBeDefined();
   });
 
   it('rejects non-numeric values in hospital-specific theatre number fields', async () => {
