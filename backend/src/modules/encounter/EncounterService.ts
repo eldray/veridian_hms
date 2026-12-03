@@ -52,11 +52,14 @@ export class EncounterService extends BaseService {
 
     if (data.expectedStayHours && data.expectedStayHours <= 12) {
       encounterCategory = 'daycase';
-    } else if (data.isObservation || (data.expectedStayHours && data.expectedStayHours > 12 && data.expectedStayHours <= 72)) {
+    } else if (
+      (data.isObservation && (!data.expectedStayHours || data.expectedStayHours <= 48)) ||
+      (data.expectedStayHours && data.expectedStayHours > 12 && data.expectedStayHours <= 48)
+    ) {
       encounterCategory = 'ipd';
       admissionType = 'detention_observation';
       shouldCreateAdmission = true;
-    } else if (data.expectedStayHours && data.expectedStayHours > 72) {
+    } else if (data.expectedStayHours && data.expectedStayHours > 48) {
       encounterCategory = 'ipd';
       admissionType = data.admissionType || 'emergency';
       shouldCreateAdmission = true;
@@ -945,8 +948,9 @@ export class EncounterService extends BaseService {
   async getFormalIPDPatients(filters: any) { return this.repository.getAllAdmissions({ ...filters, excludeDetention: true }); }
   async getDetentionPatients(filters: any) {
     const result = await this.repository.getAllAdmissions({ ...filters, admissionType: 'detention_observation' });
-    const readyForDecision = await this.repository.countReadyForDecision(Number(filters?.observationHours) || 24);
-    return { ...result, summary: { total: result.total, readyForDecision } };
+    const readyForDecision = await this.repository.countReadyForDecision(24);
+    const requiresIPDDecision = await this.repository.countReadyForDecision(48);
+    return { ...result, summary: { total: result.total, readyForDecision, requiresIPDDecision } };
   }
   async getAdmissionById(id: string) {
     const admission = await this.repository.getAdmissionById(id);
