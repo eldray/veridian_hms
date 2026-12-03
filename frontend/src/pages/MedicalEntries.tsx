@@ -396,7 +396,7 @@ default: return 'Assign Bed';
 const getSubtitle = () => {
 switch (admissionType) {
 case 'day_surgery': return 'Patient will be discharged same day after procedure';
-case 'detention': return 'Patient will be under observation for 12-72 hours';
+case 'detention': return 'Short-term observation for up to 48 hours; ongoing inpatient care must be recorded as formal IPD.';
 case 'ipd': return 'Formal admission for ongoing treatment';
 default: return '';
 }
@@ -1724,7 +1724,7 @@ onAdmissionSourceChange={setSelectedAdmissionSource}
 <div className="p-5 space-y-4">
 <div className="rounded-lg border border-[var(--icon-orange-text)] bg-[var(--icon-orange-bg)] px-3 py-3">
 <p className="text-xs font-semibold text-[var(--icon-orange-text)]">24-hour observation period</p>
-<p className="mt-1 text-xs text-[var(--text-secondary)]">This detention is automatically completed after 24 hours. The admission is closed and the assigned bed is released.</p>
+<p className="mt-1 text-xs text-[var(--text-secondary)]">A clinical review is required after 24 hours. If the patient still needs inpatient care at 48 hours, convert the detention to a formal IPD admission. Do not automatically discharge the patient.</p>
 </div>
 <div>
 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
