@@ -1211,7 +1211,8 @@ export default function TheatreProcedure() {
                     </span>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    {selectedProcedure.status === 'completed' && canManageProcedures && !isEditingCompletedProcedure && (
+                    {/* Completed records are locked server-side (no correction workflow yet), so no edit entry point is offered. */}
+                    {false && selectedProcedure.status === 'completed' && canManageProcedures && !isEditingCompletedProcedure && (
                       <button type="button" onClick={() => setIsEditingCompletedProcedure(true)} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--icon-purple-text)]/40 text-[var(--icon-purple-text)] hover:bg-[var(--icon-purple-bg)] text-xs font-bold transition-all">
                         <Edit className="w-4 h-4" /> Edit entries
                       </button>
@@ -1880,7 +1881,7 @@ className="shrink-0 whitespace-nowrap rounded-full border border-[var(--icon-yel
 )}
 {selectedProcedure.status === 'completed' && (
 <span className="text-xs text-[var(--text-tertiary)] italic">
-{isEditingCompletedProcedure ? 'Editing completed record — save changes when finished.' : 'This procedure is completed. Use Edit entries to make an amendment.'}
+{isEditingCompletedProcedure ? 'Editing completed record — save changes when finished.' : 'This procedure is completed and its record is locked.'}
 </span>
 )}
 <div className="ml-auto flex items-center gap-2 flex-wrap lg:flex-nowrap">

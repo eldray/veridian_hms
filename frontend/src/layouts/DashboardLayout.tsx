@@ -673,6 +673,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             >
               {children}
             </Suspense>
+            {/* Room under the content so the floating quick-access button never covers the last row or pagination. */}
+            <div aria-hidden className="h-14 print:hidden" />
           </div>
         </main>
       </div>

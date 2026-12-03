@@ -639,6 +639,10 @@ bg-[var(--icon-cyan-text)] text-[var(--icon-cyan-on-text)] hover:opacity-90 disa
 // ═════════════════════════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═════════════════════════════════════════════════════════════════════════════
+// The main treatmentPlan field (read by print and admission views) keeps every entry, oldest first,
+// not only the newest, so adding a later note does not drop earlier ones from the printout.
+const joinPlanEntries = (entries: { text: string }[]) => entries.map((e: { text: string }) => e.text).filter(Boolean).join('\n\n');
+
 export default function MedicalEntries() {
 const navigate = useNavigate();
 const location = useLocation();
@@ -1246,11 +1250,11 @@ const newPlanEntry = { author: actorName, authorId: user?.id || null, date: now,
 const updatedPlanEntries = [...treatmentPlanEntries, newPlanEntry];
 const treatmentPlanAudit = { updatedById: user?.id || null, updatedByName: actorName, updatedAt: now };
 await updateAttendance(selectedAttendanceId, {
-treatmentPlan: treatmentNoteDraft.trim(),
+treatmentPlan: joinPlanEntries(updatedPlanEntries),
 clinicalNotes: { ...existingClinicalNotes, treatmentPlanEntries: updatedPlanEntries, treatmentPlanAudit },
 updatedById: user?.id,
 });
-setTreatmentPlan(treatmentNoteDraft.trim());
+setTreatmentPlan(joinPlanEntries(updatedPlanEntries));
 setTreatmentPlanEntries(updatedPlanEntries);
 success('Treatment plan entry added', `Entered by ${actorName}`);
 } else {
@@ -1314,7 +1318,7 @@ const existingClinicalNotes = currentAttendance?.clinicalNotes && typeof current
 await persistAssessment(updatedEntries, existingClinicalNotes);
 } else if (editingNote.type === 'plan') {
 const updatedPlans = treatmentPlanEntries.map((note, i) => i === editingNote.index ? { ...note, text: editingNoteText.trim(), editedById: user?.id || null, editedBy: user?.fullName || user?.username || 'Unknown user', editedAt: new Date().toISOString() } : note);
-const latestPlan = updatedPlans[updatedPlans.length - 1]?.text || '';
+const latestPlan = joinPlanEntries(updatedPlans);
 const clinicalNotes = { ...(currentAttendance && typeof currentAttendance.clinicalNotes === 'object' && !Array.isArray(currentAttendance.clinicalNotes) ? currentAttendance.clinicalNotes : {}), treatmentPlanEntries: updatedPlans, treatmentPlanAudit: { updatedById: user?.id || null, updatedByName: user?.fullName || user?.username || 'Unknown user', updatedAt: new Date().toISOString() } };
 await updateAttendance(selectedAttendanceId, { treatmentPlan: latestPlan, clinicalNotes, updatedById: user?.id });
 setTreatmentPlanEntries(updatedPlans);
@@ -1648,7 +1652,7 @@ hover:bg-[var(--icon-purple-text)] hover:text-[var(--icon-purple-on-text)] trans
 <Sun className="w-3.5 h-3.5" /> Day Surgery
 </button>
 <button
-onClick={handleDetainPatient}
+onClick={() => setShowDetentionModal(true)}
 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold
 bg-[var(--icon-orange-bg)] text-[var(--icon-orange-text)]
 hover:bg-[var(--icon-orange-text)] hover:text-[var(--icon-orange-on-text)] transition-all"
@@ -1749,7 +1753,7 @@ className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-colo
 </div>
 <div className="flex gap-3 pt-2">
 <button
-onClick={handleDetainPatient}
+onClick={() => { setShowDetentionModal(false); handleDetainPatient(); }}
 className="flex-1 py-2 rounded-lg text-sm font-semibold bg-[var(--icon-orange-text)] text-[var(--icon-orange-on-text)] hover:opacity-90"
 >
 Start Observation
