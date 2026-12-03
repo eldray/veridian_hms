@@ -773,6 +773,9 @@ export class EncounterService extends BaseService {
 
   
   async convertDetentionToFormalIPD(encounterId: string, data: ConvertDetentionToIPDDTO, userId: string) {
+    const decisionReason = String(data.decisionReason || '').trim();
+    const clinicalNotes = String(data.clinicalNotes || '').trim();
+    if (!decisionReason) throw new ValidationError('Document the clinical reason for converting detention to formal IPD');
     const allowedAdmissionTypes = ['elective', 'emergency', 'transfer'];
     if (!allowedAdmissionTypes.includes(data.admissionType)) {
       throw new ValidationError(`admissionType must be one of: ${allowedAdmissionTypes.join(', ')}`);
@@ -809,7 +812,7 @@ export class EncounterService extends BaseService {
             ...existingNotes,
             {
               id: `conversion-${encounter.Admission.id}-${conversionDate.getTime()}`,
-              notes: `Converted to formal IPD. Reason: ${data.decisionReason?.trim() || 'Clinical'}`,
+              notes: `Converted to formal IPD. Reason: ${decisionReason}${clinicalNotes ? ` Clinical notes: ${clinicalNotes}` : ''}`,
               noteType: 'conversion',
               createdBy: userId,
               createdAt: conversionDate.toISOString(),
@@ -829,7 +832,7 @@ export class EncounterService extends BaseService {
           serviceCategory: 'ipd',
           medicalNotes: [
             encounter.medicalNotes?.trim(),
-            `[${conversionDate.toISOString()}] Converted from detention/observation to formal IPD. Reason: ${data.decisionReason?.trim() || 'Clinical'}`,
+            `[${conversionDate.toISOString()}] Converted from detention/observation to formal IPD. Reason: ${decisionReason}${clinicalNotes ? ` Clinical notes: ${clinicalNotes}` : ''}`,
           ].filter(Boolean).join('\n\n'),
           updatedById: userId,
         },
