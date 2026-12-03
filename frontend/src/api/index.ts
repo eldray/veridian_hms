@@ -972,7 +972,7 @@ export const deleteGDRGTariff = async (code: string) => {
   return response.data;
 };
 
-export const lookupGDRGByAge = async (params: { gdrgCode: string; patientId?: string; ageInYears?: number }) => {
+export const lookupGDRGByAge = async (params: { gdrgCode: string; patientId?: string; attendanceDate?: string; ageInYears?: number }) => {
   const response = await api.get('/gdrg/lookup/age', { params });
   return response.data?.data || response.data;
 };
