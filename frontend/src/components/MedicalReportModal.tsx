@@ -62,15 +62,15 @@ export default function MedicalReportModal({ patient, attendance, onClose }: Pro
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain">
       <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xl flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-color)]">
+      <div className="relative w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-hidden min-h-0 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xl flex flex-col">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b border-[var(--border-color)]">
           <h3 className="text-base font-bold text-[var(--text-primary)]">Medical report</h3>
           <button onClick={onClose} className="p-1 rounded hover:bg-[var(--bg-main)]" aria-label="Close"><X className="w-4 h-4" /></button>
         </div>
 
-        <div className="overflow-y-auto px-5 py-4 space-y-3">
+        <div className="min-h-0 overflow-y-auto px-4 sm:px-5 py-3 sm:py-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={label}>Addressed to</label>
