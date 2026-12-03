@@ -732,6 +732,10 @@ export default function TheatreProcedure() {
         toastError('Emergency exception details required', 'Document the reason and circumstances for proceeding without informed consent.');
         return;
       }
+      if (clinicalRecord.instrumentCountsStatus === 'discrepancy') {
+        toastError('Count discrepancy', 'Resolve and escalate the instrument/swab/needle count discrepancy before completing the procedure.');
+        return;
+      }
       if (!String(clinicalRecord.postOpPlan || '').trim()) {
         toastError('Post-operative plan required', 'Record the post-operative care plan.');
         return;
@@ -950,6 +954,7 @@ export default function TheatreProcedure() {
     need(!clinicalRecord.consentConfirmed && clinicalRecord.consentStatus !== 'emergency_exception', 'consent', 'preop');
     need(clinicalRecord.consentStatus === 'emergency_exception' && blank(clinicalRecord.consentNotes), 'emergency exception details', 'preop');
     need(!outcomeOptions.some(option => option.value === outcome), 'outcome', 'outcome');
+    need(clinicalRecord.instrumentCountsStatus === 'discrepancy', 'resolve count discrepancy', 'operation');
     need(blank(clinicalRecord.postOpPlan), 'post-op plan', 'postop');
     need(protocolFields.some(field => blank(field.label)), 'protocol field name', 'protocol');
     need(protocolFields.some(field => field.required === true && (field.type === 'checkbox' ? field.value !== true : String(field.value ?? '').trim() === '')), 'required protocol field', 'protocol');
@@ -964,7 +969,7 @@ export default function TheatreProcedure() {
     if (blank(clinicalRecord.operativeSite)) reminders.push('operative site');
     if (!clinicalRecord.identityConfirmed || !clinicalRecord.procedureAndSiteConfirmed) reminders.push('identity and site checks');
     if (!clinicalRecord.allergyStatusReviewed || !clinicalRecord.preOpAssessmentCompleted) reminders.push('allergy and pre-op review');
-    if (clinicalRecord.instrumentCountsStatus !== 'correct' && clinicalRecord.instrumentCountsStatus !== 'not_applicable') reminders.push('instrument counts');
+    if (clinicalRecord.instrumentCountsStatus !== 'correct' && clinicalRecord.instrumentCountsStatus !== 'not_applicable' && clinicalRecord.instrumentCountsStatus !== 'discrepancy') reminders.push('instrument counts');
     if (!blank(clinicalRecord.specimens) && clinicalRecord.specimenLabelled !== true) reminders.push('specimen labelling');
     if (blank(clinicalRecord.handoverNotes)) reminders.push('handover notes');
   }
