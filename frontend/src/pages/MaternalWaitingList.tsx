@@ -152,7 +152,7 @@ export default function MaternalWaitingList() {
     if (!searchQuery) return source;
     const lower = searchQuery.toLowerCase();
     return source.filter(patient =>
-      patient.patient?.name?.toLowerCase().includes(lower) ||
+      getPatientName(patient).toLowerCase().includes(lower) ||
       patient.patient?.folderNumber?.toLowerCase().includes(lower) ||
       (patient.attendanceNumber || '').toLowerCase().includes(lower) ||
       patient.complaints?.toLowerCase().includes(lower),
@@ -258,12 +258,13 @@ export default function MaternalWaitingList() {
       )}
       tabs={(
         <Tabs
-            tabs={VISIT_TABS.map(tab => ({ ...tab, count: getVisitTabCount(tab.key) }))}
-            active={activeVisitType}
-            onChange={(key) => setActiveVisitType(key as 'all' | 'antenatal' | 'delivery' | 'postnatal')}
-            accent="green"
-            aria-label="Visit type"
-          />
+          tabs={VISIT_TABS.map(tab => ({ ...tab, count: getVisitTabCount(tab.key) }))}
+          active={activeVisitType}
+          onChange={(key) => setActiveVisitType(key as 'all' | 'antenatal' | 'delivery' | 'postnatal')}
+          accent="green"
+          aria-label="Visit type"
+        />
+      )}
     />
   );
 
@@ -299,7 +300,7 @@ export default function MaternalWaitingList() {
       <Card>
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
           <SearchInput
-            className="w-full"
+            className="flex-1"
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder="Search by patient name, folder number, or attendance number…"
