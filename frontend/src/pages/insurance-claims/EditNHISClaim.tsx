@@ -2149,7 +2149,28 @@ export default function EditNHISClaim() {
             {claimitHeld.length > 0 && <ClaimItHeldBack held={claimitHeld} />}
             {claimitHistoryError
               ? <p className="text-[12px] text-[var(--icon-red-text)] mt-2">{claimitHistoryError}</p>
-              : <div className="mt-2"><ClaimItSubmissionHistory submissions={claimitHistory} /></div>}
+              : <div className="mt-2">
+                  {claimitHistory.length > 0 ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className={`rounded-full px-2 py-1 font-semibold ${
+                          claimitHistory[0].outcome === 'passed' ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]'
+                          : claimitHistory[0].outcome === 'warned' ? 'bg-[var(--icon-orange-bg)] text-[var(--icon-orange-text)]'
+                          : claimitHistory[0].outcome === 'error' ? 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]'
+                          : 'bg-[var(--bg-main)] text-[var(--text-secondary)]'
+                        }`}>
+                          {claimitHistory[0].outcome === 'passed' ? 'SENT' : claimitHistory[0].outcome === 'warned' ? 'SENT WITH WARNINGS' : claimitHistory[0].outcome === 'error' ? 'REJECTED' : 'OUTCOME UNCONFIRMED'}
+                        </span>
+                        <span className="text-[var(--text-secondary)]">Latest attempt · {fmtDate(claimitHistory[0].createdAt)}</span>
+                        {claimitHistory[0].requestId && <span className="text-[var(--text-tertiary)]">Ref: {claimitHistory[0].requestId}</span>}
+                      </div>
+                      <details className="mt-2 rounded-lg border border-[var(--border-color)] px-3 py-2">
+                        <summary className="cursor-pointer text-xs font-medium text-[var(--text-secondary)]">View technical submission logs ({claimitHistory.length})</summary>
+                        <div className="mt-2"><ClaimItSubmissionHistory submissions={claimitHistory} /></div>
+                      </details>
+                    </>
+                  ) : <p className="text-xs text-[var(--text-secondary)]">Not yet sent to CLAIM-it.</p>}
+                </div>}
           </ClaimCard>
         )}
 
