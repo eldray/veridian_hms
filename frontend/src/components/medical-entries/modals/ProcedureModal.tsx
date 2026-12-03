@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Search, Scissors, AlertCircle, Shield, Calendar, CheckCircle } from 'lucide-react';
 import { useAttendanceStore } from '../../../store/attendanceStore';
 import { useToast } from '../../../store/toastStore';
+import { getGDRGByDiagnosis, getProceduresByGDRG, lookupGDRGByAge } from '../../../api';
 
 interface ProcedureModalProps {
   isOpen: boolean;
@@ -10,6 +11,10 @@ interface ProcedureModalProps {
   onSuccess: () => void;
   attendanceId: string | null;
   procedures: any[];
+  diagnoses?: any[];
+  patientId?: string;
+  attendanceDate?: string;
+  attendanceType?: string;
   canAdd: boolean;
   userId?: string;
 }
@@ -24,7 +29,7 @@ function useDebounced<T>(value: T, delay = 150): T {
 }
 
 export const ProcedureModal: React.FC<ProcedureModalProps> = ({
-  isOpen, onClose, onSuccess, attendanceId, procedures, canAdd,
+  isOpen, onClose, onSuccess, attendanceId, procedures, diagnoses = [], patientId, attendanceDate, attendanceType, canAdd,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selected, setSelected] = useState<any>(null);
@@ -32,6 +37,9 @@ export const ProcedureModal: React.FC<ProcedureModalProps> = ({
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [suggestedProcedures, setSuggestedProcedures] = useState<any[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [ancAttendanceTariff, setAncAttendanceTariff] = useState<any>(null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const debouncedSearch = useDebounced(searchTerm, 150);
@@ -49,6 +57,107 @@ export const ProcedureModal: React.FC<ProcedureModalProps> = ({
     const t = setTimeout(() => searchInputRef.current?.focus(), 60);
     return () => clearTimeout(t);
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    const unwrapRows = (response: any) => {
+      const value = response?.data?.data ?? response?.data ?? response?.items ?? response;
+      return Array.isArray(value) ? value : [];
+    };
+    const loadSuggestions = async () => {
+      setSuggestedProcedures([]);
+      setAncAttendanceTariff(null);
+      setSuggestionsLoading(true);
+      try {
+        // ANC/PNC attendance uses OPDC02A as its attendance tariff. This is shown
+        // separately and is never substituted for a procedure-specific tariff.
+        if (['antenatal', 'postnatal'].includes(String(attendanceType || '').toLowerCase()) && patientId) {
+          try {
+            const ancLookup = await lookupGDRGByAge({ gdrgCode: 'OPDC02A', patientId, attendanceDate });
+            if (!cancelled && ancLookup?.tariff) setAncAttendanceTariff(ancLookup.tariff);
+          } catch {
+            // Keep the procedure picker usable if the informational ANC lookup fails.
+          }
+        }
+
+        const diagnosisIds = Array.from(new Set((diagnoses || []).map((row: any) =>
+          row?.diagnosisId || row?.Diagnosis?.id || row?.diagnosis?.id
+        ).filter((id: any) => typeof id === 'string' && id.trim())));
+        if (!diagnosisIds.length) return;
+
+        const diagnosisLinks = await Promise.all(diagnosisIds.map(async (id: string) => {
+          try {
+            return unwrapRows(await getGDRGByDiagnosis(id))
+              .filter((link: any) => link?.isActive !== false)
+              .map((link: any) => ({ ...link, sourceDiagnosisId: id }));
+          } catch {
+            return [];
+          }
+        }));
+        const tariffLinks = diagnosisLinks.flat();
+        const ageCheckedLinks = await Promise.all(tariffLinks.map(async (link: any) => {
+          // Never show an age-sensitive tariff suggestion when the patient identity is
+          // unavailable; otherwise adult and child tariff families could be mixed.
+          if (!link.gdrgCode || !patientId) return null;
+          try {
+            const lookup = await lookupGDRGByAge({ gdrgCode: link.gdrgCode, patientId, attendanceDate });
+            // A tariff is eligible only when the tariff manual has a matching active
+            // record for this patient's completed age on the date of attendance.
+            if (!lookup?.tariff) return null;
+            if (link.ageSplit && lookup.ageSplit && link.ageSplit !== lookup.ageSplit) return null;
+            return { ...link, ageCheckedTariff: lookup.tariff, ageSplit: lookup.ageSplit };
+          } catch {
+            return null;
+          }
+        }));
+        const eligibleLinks = ageCheckedLinks.filter(Boolean) as any[];
+        const tariffCodes = Array.from(new Set(eligibleLinks.map((link: any) => link.gdrgCode).filter(Boolean)));
+        const procedureGroups = await Promise.all(tariffCodes.map(async (code: string) => {
+          try {
+            const rows = unwrapRows(await getProceduresByGDRG(code));
+            const link = eligibleLinks.find((item: any) => item.gdrgCode === code);
+            return rows.map((procedure: any) => ({
+              ...procedure,
+              matchedGdrgCode: code,
+              matchedGdrgDescription: link?.description,
+              isSuggestedPrimary: Boolean(procedure.isPrimary),
+            }));
+          } catch {
+            return [];
+          }
+        }));
+        if (cancelled) return;
+        const byId = new Map<string, any>();
+        for (const linked of procedureGroups.flat()) {
+          const catalogueMatch = procedures.find((item: any) =>
+            (linked.id && item.id === linked.id) ||
+            (linked.code && (item.procedureCode === linked.code || item.code === linked.code))
+          );
+          if (!catalogueMatch) continue;
+          const key = String(catalogueMatch.id || linked.code);
+          const existing = byId.get(key);
+          if (existing) {
+            existing.matchedGdrgCodes = Array.from(new Set([...(existing.matchedGdrgCodes || []), linked.matchedGdrgCode]));
+            existing.isSuggestedPrimary = existing.isSuggestedPrimary || linked.isSuggestedPrimary;
+          } else {
+            byId.set(key, {
+              ...catalogueMatch,
+              matchedGdrgCodes: [linked.matchedGdrgCode],
+              isSuggestedPrimary: linked.isSuggestedPrimary,
+            });
+          }
+        }
+        setSuggestedProcedures(Array.from(byId.values()).sort((a, b) =>
+          Number(b.isSuggestedPrimary) - Number(a.isSuggestedPrimary) || String(a.name || '').localeCompare(String(b.name || ''))
+        ));
+      } finally {
+        if (!cancelled) setSuggestionsLoading(false);
+      }
+    };
+    void loadSuggestions();
+    return () => { cancelled = true; };
+  }, [isOpen, diagnoses, procedures, patientId, attendanceDate, attendanceType]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -134,6 +243,42 @@ export const ProcedureModal: React.FC<ProcedureModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4" style={{ scrollbarWidth: 'thin' }}>
+          {ancAttendanceTariff && (
+            <div className="rounded-lg border border-[var(--icon-green-text)]/30 bg-[var(--icon-green-bg)]/30 px-3 py-2">
+              <p className="text-[11px] font-semibold text-[var(--text-primary)]">ANC/PNC attendance tariff: OPDC02A</p>
+              <p className="text-[10px] text-[var(--text-secondary)]">Antenatal/postnatal attendance tariff. Any separately performed procedure below keeps its own applicable procedure G-DRG.</p>
+            </div>
+          )}
+          {diagnoses.length > 0 && (
+            <section className="rounded-lg border border-[var(--icon-cyan-text)]/30 bg-[var(--icon-cyan-bg)]/30 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">Suggested from recorded diagnoses</p>
+                  <p className="text-[10px] text-[var(--text-secondary)]">Based on recorded diagnosis links and the age-appropriate tariff valid on the attendance date. Suggestions only; clinician selection is required.</p>
+                </div>
+                {suggestionsLoading && <span className="text-[10px] text-[var(--text-secondary)]">Checking…</span>}
+              </div>
+              {!suggestionsLoading && suggestedProcedures.length === 0 && (
+                <p className="text-[11px] text-[var(--text-secondary)]">No tariff-linked procedure suggestions are configured for the recorded diagnoses. You can still search the full procedure catalogue below.</p>
+              )}
+              {suggestedProcedures.length > 0 && (
+                <div className="space-y-1.5">
+                  {suggestedProcedures.slice(0, 8).map((procedure: any) => (
+                    <button type="button" key={procedure.id} onClick={() => handleSelect(procedure)}
+                      className="w-full rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-left hover:border-[var(--icon-cyan-text)] transition-colors">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-primary)]">{procedure.name}</span>
+                        {procedure.isSuggestedPrimary && <span className="text-[9px] rounded px-1.5 py-0.5 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]">Primary tariff link</span>}
+                      </span>
+                      <span className="block mt-0.5 text-[10px] text-[var(--text-secondary)]">
+                        {procedure.procedureCode || procedure.code || 'Procedure'} · Related tariff: {(procedure.matchedGdrgCodes || []).join(', ')}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
               Procedure
