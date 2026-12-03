@@ -2639,7 +2639,7 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-cyan-bg)] px-4 py
         attendanceId={selectedAttendanceId} labTests={labTestTemplates} canAdd={canAddEntries}
         userId={user?.id} userName={user?.fullName} />
     <ProcedureModal isOpen={modalType === 'procedure'} onClose={() => setModalType(null)} onSuccess={afterModal}
-        attendanceId={selectedAttendanceId} procedures={procedureTemplates} canAdd={canAddEntries}
+        attendanceId={selectedAttendanceId} procedures={procedureTemplates} diagnoses={diagnosesList} canAdd={canAddEntries}
         userId={user?.id} userName={user?.fullName} />
     <MedicationModal isOpen={modalType === 'medication'} onClose={() => setModalType(null)} onSuccess={afterMedicationPrescribed}
         attendanceId={selectedAttendanceId} stockItems={stockItems} canAdd={canAddEntries}
