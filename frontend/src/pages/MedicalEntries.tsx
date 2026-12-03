@@ -682,7 +682,7 @@ const [showDetentionModal, setShowDetentionModal] = useState(false);
 // Bed/Ward selection modal state
 const [showBedWardModal, setShowBedWardModal] = useState(false);
 const [pendingAdmissionType, setPendingAdmissionType] = useState<'day_surgery' | 'detention' | 'ipd' | null>(null);
-const [detentionHours, setDetentionHours] = useState(24);
+const detentionHours = 24;
 const [detentionReason, setDetentionReason] = useState('');
 const [isProcessing, setIsProcessing] = useState(false);
 const [admissionNotes, setAdmissionNotes] = useState('');
@@ -1437,7 +1437,6 @@ success('Detained', `Patient placed under observation for ${detentionHours} hour
 await refreshAttendance(selectedAttendanceId);
 setShowBedWardModal(false);
 setPendingAdmissionType(null);
-setDetentionHours(24);
 setDetentionReason('');
 } catch (err: any) {
 toastError('Detention Failed', err.response?.data?.message || err.message);
@@ -1723,21 +1722,9 @@ onAdmissionSourceChange={setSelectedAdmissionSource}
 </button>
 </div>
 <div className="p-5 space-y-4">
-<div>
-<label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-Expected Observation Period (hours)
-</label>
-<select
-value={detentionHours}
-onChange={(e) => setDetentionHours(parseInt(e.target.value))}
-className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-sm"
->
-<option value={12}>12 hours (Half day)</option>
-<option value={24}>24 hours (1 day)</option>
-<option value={36}>36 hours (1.5 days)</option>
-<option value={48}>48 hours (2 days)</option>
-<option value={72}>72 hours (3 days)</option>
-</select>
+<div className="rounded-lg border border-[var(--icon-orange-text)] bg-[var(--icon-orange-bg)] px-3 py-3">
+<p className="text-xs font-semibold text-[var(--icon-orange-text)]">24-hour observation period</p>
+<p className="mt-1 text-xs text-[var(--text-secondary)]">This detention is automatically completed after 24 hours. The admission is closed and the assigned bed is released.</p>
 </div>
 <div>
 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
