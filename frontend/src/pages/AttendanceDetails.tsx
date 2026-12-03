@@ -747,7 +747,8 @@ export default function AttendanceDetails() {
     const modeMap: Record<PaymentMode, string> = {
       'cash': 'Cash',
       'nhis': 'NHIS',
-      'private_insurance': 'Private Insurance'
+      'private_insurance': 'Private Insurance',
+      'corporate': 'Corporate'
     };
     return modeMap[mode] || 'Cash';
   };
