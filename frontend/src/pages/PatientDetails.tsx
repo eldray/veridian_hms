@@ -843,8 +843,8 @@ export default function PatientDetails() {
       </div>
 
       {deleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--bg-card)] rounded-xl p-5 max-w-sm w-full border border-[var(--border-color)]">
+        <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-[var(--bg-card)] rounded-xl p-4 sm:p-5 max-w-sm w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]">
             <div className="flex items-center gap-3 mb-4"><div className="w-9 h-9 bg-[var(--icon-red-bg)] rounded-lg flex items-center justify-center"><Trash2 className="w-4 h-4 text-[var(--icon-red-text)]" /></div><div><h3 className="text-sm font-bold text-[var(--text-primary)]">Delete Patient</h3><p className="text-[11px] text-[var(--text-tertiary)]">This action cannot be undone.</p></div></div>
             <p className="text-xs text-[var(--text-secondary)] mb-4">Are you sure you want to delete <strong className="text-[var(--text-primary)]">{getPatientFullName(patient)}</strong>? All patient records and visits will be permanently removed.</p>
             <div className="flex gap-2"><Button variant="dangerSoft" className="flex-1" onClick={handleDeletePatient}>Delete</Button><Button variant="secondary" className="flex-1" onClick={() => setDeleteConfirm(false)}>Cancel</Button></div>
@@ -852,8 +852,8 @@ export default function PatientDetails() {
         </div>
       )}
       {showMedicalDetails && selectedAttendance && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => { setShowMedicalDetails(false); setSelectedAttendance(null); }}>
-          <div className="bg-[var(--bg-card)] rounded-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-[var(--border-color)] shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto overscroll-contain" onClick={() => { setShowMedicalDetails(false); setSelectedAttendance(null); }}>
+          <div className="bg-[var(--bg-card)] rounded-xl max-w-4xl w-full max-h-[calc(100dvh-1.5rem)] overflow-hidden flex flex-col min-h-0 border border-[var(--border-color)] shadow-2xl" onClick={e => e.stopPropagation()}>
             {/* ===== HEADER ===== */}
             <div className="shrink-0 border-b border-[var(--border-color)]">
               <div className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5">

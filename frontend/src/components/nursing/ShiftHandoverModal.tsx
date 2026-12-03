@@ -151,11 +151,11 @@ export const ShiftHandoverModal: React.FC<ShiftHandoverModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-3xl max-h-[90vh] flex flex-col border border-[var(--border-color)] shadow-xl">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] flex flex-col min-h-0 border border-[var(--border-color)] shadow-xl">
 
         {/* ── Header ───────────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-color)] bg-[var(--bg-main)] rounded-t-xl flex-shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-[var(--border-color)] bg-[var(--bg-main)] rounded-t-xl flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-[var(--icon-orange-bg)] rounded-lg flex items-center justify-center">
               <Send className="w-4 h-4 text-[var(--icon-orange-text)]" />
@@ -186,7 +186,7 @@ export const ShiftHandoverModal: React.FC<ShiftHandoverModalProps> = ({
         </div>
 
         {/* ── Scrollable body ───────────────────────────────────────────────── */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
 
           {/* Summary strip */}
           <div className="grid grid-cols-3 gap-3">

@@ -90,9 +90,9 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
   const SelectedIcon = SENIORITY_OPTIONS.find((opt) => opt.value === formData.seniority)?.icon || User;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-6 border-b border-[var(--border-color)]">
+    <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain">
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[var(--border-color)]">
           <div>
             <h2 className="text-lg font-bold text-[var(--text-primary)]">Register New User</h2>
             <p className="text-[var(--text-secondary)] text-sm">Add a new staff member to the system</p>
@@ -105,7 +105,7 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-5 sm:space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Username *</label>
@@ -149,7 +149,7 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
               <SelectedIcon className="w-4 h-4 inline mr-2" />
               Seniority Level *
             </label>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {SENIORITY_OPTIONS.map((option) => {
                 const Icon = option.icon;
                 return (

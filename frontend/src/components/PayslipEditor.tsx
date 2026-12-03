@@ -168,8 +168,8 @@ export default function PayslipEditor({ payslipId, onClose, onSaved }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl border border-[var(--border-color)] max-h-[90vh] overflow-hidden flex flex-col">
+    <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl border border-[var(--border-color)] max-h-[calc(100dvh-1.5rem)] overflow-hidden flex flex-col min-h-0">
         <div className="bg-[var(--bg-main)] px-5 py-3.5 border-b border-[var(--border-color)] flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2">
             <DollarSign className="w-4 h-4 text-[var(--icon-cyan-text)]" />
@@ -356,7 +356,7 @@ const LineRow: React.FC<{
 
   return (
     <div className="px-4 py-3 bg-[var(--icon-cyan-bg)] space-y-2">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-0.5">Category</label>
           <select
