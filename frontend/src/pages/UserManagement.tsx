@@ -575,7 +575,7 @@ export default function UserManagement() {
             <button onClick={handleRunPayroll} disabled={payrollRunning} className="flex items-center gap-2 px-4 py-2 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-lg hover:opacity-90 text-sm font-medium disabled:opacity-50 ml-auto"><Play className={`w-4 h-4 ${payrollRunning ? 'animate-pulse' : ''}`} />{payrollRunning ? 'Running…' : `Run Payroll for ${payrollMonth}/${payrollYear}`}</button>
           </div>
           {allPayslips?.totals && (
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               {[
                 { label: 'Payslips', value: allPayslips.totals.count },
                 { label: 'Total Gross', value: formatCedis(allPayslips.totals.gross + allPayslips.totals.deductions > 0 ? allPayslips.totals.gross : 0) },
@@ -794,8 +794,8 @@ export default function UserManagement() {
       {showRegisterModal && (<UserRegistrationModal onClose={() => setShowRegisterModal(false)} onSuccess={handleRegisterSuccess} />)}
       {editingUser && (<UserEditModal user={editingUser} onClose={() => setEditingUser(null)} onSave={handleEditUser} isLoading={isLoading} />)}
       {deactivatingUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setDeactivatingUser(null)}>
-          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-md border border-[var(--border-color)]" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain" onClick={() => setDeactivatingUser(null)}>
+          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]" onClick={(e) => e.stopPropagation()}>
             <div className="p-6">
               <div className="flex items-center gap-3 mb-4"><div className="w-10 h-10 bg-[var(--icon-red-bg)] rounded-xl flex items-center justify-center"><AlertTriangle className="w-5 h-5 text-[var(--icon-red-text)]" /></div><div><h3 className="text-lg font-bold text-[var(--text-primary)]">Deactivate User</h3><p className="text-xs text-[var(--text-secondary)]">The user will lose access</p></div><button onClick={() => setDeactivatingUser(null)} className="ml-auto p-1.5 rounded-lg hover:bg-[var(--bg-main)]"><X className="w-4 h-4 text-[var(--text-secondary)]" /></button></div>
               <p className="text-sm text-[var(--text-primary)] mb-6">Deactivate <strong>{deactivatingUser.fullName}</strong>?</p>
@@ -808,8 +808,8 @@ export default function UserManagement() {
         </div>
       )}
       {issuedResetCode && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[60]" onClick={() => setIssuedResetCode(null)}>
-          <div className="bg-[var(--bg-card)] rounded-xl p-6 w-full max-w-md border border-[var(--border-color)]" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-[60] overflow-y-auto overscroll-contain" onClick={() => setIssuedResetCode(null)}>
+          <div className="bg-[var(--bg-card)] rounded-xl p-4 sm:p-6 w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">One-time reset code</h3>
             {issuedResetCode.username && <p className="text-sm font-medium text-[var(--text-primary)] mb-2">For account @{issuedResetCode.username}</p>}
             <p className="text-sm text-[var(--text-secondary)] mb-4">Give this code only to the staff member after verifying their identity. It expires at {new Date(issuedResetCode.expiresAt).toLocaleTimeString()}.</p>
@@ -821,8 +821,8 @@ export default function UserManagement() {
         </div>
       )}
       {resettingUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setResettingUser(null)}>
-          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-md border border-[var(--border-color)]" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain" onClick={() => setResettingUser(null)}>
+          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]" onClick={(e) => e.stopPropagation()}>
             <div className="p-6">
               <div className="flex items-center gap-3 mb-4"><div className="w-10 h-10 bg-[var(--icon-orange-bg)] rounded-xl flex items-center justify-center"><KeyRound className="w-5 h-5 text-[var(--icon-orange-text)]" /></div><div><h3 className="text-lg font-bold text-[var(--text-primary)]">Reset password</h3><p className="text-xs text-[var(--text-secondary)]">{resettingUser.fullName} · @{resettingUser.username}</p></div><button onClick={() => setResettingUser(null)} className="ml-auto p-1.5 rounded-lg hover:bg-[var(--bg-main)]"><X className="w-4 h-4 text-[var(--text-secondary)]" /></button></div>
               <label htmlFor="admin-new-password" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">New password</label>
@@ -842,10 +842,10 @@ export default function UserManagement() {
         </div>
       )}
       {showApprovalModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"><div className="bg-[var(--bg-card)] rounded-xl p-6 w-full max-w-md"><h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">Approve Leave Request</h3><p className="text-sm text-[var(--text-secondary)] mb-4">Are you sure you want to approve this leave request?</p><div className="flex gap-3"><button onClick={handleApproveLeave} className="flex-1 px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg hover:opacity-90">Yes, Approve</button><button onClick={() => setShowApprovalModal(false)} className="flex-1 px-4 py-2 border border-[var(--border-color)] rounded-lg">Cancel</button></div></div></div>
+        <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain"><div className="bg-[var(--bg-card)] rounded-xl p-4 sm:p-6 w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain"><h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">Approve Leave Request</h3><p className="text-sm text-[var(--text-secondary)] mb-4">Are you sure you want to approve this leave request?</p><div className="flex gap-3"><button onClick={handleApproveLeave} className="flex-1 px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg hover:opacity-90">Yes, Approve</button><button onClick={() => setShowApprovalModal(false)} className="flex-1 px-4 py-2 border border-[var(--border-color)] rounded-lg">Cancel</button></div></div></div>
       )}
       {showRejectionModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"><div className="bg-[var(--bg-card)] rounded-xl p-6 w-full max-w-md"><h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">Reject Leave Request</h3><p className="text-sm text-[var(--text-secondary)] mb-4">Please provide a reason for rejection:</p><textarea value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} rows={3} className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-sm mb-4" placeholder="Reason for rejection..." /><div className="flex gap-3"><button onClick={handleRejectLeave} className="flex-1 px-4 py-2 bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] rounded-lg hover:opacity-90">Yes, Reject</button><button onClick={() => setShowRejectionModal(false)} className="flex-1 px-4 py-2 border border-[var(--border-color)] rounded-lg">Cancel</button></div></div></div>
+        <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain"><div className="bg-[var(--bg-card)] rounded-xl p-4 sm:p-6 w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain"><h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">Reject Leave Request</h3><p className="text-sm text-[var(--text-secondary)] mb-4">Please provide a reason for rejection:</p><textarea value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} rows={3} className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-sm mb-4" placeholder="Reason for rejection..." /><div className="flex gap-3"><button onClick={handleRejectLeave} className="flex-1 px-4 py-2 bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] rounded-lg hover:opacity-90">Yes, Reject</button><button onClick={() => setShowRejectionModal(false)} className="flex-1 px-4 py-2 border border-[var(--border-color)] rounded-lg">Cancel</button></div></div></div>
       )}
     </div>
   );
