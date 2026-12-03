@@ -2641,7 +2641,7 @@ className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-cyan-bg)] px-4 py
     <ProcedureModal isOpen={modalType === 'procedure'} onClose={() => setModalType(null)} onSuccess={afterModal}
         attendanceId={selectedAttendanceId} procedures={procedureTemplates} diagnoses={diagnosesList}
         patientId={selectedPatient?.id || selectedPatientId}
-        attendanceDate={(currentAttendance as any)?.attendanceDate || (currentAttendance as any)?.date || (currentAttendance as any)?.createdAt}
+        attendanceDate={(currentAttendance as any)?.dateTime || (currentAttendance as any)?.attendanceDate || (currentAttendance as any)?.date || (currentAttendance as any)?.createdAt}
         attendanceType={(currentAttendance as any)?.attendanceType || 'opd'} canAdd={canAddEntries}
         userId={user?.id} userName={user?.fullName} />
     <MedicationModal isOpen={modalType === 'medication'} onClose={() => setModalType(null)} onSuccess={afterMedicationPrescribed}
