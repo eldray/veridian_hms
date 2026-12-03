@@ -1532,6 +1532,10 @@ export interface Appointment {
   appointmentNumber: string;
   patientId: string;
   doctorId?: string;
+  /** The server calls the assigned practitioner the clinician (doctorId is the old name). */
+  clinicianId?: string | null;
+  clinicianRole?: string | null;
+  clinician?: { id: string; fullName: string; role?: string; phone?: string | null; email?: string | null } | null;
   departmentId?: string;
   title: string;
   description?: string;

@@ -119,7 +119,7 @@ const DelBtn: React.FC<{ onClick: () => void }> = ({ onClick }) => (
   </button>
 );
 
-const TH: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+const TH: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
   <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] whitespace-nowrap">{children}</th>
 );
 const TD: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (

@@ -202,7 +202,7 @@ className="px-3 py-2 text-left font-semibold text-[var(--text-tertiary)] whitesp
 <tbody className="divide-y divide-[var(--border-color)]">{children}</tbody>
 </table>
 );
-const Td: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
+const Td: React.FC<{ children?: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
 <td className={`px-3 py-2 text-[var(--text-secondary)] break-words ${className}`}>{children}</td>
 );
 const TdPrimary: React.FC<{ children: React.ReactNode }> = ({ children }) => (
