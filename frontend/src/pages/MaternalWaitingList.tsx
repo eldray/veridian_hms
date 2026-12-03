@@ -152,7 +152,7 @@ export default function MaternalWaitingList() {
     if (!searchQuery) return source;
     const lower = searchQuery.toLowerCase();
     return source.filter(patient =>
-      patient.patient?.name?.toLowerCase().includes(lower) ||
+      getPatientName(patient).toLowerCase().includes(lower) ||
       patient.patient?.folderNumber?.toLowerCase().includes(lower) ||
       (patient.attendanceNumber || '').toLowerCase().includes(lower) ||
       patient.complaints?.toLowerCase().includes(lower),
@@ -242,8 +242,9 @@ export default function MaternalWaitingList() {
   // One header for the whole screen, so the loading branch and the queue open identically.
   const queueHeader = (
     <PageHeader
-      title="Maternal Health Queue"
-      subtitle="Antenatal · Delivery · Postnatal waiting patients"
+      title="Maternal Health"
+      subtitle="Waiting list for Antenatal, Delivery and Postnatal services"
+      meta={`${stats.total} ${view === 'pending' ? 'pending' : view === 'in_progress' ? 'in progress' : 'completed'} · ${stats.highRisk} high risk`}
       icon={Baby}
       accent="green"
       backTo="/dashboard"
@@ -256,16 +257,13 @@ export default function MaternalWaitingList() {
         </>
       )}
       tabs={(
-        <div className="space-y-3">
-          <WorklistViewControls department="maternal" />
-          <Tabs
-            tabs={VISIT_TABS.map(tab => ({ ...tab, count: getVisitTabCount(tab.key) }))}
-            active={activeVisitType}
-            onChange={(key) => setActiveVisitType(key as 'all' | 'antenatal' | 'delivery' | 'postnatal')}
-            accent="green"
-            aria-label="Visit type"
-          />
-        </div>
+        <Tabs
+          tabs={VISIT_TABS.map(tab => ({ ...tab, count: getVisitTabCount(tab.key) }))}
+          active={activeVisitType}
+          onChange={(key) => setActiveVisitType(key as 'all' | 'antenatal' | 'delivery' | 'postnatal')}
+          accent="green"
+          aria-label="Visit type"
+        />
       )}
     />
   );
@@ -283,22 +281,26 @@ export default function MaternalWaitingList() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-4 sm:p-6">
       {queueHeader}
+
+      <Card>
+        <WorklistViewControls department="maternal" />
+      </Card>
 
       {/* ── Stats ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard label={view === 'pending' ? "Pending" : view === 'in_progress' ? "In Progress" : "Completed"} value={stats.total} icon={Users} accent="cyan" />
-        <StatCard label="High Risk" value={stats.highRisk} icon={AlertTriangle} accent="red" />
-        <StatCard label="Urgent" value={stats.urgent} icon={AlertCircle} accent="orange" />
-        <StatCard label="Completed" value={stats.recentCompleted} icon={CheckCircle} accent="purple" />
+        <StatCard label={view === 'pending' ? "Pending" : view === 'in_progress' ? "In Progress" : "Completed"} value={stats.total} icon={Users} accent="cyan" hint="Patients in this worklist" />
+        <StatCard label="High Risk" value={stats.highRisk} icon={AlertTriangle} accent="red" hint="Requires priority attention" />
+        <StatCard label="Urgent" value={stats.urgent} icon={AlertCircle} accent="orange" hint="Urgent or STAT patients" />
+        <StatCard label="Completed" value={stats.recentCompleted} icon={CheckCircle} accent="purple" hint="Completed in this view" />
       </div>
 
       {/* ── Search + view toggle ── */}
       <Card>
-        <div className="flex flex-col lg:flex-row gap-3 items-center justify-between">
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
           <SearchInput
-            className="w-full"
+            className="flex-1"
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder="Search by patient name, folder number, or attendance number…"
