@@ -1652,8 +1652,8 @@ export default function PatientBillingItems() {
 
       {/* ── Add Service Modal ─────────────────────────────────────── */}
       {showAddServiceModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-[var(--bg-card)] rounded-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto border border-[var(--border-color)]">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+          <div className="bg-[var(--bg-card)] rounded-xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]">
             <div className="sticky top-0 bg-[var(--bg-card)] border-b border-[var(--border-color)] px-5 py-3 flex justify-between items-center z-10">
               <h3 className="font-bold text-lg">Add Miscellaneous Charge</h3>
               <Button
@@ -1740,10 +1740,10 @@ export default function PatientBillingItems() {
 
       {/* ── Payment Modal ─────────────────────────────────────────── */}
       {isPaymentModalOpen && selectedBill && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-5">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+          <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-xl w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain">
+            <div className="p-4 sm:p-6">
+              <div className="flex items-center justify-between gap-3 mb-5">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 bg-[var(--icon-green-bg)] rounded-lg flex items-center justify-center">
                     <DollarSign className="w-5 h-5 text-[var(--icon-green-text)]" />
