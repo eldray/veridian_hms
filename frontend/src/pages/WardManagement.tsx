@@ -214,11 +214,11 @@ function ModalShell({
       <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="flex min-h-full items-center justify-center p-4">
         <div
-          className={`relative w-full ${maxWidth} rounded-2xl border overflow-hidden`}
+          className={`relative w-full ${maxWidth} max-h-[calc(100dvh-1.5rem)] rounded-2xl border overflow-hidden`}
           style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', boxShadow: 'var(--shadow-md)' }}
         >
           <div
-            className="sticky top-0 z-10 border-b px-6 py-4 flex items-center justify-between"
+            className="sticky top-0 z-10 border-b px-4 sm:px-6 py-4 flex items-center justify-between gap-3"
             style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -243,10 +243,10 @@ function ModalShell({
               <X className="w-5 h-5" />
             </button>
           </div>
-          <div className="max-h-[calc(90vh-140px)] overflow-y-auto">{children}</div>
+          <div className="max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain">{children}</div>
           {footer && (
             <div
-              className="sticky bottom-0 border-t px-6 py-4 flex justify-end gap-2"
+              className="sticky bottom-0 border-t px-4 sm:px-6 py-4 flex flex-wrap justify-end gap-2"
               style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}
             >
               {footer}
@@ -1194,7 +1194,7 @@ export default function WardManagement() {
         {selectedWard && (
           <div className="p-6 space-y-5">
             {/* Bed statistics */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="text-center p-3 rounded-xl border" style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)' }}>
                 <Bed className="w-5 h-5 mx-auto mb-1.5" style={{ color: 'var(--icon-cyan-text)' }} />
                 <p className="text-2xl font-bold" style={{ color: 'var(--icon-cyan-text)' }}>
@@ -1224,7 +1224,7 @@ export default function WardManagement() {
                 <Info className="w-4 h-4" style={{ color: 'var(--icon-cyan-text)' }} />
                 Basic Information
               </h3>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   { label: 'Location', value: selectedWard.location || 'Not specified' },
                   { label: 'Floor', value: selectedWard.floor || 'Not specified' },
@@ -1235,7 +1235,7 @@ export default function WardManagement() {
                     <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>{item.value}</p>
                   </div>
                 ))}
-                <div className="p-3 rounded-lg col-span-2" style={{ background: 'var(--bg-main)' }}>
+                <div className="p-3 rounded-lg sm:col-span-2" style={{ background: 'var(--bg-main)' }}>
                   <p className="text-[11px] mb-0.5" style={{ color: 'var(--text-tertiary)' }}>Tariff Code</p>
                   <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>{selectedWard.tariffCode || 'Not specified'}</p>
                 </div>
@@ -1248,7 +1248,7 @@ export default function WardManagement() {
                 <DollarSign className="w-4 h-4" style={{ color: 'var(--icon-cyan-text)' }} />
                 Pricing & Rates
               </h3>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   { label: 'Daily Cash Rate', value: formatCurrency(selectedWard.dailyCashRate), color: 'var(--icon-cyan-text)', bg: 'var(--icon-cyan-bg)' },
                   { label: 'Daily NHIS Rate', value: formatCurrency(selectedWard.dailyNHISRate), color: 'var(--icon-purple-text)', bg: 'var(--icon-purple-bg)' },
