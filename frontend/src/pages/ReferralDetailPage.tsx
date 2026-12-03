@@ -5,11 +5,14 @@ import { getReferralById } from '../api';
 import ReferralDetailModal from '../components/referral/ReferralDetailModal';
 import { Button, PageHeader } from '../components/ui';
 import { useToast } from '../store/toastStore';
+import { useHospitalStore } from '../store/hospitalStore';
+import { printReferral } from '../components/referral/printReferral';
 
 export default function ReferralDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { error: toastError } = useToast();
+  const { error: toastError, success } = useToast();
+  const { hospital } = useHospitalStore();
   const [referral, setReferral] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -29,6 +32,16 @@ export default function ReferralDetailPage() {
 
   useEffect(() => { void loadReferral(); }, [loadReferral]);
 
+  const handlePrint = () => {
+    try {
+      const hasForm = printReferral(referral, hospital);
+      success('Print ready', hasForm ? 'Referral form opened' : 'Referral letter opened');
+    } catch (error) {
+      console.error('Print error:', error);
+      toastError('Print failed', 'Could not generate the referral form');
+    }
+  };
+
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <PageHeader
@@ -46,7 +59,7 @@ export default function ReferralDetailPage() {
       {loading && !referral ? (
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--text-secondary)]">Loading referral…</div>
       ) : referral ? (
-        <ReferralDetailModal open referral={referral} onClose={() => navigate('/dashboard/referrals')} fullPage />
+        <ReferralDetailModal open referral={referral} onClose={() => navigate('/dashboard/referrals')} onPrint={handlePrint} fullPage />
       ) : (
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-8 text-center">
           <p className="font-semibold text-[var(--text-primary)]">Referral not available</p>
