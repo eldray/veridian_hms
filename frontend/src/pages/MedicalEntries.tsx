@@ -1493,8 +1493,8 @@ if (!selectedAttendanceId || !currentAttendance) return;
 try {
 await convertDetentionToIPD(selectedAttendanceId, {
 admissionType: 'emergency',
-decisionReason: 'Clinical deterioration requiring full admission',
-clinicalNotes: treatmentPlan || 'Patient requires continued care beyond observation period'
+decisionReason: treatmentPlan?.trim() || 'Continued inpatient treatment required after clinical review',
+clinicalNotes: treatmentPlan?.trim() || assessment?.trim() || 'Patient requires continued inpatient care following clinical assessment'
 });
 success('Converted', 'Patient converted to formal IPD admission');
 await refreshAttendance(selectedAttendanceId);
@@ -1603,8 +1603,14 @@ if (['completed', 'discharged', 'referred', 'absconded', 'expired', 'cancelled']
 return null;
 }
 if (category === 'ipd' && admissionType === 'detention_observation') {
+const admittedAt = currentAttendance?.Admission?.admissionDate ? new Date(currentAttendance.Admission.admissionDate).getTime() : NaN;
+const observationHours = Number.isFinite(admittedAt) ? Math.max(0, (Date.now() - admittedAt) / 3_600_000) : 0;
 return (
-<div className="flex gap-2">
+<div className="flex flex-col gap-2">
+<div className={`rounded-lg px-3 py-2 text-xs ${observationHours >= 48 ? 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]' : observationHours >= 24 ? 'bg-[var(--icon-orange-bg)] text-[var(--icon-orange-text)]' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'}`}>
+{observationHours >= 48 ? '48-hour limit reached: clinician must decide on formal IPD admission, discharge or transfer.' : observationHours >= 24 ? '24-hour clinical review due: document the patient’s progress and next plan.' : 'Observation period: clinical review is required at 24 hours. Formal IPD decision is due by 48 hours.'}
+</div>
+<div className="flex flex-wrap gap-2">
 <button
 onClick={handleConvertToIPD}
 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold
@@ -1624,6 +1630,7 @@ hover:bg-[var(--icon-green-text)] hover:text-[var(--icon-green-on-text)] transit
 <button type="button" onClick={handleReferPatient} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] transition-all">
 <ArrowRight className="w-3.5 h-3.5" /> Refer
 </button>
+</div>
 </div>
 );
 }
