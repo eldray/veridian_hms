@@ -631,7 +631,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
       )}
       {showSupplierModal && (
         <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-[60] overflow-y-auto overscroll-contain" onClick={() => setShowSupplierModal(false)}>
-          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-5xl max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden shadow-2xl border border-[var(--border-color)] onClick={event => event.stopPropagation()}>
+          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-5xl max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden shadow-2xl border border-[var(--border-color)]" onClick={event => event.stopPropagation()}>
             <div className="px-4 sm:px-5 py-4 border-b border-[var(--border-color)] flex items-center justify-between gap-3">
               <div><h2 className="text-lg font-bold text-[var(--text-primary)]">Supplier Management</h2><p className="text-xs text-[var(--text-secondary)] mt-1">Keep supplier contacts and purchase history in one place.</p></div>
               <div className="flex items-center gap-2">
