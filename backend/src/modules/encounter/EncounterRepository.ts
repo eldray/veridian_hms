@@ -3735,7 +3735,7 @@ async addProcedure(encounterId: string, data: any, userId: string) {
       vitalsCount: att?._count?.Vitals ?? 0,
       diagnosisCount: att?._count?.AttendanceDiagnosis ?? 0,
       lastVitalsAt: att?.Vitals?.[0]?.recordedAt ?? null,
-      readyForDecision: hours >= 24
+      readyForDecision: !a.dischargeDate && a.status !== 'cancelled' && hours >= 24
     };
   }
 
@@ -3843,7 +3843,8 @@ async addProcedure(encounterId: string, data: any, userId: string) {
         status: 'active',
         dischargeDate: null,
         admissionType: 'detention_observation',
-        admissionDate: { lte: new Date(Date.now() - hours * 3_600_000) }
+        admissionDate: { lte: new Date(Date.now() - hours * 3_600_000) },
+        attendance: { is: { status: 'admitted' } }
       }
     });
   }
