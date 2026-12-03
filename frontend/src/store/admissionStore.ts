@@ -148,6 +148,8 @@ export interface DetentionPatientWithDetails {
   diagnosisCount: number;
   lastVitalsAt?: string;
   readyForDecision: boolean;
+  requiresIPDDecision: boolean;
+  observationStage: 'within_observation_period' | 'clinical_review_due' | 'ipd_decision_required';
   status: string;
 }
 
@@ -179,7 +181,7 @@ interface AdmissionStore {
   // New state for detention
   detentionPatients: DetentionPatientWithDetails[];
   formalIPDPatients: Admission[];
-  detentionSummary: { totalDetention: number; readyForDecision: number; avgObservationHours: number } | null;
+  detentionSummary: { totalDetention: number; readyForDecision: number; requiresIPDDecision: number; avgObservationHours: number } | null;
   
   // Core Admission Operations
   getAdmissions: (filters?: { status?: 'active' | 'discharged'; wardId?: string; page?: number; limit?: number; admissionType?: string; excludeDetention?: boolean; admittedFrom?: string; admittedTo?: string }, options?: { silent?: boolean; alsoActive?: boolean }) => Promise<void>;
@@ -284,6 +286,8 @@ const transformDetentionPatient = (data: any): DetentionPatientWithDetails => ({
   diagnosisCount: data.diagnosisCount || 0,
   lastVitalsAt: data.lastVitalsAt,
   readyForDecision: data.readyForDecision || false,
+  requiresIPDDecision: data.requiresIPDDecision || false,
+  observationStage: data.observationStage || (Number(data.observationHours || 0) >= 48 ? 'ipd_decision_required' : Number(data.observationHours || 0) >= 24 ? 'clinical_review_due' : 'within_observation_period'),
   status: data.status || 'admitted'
 });
 
