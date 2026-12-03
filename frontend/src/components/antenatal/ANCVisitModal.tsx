@@ -113,7 +113,7 @@ export const ANCVisitModal: React.FC<ANCVisitModalProps> = ({
       params.set('reason', [reason, 'Danger signs recorded; specific signs not listed'].filter(Boolean).join('; '));
     }
     params.set('urgency', hasRecordedDangerSigns ? 'urgent' : 'routine');
-    navigate('/dashboard/referrals', { state: { referralContext: Object.fromEntries(params.entries()) } });
+    navigate('/dashboard/referrals/new', { state: { referralContext: Object.fromEntries(params.entries()) } });
     onClose();
   };
 

@@ -1592,7 +1592,7 @@ if (diagnosis) params.set('diagnosis', diagnosis);
 if (notes) params.set('notes', notes);
 if (treatmentPlan) params.set('treatment', treatmentPlan);
 params.set('reason', complaints || diagnosis || assessment || 'Clinical assessment requires referral');
-navigate('/dashboard/referrals', { state: { referralContext: Object.fromEntries(params.entries()), openCreateReferral: true } });
+navigate('/dashboard/referrals/new', { state: { referralContext: Object.fromEntries(params.entries()) } });
 };
 const getActionButtons = () => {
 const category = currentAttendance?.encounterCategory;

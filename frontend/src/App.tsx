@@ -81,6 +81,7 @@ const TaxSummary = lazy(() => import('./pages/TaxSummary'));
 const NursingPatientWorkspace = lazy(() => import('./pages/NursingPatientWorkspace'));
 const Referrals = lazy(() => import('./pages/Referrals'));
 const ReferralDetailPage = lazy(() => import('./pages/ReferralDetailPage'));
+const NewReferral = lazy(() => import('./pages/NewReferral'));
 const Estimates = lazy(() => import('./pages/Estimates'));
 const EstimateDetails = lazy(() => import('./pages/EstimateDetails'));
 const EstimateForm = lazy(() => import('./pages/EstimateForm'));
@@ -299,6 +300,7 @@ function App() {
           <Route path="corporate-accounts"           element={<Navigate to="/dashboard/insurance/corporate/accounts" replace />} />
           <Route path="corporate-accounts/:id"       element={<ProtectedRoute><CorporateAccounts /></ProtectedRoute>} />
           <Route path="reports"                     element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+          <Route path="referrals/new"                element={<ProtectedRoute><NewReferral /></ProtectedRoute>} />
           <Route path="referrals/:id"                element={<ProtectedRoute><ReferralDetailPage /></ProtectedRoute>} />
           <Route path="referrals"                   element={<ProtectedRoute><Referrals /></ProtectedRoute>} />
 

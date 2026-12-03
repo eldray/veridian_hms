@@ -1,62 +1,31 @@
 import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
-// src/pages/Referrals.tsx — consistent with Patients / Shift / Leave:
-// shared PageHeader + SearchInput + FilterSelect + Segmented + Pagination
-// from components/ui, no hard-coded Tailwind colours (all var(--*) tokens).
-//
-// AUTO-FILL — when a patient is picked, their register details automatically
-// fill every identity field in the referral form, so nobody re-types them:
-//   Part I: name, folder number, age, sex, contact, address, DOB, occupation,
-//           marital status, next of kin (only for keys the form actually has)
-//   Visit:  visit number / date / type (only for keys the form actually has)
-//   Part II: receiving facility + receiver name/title come from the hospital
-//            and the signed-in clinician (already done in resetForm/prefill).
-// Only keys already present in the part object are written, so this never
-// invents fields the form doesn't render. Switching patient re-fills the
-// identity keys with the NEW patient (old code only filled empty fields, so
-// it kept the previous patient's name). Clinical fields the user typed
-// (complaints, findings, diagnosis, reason…) are never overwritten.
-// Additional Notes now sits at the BOTTOM of the form, after Part I / Part II.
-import { useState, useEffect, useRef, useMemo } from 'react';
+// src/pages/Referrals.tsx — the referrals register (list, filters, print / send / accept).
+// Shared PageHeader + SearchInput + FilterSelect + Segmented + Pagination from components/ui,
+// var(--*) tokens only. Creating a referral is its own page: pages/NewReferral.tsx.
+import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../store/toastStore';
-import { usePatientStore } from '../store/patientStore';
-import { useAttendanceStore } from '../store/attendanceStore';
 import { useAuthStore } from '../store/authStore';
 import { useHospitalStore } from '../store/hospitalStore';
-import { PatientAttendanceSelector } from '../components/vitals/PatientAttendanceSelector';
 import { generatePDF, openPrintWindow } from '../utils/pdfGenerator';
 import { getPatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import SendDocumentModal from '../components/SendDocumentModal';
 import ReferralReportBackModal from '../components/referral/ReferralReportBackModal';
-import { ReferralPartFields } from '../components/referral/ReferralStructuredParts';
 import {
-  PART_I_SECTIONS,
-  PART_II_SECTIONS,
-  emptyPartI,
   emptyPartII,
-  missingRequired,
-  partHasContent,
-} from '../components/referral/referralForm';
-import type { ReferralPartI, ReferralPartII } from '../components/referral/referralForm';
+  partHasContent } from '../components/referral/referralForm';
 import {
   getReferrals,
-  createOutgoingReferral,
-  createIncomingReferral,
   updateReferralStatus,
-  getReferralStats,
-} from '../api';
+  getReferralStats } from '../api';
 import {
   ArrowLeft, Send, Printer, UserPlus, Clock, CheckCircle, XCircle, Activity,
-  RefreshCw, Building, Stethoscope, MessageSquare, AlertCircle,
-  ArrowUpRight, ArrowDownLeft, LayoutGrid, List,
-  X, Calendar, FileText, User, ClipboardList, Target,
-  Check, BadgeCheck, Hash, Eye,
-} from 'lucide-react';
+  RefreshCw, Building, Stethoscope, MessageSquare, ArrowUpRight, ArrowDownLeft, LayoutGrid, List,
+  X, Calendar, Check, Hash, Eye } from 'lucide-react';
 import {
-  Badge, Button, FilterSelect, INPUT, PageHeader,
-  Pagination, SearchInput, Segmented, TABLE_SHELL, TD, TH, TH_ROW, TR,
-} from '../components/ui';
+  Badge, Button, FilterSelect, PageHeader,
+  Pagination, SearchInput, Segmented, TABLE_SHELL, TD, TH, TH_ROW, TR } from '../components/ui';
 
 interface Referral {
   id: string;
@@ -92,8 +61,7 @@ const StatusBadge: React.FC<{ status: string; size?: 'sm' | 'md' }> = ({ status,
     pending:   { cls: 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]', Icon: Clock,       label: 'Pending' },
     accepted:  { cls: 'bg-[var(--icon-blue-bg)] text-[var(--icon-blue-text)]',     Icon: Check,       label: 'Accepted' },
     completed: { cls: 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]',   Icon: CheckCircle, label: 'Completed' },
-    cancelled: { cls: 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]',       Icon: XCircle,     label: 'Cancelled' },
-  };
+    cancelled: { cls: 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]',       Icon: XCircle,     label: 'Cancelled' } };
   const cfg = map[status] || map.pending;
   const Icon = cfg.Icon;
   return (
@@ -106,8 +74,7 @@ const UrgencyBadge: React.FC<{ urgency: string; size?: 'sm' | 'md' }> = ({ urgen
   const map: Record<string, { cls: string; label: string; dot: string }> = {
     routine: { cls: 'bg-[var(--bg-main)] text-[var(--text-secondary)] border border-[var(--border-color)]', label: 'Routine', dot: 'bg-[var(--text-tertiary)]' },
     urgent:  { cls: 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)] border border-[var(--icon-yellow-text)]/30', label: 'Urgent', dot: 'bg-[var(--icon-yellow-text)]' },
-    stat:    { cls: 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] border border-[var(--icon-red-text)]/30', label: 'STAT', dot: 'bg-[var(--icon-red-text)]' },
-  };
+    stat:    { cls: 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] border border-[var(--icon-red-text)]/30', label: 'STAT', dot: 'bg-[var(--icon-red-text)]' } };
   const cfg = map[urgency] || map.routine;
   return (
     <span className={`inline-flex items-center rounded-full font-bold ${cfg.cls} ${size === 'sm' ? 'px-2 py-0.5 text-[10px] gap-1' : 'px-2.5 py-1 text-xs gap-1.5'}`}>
@@ -162,29 +129,28 @@ export default function Referrals() {
   const navigate = useNavigate();
   const location = useLocation();
   const [urlSearchParams] = useSearchParams();
-  const searchParams = useMemo(() => {
-    const context = (location.state as { referralContext?: Record<string, string> } | null)?.referralContext;
-    if (!context) return urlSearchParams;
-    const params = new URLSearchParams();
-    Object.entries(context).forEach(([key, value]) => { if (typeof value === 'string') params.set(key, value); });
-    return params;
-  }, [location.state, urlSearchParams]);
   const { success, error: toastError } = useToast();
   const { hospital } = useHospitalStore();
   const { user } = useAuthStore();
-  const { patients, loadPatients } = usePatientStore();
-  const { attendances, getAttendances, getAttendance } = useAttendanceStore();
+
+  // Creating a referral now lives on its own page. Older links that still point here with a
+  // patient (router state or ?patientId=…) are forwarded there with the same context.
+  useEffect(() => {
+    const context = (location.state as { referralContext?: Record<string, string> } | null)?.referralContext
+      ?? (urlSearchParams.get('patientId') ? Object.fromEntries(urlSearchParams.entries()) : null);
+    if (context) navigate('/dashboard/referrals/new', { replace: true, state: { referralContext: context } });
+  }, [location.state, urlSearchParams, navigate]);
 
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [stats, setStats] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [showModal, setShowModal] = useState(false);
   const [showStats, setShowStats] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
-  const [filterType, setFilterType] = useState('all');
+  const [filterType, setFilterType] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('filter');
+    return requested === 'incoming' || requested === 'outgoing' ? requested : 'all';
+  });
   const [filterUrgency, setFilterUrgency] = useState('all');
-  const [referralType, setReferralType] = useState<'outgoing' | 'incoming'>('outgoing');
   const [printingId, setPrintingId] = useState<string | null>(null);
   const [showSendModal, setShowSendModal] = useState(false);
   const [sendReferral, setSendReferral] = useState<Referral | null>(null);
@@ -198,40 +164,13 @@ export default function Referrals() {
     const saved = localStorage.getItem('referralsPageSize');
     return saved ? parseInt(saved, 10) : 20;
   });
-  const [selectedPatientId, setSelectedPatientId] = useState('');
-  const [selectedPatientRecord, setSelectedPatientRecord] = useState<any>(null);
-  const [selectedAttendanceId, setSelectedAttendanceId] = useState('');
-  const [prefilledAttendance, setPrefilledAttendance] = useState<any>(null);
-  const [formData, setFormData] = useState({
-    referralReason: '', referralNotes: '',
-    referredToFacility: '', referredToDoctor: '', referredToDepartment: '',
-    referredFromFacility: '', referredFromDoctor: '',
-    urgency: 'routine' as 'routine' | 'urgent' | 'stat',
-  });
-  const [partI, setPartI] = useState<ReferralPartI>(() => emptyPartI());
-  const [partII, setPartII] = useState<ReferralPartII>(() => emptyPartII());
-  const [formErrors, setFormErrors] = useState<string[]>([]);
-  const [referralWizardStep, setReferralWizardStep] = useState(0);
-  const [referralSectionPage, setReferralSectionPage] = useState(0);
   const [acceptTarget, setAcceptTarget] = useState<Referral | null>(null);
   const [acceptPartII, setAcceptPartII] = useState<Record<string, string>>(() => emptyPartII());
   const [accepting, setAccepting] = useState(false);
-  const hasLoaded = useRef(false);
-  const lastAutoPatientId = useRef('');
-  const lastAutoAttendanceId = useRef('');
 
   useEffect(() => { localStorage.setItem('referralsViewMode', viewMode); }, [viewMode]);
   useEffect(() => { localStorage.setItem('referralsPageSize', String(pageSize)); }, [pageSize]);
 
-  const loadData = async (force = false) => {
-    if (!force && hasLoaded.current) return;
-    try {
-      setRefreshing(true);
-      await Promise.all([loadPatients(), getAttendances({ live: true, limit: 500 })]);
-      hasLoaded.current = true;
-    } catch (err: any) { toastError('Load failed', err.message); }
-    finally { setRefreshing(false); }
-  };
   const fetchReferrals = async () => {
     try {
       const params: any = {};
@@ -248,233 +187,8 @@ export default function Referrals() {
     try { const res = await getReferralStats(); setStats(res?.data || res); } catch { /* optional */ }
   };
 
-  const prefillKeyApplied = useRef('');
-  useEffect(() => {
-    const patientId = searchParams.get('patientId') || '';
-    const attendanceId = searchParams.get('attendanceId') || '';
-    const source = searchParams.get('source') || 'Clinical assessment';
-    if (!patientId) return;
-    const prefillKey = searchParams.toString();
-    if (prefillKeyApplied.current === prefillKey) return;
-    prefillKeyApplied.current = prefillKey;
-    lastAutoPatientId.current = '';
-    setSelectedPatientRecord(null);
-    setSelectedPatientId(patientId);
-    setSelectedAttendanceId(attendanceId);
-    setReferralType('outgoing');
-    setFormData({
-      referralReason: searchParams.get('reason') || '',
-      referralNotes: searchParams.get('notes') || '',
-      referredToFacility: searchParams.get('facility') || '',
-      referredToDoctor: '', referredToDepartment: '',
-      referredFromFacility: '', referredFromDoctor: '',
-      urgency: (['routine', 'urgent', 'stat'].includes(searchParams.get('urgency') || '')
-        ? searchParams.get('urgency') as 'routine' | 'urgent' | 'stat' : 'routine'),
-    });
-    // Clinical prefill (complaints / diagnosis / treatment) still comes from the
-    // navigation context; identity fields are filled by the patient effect below.
-    setPartI(emptyPartI({
-      clientName: searchParams.get('patientName') || '',
-      clinicName: source,
-      generalCondition: '',
-      patientComplaints: searchParams.get('complaints') || searchParams.get('reason') || '',
-      clinicalFindings: '',
-      diagnosis: searchParams.get('diagnosis') || '',
-      actionsTaken: searchParams.get('treatment') || '',
-      reasonForReferral: searchParams.get('reason') || '',
-      contactBackName: user?.fullName || '',
-      referrerName: user?.fullName || '',
-      referrerTitle: user?.role ? String(user.role).replace(/_/g, ' ') : '',
-    }));
-    setPartII(emptyPartII({
-      institutionName: hospital?.name || '',
-      receiverName: user?.fullName || '',
-      receiverTitle: user?.role ? String(user.role).replace(/_/g, ' ') : '',
-    }));
-    setFormErrors([]);
-    setReferralWizardStep(0);
-    setReferralSectionPage(0);
-    setShowModal(true);
-  }, [searchParams, user, hospital]);
-
-  useEffect(() => {
-    const requestedAttendanceId = searchParams.get('attendanceId');
-    const requestedPatientId = searchParams.get('patientId');
-    setPrefilledAttendance(null);
-    if (!requestedAttendanceId || !requestedPatientId) {
-      if (!requestedAttendanceId) setSelectedAttendanceId('');
-      return;
-    }
-    let cancelled = false;
-    getAttendance(requestedAttendanceId).then((visit: any) => {
-      if (cancelled) return;
-      const linkedPatient = visit?.patientId || visit?.patient?.id || visit?.patient?._id;
-      const linkedPatientId = typeof linkedPatient === 'object' ? linkedPatient.id || linkedPatient._id : linkedPatient;
-      if (String(linkedPatientId || '') !== requestedPatientId) {
-        setSelectedAttendanceId(''); setPrefilledAttendance(null);
-        toastError('Visit mismatch', 'The linked visit belongs to a different patient. Select the correct visit before submitting the referral.');
-        return;
-      }
-      setPrefilledAttendance(visit);
-    }).catch(() => {
-      if (cancelled) return;
-      setSelectedAttendanceId(''); setPrefilledAttendance(null);
-      toastError('Visit unavailable', 'The linked visit could not be loaded. Select the correct visit before submitting the referral.');
-    });
-    return () => { cancelled = true; };
-  }, [searchParams, getAttendance, toastError]);
-
-  // ── AUTO-FILL: patient → Part I identity fields ────────────────────────────
-  // Runs whenever the picked patient changes (including prefill). Identity keys
-  // are overwritten with the NEW patient; clinical keys are left alone.
-  const selectedPatient: any = useMemo(
-    () => patients.find((item: any) => String(item.id || item._id || '') === String(selectedPatientId))
-      ?? (String(selectedPatientRecord?.id || selectedPatientRecord?._id || '') === String(selectedPatientId) ? selectedPatientRecord : null),
-    [patients, selectedPatientId, selectedPatientRecord],
-  );
-  useEffect(() => {
-    if (!selectedPatientId || !selectedPatient) { lastAutoPatientId.current = ''; return; }
-    if (lastAutoPatientId.current === String(selectedPatientId)) return;
-    lastAutoPatientId.current = String(selectedPatientId);
-    const p = selectedPatient;
-    const dob = p.dateOfBirth || p.dob || p.birthDate || '';
-    const age = p.ageDisplay || p.age || ageFromDob(dob);
-    const contact = p.contact || p.phone || p.phoneNumber || p.telephone || p.mobile || '';
-    const address = p.address || p.residentialAddress || p.homeAddress || '';
-    const nok = p.nextOfKin || p.nextOfKinName || p.emergencyContactName || '';
-    const nokContact = p.nextOfKinContact || p.nextOfKinPhone || p.emergencyContact || '';
-    setPartI(prev => ({
-      ...prev,
-      ...onlyKnownKeys(prev as unknown as Record<string, unknown>, {
-        clientName: getPatientName(p), patientName: getPatientName(p), fullName: getPatientName(p),
-        folderNumber: p.folderNumber || p.folderNo || '', folderNo: p.folderNumber || '',
-        age: age !== '' && age != null ? (/^\d+(\.\d+)?$/.test(String(age).trim()) ? `${String(age).trim()} years` : String(age)) : '',
-        sex: (() => { const value = String(p.gender || p.sex || '').trim().toLowerCase(); return value ? value.charAt(0).toUpperCase() + value.slice(1) : ''; })(),
-        gender: (() => { const value = String(p.gender || p.sex || '').trim().toLowerCase(); return value ? value.charAt(0).toUpperCase() + value.slice(1) : ''; })(),
-        dateOfBirth: fmtDate(dob), dob: fmtDate(dob),
-        contact, phone: contact, phoneNumber: contact, telephone: contact,
-        address, residentialAddress: address, homeAddress: address,
-        occupation: p.occupation || '', maritalStatus: p.maritalStatus || '',
-        nextOfKin: nok, nextOfKinName: nok, nextOfKinContact: nokContact,
-        contactBackName: user?.fullName || '',
-        referrerName: user?.fullName || '',
-        referrerTitle: user?.role ? String(user.role).replace(/_/g, ' ') : '',
-      }),
-    }));
-  }, [selectedPatientId, selectedPatient, user]);
-
-  // ── AUTO-FILL: visit → Part I visit fields ─────────────────────────────────
-  const selectedAttendance = useMemo(
-    () => [...attendances, ...(prefilledAttendance ? [prefilledAttendance] : [])]
-      .find((a: any) => String(a.id || a._id) === selectedAttendanceId),
-    [attendances, prefilledAttendance, selectedAttendanceId],
-  );
-  useEffect(() => {
-    if (!selectedAttendanceId || !selectedAttendance) { lastAutoAttendanceId.current = ''; return; }
-    if (lastAutoAttendanceId.current === String(selectedAttendanceId)) return;
-    lastAutoAttendanceId.current = String(selectedAttendanceId);
-    const v = selectedAttendance;
-    setPartI(prev => ({
-      ...prev,
-      ...onlyKnownKeys(prev as unknown as Record<string, unknown>, {
-        attendanceNumber: v.attendanceNumber || '', visitNumber: v.attendanceNumber || '',
-        visitDate: fmtDate(v.dateTime || v.date), dateOfVisit: fmtDate(v.dateTime || v.date),
-        attendanceType: v.attendanceType || '', encounterCategory: v.encounterCategory || '',
-        clinicName: v.clinicName || v.clinic || '',
-      }),
-    }));
-  }, [selectedAttendanceId, selectedAttendance]);
-
-  // Reset the auto-fill trackers when the form is cleared, so picking the same
-  // patient again after a reset still fills.
-  const resetForm = () => {
-    lastAutoPatientId.current = '';
-    lastAutoAttendanceId.current = '';
-    setReferralWizardStep(0);
-    setReferralSectionPage(0);
-    setSelectedPatientId('');
-    setSelectedPatientRecord(null);
-    setSelectedAttendanceId('');
-    setFormData({
-      referralReason: '', referralNotes: '',
-      referredToFacility: '', referredToDoctor: '', referredToDepartment: '',
-      referredFromFacility: '', referredFromDoctor: '',
-      urgency: 'routine',
-    });
-    setPartI(emptyPartI({
-      contactBackName: user?.fullName || '',
-      referrerName: user?.fullName || '',
-      referrerTitle: user?.role ? String(user.role).replace(/_/g, ' ') : '',
-    }));
-    setPartII(emptyPartII({
-      institutionName: hospital?.name || '',
-      receiverName: user?.fullName || '',
-      receiverTitle: user?.role ? String(user.role).replace(/_/g, ' ') : '',
-    }));
-    setFormErrors([]);
-  };
-
-  useEffect(() => { if (showModal) void loadData(); }, [showModal]);
   useEffect(() => { fetchReferrals(); fetchStats(); }, [filterStatus, filterType]);
   useEffect(() => { setCurrentPage(1); }, [filterStatus, filterType, filterUrgency, searchQuery, pageSize]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedPatientId) { toastError('Error', 'Please select a patient'); return; }
-    if (referralType === 'outgoing' && searchParams.get('attendanceId') && !selectedAttendanceId) {
-      toastError('Visit required', 'Select and verify the visit for this clinical referral before submitting.');
-      return;
-    }
-    if (referralType === 'outgoing' && !formData.referredToFacility) {
-      toastError('Error', 'Please enter the facility to refer to'); return;
-    }
-    if (referralType === 'incoming' && !formData.referredFromFacility) {
-      toastError('Error', 'Please enter the facility that referred the patient'); return;
-    }
-    const sections = referralType === 'outgoing' ? PART_I_SECTIONS : PART_II_SECTIONS;
-    const values = referralType === 'outgoing' ? partI : partII;
-    const missing = missingRequired(sections, values as unknown as Record<string, string>);
-    if (missing.length) {
-      setFormErrors(missing);
-      toastError('Incomplete form', `Complete ${missing.length} required field${missing.length > 1 ? 's' : ''}`);
-      return;
-    }
-    setFormErrors([]);
-    const reason = referralType === 'outgoing' ? partI.reasonForReferral : partII.findings;
-    setIsLoading(true);
-    try {
-      if (referralType === 'outgoing') {
-        await createOutgoingReferral({
-          patientId: selectedPatientId,
-          attendanceId: selectedAttendanceId || undefined,
-          referralReason: reason,
-          referralNotes: formData.referralNotes,
-          urgency: formData.urgency,
-          referredToFacility: formData.referredToFacility,
-          referredToDoctor: formData.referredToDoctor,
-          referredToDepartment: formData.referredToDepartment,
-          structuredForm: { partI },
-        });
-        success('Success', 'Outgoing referral created');
-      } else {
-        await createIncomingReferral({
-          patientId: selectedPatientId,
-          attendanceId: selectedAttendanceId || undefined,
-          referralReason: reason,
-          referralNotes: formData.referralNotes,
-          urgency: formData.urgency,
-          referredFromFacility: formData.referredFromFacility,
-          referredFromDoctor: formData.referredFromDoctor,
-          structuredForm: { partII },
-        });
-        success('Success', 'Incoming referral recorded');
-      }
-      setShowModal(false);
-      resetForm();
-      setTimeout(() => { fetchReferrals(); fetchStats(); }, 500);
-    } catch (err: any) { toastError('Error', err.response?.data?.message || 'Failed to create referral'); }
-    finally { setIsLoading(false); }
-  };
 
   const openAcceptDialog = (referral: Referral) => {
     setAcceptTarget(referral);
@@ -565,13 +279,6 @@ export default function Referrals() {
   );
   useEffect(() => { if (currentPage > totalPages) setCurrentPage(totalPages); }, [currentPage, totalPages]);
 
-  const previewRefNo = useMemo(() => {
-    const prefix = referralType === 'outgoing' ? 'REF-OUT' : 'REF-IN';
-    const d = new Date();
-    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-    return `${prefix}-${ymd}-XXXX`;
-  }, [referralType]);
-
   const activeFilterCount =
     (filterStatus !== 'all' ? 1 : 0) + (filterType !== 'all' ? 1 : 0) +
     (filterUrgency !== 'all' ? 1 : 0) + (searchQuery ? 1 : 0);
@@ -600,9 +307,9 @@ export default function Referrals() {
         meta={<>{referrals.length} referrals loaded</>}
         actions={<>
           <Button icon={ArrowLeft} variant="secondary" onClick={goBack}>Back</Button>
-          <Button icon={RefreshCw} loading={refreshing} onClick={() => { loadData(true); fetchReferrals(); fetchStats(); }}>Refresh</Button>
+          <Button icon={RefreshCw} loading={refreshing} onClick={async () => { setRefreshing(true); await Promise.all([fetchReferrals(), fetchStats()]); setRefreshing(false); }}>Refresh</Button>
           <Button variant="secondary" icon={Activity} onClick={() => setShowStats(s => !s)}>{showStats ? 'Hide stats' : 'Stats'}</Button>
-          <Button variant="soft" accent="cyan" icon={UserPlus} onClick={() => { resetForm(); setShowModal(true); }}>New Referral</Button>
+          <Button variant="soft" accent="cyan" icon={UserPlus} onClick={() => navigate('/dashboard/referrals/new')}>New Referral</Button>
         </>} />
 
       {sendReferral && (
@@ -676,6 +383,9 @@ export default function Referrals() {
           <p className="text-xs text-[var(--text-tertiary)] mt-1 max-w-xs mx-auto">
             {activeFilterCount > 0 ? 'Try adjusting your filters or search query' : 'Create your first referral to get started'}
           </p>
+          {activeFilterCount === 0 && (
+            <div className="mt-4"><Button variant="soft" accent="cyan" icon={UserPlus} onClick={() => navigate('/dashboard/referrals/new')}>New referral</Button></div>
+          )}
         </div>
       ) : viewMode === 'table' ? (
         <>
@@ -768,271 +478,6 @@ export default function Referrals() {
           </div>
           <Pagination page={safePage} totalPages={totalPages} itemsPerPage={pageSize} totalItems={displayedReferrals.length} noun="referrals" onChange={setCurrentPage} />
         </>
-      )}
-
-      {/* ── CREATE REFERRAL MODAL ─────────────────────────────────────────── */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => { setShowModal(false); resetForm(); }} />
-          <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
-            <div className="relative bg-[var(--bg-card)] rounded-2xl w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden border border-[var(--border-color)] shadow-2xl">
-              {/* Header — bg-main, not the old slate gradient */}
-              <div className="px-4 sm:px-6 py-4 sm:py-5 bg-[var(--bg-main)] border-b border-[var(--border-color)] flex-shrink-0">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl bg-[var(--icon-cyan-bg)] flex items-center justify-center flex-shrink-0">
-                      <Send className="w-6 h-6 text-[var(--icon-cyan-text)]" />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="text-lg font-bold truncate text-[var(--text-primary)]">Create New Referral</h2>
-                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">Fill in referral details for {referralType === 'outgoing' ? 'external' : 'internal'} transfer</p>
-                    </div>
-                  </div>
-                  <button onClick={() => { setShowModal(false); resetForm(); }} className="p-1.5 hover:bg-[var(--bg-card)] rounded-lg transition-colors flex-shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)]" aria-label="Close"><X className="w-5 h-5" /></button>
-                </div>
-                <Segmented aria-label="Referral type" accent="cyan" value={referralType} onChange={(v) => { setReferralType(v as 'outgoing' | 'incoming'); setReferralSectionPage(0); }}
-                  options={[{ value: 'outgoing', label: 'Outgoing', icon: ArrowUpRight }, { value: 'incoming', label: 'Incoming', icon: ArrowDownLeft }]} />
-                <div className="mt-3 flex items-center gap-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg px-3 py-2">
-                  <Hash className="w-3.5 h-3.5 text-[var(--icon-cyan-text)] flex-shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider font-semibold">Preview Reference Number</p>
-                    <p className="text-sm font-mono font-bold text-[var(--text-primary)] truncate">{previewRefNo}</p>
-                  </div>
-                  <UrgencyBadge urgency={formData.urgency} />
-                </div>
-              </div>
-
-              <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5" style={{ scrollbarWidth: 'thin' }}>
-                <div className="sticky top-0 z-10 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 shadow-sm">
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                    <span className={referralWizardStep === 0 ? 'text-[var(--icon-cyan-text)]' : 'text-[var(--text-tertiary)]'}>1. Patient</span>
-                    <span className={referralWizardStep === 1 ? 'text-[var(--icon-cyan-text)]' : 'text-[var(--text-tertiary)]'}>2. Destination</span>
-                    <span className={referralWizardStep === 2 ? 'text-[var(--icon-cyan-text)]' : 'text-[var(--text-tertiary)]'}>3. Referral form</span>
-                  </div>
-                  <div className="mt-2 h-1.5 rounded-full bg-[var(--bg-main)] overflow-hidden">
-                    <div className="h-full rounded-full bg-[var(--icon-cyan-text)] transition-all" style={{ width: `${((referralWizardStep + 1) / 3) * 100}%` }} />
-                  </div>
-                  <p className="text-[10px] mt-1 text-[var(--text-secondary)]">Step {referralWizardStep + 1} of 3</p>
-                </div>
-                {referralWizardStep === 0 && (
-                  <>
-                {/* 1 — Patient: pick once, everything below auto-fills */}
-                <div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <User className="w-4 h-4 text-[var(--icon-cyan-text)]" />
-                    <h3 className="text-sm font-bold text-[var(--text-primary)]">Patient Information</h3>
-                    {selectedPatient && <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]">Details auto-filled from register</span>}
-                  </div>
-                  <div className="bg-[var(--bg-main)] rounded-xl p-4 border border-[var(--border-color)]">
-                    <PatientAttendanceSelector
-                      patients={patients}
-                      attendances={prefilledAttendance && !attendances.some((item: any) => String(item.id || item._id) === String(prefilledAttendance.id || prefilledAttendance._id))
-                        ? [...attendances, prefilledAttendance] : attendances}
-                      selectedPatientId={selectedPatientId}
-                      selectedAttendanceId={selectedAttendanceId}
-                      onPatientSelect={setSelectedPatientId}
-                      onPatientRecordSelect={setSelectedPatientRecord}
-                      onAttendanceSelect={setSelectedAttendanceId}
-                      onClearSelection={() => { setSelectedPatientId(''); setSelectedPatientRecord(null); setSelectedAttendanceId(''); }}
-                      autoSelectMostRecent={!searchParams.get('attendanceId')}
-                    />
-                  </div>
-                  {/* Auto-filled patient summary — read-only, so the desk can verify
-                      at a glance instead of re-typing name / folder / age / sex. */}
-                  {selectedPatient && (
-                    <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl px-4 py-3">
-                      <div><span className="text-[var(--text-tertiary)] block">Patient</span><b className="text-[var(--text-primary)]">{getPatientName(selectedPatient)}</b></div>
-                      <div><span className="text-[var(--text-tertiary)] block">Folder #</span><b className="text-[var(--text-primary)]">{getPatientFolderNumber(selectedPatient) || '—'}</b></div>
-                      <div><span className="text-[var(--text-tertiary)] block">Age / Sex</span><b className="text-[var(--text-primary)]">{(selectedPatient.ageDisplay || selectedPatient.age || ageFromDob(selectedPatient.dateOfBirth || selectedPatient.dob)) || '—'} · {selectedPatient.gender || selectedPatient.sex || '—'}</b></div>
-                      <div><span className="text-[var(--text-tertiary)] block">Contact</span><b className="text-[var(--text-primary)]">{selectedPatient.contact || selectedPatient.phone || selectedPatient.phoneNumber || '—'}</b></div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Current visit info */}
-                {selectedPatientId && selectedAttendance && (
-                  <div className="px-4 py-3 bg-[var(--icon-cyan-bg)]/50 border border-[var(--border-color)] rounded-lg">
-                    <p className="text-xs font-semibold text-[var(--icon-cyan-text)] mb-2 flex items-center gap-1.5"><Stethoscope className="w-3.5 h-3.5" /> Current Visit</p>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                      <div><span className="text-[var(--text-tertiary)] block">Visit #</span><b className="text-[var(--text-primary)]">{getAttendanceNumber(selectedAttendance) || '—'}</b></div>
-                      <div><span className="text-[var(--text-tertiary)] block">Date</span><b className="text-[var(--text-primary)]">{formatDate(selectedAttendance.dateTime)}</b></div>
-                      <div><span className="text-[var(--text-tertiary)] block">Type</span><b className="text-[var(--text-primary)] capitalize">{selectedAttendance.attendanceType}</b></div>
-                      <div><span className="text-[var(--text-tertiary)] block">Status</span><b className="text-[var(--text-primary)] capitalize">{selectedAttendance.status}</b></div>
-                    </div>
-                  </div>
-                )}
-
-
-                  </>
-                )}
-                {referralWizardStep === 1 && (
-                  <>
-                {/* 2 — Transfer details */}
-                <div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <Building className="w-4 h-4 text-[var(--icon-cyan-text)]" />
-                    <h3 className="text-sm font-bold text-[var(--text-primary)]">{referralType === 'outgoing' ? 'Refer To' : 'Referred From'}</h3>
-                  </div>
-                  <div className="space-y-3">
-                    {referralType === 'outgoing' ? (
-                      <>
-                        <div>
-                          <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">Facility <span className="text-[var(--icon-red-text)]">*</span></label>
-                          <div className="relative">
-                            <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-tertiary)]" />
-                            <input type="text" required value={formData.referredToFacility}
-                              onChange={e => setFormData(p => ({ ...p, referredToFacility: e.target.value }))}
-                              placeholder="e.g., Korle Bu Teaching Hospital" className={`${INPUT} pl-10`} />
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">Doctor</label>
-                            <div className="relative">
-                              <Stethoscope className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-tertiary)]" />
-                              <input type="text" value={formData.referredToDoctor}
-                                onChange={e => setFormData(p => ({ ...p, referredToDoctor: e.target.value }))}
-                                placeholder="Doctor's name" className={`${INPUT} pl-10`} />
-                            </div>
-                          </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">Department</label>
-                            <div className="relative">
-                              <Target className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-tertiary)]" />
-                              <input type="text" value={formData.referredToDepartment}
-                                onChange={e => setFormData(p => ({ ...p, referredToDepartment: e.target.value }))}
-                                placeholder="e.g., Cardiology" className={`${INPUT} pl-10`} />
-                            </div>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div>
-                          <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">Facility <span className="text-[var(--icon-red-text)]">*</span></label>
-                          <div className="relative">
-                            <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-tertiary)]" />
-                            <input type="text" required value={formData.referredFromFacility}
-                              onChange={e => setFormData(p => ({ ...p, referredFromFacility: e.target.value }))}
-                              placeholder="e.g., Ridge Hospital" className={`${INPUT} pl-10`} />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">Referring Doctor</label>
-                          <div className="relative">
-                            <Stethoscope className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-tertiary)]" />
-                            <input type="text" value={formData.referredFromDoctor}
-                              onChange={e => setFormData(p => ({ ...p, referredFromDoctor: e.target.value }))}
-                              placeholder="Doctor's name" className={`${INPUT} pl-10`} />
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* 3 — Urgency */}
-                <div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <AlertCircle className="w-4 h-4 text-[var(--icon-cyan-text)]" />
-                    <h3 className="text-sm font-bold text-[var(--text-primary)]">Urgency</h3>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {[
-                      { value: 'routine', label: 'Routine', description: 'Standard timeframe', tone: 'bg-[var(--bg-main)] text-[var(--text-secondary)] border-[var(--border-color)]' },
-                      { value: 'urgent', label: 'Urgent', description: 'Within 24 hours', tone: 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)] border-[var(--icon-yellow-text)]/40' },
-                      { value: 'stat', label: 'STAT', description: 'Immediate attention', tone: 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] border-[var(--icon-red-text)]/40' },
-                    ].map(opt => {
-                      const isActive = formData.urgency === opt.value;
-                      return (
-                        <button key={opt.value} type="button"
-                          onClick={() => setFormData(p => ({ ...p, urgency: opt.value as any }))}
-                          className={`p-3 rounded-lg border-2 text-left transition-all ${isActive ? opt.tone + ' shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-main)] hover:border-[var(--icon-cyan-text)]/40'}`}>
-                          <div className="flex items-center justify-between mb-0.5">
-                            <span className={`text-sm font-bold ${isActive ? '' : 'text-[var(--text-primary)]'}`}>{opt.label}</span>
-                            {isActive && <BadgeCheck className="w-3.5 h-3.5" />}
-                          </div>
-                          <p className="text-[10px] text-[var(--text-secondary)]">{opt.description}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-
-                  </>
-                )}
-                {referralWizardStep === 2 && (
-                  <>
-                {/* 4 — The referral document: Part I when sending, Part II when receiving.
-                       Identity fields inside it are already auto-filled above. */}
-                <div className="border-t border-[var(--border-color)] pt-4 space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <ClipboardList className="w-4 h-4 text-[var(--icon-cyan-text)]" />
-                      <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                        {referralType === 'outgoing' ? 'Part I — Referral by the health worker' : 'Part II — Report back by the receiving facility'}
-                      </h3>
-                    </div>
-                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${referralType === 'outgoing' ? 'text-[var(--icon-blue-text)] bg-[var(--icon-blue-bg)] border-[var(--border-color)]' : 'text-[var(--icon-green-text)] bg-[var(--icon-green-bg)] border-[var(--border-color)]'}`}>
-                      {referralType === 'outgoing' ? 'Travels with the patient' : 'Filed against the referral'}
-                    </span>
-                  </div>
-                  {referralType === 'outgoing' ? (
-                    <ReferralPartFields sections={PART_I_SECTIONS} values={partI as unknown as Record<string, string>}
-                      onChange={(key, value) => setPartI(prev => ({ ...prev, [key]: value }))} tone="cyan" />
-                  ) : (
-                    <ReferralPartFields sections={PART_II_SECTIONS} values={partII as unknown as Record<string, string>}
-                      onChange={(key, value) => setPartII(prev => ({ ...prev, [key]: value }))} tone="green" />
-                  )}
-                  {formErrors.length > 0 && (
-                    <div className="rounded-lg border border-[var(--icon-red-text)]/30 bg-[var(--icon-red-bg)] px-3 py-2.5">
-                      <p className="text-xs font-semibold text-[var(--icon-red-text)]">Complete these before submitting</p>
-                      <ul className="text-xs text-[var(--icon-red-text)] mt-1 list-disc list-inside space-y-0.5">
-                        {formErrors.map(label => <li key={label}>{label}</li>)}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-
-{(
-                <div className="border-t border-[var(--border-color)] pt-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <FileText className="w-4 h-4 text-[var(--icon-cyan-text)]" />
-                    <h3 className="text-sm font-bold text-[var(--text-primary)]">Additional Notes</h3>
-                  </div>
-                  <textarea rows={2} value={formData.referralNotes}
-                    onChange={e => setFormData(p => ({ ...p, referralNotes: e.target.value }))}
-                    placeholder="Anything the receiving facility should know that does not fit the form…"
-                    className={`${INPUT} resize-none`} />
-                </div>
-                )}
-
-                  </>
-                )}
-              </form>
-
-              <div className="px-5 py-3 border-t border-[var(--border-color)] bg-[var(--bg-card)] flex items-center justify-between gap-3 flex-shrink-0">
-                <Button variant="secondary" onClick={() => { setShowModal(false); resetForm(); }}>Cancel</Button>
-                <div className="flex items-center gap-2">
-                  {referralWizardStep > 0 && <Button variant="secondary" onClick={() => setReferralWizardStep(s => s - 1)}>Back</Button>}
-                  {referralWizardStep < 2 ? (
-                    <Button variant="soft" accent="cyan" onClick={() => {
-                      if (referralWizardStep === 0 && !selectedPatientId) { toastError("Patient required", "Select a patient before continuing."); return; }
-                      if (referralWizardStep === 1 && !(referralType === "outgoing" ? formData.referredToFacility : formData.referredFromFacility).trim()) { toastError("Facility required", "Enter the referral facility before continuing."); return; }
-                      setReferralWizardStep(s => s + 1);
-                    }}>Continue →</Button>
-                  ) : (
-                    <Button variant="soft" accent={referralType === "outgoing" ? "cyan" : "green"} icon={Send} loading={isLoading}
-                      disabled={isLoading || !selectedPatientId} onClick={handleSubmit as any}>
-                      {isLoading ? "Creating…" : `Create ${referralType === "outgoing" ? "Outgoing" : "Incoming"} Referral`}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
