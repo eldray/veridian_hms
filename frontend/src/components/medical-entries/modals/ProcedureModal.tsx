@@ -97,7 +97,9 @@ export const ProcedureModal: React.FC<ProcedureModalProps> = ({
         }));
         const tariffLinks = diagnosisLinks.flat();
         const ageCheckedLinks = await Promise.all(tariffLinks.map(async (link: any) => {
-          if (!link.gdrgCode || !patientId) return link;
+          // Never show an age-sensitive tariff suggestion when the patient identity is
+          // unavailable; otherwise adult and child tariff families could be mixed.
+          if (!link.gdrgCode || !patientId) return null;
           try {
             const lookup = await lookupGDRGByAge({ gdrgCode: link.gdrgCode, patientId, attendanceDate });
             // A tariff is eligible only when the tariff manual has a matching active
