@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../store/toastStore';
 import { useAuthStore } from '../store/authStore';
+import { canChangeReferralStatus, canCreateAnyReferral } from '../config/referralPermissions';
 import { useHospitalStore } from '../store/hospitalStore';
 import { generatePDF, openPrintWindow } from '../utils/pdfGenerator';
 import { getPatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
@@ -283,18 +284,21 @@ export default function Referrals() {
     (filterStatus !== 'all' ? 1 : 0) + (filterType !== 'all' ? 1 : 0) +
     (filterUrgency !== 'all' ? 1 : 0) + (searchQuery ? 1 : 0);
 
+  const canChangeStatus = canChangeReferralStatus(user?.role);
+  const canCreate = canCreateAnyReferral(user?.role);
+
   const rowActions = (ref: Referral) => (
     <div className="flex items-center gap-0.5">
       <Button variant="soft" accent="cyan" size="sm" iconOnly icon={Eye} aria-label="Open referral form" onClick={() => navigate(`/dashboard/referrals/${ref.id}`)} />
       <Button variant="soft" accent="cyan" size="sm" iconOnly icon={Printer} aria-label="Print referral form" disabled={printingId === ref.id} onClick={() => handlePrintLetter(ref)} />
       <Button variant="soft" accent="green" size="sm" iconOnly icon={MessageSquare} aria-label="Send referral" onClick={() => { setSendReferral(ref); setShowSendModal(true); }} />
-      {ref.status === 'pending' && (
+      {canChangeStatus && ref.status === 'pending' && (
         <>
           <Button variant="soft" accent="green" size="sm" iconOnly icon={CheckCircle} aria-label="Accept and record the Part II report back" onClick={() => openAcceptDialog(ref)} />
           <Button variant="dangerSoft" size="sm" iconOnly icon={XCircle} aria-label="Cancel" onClick={() => handleStatusUpdate(ref.id, 'cancelled')} />
         </>
       )}
-      {ref.status === 'accepted' && (
+      {canChangeStatus && ref.status === 'accepted' && (
         <Button variant="soft" accent="cyan" size="sm" iconOnly icon={CheckCircle} aria-label="Complete" onClick={() => handleStatusUpdate(ref.id, 'completed')} />
       )}
     </div>
@@ -309,7 +313,7 @@ export default function Referrals() {
           <Button icon={ArrowLeft} variant="secondary" onClick={goBack}>Back</Button>
           <Button icon={RefreshCw} loading={refreshing} onClick={async () => { setRefreshing(true); await Promise.all([fetchReferrals(), fetchStats()]); setRefreshing(false); }}>Refresh</Button>
           <Button variant="secondary" icon={Activity} onClick={() => setShowStats(s => !s)}>{showStats ? 'Hide stats' : 'Stats'}</Button>
-          <Button variant="soft" accent="cyan" icon={UserPlus} onClick={() => navigate('/dashboard/referrals/new')}>New Referral</Button>
+          {canCreate && <Button variant="soft" accent="cyan" icon={UserPlus} onClick={() => navigate('/dashboard/referrals/new')}>New Referral</Button>}
         </>} />
 
       {sendReferral && (
@@ -381,9 +385,9 @@ export default function Referrals() {
           </div>
           <p className="text-sm font-semibold text-[var(--text-primary)]">No referrals found</p>
           <p className="text-xs text-[var(--text-tertiary)] mt-1 max-w-xs mx-auto">
-            {activeFilterCount > 0 ? 'Try adjusting your filters or search query' : 'Create your first referral to get started'}
+            {activeFilterCount > 0 ? 'Try adjusting your filters or search query' : (canCreate ? 'Create your first referral to get started' : 'No referrals have been recorded yet')}
           </p>
-          {activeFilterCount === 0 && (
+          {activeFilterCount === 0 && canCreate && (
             <div className="mt-4"><Button variant="soft" accent="cyan" icon={UserPlus} onClick={() => navigate('/dashboard/referrals/new')}>New referral</Button></div>
           )}
         </div>

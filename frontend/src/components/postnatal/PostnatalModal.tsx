@@ -1,4 +1,6 @@
 // src/components/postnatal/PostnatalModal.tsx — clinical palette
+import { useAuthStore } from '../../store/authStore';
+import { canCreateOutgoingReferral } from '../../config/referralPermissions';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Heart, Baby, Shield, AlertTriangle, ArrowLeft, Calendar, FileText } from 'lucide-react';
@@ -61,6 +63,7 @@ export const PostnatalModal: React.FC<PostnatalModalProps> = ({
     notes: '',
   });
 
+  const { user } = useAuthStore();
   const handleReferFromPostnatal = () => {
     const params = new URLSearchParams({ patientId, attendanceId, source: 'Postnatal Examination' });
     const reason = [...(formData.maternalDangerSigns || []), ...(formData.babyDangerSigns || []), ...(formData.maternalComplications || [])].filter(Boolean).join('; ')
@@ -238,10 +241,12 @@ export const PostnatalModal: React.FC<PostnatalModalProps> = ({
                 </p>
               </div>
             </div>
-            <button type="button" onClick={handleReferFromPostnatal}
+            {canCreateOutgoingReferral(user?.role) && (
+<button type="button" onClick={handleReferFromPostnatal}
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border-color)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)]">
                     Refer Patient
                   </button>
+)}
                   <button onClick={onClose}
               className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-color)] transition-all">
               <X className="w-4 h-4" />

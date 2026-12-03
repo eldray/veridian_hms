@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, Heart, Ruler, Weight, Syringe, AlertTriangle, Activity, FileText } from 'lucide-react';
 import { useAntenatalStore } from '../../store/antenatalStore';
 import { useAuthStore } from '../../store/authStore';
+import { canCreateOutgoingReferral } from '../../config/referralPermissions';
 import { useToast } from '../../store/toastStore';
 
 interface ANCVisitModalProps {
@@ -234,10 +235,12 @@ export const ANCVisitModal: React.FC<ANCVisitModalProps> = ({
                 </p>
               </div>
             </div>
-            <button type="button" onClick={handleReferFromVisit}
+            {canCreateOutgoingReferral(user?.role) && (
+<button type="button" onClick={handleReferFromVisit}
                     className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border-color)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)]">
                     Refer Patient
                   </button>
+)}
                   <button onClick={onClose}
               className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-color)] transition-all">
               <X className="w-4 h-4" />
