@@ -49,6 +49,17 @@ export const ProcedureModal: React.FC<ProcedureModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    setSearchTerm('');
+    setSelected(null);
+    setScheduledDate('');
+    setNotes('');
+    setShowDropdown(false);
+    const t = setTimeout(() => searchInputRef.current?.focus(), 60);
+    return () => clearTimeout(t);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     let cancelled = false;
     const unwrapRows = (response: any) => {
       const value = response?.data?.data ?? response?.data ?? response?.items ?? response;
@@ -145,79 +156,6 @@ export const ProcedureModal: React.FC<ProcedureModalProps> = ({
     void loadSuggestions();
     return () => { cancelled = true; };
   }, [isOpen, diagnoses, procedures, patientId, attendanceDate, attendanceType]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    let cancelled = false;
-    const loadSuggestions = async () => {
-      const diagnosisIds = Array.from(new Set((diagnoses || []).map((row: any) =>
-        row?.diagnosisId || row?.Diagnosis?.id || row?.diagnosis?.id || row?.id
-      ).filter((id: any) => typeof id === 'string' && id.trim())));
-      if (!diagnosisIds.length) {
-        setSuggestedProcedures([]);
-        return;
-      }
-      setSuggestionsLoading(true);
-      try {
-        const diagnosisLinks = await Promise.all(diagnosisIds.map(async (id: string) => {
-          try {
-            const response = await getGDRGByDiagnosis(id);
-            const rows = Array.isArray(response) ? response : response?.data || response?.items || [];
-            return rows.filter((link: any) => link?.isActive !== false).map((link: any) => ({
-              ...link,
-              sourceDiagnosisId: id,
-            }));
-          } catch {
-            return [];
-          }
-        }));
-        const tariffLinks = diagnosisLinks.flat();
-        const tariffCodes = Array.from(new Set(tariffLinks.map((link: any) => link.gdrgCode).filter(Boolean)));
-        const procedureGroups = await Promise.all(tariffCodes.map(async (code: string) => {
-          try {
-            const response = await getProceduresByGDRG(code);
-            const rows = Array.isArray(response) ? response : response?.data || response?.items || [];
-            return rows.map((procedure: any) => ({
-              ...procedure,
-              matchedGdrgCode: code,
-              matchedGdrgDescription: tariffLinks.find((link: any) => link.gdrgCode === code)?.description,
-              isSuggestedPrimary: Boolean(procedure.isPrimary),
-            }));
-          } catch {
-            return [];
-          }
-        }));
-        if (cancelled) return;
-        const byId = new Map<string, any>();
-        for (const linked of procedureGroups.flat()) {
-          const catalogueMatch = procedures.find((item: any) =>
-            (linked.id && item.id === linked.id) ||
-            (linked.code && (item.procedureCode === linked.code || item.code === linked.code))
-          );
-          if (!catalogueMatch) continue;
-          const key = String(catalogueMatch.id || linked.code);
-          const existing = byId.get(key);
-          if (existing) {
-            existing.matchedGdrgCodes = Array.from(new Set([...(existing.matchedGdrgCodes || []), linked.matchedGdrgCode]));
-            existing.isSuggestedPrimary = existing.isSuggestedPrimary || linked.isSuggestedPrimary;
-          } else {
-            byId.set(key, {
-              ...catalogueMatch,
-              matchedGdrgCodes: [linked.matchedGdrgCode],
-              isSuggestedPrimary: linked.isSuggestedPrimary,
-            });
-          }
-        }
-        setSuggestedProcedures(Array.from(byId.values()).sort((a, b) =>
-          Number(b.isSuggestedPrimary) - Number(a.isSuggestedPrimary) || a.name.localeCompare(b.name)
-        ));
-      } finally {
-        if (!cancelled) setSuggestionsLoading(false);
-      }
-    };
-    void loadSuggestions();
-    return () => { cancelled = true; };
-  }, [isOpen, diagnoses, procedures]);
 
   useEffect(() => {
     if (!isOpen) return;
