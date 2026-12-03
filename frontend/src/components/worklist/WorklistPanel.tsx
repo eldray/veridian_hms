@@ -100,7 +100,7 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
             </div>
             <div>
               <h2 className="text-xl font-bold">{getDepartmentTitle()}</h2>
-              <p className="text-sm text-[var(--text-secondary)]">{stats.total} patients requiring attention</p>
+              <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{stats.total} patients requiring attention</p>
             </div>
           </div>
           <button
