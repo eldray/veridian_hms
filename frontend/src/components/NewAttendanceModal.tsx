@@ -515,8 +515,8 @@ export default function NewAttendanceModal({
 
   if (showSuccess) {
     return (
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-        <div className="bg-[var(--bg-card)] rounded-xl p-6 w-full max-w-md text-center border border-[var(--border-color)] shadow-xl">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+        <div className="bg-[var(--bg-card)] rounded-xl p-4 sm:p-6 w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain text-center border border-[var(--border-color)] shadow-xl">
           <div className="w-12 h-12 bg-[var(--icon-green-bg)] rounded-full flex items-center justify-center mx-auto mb-3">
             <CheckCircle className="w-6 h-6 text-[var(--icon-green-text)]" />
           </div>
@@ -541,12 +541,12 @@ export default function NewAttendanceModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-[var(--border-color)] shadow-xl">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)] shadow-xl">
 
         {/* Modal header */}
         <div className="sticky top-0 z-20 border-b border-[var(--border-color)] bg-[var(--bg-card)]/95 backdrop-blur">
-          <div className="flex items-center justify-between gap-3 px-5 py-4">
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]">
                 {isEditMode ? <ClipboardList className="h-5 w-5" /> : <User className="h-5 w-5" />}
@@ -574,7 +574,7 @@ export default function NewAttendanceModal({
         </div>
 
         {/* Content */}
-        <div className="p-4 space-y-4">
+        <div className="p-3 sm:p-4 space-y-4">
 
           {/* Patient identity and demographics */}
           <section className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm">
