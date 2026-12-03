@@ -73,7 +73,7 @@ export const PostnatalModal: React.FC<PostnatalModalProps> = ({
       complication => urgentMaternalComplications.includes(complication),
     );
     params.set('urgency', (formData.maternalDangerSigns.length || formData.babyDangerSigns.length || hasUrgentMaternalComplication) ? 'urgent' : 'routine');
-    navigate('/dashboard/referrals', { state: { referralContext: Object.fromEntries(params.entries()) } });
+    navigate('/dashboard/referrals/new', { state: { referralContext: Object.fromEntries(params.entries()) } });
     onClose();
   };
 

@@ -141,7 +141,7 @@ export const DeliveryModal: React.FC<DeliveryModalProps> = ({
     if (formData.referralTo) params.set('facility', formData.referralTo);
     const isUrgent = adverseMaternalOutcome || adverseNewbornOutcomes.length > 0 || formData.complications.length > 0;
     params.set('urgency', isUrgent ? 'urgent' : 'routine');
-    navigate('/dashboard/referrals', { state: { referralContext: Object.fromEntries(params.entries()) } });
+    navigate('/dashboard/referrals/new', { state: { referralContext: Object.fromEntries(params.entries()) } });
     onClose();
   };
   const handleChange = (field: string, value: any) => setFormData(prev => ({ ...prev, [field]: value }));
