@@ -548,7 +548,7 @@ export class EncounterController extends BaseController {
   getDetentionPatients = this.asyncHandler(async (req: AuthRequest, res: Response) => {
     const { page, limit } = this.getPaginationParams(req);
     const result = await this.service.getDetentionPatients({ ...req.query, page, limit });
-    // The observation screen also reads `summary` (total / ready for decision)
+    // The observation screen reads the 24-hour clinical-review and 48-hour IPD-decision counts
     return res.json({
       ...createPaginatedResponse(result.data, { page, limit, total: result.total }, 'Detention patients retrieved'),
       summary: result.summary
