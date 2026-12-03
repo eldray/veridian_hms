@@ -455,8 +455,8 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col border border-[var(--border-color)]">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl max-w-3xl w-full max-h-[calc(100dvh-1.5rem)] flex flex-col min-h-0 border border-[var(--border-color)]">
         <div className="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
           <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Diagnosis' : 'Add Diagnosis'}</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg">
@@ -571,8 +571,8 @@ function AddInvestigationModal({ isOpen, onClose, onAdd, type, editing = null }:
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl max-w-md w-full border border-[var(--border-color)]">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl max-w-md w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]">
         <div className="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
           <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit' : 'Add'} {kind === 'lab' ? 'Lab Test' : 'Scan'}</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg">
@@ -613,7 +613,7 @@ function AddInvestigationModal({ isOpen, onClose, onAdd, type, editing = null }:
               className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
             />
           </div>
-          <div className="max-h-64 overflow-y-auto space-y-1">
+          <div className="max-h-48 sm:max-h-64 overflow-y-auto space-y-1">
             <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
             {capPickerRows(filtered).map((item) => (
               <button
@@ -740,8 +740,8 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col border border-[var(--border-color)]">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl max-w-5xl w-full max-h-[calc(100dvh-1.5rem)] flex flex-col min-h-0 border border-[var(--border-color)]">
         <div className="p-5 border-b border-[var(--border-color)] flex items-center justify-between shrink-0">
           <h3 className="text-xl font-bold text-[var(--text-primary)]">{editing ? 'Edit Medicine' : 'Add Medicine'}</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg">
@@ -759,7 +759,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
               className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
             />
           </div>
-          <div className="max-h-72 overflow-y-auto space-y-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+          <div className="max-h-56 sm:max-h-56 sm:max-h-72 overflow-y-auto space-y-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
             <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
             {searchTerm.trim() && filtered.length === 0 && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">No prescribed medicine matches this search.</p>}
             {searchTerm.trim() ? capPickerRows(filtered).map(item => (
@@ -786,11 +786,11 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
             )) : null}
             {!searchTerm.trim() && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">Type a medicine name or NHIS code, then select the prescribed medicine.</p>}
           </div>
-          <div className="grid grid-cols-2 gap-4 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-4">
             <div><p className="text-xs font-medium text-[var(--text-secondary)]">NHIS unit price</p><p className="mt-1 text-lg font-semibold text-[var(--text-primary)]">{unitPrice > 0 ? moneyCell(unitPrice) : 'Price not returned'}</p></div>
             <div><p className="text-xs font-medium text-[var(--text-secondary)]">Estimated medicine amount</p><p className="mt-1 text-lg font-semibold text-[var(--icon-green-text)]">{unitPrice > 0 ? moneyCell(Math.round(unitPrice * Number(quantity || 0) * 100) / 100) : '—'}</p></div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-medium text-[var(--text-secondary)]">Claim quantity</label>
               <input type="number" min="0" max="10000" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? 0 : Number(e.target.value))} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
@@ -800,7 +800,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
               <input type="date" value={serviceDate} onChange={(e) => setServiceDate(e.target.value)} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-medium text-[var(--text-secondary)]">NHIS medicine description</label>
               <input type="text" value={claimDescription} onChange={(e) => setClaimDescription(e.target.value)} placeholder="NHIS generic description" className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
@@ -885,8 +885,8 @@ function AddProcedureModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl max-w-md w-full border border-[var(--border-color)]">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl max-w-md w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]">
         <div className="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
           <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Procedure' : 'Add Procedure'}</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg">
