@@ -9,13 +9,11 @@ import { useToast } from '../store/toastStore';
 import { useAuthStore } from '../store/authStore';
 import { canChangeReferralStatus, canCreateAnyReferral } from '../config/referralPermissions';
 import { useHospitalStore } from '../store/hospitalStore';
-import { generatePDF, openPrintWindow } from '../utils/pdfGenerator';
+import { printReferral } from '../components/referral/printReferral';
 import { getPatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import SendDocumentModal from '../components/SendDocumentModal';
 import ReferralReportBackModal from '../components/referral/ReferralReportBackModal';
-import {
-  emptyPartII,
-  partHasContent } from '../components/referral/referralForm';
+import { emptyPartII } from '../components/referral/referralForm';
 import {
   getReferrals,
   updateReferralStatus,
@@ -195,9 +193,11 @@ export default function Referrals() {
     setAcceptTarget(referral);
     setAcceptPartII({
       ...emptyPartII({
-        institutionName: hospital?.name || '',
-        receiverName: user?.fullName || '',
-        receiverTitle: user?.role ? String(user.role).replace(/_/g, ' ') : '',
+        // Part II is written by the receiving facility: for an outgoing referral that is the facility
+        // we sent the patient to; for an incoming one it is us.
+        institutionName: (referral.referralType === 'outgoing' ? referral.referredToFacility : hospital?.name) || '',
+        receiverName: referral.referralType === 'outgoing' ? '' : user?.fullName || '',
+        receiverTitle: referral.referralType === 'outgoing' ? '' : user?.role ? String(user.role).replace(/_/g, ' ') : '',
       }),
       ...(referral.structuredForm?.partII as Record<string, string> | undefined),
     });
@@ -224,28 +224,7 @@ export default function Referrals() {
     if (!referral?.id) { toastError('Error', 'Referral ID is missing'); return; }
     setPrintingId(referral.id);
     try {
-      const patientName = getPatientName(referral);
-      const structuredForm = referral.structuredForm ?? null;
-      const hasStructured = partHasContent(structuredForm?.partI) || partHasContent(structuredForm?.partII);
-      const html = generatePDF(hasStructured ? 'referralForm' : 'referral', {
-        referral: {
-          ...referral,
-          referralNumber: referral.referralNumber,
-          referralDate: referral.referralDate,
-          referralType: referral.referralType,
-          urgency: referral.urgency,
-          referralReason: referral.referralReason,
-          referralNotes: referral.referralNotes || '',
-          referredToFacility: referral.referredToFacility || '',
-          referredToDoctor: referral.referredToDoctor || '',
-          referredToDepartment: referral.referredToDepartment || '',
-          referredFromFacility: referral.referredFromFacility || '',
-          referredFromDoctor: referral.referredFromDoctor || '',
-          structuredForm,
-        },
-        patient: { ...referral.patient, fullName: patientName },
-      }, hospital);
-      openPrintWindow(html, `Referral_${referral.referralNumber}`);
+      const hasStructured = printReferral(referral, hospital);
       success('Print ready', hasStructured ? 'Referral form opened' : 'Referral letter opened');
     } catch (err) {
       console.error('Print error:', err);
