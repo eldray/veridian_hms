@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Search, Scissors, AlertCircle, Shield, Calendar, CheckCircle } from 'lucide-react';
 import { useAttendanceStore } from '../../../store/attendanceStore';
 import { useToast } from '../../../store/toastStore';
+import { getGDRGByDiagnosis, getProceduresByGDRG } from '../../../api';
 
 interface ProcedureModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface ProcedureModalProps {
   onSuccess: () => void;
   attendanceId: string | null;
   procedures: any[];
+  diagnoses?: any[];
   canAdd: boolean;
   userId?: string;
 }
@@ -24,7 +26,7 @@ function useDebounced<T>(value: T, delay = 150): T {
 }
 
 export const ProcedureModal: React.FC<ProcedureModalProps> = ({
-  isOpen, onClose, onSuccess, attendanceId, procedures, canAdd,
+  isOpen, onClose, onSuccess, attendanceId, procedures, diagnoses = [], canAdd,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selected, setSelected] = useState<any>(null);
@@ -32,6 +34,8 @@ export const ProcedureModal: React.FC<ProcedureModalProps> = ({
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [suggestedProcedures, setSuggestedProcedures] = useState<any[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const debouncedSearch = useDebounced(searchTerm, 150);
@@ -49,6 +53,79 @@ export const ProcedureModal: React.FC<ProcedureModalProps> = ({
     const t = setTimeout(() => searchInputRef.current?.focus(), 60);
     return () => clearTimeout(t);
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    const loadSuggestions = async () => {
+      const diagnosisIds = Array.from(new Set((diagnoses || []).map((row: any) =>
+        row?.diagnosisId || row?.Diagnosis?.id || row?.diagnosis?.id || row?.id
+      ).filter((id: any) => typeof id === 'string' && id.trim())));
+      if (!diagnosisIds.length) {
+        setSuggestedProcedures([]);
+        return;
+      }
+      setSuggestionsLoading(true);
+      try {
+        const diagnosisLinks = await Promise.all(diagnosisIds.map(async (id: string) => {
+          try {
+            const response = await getGDRGByDiagnosis(id);
+            const rows = Array.isArray(response) ? response : response?.data || response?.items || [];
+            return rows.filter((link: any) => link?.isActive !== false).map((link: any) => ({
+              ...link,
+              sourceDiagnosisId: id,
+            }));
+          } catch {
+            return [];
+          }
+        }));
+        const tariffLinks = diagnosisLinks.flat();
+        const tariffCodes = Array.from(new Set(tariffLinks.map((link: any) => link.gdrgCode).filter(Boolean)));
+        const procedureGroups = await Promise.all(tariffCodes.map(async (code: string) => {
+          try {
+            const response = await getProceduresByGDRG(code);
+            const rows = Array.isArray(response) ? response : response?.data || response?.items || [];
+            return rows.map((procedure: any) => ({
+              ...procedure,
+              matchedGdrgCode: code,
+              matchedGdrgDescription: tariffLinks.find((link: any) => link.gdrgCode === code)?.description,
+              isSuggestedPrimary: Boolean(procedure.isPrimary),
+            }));
+          } catch {
+            return [];
+          }
+        }));
+        if (cancelled) return;
+        const byId = new Map<string, any>();
+        for (const linked of procedureGroups.flat()) {
+          const catalogueMatch = procedures.find((item: any) =>
+            (linked.id && item.id === linked.id) ||
+            (linked.code && (item.procedureCode === linked.code || item.code === linked.code))
+          );
+          if (!catalogueMatch) continue;
+          const key = String(catalogueMatch.id || linked.code);
+          const existing = byId.get(key);
+          if (existing) {
+            existing.matchedGdrgCodes = Array.from(new Set([...(existing.matchedGdrgCodes || []), linked.matchedGdrgCode]));
+            existing.isSuggestedPrimary = existing.isSuggestedPrimary || linked.isSuggestedPrimary;
+          } else {
+            byId.set(key, {
+              ...catalogueMatch,
+              matchedGdrgCodes: [linked.matchedGdrgCode],
+              isSuggestedPrimary: linked.isSuggestedPrimary,
+            });
+          }
+        }
+        setSuggestedProcedures(Array.from(byId.values()).sort((a, b) =>
+          Number(b.isSuggestedPrimary) - Number(a.isSuggestedPrimary) || a.name.localeCompare(b.name)
+        ));
+      } finally {
+        if (!cancelled) setSuggestionsLoading(false);
+      }
+    };
+    void loadSuggestions();
+    return () => { cancelled = true; };
+  }, [isOpen, diagnoses, procedures]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -134,6 +211,36 @@ export const ProcedureModal: React.FC<ProcedureModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4" style={{ scrollbarWidth: 'thin' }}>
+          {diagnoses.length > 0 && (
+            <section className="rounded-lg border border-[var(--icon-cyan-text)]/30 bg-[var(--icon-cyan-bg)]/30 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">Suggested from recorded diagnoses</p>
+                  <p className="text-[10px] text-[var(--text-secondary)]">Based on the facility's diagnosis-to-G-DRG and procedure-to-G-DRG tariff links. Suggestions only.</p>
+                </div>
+                {suggestionsLoading && <span className="text-[10px] text-[var(--text-secondary)]">Checking…</span>}
+              </div>
+              {!suggestionsLoading && suggestedProcedures.length === 0 && (
+                <p className="text-[11px] text-[var(--text-secondary)]">No tariff-linked procedure suggestions are configured for the recorded diagnoses. You can still search the full procedure catalogue below.</p>
+              )}
+              {suggestedProcedures.length > 0 && (
+                <div className="space-y-1.5">
+                  {suggestedProcedures.slice(0, 8).map((procedure: any) => (
+                    <button type="button" key={procedure.id} onClick={() => handleSelect(procedure)}
+                      className="w-full rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-left hover:border-[var(--icon-cyan-text)] transition-colors">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-primary)]">{procedure.name}</span>
+                        {procedure.isSuggestedPrimary && <span className="text-[9px] rounded px-1.5 py-0.5 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]">Primary tariff link</span>}
+                      </span>
+                      <span className="block mt-0.5 text-[10px] text-[var(--text-secondary)]">
+                        {procedure.procedureCode || procedure.code || 'Procedure'} · Related tariff: {(procedure.matchedGdrgCodes || []).join(', ')}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-1.5">
               Procedure
