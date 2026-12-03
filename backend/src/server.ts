@@ -13,6 +13,7 @@ import { serveUploadFile } from './middleware/fileAccess';
 import { requestId } from './middleware/requestId';
 import { runDailyWardChargeJob } from './cron/wardChargeCron';
 import { runOpdAttendanceAutoCloseJob } from './cron/opdAttendanceClosureCron';
+import { runDetentionAutoCompletionJob } from './cron/detentionAutoCompletionCron';
 import { initCounterService } from './services/CounterService';
 import prisma from './core/database/prisma.client';
 import { toHttpError } from './utils/httpError';
@@ -290,6 +291,19 @@ const startServer = async () => {
   });
   console.log('✅ OPD attendance auto-closure scheduled daily at 2:00 AM Africa/Accra');
 
+  // Observation detention is a fixed 24-hour stay. Close expired detention admissions
+  // through a guarded transaction and release their beds; formal IPD is never included.
+  const detentionAutoCompletionTask = cron.schedule('* * * * *', async () => {
+    try {
+      await runDetentionAutoCompletionJob(prisma);
+    } catch (error) {
+      console.error('❌ Detention auto-completion job failed:', error);
+    }
+  }, {
+    timezone: 'Africa/Accra'
+  });
+  console.log('✅ Detention auto-completion scheduled every minute (24-hour observation limit)');
+
   // Drain connections and close Prisma before exiting so scheduled work and
   // in-flight database queries are not killed mid-write.
   let shuttingDown = false;
@@ -299,6 +313,7 @@ const startServer = async () => {
     console.log(`\n${signal} received: shutting down the API...`);
     wardChargeTask.stop();
     opdAttendanceCloseTask.stop();
+    detentionAutoCompletionTask.stop();
     const forceExit = setTimeout(() => {
       console.error('Shutdown timed out after 10 seconds; exiting forcefully.');
       process.exit(1);
