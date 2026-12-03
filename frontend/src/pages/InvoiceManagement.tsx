@@ -517,7 +517,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
 
       {showForm && (
         <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain" onClick={() => { setShowForm(false); resetForm(); }}>
-          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-7xl max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden shadow-2xl border border-[var(--border-color)] onClick={e => e.stopPropagation()}>
+          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-7xl max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden shadow-2xl border border-[var(--border-color)]" onClick={e => e.stopPropagation()}>
             <div className="sticky top-0 z-20 bg-[var(--bg-card)] border-b-[3px] border-[var(--icon-cyan-text)] px-4 sm:px-5 md:px-6 py-4 flex items-center justify-between">
               <div>
                 <p className="text-[15px] font-bold tracking-[3px] uppercase text-[var(--icon-cyan-text)]">Purchase Invoice</p>
@@ -666,7 +666,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
       )}
       {showSupplierEditor && (
         <div className="fixed inset-0 bg-black/60 flex items-start sm:items-center justify-center p-3 sm:p-4 z-[70] overflow-y-auto overscroll-contain" onClick={() => setShowSupplierEditor(false)}>
-          <form onSubmit={saveSupplier} className="bg-[var(--bg-card)] rounded-xl w-full max-w-xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain p-4 sm:p-5 shadow-2xl border border-[var(--border-color)] space-y-4 onClick={event => event.stopPropagation()}>
+          <form onSubmit={saveSupplier} className="bg-[var(--bg-card)] rounded-xl w-full max-w-xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain p-4 sm:p-5 shadow-2xl border border-[var(--border-color)] space-y-4" onClick={event => event.stopPropagation()}>
             <div className="flex items-center justify-between"><div><h3 className="text-base font-bold text-[var(--text-primary)]">{editingSupplier ? 'Edit Supplier' : 'Add Supplier'}</h3><p className="text-xs text-[var(--text-secondary)] mt-1">Only the supplier name is required.</p></div><Button type="button" variant="ghost" iconOnly icon={X} aria-label="Close" onClick={() => setShowSupplierEditor(false)} /></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="text-xs font-medium text-[var(--text-secondary)] sm:col-span-2">Supplier name *<input required value={supplierForm.name} onChange={e => setSupplierForm(prev => ({ ...prev, name: e.target.value }))} className={cn(INPUT, 'mt-1 w-full')} placeholder="Supplier or company name" /></label>
@@ -683,7 +683,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
       )}
       {showDetailModal && selectedInvoice && (
         <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain" onClick={() => setShowDetailModal(false)}>
-          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain onClick={e => e.stopPropagation()}>
+          <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain" onClick={e => e.stopPropagation()}>
             <div className="sticky top-0 bg-[var(--bg-card)] border-b border-[var(--border-color)] px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
               <div><h2 className="text-lg font-bold text-[var(--text-primary)]">Invoice Details</h2><p className="text-xs text-[var(--text-secondary)] font-mono">{selectedInvoice.invoiceNumber}</p></div>
               <Button variant="ghost" iconOnly icon={X} aria-label="Close" onClick={() => setShowDetailModal(false)} />
