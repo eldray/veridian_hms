@@ -20,7 +20,7 @@ import { useAuthStore } from '../store/authStore';
 import { confirmDialog } from '../context/ConfirmDialog';
 import { Plus, FileText, Download, Eye, DollarSign, PlayCircle, Calendar, User, Activity, RefreshCw, Lock, Printer, ArrowUpDown, Trash2, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import InsuranceTabs, { INSURANCE_FAMILIES, type InsuranceFamily } from '../components/InsuranceTabs';
+import InsuranceTabs, { INSURANCE_FAMILIES, insuranceSectionPath, type InsuranceFamily } from '../components/InsuranceTabs';
 import { Badge, cn, Button, Card, FilterSelect, INPUT, TD_MONO, PageHeader, Pagination, SearchInput, StatCard, statusTone, TABLE_SHELL, TD, TH, TH_ROW, TR } from '../components/ui';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { submitClaimToClaimIt } from '../api';

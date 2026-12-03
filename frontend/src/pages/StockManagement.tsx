@@ -1,4 +1,5 @@
 import { formatDate } from '../utils/dateFormat';
+import { formatPrescriptionDisplay } from '../utils/prescriptionDisplay';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/StockManagement.tsx - SPLIT COLUMNS + NICER
 // List view: one data point per column (was: Item / Category / Dept+Hospital stacked / Reorder / Cost / Actions).
