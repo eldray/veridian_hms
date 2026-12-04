@@ -52,7 +52,7 @@ export const useCorporateStore = create<CorporateState>((set, get) => ({
   getCorporateAccounts: async (filters = {}) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await getCorporateAccounts(filters);
+      const response: any = await getCorporateAccounts(filters);
       let accounts: CorporateAccount[] = []; let pagination = null;
       if (response?.data && Array.isArray(response.data)) { accounts = response.data; pagination = response.pagination; }
       else if (Array.isArray(response)) { accounts = response; pagination = (response as any).pagination || null; }

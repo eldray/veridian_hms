@@ -1047,6 +1047,8 @@ export interface Ward {
   wardType: string;
   totalBeds: number;
   occupiedBeds: number;
+  /** Free beds; the server may omit it, in which case it is totalBeds - occupiedBeds. */
+  availableBeds?: number;
   isActive?: boolean;
   isNHISCovered: boolean;
   nhisRequiresAuth: boolean;
@@ -1081,7 +1083,7 @@ export interface Bed {
   
   ward?: Ward;
   currentPatient?: Patient;
-  admissions: Admission[];
+  admissions?: Admission[];
 }
 
 export interface AdmissionSecondaryDiagnosis {

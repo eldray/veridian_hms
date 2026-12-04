@@ -122,7 +122,8 @@ fetchHospital: async () => {
   getHospitals: async (filters = {}) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await getHospitals(filters);
+      // The hospital list endpoint takes no filters.
+      const response = await getHospitals();
       const hospitals = handleArrayResponse<HospitalInfo>(response);
       set({ 
         hospitals,

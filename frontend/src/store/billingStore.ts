@@ -77,7 +77,7 @@ interface BillingState {
   
   // Payment functions
   addPaymentToBill: (billId: string, paymentData: Partial<Payment>) => Promise<any>;
-  refundBillPayment: (billId: string, data: { paymentId: string; amount: number; refundMethod?: string; reference?: string; reason: string }) => Promise<void>;
+  refundBillPayment: (billId: string, data: { paymentId: string; amount: number; refundMethod?: string; reference?: string; reason: string; idempotencyKey: string }) => Promise<void>;
   generateBillFromAttendance: (attendanceId: string) => Promise<Bill>;
   generateBillReport: (billId: string) => Promise<BillingBreakdown>;
   getBillingBreakdown: (billId: string) => Promise<BillingBreakdown>;
@@ -214,7 +214,7 @@ export const useBillingStore = create<BillingState>((set, get) => ({
     const requestVersion = ++billsRequestVersion;
     set({ isLoading: true });
     try {
-      const response = await apiGetBills(filters);
+      const response: any = await apiGetBills(filters);
 
       let billsArray: Bill[] = [];
       let paginationData = null;

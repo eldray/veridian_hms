@@ -75,7 +75,9 @@ export const useScanTemplateStore = create<ScanTemplateState>((set, get) => ({
   getScanTemplates: async (filters = {}) => {
     set({ isLoading: true, error: null });
     try {
-      const templates = await apiGetScanTemplates(filters);
+      // The API returns { data, pagination }; the store keeps just the list.
+      const response: any = await apiGetScanTemplates(filters);
+      const templates: ScanTemplate[] = Array.isArray(response) ? response : (response?.data ?? []);
       set({ scanTemplates: templates, isLoading: false });
     } catch (error: unknown) {
       set({ isLoading: false, error: error.message || 'Failed to fetch scan templates' });
