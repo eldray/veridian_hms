@@ -1,3 +1,4 @@
+import { attendanceAdmissionType } from '../utils/admissionType';
 import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
 // src/pages/Antenatal.tsx — restructured
@@ -847,7 +848,7 @@ useEffect(() => {
 
   const getMaternalActionButtons = () => {
     const status = currentAttendance?.status;
-    const admissionType = currentAttendance?.admissionType;
+    const admissionType = attendanceAdmissionType(currentAttendance);
 
     if (status === 'admitted') {
       return (

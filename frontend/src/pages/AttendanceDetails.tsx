@@ -1,3 +1,4 @@
+import { attendanceAdmissionType } from '../utils/admissionType';
 import { normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 import { formatDateTime as formatDisplayDateTime } from '../utils/dateFormat';
 // src/pages/AttendanceDetails.tsx - COMPLETE WITH MEDICAL ENTRIES, BILLING, AND VITALS DATA
@@ -846,7 +847,7 @@ export default function AttendanceDetails() {
   // Get encounter category badge
   const getEncounterCategoryBadge = () => {
     const category = currentAttendance?.encounterCategory;
-    const admissionType = currentAttendance?.admissionType;
+    const admissionType = attendanceAdmissionType(currentAttendance);
     
     if (category === 'ipd' && admissionType === 'detention_observation') {
       return (
