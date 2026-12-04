@@ -1,4 +1,5 @@
 // src/pages/Admissions.tsx — Full rewrite, theme-consistent
+import { attendanceAdmissionType } from '../utils/admissionType';
 import { getPatientName as getPatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import { getWardName, getBedNumber } from '../utils/wardDisplay';
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -418,7 +419,7 @@ export default function Admissions() {
         attendanceId: att.id,
         admissionDate: att.dateTime || att.createdAt,
         dischargeDate: null,
-        admissionType: att.admissionType || 'emergency',
+        admissionType: attendanceAdmissionType(att) || 'emergency',
         admissionSource: 'opd',
         dischargeStatus: null,
         dailyNotes: [],

@@ -108,7 +108,7 @@ fetchHospital: async () => {
       const hospital = await getHospital(id);
       set({ isLoading: false });
       return hospital;
-    } catch (error: unknown) {
+    } catch (error: any) {
       console.error('Failed to fetch hospital:', error);
       set({
         error: error.response?.data?.message || 'Failed to fetch hospital',
@@ -130,7 +130,7 @@ fetchHospital: async () => {
         pagination: response.pagination || null,
         isLoading: false 
       });
-    } catch (error: unknown) {
+    } catch (error: any) {
       console.error('Failed to fetch hospitals:', error);
       set({
         error: error.response?.data?.message || 'Failed to fetch hospitals',
@@ -149,7 +149,7 @@ fetchHospital: async () => {
         isLoading: false
       }));
       return newHospital;
-    } catch (error: unknown) {
+    } catch (error: any) {
       console.error('Failed to create hospital:', error);
       set({
         error: error.response?.data?.message || 'Failed to create hospital',
@@ -174,7 +174,7 @@ fetchHospital: async () => {
       }));
       
       return updatedHospital;
-    } catch (error: unknown) {
+    } catch (error: any) {
       console.error('Failed to update hospital:', error);
       set({
         error: error.response?.data?.message || 'Failed to update hospital',
@@ -195,7 +195,7 @@ fetchHospital: async () => {
         hospital: state.hospital?.id === id ? null : state.hospital,
         isLoading: false
       }));
-    } catch (error: unknown) {
+    } catch (error: any) {
       console.error('Failed to delete hospital:', error);
       set({
         error: error.response?.data?.message || 'Failed to delete hospital',
@@ -212,7 +212,7 @@ fetchHospital: async () => {
       const nhisSettings = await getHospitalNHISSettings();
       set({ isLoading: false });
       return nhisSettings;
-    } catch (error: unknown) {
+    } catch (error: any) {
       console.error('Failed to fetch NHIS settings:', error);
       set({
         error: error.response?.data?.message || 'Failed to fetch NHIS settings',
@@ -228,7 +228,7 @@ fetchHospital: async () => {
       const nhisSettings = await updateHospitalNHISSettings(data);
       set({ isLoading: false });
       return nhisSettings;
-    } catch (error: unknown) {
+    } catch (error: any) {
       console.error('Failed to update NHIS settings:', error);
       set({
         error: error.response?.data?.message || 'Failed to update NHIS settings',

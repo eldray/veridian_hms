@@ -1,3 +1,4 @@
+import { attendanceAdmissionType } from '../utils/admissionType';
 import { formatDate } from '../utils/dateFormat';
 import { formatPrescriptionDisplay, normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 import { useSmartBack } from '../utils/useSmartBack';
@@ -295,7 +296,7 @@ Cancel
 const PatientStatusBadge: React.FC<{ attendance: any; admissionType?: string }> = ({ attendance, admissionType }) => {
 const status = attendance?.status;
 const category = attendance?.encounterCategory;
-const admType = admissionType || attendance?.admissionType;
+const admType = admissionType || attendanceAdmissionType(attendance);
 if (category === 'ipd' && admType === 'detention_observation') {
 return (
 <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold
@@ -1597,7 +1598,7 @@ navigate('/dashboard/referrals/new', { state: { referralContext: Object.fromEntr
 const getActionButtons = () => {
 const category = currentAttendance?.encounterCategory;
 const status = currentAttendance?.status;
-const admissionType = currentAttendance?.admissionType;
+const admissionType = attendanceAdmissionType(currentAttendance);
 // Every terminal attendance outcome is closed. Do not offer another admission,
 // detention, day-surgery or referral action on the same attendance.
 if (['completed', 'discharged', 'referred', 'absconded', 'expired', 'cancelled'].includes(String(status))) {
@@ -1828,7 +1829,7 @@ aside={
 <>
 <PatientStatusBadge
 attendance={currentAttendance}
-admissionType={currentAttendance.admissionType}
+admissionType={attendanceAdmissionType(currentAttendance)}
 />
 {getActionButtons()}
 </>
@@ -2462,7 +2463,7 @@ return facility?.trim()
 : <>Referral: <strong>None</strong></>;
 })()}</span>
 <span>Admission: <strong>{currentAttendance?.Admission
-? `Admitted (${currentAttendance.Admission.admissionNumber})${currentAttendance.admissionType ? ` - ${currentAttendance.admissionType === 'detention_observation' ? 'Observation' : currentAttendance.admissionType}` : ''}`
+? `Admitted (${currentAttendance.Admission.admissionNumber})${attendanceAdmissionType(currentAttendance) ? ` - ${attendanceAdmissionType(currentAttendance) === 'detention_observation' ? 'Observation' : attendanceAdmissionType(currentAttendance)}` : ''}`
 : 'Not admitted'}</strong></span>
 <span className="ml-auto min-w-0 truncate">Last modified: {currentAttendance?.updatedBy?.fullName || currentAttendance?.createdBy?.fullName || user?.fullName || '—'} · {new Date(currentAttendance?.updatedAt || currentAttendance?.createdAt).toLocaleString()}</span>
 <button type="button" onClick={handleSaveGeneralInfo} disabled={editLocked || savingGeneralInfo}

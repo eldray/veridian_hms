@@ -30,7 +30,7 @@ export const useVitalsStore = create<VitalsState>((set, get) => ({
         vitals: [...state.vitals, newVitals],
         isLoading: false
       }));
-    } catch (error: unknown) {
+    } catch (error: any) {
       set({
         error: error.message || 'Failed to record vitals',
         isLoading: false
@@ -48,7 +48,7 @@ export const useVitalsStore = create<VitalsState>((set, get) => ({
         isLoading: false
       }));
       return vitals;
-    } catch (error: unknown) {
+    } catch (error: any) {
       set({
         error: error.message || 'Failed to fetch vitals',
         isLoading: false
@@ -68,7 +68,7 @@ export const useVitalsStore = create<VitalsState>((set, get) => ({
         ),
         isLoading: false
       }));
-    } catch (error: unknown) {
+    } catch (error: any) {
       set({
         error: error.message || 'Failed to update vitals',
         isLoading: false
