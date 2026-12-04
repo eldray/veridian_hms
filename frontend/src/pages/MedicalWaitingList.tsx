@@ -53,13 +53,11 @@ const MEDICAL_STATUS: Record<string, { tone: BadgeTone; label: string }> = {
 
 const PRIORITY_TONES: Record<string, BadgeTone> = {
   stat: 'red',
-  critical: 'red',
   urgent: 'orange',
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
-  stat: 'CRITICAL',
-  critical: 'CRITICAL',
+  stat: 'STAT',
   urgent: 'URGENT',
 };
 
@@ -208,7 +206,7 @@ export default function MedicalWaitingList() {
           onClick={() => navigate('/dashboard/consultations')}
         />
         <StatCard
-          label="Critical"
+          label="STAT"
           value={stats.critical}
           icon={AlertCircle}
           accent="red"
