@@ -130,7 +130,7 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-[var(--icon-red-text)]">{stats.critical}</div>
-            <div className="text-xs text-[var(--text-secondary)]">Critical</div>
+            <div className="text-xs text-[var(--text-secondary)]">STAT</div>
           </div>
         </div>
 
@@ -186,11 +186,6 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
                         <h3 className="font-semibold">
                           {getPatientName(item)}
                         </h3>
-                        {item.priority === 'stat' && (
-                          <span className="px-2 py-0.5 bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] text-xs font-medium rounded-full">
-                            Critical
-                          </span>
-                        )}
                         {item.priority === 'urgent' && (
                           <span className="px-2 py-0.5 bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)] text-xs font-medium rounded-full">
                             Urgent
