@@ -81,6 +81,30 @@ describe('NHIS principal G-DRG resolver', () => {
     expect(resolved.tariff.gdrgCode).toBe('PAED36C');
   });
 
+  it('uses OBGY09A when a routine antenatal attendance becomes an inpatient admission', () => {
+    const resolved = resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 34,
+      facilityLevel: 3,
+      links: [row('OPDC02A', true)],
+      fallbacks: [tariff('OBGY09A')],
+    });
+    expect(resolved.tariff.gdrgCode).toBe('OBGY09A');
+    expect(resolved.origin).toBe('fallback');
+  });
+
+  it('keeps a more specific linked obstetric inpatient diagnosis ahead of the ANC admission fallback', () => {
+    const resolved = resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 34,
+      facilityLevel: 3,
+      links: [row('OBGY40A', true), row('OPDC02A')],
+      fallbacks: [tariff('OBGY09A')],
+    });
+    expect(resolved.tariff.gdrgCode).toBe('OBGY40A');
+    expect(resolved.origin).toBe('diagnosis');
+  });
+
   it('keeps the diagnosis code for an admitted adult', () => {
     const resolved = resolvePrincipalGdrg({
       caseType: 'ipd',
