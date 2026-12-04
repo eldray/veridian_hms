@@ -277,7 +277,7 @@ export default function VitalsWaitingList() {
           onClick={() => navigate('/dashboard/vitals')}
         />
         <StatCard
-          label="Critical"
+          label="STAT"
           value={stats.critical}
           icon={AlertTriangle}
           accent="red"
