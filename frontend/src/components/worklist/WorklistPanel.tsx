@@ -186,7 +186,7 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
                         <h3 className="font-semibold">
                           {getPatientName(item)}
                         </h3>
-                        {item.priority === 'critical' && (
+                        {item.priority === 'stat' && (
                           <span className="px-2 py-0.5 bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] text-xs font-medium rounded-full">
                             Critical
                           </span>

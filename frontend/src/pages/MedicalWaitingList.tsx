@@ -6,6 +6,7 @@ import { getPatientName, getPatientFolderNumber, getAttendanceNumber } from '../
 import { useNavigate } from 'react-router-dom';
 import { useLiveRefresh } from '../api/realtime';
 import { useWorklistStore } from '../store/worklistStore';
+import type { MedicalWorklistItem } from '../types/worklist';
 import { WorklistViewControls } from '../components/worklist/WorklistViewControls';
 import { useToast } from '../store/toastStore';
 import {
@@ -73,7 +74,9 @@ export default function MedicalWaitingList() {
   const [itemsPerPage] = useState(10);
 
   // ✅ ONLY use worklistStore
-  const { worklistItems, fetchWorklist, isLoading: worklistLoading, view } = useWorklistStore();
+  const { worklistItems: allWorklistItems, fetchWorklist, isLoading: worklistLoading, view } = useWorklistStore();
+  // This page only ever loads its own kind of worklist; the store types the items as a union of all kinds.
+  const worklistItems = allWorklistItems as unknown as MedicalWorklistItem[];
   // Live queue: refreshes within a couple of seconds when a visit, request or result changes
   useLiveRefresh(['encounters', 'nursing'], () => fetchWorklist('medical', { silent: true }));
 
@@ -133,7 +136,7 @@ export default function MedicalWaitingList() {
   const stats = {
     total: pendingPatients.length,
     urgent: pendingPatients.filter(p => p.priority === 'urgent').length,
-    critical: pendingPatients.filter(p => p.priority === 'stat' || p.priority === 'critical').length,
+    critical: pendingPatients.filter(p => p.priority === 'stat').length,
     reviewed: recentPatients.length
   };
 

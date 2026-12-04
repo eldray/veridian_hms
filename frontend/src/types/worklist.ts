@@ -42,6 +42,8 @@ export interface BaseWorklistItem {
 export interface VitalsWorklistItem extends BaseWorklistItem {
   hasVitalsToday: boolean;
   vitalsRecordedAt?: string;
+  /** When a nurse started taking vitals (the in-progress queue); null until then. */
+  vitalsStartedAt?: string | null;
   lastVitals?: {
     bloodPressure?: string;
     temperature?: number;
