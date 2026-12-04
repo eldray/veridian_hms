@@ -64,7 +64,7 @@ const PriorityBadge = ({ priority }: { priority: string }) => {
   if (priority === 'stat') {
     return (
       <Badge tone="red" dot size="sm">
-        Critical
+        STAT
       </Badge>
     );
   }
