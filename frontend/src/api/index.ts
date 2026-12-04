@@ -438,7 +438,13 @@ const extractListItems = <T>(response: any): T[] => {
  * read `response.pagination.total`; without it they believed the first page was everything and
  * lists stopped at the server's page size (100).
  */
-const handleResponse = <T>(response: any): T[] => {
+/** A list from the API. Paged endpoints also carry `pagination` and `total` (non-enumerable, see handleResponse). */
+export type PagedList<T> = T[] & {
+  pagination?: { page: number; limit: number; total: number; pages: number; totalPages: number };
+  total?: number;
+};
+
+const handleResponse = <T>(response: any): PagedList<T> => {
   const items = extractListItems<T>(response);
   const meta = readPagination(response);
   if (Array.isArray(items) && meta) {

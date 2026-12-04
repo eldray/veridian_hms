@@ -111,7 +111,8 @@ export const useWardStore = create<WardState>((set, get) => ({
   getWards: async (filters = {}) => {
     set({ isLoading: true });
     try {
-      const response = await apiGetWards(filters);
+      // The response shape varies (array, { data }, { wards }), and the code below handles each.
+      const response: any = await apiGetWards(filters);
       console.log('🔍 [WardStore] Raw wards response:', response);
       
       // Your backend returns { success, data, message }
