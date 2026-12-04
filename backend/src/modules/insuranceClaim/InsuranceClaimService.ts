@@ -1293,9 +1293,18 @@ ${claimsXml}
         ...familyPlanningZoomCodes,
         ...(referralZoomCode ? [referralZoomCode] : []),
       ]));
+      // A routine ANC visit normally uses OPDC02A. If that same antenatal attendance
+      // becomes an inpatient admission, it must not fall back to the outpatient ANC bundle.
+      // OBGY09A is the facility's configured expectant/medical-management obstetric tariff;
+      // keep it as an IPD fallback so a more specific linked diagnosis or performed procedure
+      // can still take precedence when one is available.
+      const fallbackGdrgCodes = [
+        ...NHIS_FALLBACK_GDRG_CODES,
+        ...(caseType === 'ipd' && att.attendanceType === 'antenatal' ? ['OBGY09A'] : []),
+      ];
       const [fallbackTariffs, additionalZoomTariffs] = await Promise.all([
         tx.gDRGTariff.findMany({
-          where: { gdrgCode: { in: [...NHIS_FALLBACK_GDRG_CODES] }, ...pricedOnServiceDate },
+          where: { gdrgCode: { in: fallbackGdrgCodes }, ...pricedOnServiceDate },
         }),
         additionalZoomCodes.length
           ? tx.gDRGTariff.findMany({ where: { gdrgCode: { in: additionalZoomCodes }, ...pricedOnServiceDate } })
