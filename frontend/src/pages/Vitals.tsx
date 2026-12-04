@@ -22,6 +22,7 @@ import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { getPatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import { useNavigate } from 'react-router-dom';
 import { useWorklistStore } from '../store/worklistStore';
+import type { VitalsWorklistItem } from '../types/worklist';
 import { WorklistViewControls } from '../components/worklist/WorklistViewControls';
 import { useToast } from '../store/toastStore';
 import { startVitalsTask } from '../api';
@@ -60,7 +61,7 @@ import {
 
 // Priority chip
 const PriorityBadge = ({ priority }: { priority: string }) => {
-  if (priority === 'critical' || priority === 'stat') {
+  if (priority === 'stat') {
     return (
       <Badge tone="red" dot size="sm">
         Critical
@@ -110,7 +111,9 @@ export default function VitalsWaitingList() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
   // Only use worklistStore - no more attendanceStore or patientStore needed
-  const { worklistItems, fetchWorklist, isLoading: worklistLoading, view } = useWorklistStore();
+  const { worklistItems: allWorklistItems, fetchWorklist, isLoading: worklistLoading, view } = useWorklistStore();
+  // This page only ever loads its own kind of worklist; the store types the items as a union of all kinds.
+  const worklistItems = allWorklistItems as unknown as VitalsWorklistItem[];
 
   const loadData = async () => {
     try {
@@ -183,7 +186,7 @@ export default function VitalsWaitingList() {
   // Stats
   const stats = {
     pendingVitals: pendingPatients.length,
-    critical: pendingPatients.filter(p => p.priority === 'critical' || p.priority === 'stat').length,
+    critical: pendingPatients.filter(p => p.priority === 'stat').length,
     urgent: pendingPatients.filter(p => p.priority === 'urgent').length,
     antenatalPatients: pendingPatients.filter(p => p.isAntenatal).length,
     recentVitals: recentPatients.length
