@@ -266,8 +266,8 @@ export default function MedicalWaitingList() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div role="region" aria-label="Medical consultation queue; scroll horizontally to view all columns" tabIndex={0} className="overflow-x-auto overscroll-x-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]">
+            <table className="w-full min-w-[1050px] text-sm">
               <thead className={TH_ROW}>
                 <tr>
                   <th className={TH}>Patient</th>

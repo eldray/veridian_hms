@@ -389,8 +389,8 @@ export default function VitalsWaitingList() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs table-fixed">
+          <div role="region" aria-label="Vitals worklist; scroll horizontally to view all columns" tabIndex={0} className="overflow-x-auto overscroll-x-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]">
+            <table className="w-full min-w-[1320px] text-xs table-fixed">
               <colgroup>
                 <col style={{ width: '17%' }} />
                 <col style={{ width: '5%' }} />

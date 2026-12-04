@@ -90,17 +90,17 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-end z-50">
-      <div className="bg-[var(--bg-card)] text-[var(--text-primary)] w-full max-w-2xl h-full overflow-hidden shadow-2xl flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-stretch justify-end bg-black/50 sm:items-start sm:p-3">
+      <div className="flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden bg-[var(--bg-card)] text-[var(--text-primary)] shadow-2xl sm:h-full sm:max-w-2xl sm:rounded-xl">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between bg-[var(--icon-cyan-bg)]">
-          <div className="flex items-center space-x-3">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--icon-cyan-bg)] px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="p-2 bg-[var(--bg-card)] rounded-lg shadow-sm">
               <DepartmentIcon className="w-6 h-6 text-[var(--icon-cyan-text)]" />
             </div>
             <div>
               <h2 className="text-xl font-bold">{getDepartmentTitle()}</h2>
-              <p className="text-sm text-[var(--text-secondary)]">{stats.total} patients requiring attention</p>
+              <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{stats.total} patients requiring attention</p>
             </div>
           </div>
           <button
@@ -113,13 +113,13 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
 
         {/* Queue tabs and date filter — only the visit queues have them */}
         {hasViewTabs && (
-          <div className="px-6 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
+          <div className="border-b border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-3 sm:px-6">
             <WorklistViewControls department={department} />
           </div>
         )}
 
         {/* Stats Bar */}
-        <div className="px-6 py-3 bg-[var(--bg-main)] border-b border-[var(--border-color)] grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-2 border-b border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-3 sm:gap-4 sm:px-6">
           <div className="text-center">
             <div className="text-2xl font-bold">{stats.total}</div>
             <div className="text-xs text-[var(--text-secondary)]">Total</div>
@@ -136,7 +136,7 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
 
         {/* Error State */}
         {error && (
-          <div className="px-6 py-4 bg-[var(--icon-red-bg)] border-b border-[var(--border-color)]">
+          <div className="border-b border-[var(--border-color)] bg-[var(--icon-red-bg)] px-4 py-3 sm:px-6 sm:py-4">
             <div className="flex items-center space-x-2 text-[var(--icon-red-text)]">
               <AlertCircle className="w-5 h-5" />
               <span>{error}</span>
@@ -169,21 +169,21 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
 
         {/* Worklist Items */}
         {worklistItems.length > 0 && (
-          <div className="flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="divide-y divide-[var(--border-color)]">
               {worklistItems.map((item) => (
                 <div
                   key={item.id}
                   onClick={() => handleSelectItem(item)}
-                  className={`px-6 py-4 hover:bg-[var(--bg-main)] cursor-pointer transition-colors ${
+                  className={`px-4 py-3 hover:bg-[var(--bg-main)] cursor-pointer transition-colors sm:px-6 sm:py-4 ${
                     selectedItem?.id === item.id ? 'bg-[var(--icon-cyan-bg)] border-l-4 border-[var(--icon-cyan-text)]' : ''
                   }`}
                 >
-                  <div className="flex items-start justify-between">
+                  <div className="flex min-w-0 items-start justify-between gap-3">
                     <div className="flex-1">
-                      <div className="flex items-center space-x-3 mb-2">
+                      <div className="mb-2 flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
                         <PatientAvatar imageUrl={item.patient?.imageUrl} name={getPatientName(item)} size="sm" className="rounded-full bg-[var(--icon-cyan-bg)]" fallbackClassName="text-[var(--icon-cyan-text)]" />
-                        <h3 className="font-semibold">
+                        <h3 className="min-w-0 break-words font-semibold">
                           {getPatientName(item)}
                         </h3>
                         {item.priority === 'urgent' && (
@@ -267,7 +267,7 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
                       )}
                     </div>
 
-                    <div className="ml-4 flex flex-col items-end space-y-2">
+                    <div className="flex shrink-0 flex-col items-end space-y-2 text-right">
                       <TrendingUp className="w-5 h-5 text-[var(--text-tertiary)]" />
                       <span className="text-xs text-[var(--text-secondary)]">
                         {item.attendanceDateTime ? formatDate(item.attendanceDateTime) :
@@ -285,7 +285,7 @@ export const WorklistPanel: React.FC<WorklistPanelProps> = ({
 
         {/* Footer Actions */}
         {worklistItems.length > 0 && (
-          <div className="px-6 py-4 border-t border-[var(--border-color)] bg-[var(--bg-main)] flex justify-between items-center">
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-3 sm:px-6 sm:py-4">
             <button
               onClick={handleRefresh}
               className="flex items-center space-x-2 px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-card)] rounded-lg transition-colors"
