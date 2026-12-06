@@ -1,3 +1,4 @@
+import WhoIcd10Fallback from '../../components/diagnosis/WhoIcd10Fallback';
 import { formatDate } from '../../utils/dateFormat';
 // src/pages/insurance-claims/EditCorporateClaim.tsx
 import { useEffect, useState, useRef } from 'react';
@@ -170,6 +171,7 @@ function AddDiagnosisModalCorporate({ isOpen, onClose, onAdd }: any) {
                 <div className="text-xs text-[var(--text-secondary)]">ICD-10: {d.icdCode}</div>
               </button>
             ))}
+            <WhoIcd10Fallback term={searchTerm} hideCodes={new Set(filtered.map(d => d.icdCode))} onPick={(d) => setSelected(d)} />
           </div>
         </div>
         <div className="p-4 border-t border-[var(--border-color)] flex gap-2">

@@ -1,3 +1,4 @@
+import WhoIcd10Fallback from '../../components/diagnosis/WhoIcd10Fallback';
 import { formatPrescriptionDisplay } from '../../utils/prescriptionDisplay';
 import { formatDate } from '../../utils/dateFormat';
 // src/pages/insurance-claims/EditNHISClaim.tsx
@@ -491,6 +492,7 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
                 <div className="text-xs text-[var(--text-secondary)]">ICD-10: {d.icdCode}</div>
               </button>
             ))}
+            <WhoIcd10Fallback term={searchTerm} hideCodes={new Set(filtered.map(d => d.icdCode))} onPick={(d) => setSelectedDiagnosis(d)} />
           </div>
         </div>
         <div className="p-5 border-t border-[var(--border-color)] flex gap-3 shrink-0">
