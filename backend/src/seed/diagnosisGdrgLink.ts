@@ -155,7 +155,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B16.9', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
   { icdCode: 'B18.1', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
   { icdCode: 'B18.2', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'Z22.5', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
+  { icdCode: 'Z22', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
 
   // Schistosomiasis → MEDI31A localised; PAED39C
   { icdCode: 'B65.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
@@ -164,7 +164,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B72', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
 
   // Onchocerciasis / filariasis → MEDI31A; PAED39C
-  { icdCode: 'B73.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'B73', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
   { icdCode: 'B74.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
 
   // Buruli ulcer → MEDI35A (ulcer of skin) adult; PAED43C child
@@ -192,11 +192,11 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // URTI → MEDI31A (localised infections, per manual pneumonia/URTI rule); PAED39C
   { icdCode: 'J06.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'OPD is primary for simple URTI' },
   { icdCode: 'J00', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'J01.90', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'J01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'J32.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'J02.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'J02.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'J03.90', gdrgCodes: ['ENTH08A', 'ENTH08C', 'OPDC04A', 'OPDC04C'], isPrimaryGdrg: 'OPDC04A' },
+  { icdCode: 'J03.9', gdrgCodes: ['ENTH08A', 'ENTH08C', 'OPDC04A', 'OPDC04C'], isPrimaryGdrg: 'OPDC04A' },
   { icdCode: 'J04.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'J20.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
@@ -225,8 +225,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Obesity → MEDI04A (other endocrine); PAED04C
   { icdCode: 'E66.9', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A' },
-  { icdCode: 'E66.3', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A' },
-  { icdCode: 'E66.01', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
+  { icdCode: 'E66', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A' },
+  { icdCode: 'E66.0', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
 
   // Anaemia → MEDI06A adult; PAED06C child
   { icdCode: 'D50.9', gdrgCodes: ['MEDI06A', 'PAED06C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI06A' },
@@ -256,13 +256,13 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'I25.9', gdrgCodes: ['MEDI33A', 'PAED41C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI33A', notes: 'Ischaemic heart disease' },
   { icdCode: 'I50.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
   { icdCode: 'I50.1', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I48.91', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
+  { icdCode: 'I48.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
   { icdCode: 'I48.0', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
   { icdCode: 'I48.2', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
   { icdCode: 'I46.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
   { icdCode: 'I42.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
   { icdCode: 'I09.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'R07.9', gdrgCodes: ['MEDI07A', 'PAED15C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R07', gdrgCodes: ['MEDI07A', 'PAED15C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   // Congenital heart disease
   { icdCode: 'Q24.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C' },
   { icdCode: 'Q21.0', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C' },
@@ -274,40 +274,33 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Diabetes — simple → MEDI02A; PAED02C
   { icdCode: 'E10.9', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
   { icdCode: 'E11.9', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
-  { icdCode: 'Z79.4', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
-  { icdCode: 'Z79.84', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
+  { icdCode: 'Z92.2', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
   // Diabetes — complicated → MEDI03A; PAED03C
-  { icdCode: 'E10.319', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.40', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.621', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.10', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.22', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.319', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.40', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.621', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.65', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.10', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.22', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.69', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E10.3', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E10.4', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E10.6', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E10.1', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E10.2', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E11.3', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E11.4', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E11.6', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E11.1', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  { icdCode: 'E11.2', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
 
   // Rheumatism / arthritis → OPDC06A/C OPD; MEDI for admitted
   { icdCode: 'M06.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M05.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'M19.90', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'M19.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M17.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M16.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M10.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'M1A.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Sickle cell disease → MEDI16A adult; PAED24C child
   { icdCode: 'D57.3', gdrgCodes: ['MEDI16A', 'PAED24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI16A' },
 
   // Asthma → MEDI22A (obstructive airway) adult; PAED30C child
-  { icdCode: 'J45.909', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A' },
-  { icdCode: 'J45.20', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'J45.40', gdrgCodes: ['MEDI22A', 'PAED30C'], isPrimaryGdrg: 'MEDI22A' },
-  { icdCode: 'J45.50', gdrgCodes: ['MEDI22A', 'PAED30C'], isPrimaryGdrg: 'MEDI22A' },
-  { icdCode: 'J45.901', gdrgCodes: ['MEDI22A', 'PAED30C'], isPrimaryGdrg: 'MEDI22A' },
+  { icdCode: 'J45.9', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A' },
+  { icdCode: 'J45', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // COPD → MEDI22A; PAED30C
   { icdCode: 'J44.9', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A' },
@@ -317,12 +310,12 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Cancers
   // Breast → MEDI39A (chemo) or ASUR23A (mastectomy); OPD OPDC06A
-  { icdCode: 'C50.919', gdrgCodes: ['ASUR23A', 'MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C50.9', gdrgCodes: ['ASUR23A', 'MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   // Cervical → MEDI39A / MEDI40A; OBGY39A (Wertheim's)
   { icdCode: 'C53.9', gdrgCodes: ['OBGY39A', 'MEDI39A', 'MEDI40A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   // Lymphoma → MEDI39A; PAED47C/PAED51C
   { icdCode: 'C81.9', gdrgCodes: ['MEDI39A', 'PAED51C', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
-  { icdCode: 'C85.90', gdrgCodes: ['MEDI39A', 'PAED47C', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C85.9', gdrgCodes: ['MEDI39A', 'PAED47C', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C83.7', gdrgCodes: ['PAED51C', 'MEDI39A'], isPrimaryGdrg: 'PAED51C' },
   // Prostate
   { icdCode: 'C61', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
@@ -339,20 +332,19 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'C20', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C25.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C32.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
-  { icdCode: 'C34.90', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C34.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C56', gdrgCodes: ['MEDI39A', 'OBGY20A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C67.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
-  { icdCode: 'C64.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C64', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C43.9', gdrgCodes: ['MEDI18A', 'MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI18A' },
   { icdCode: 'C73', gdrgCodes: ['MEDI39A', 'ASUR01A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
-  { icdCode: 'C91.00', gdrgCodes: ['PAED49C', 'MEDI39A'], isPrimaryGdrg: 'PAED49C' },
-  { icdCode: 'C92.00', gdrgCodes: ['MEDI39A', 'PAED47C'], isPrimaryGdrg: 'MEDI39A' },
-  { icdCode: 'C91.10', gdrgCodes: ['MEDI39A', 'PAED47C'], isPrimaryGdrg: 'MEDI39A' },
-  { icdCode: 'C92.10', gdrgCodes: ['MEDI39A', 'PAED47C'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C91.0', gdrgCodes: ['PAED49C', 'MEDI39A'], isPrimaryGdrg: 'PAED49C' },
+  { icdCode: 'C92.0', gdrgCodes: ['MEDI39A', 'PAED47C'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C91.1', gdrgCodes: ['MEDI39A', 'PAED47C'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C92.1', gdrgCodes: ['MEDI39A', 'PAED47C'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C90.0', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C69.2', gdrgCodes: ['PAED52C', 'OPHT01A', 'OPDC06A'], isPrimaryGdrg: 'PAED52C' },
-  { icdCode: 'C64', gdrgCodes: ['PAED53C', 'MEDI39A'], isPrimaryGdrg: 'PAED53C' },
-  { icdCode: 'D24.9', gdrgCodes: ['ASUR23A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'D24', gdrgCodes: ['ASUR23A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 4: MENTAL HEALTH
@@ -372,17 +364,15 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'F41.0', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'F41.9', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'F42.9', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'F43.10', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'F43.1', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'F43.0', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'F43.22', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'F43.21', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'F43.2', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'F44.9', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'F48.9', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'F10.20', gdrgCodes: ['MEDI36A', 'OPDC06A'], isPrimaryGdrg: 'MEDI36A' },
-  { icdCode: 'F10.239', gdrgCodes: ['MEDI36A', 'OPDC06A'], isPrimaryGdrg: 'MEDI36A' },
-  { icdCode: 'F12.20', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'F17.200', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'F11.20', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'F10.2', gdrgCodes: ['MEDI36A', 'OPDC06A'], isPrimaryGdrg: 'MEDI36A' },
+  { icdCode: 'F12.2', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'F17.2', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'F11.2', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'F84.0', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED38C' },
   { icdCode: 'F84.5', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED38C' },
   { icdCode: 'F90.9', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED38C' },
@@ -394,11 +384,10 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'Q90.9', gdrgCodes: ['PAED38C', 'OPDC06C'], isPrimaryGdrg: 'PAED38C' },
 
   // Epilepsy → MEDI12A adult; PAED20C child
-  { icdCode: 'G40.909', gdrgCodes: ['MEDI12A', 'PAED20C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI12A' },
+  { icdCode: 'G40.9', gdrgCodes: ['MEDI12A', 'PAED20C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI12A' },
   { icdCode: 'G40.3', gdrgCodes: ['MEDI12A', 'PAED20C'], isPrimaryGdrg: 'MEDI12A' },
   { icdCode: 'G40.1', gdrgCodes: ['MEDI12A', 'PAED20C'], isPrimaryGdrg: 'MEDI12A' },
-  { icdCode: 'G40.901', gdrgCodes: ['MEDI12A', 'PAED20C'], isPrimaryGdrg: 'MEDI12A' },
-  { icdCode: 'R56.00', gdrgCodes: ['MEDI12A', 'PAED20C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED20C' },
+  { icdCode: 'R56.0', gdrgCodes: ['MEDI12A', 'PAED20C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED20C' },
 
   // Cerebral palsy → MEDI11A (paralytic) adult; PAED19C child
   { icdCode: 'G80.9', gdrgCodes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED19C' },
@@ -412,11 +401,11 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Eye infections → OPDC05A/C OPD; OPHT procedures if surgical
   { icdCode: 'H10.9', gdrgCodes: ['OPDC05A', 'OPDC05C', 'OPHT03A', 'OPHT03C'], isPrimaryGdrg: 'OPDC05A' },
   { icdCode: 'H10.1', gdrgCodes: ['OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
-  { icdCode: 'H10.021', gdrgCodes: ['OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
+  { icdCode: 'H10.0', gdrgCodes: ['OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
   { icdCode: 'B30.9', gdrgCodes: ['OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
-  { icdCode: 'H00.019', gdrgCodes: ['OPHT12A', 'OPHT12C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPHT12A' },
+  { icdCode: 'H00.0', gdrgCodes: ['OPHT12A', 'OPHT12C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPHT12A' },
   { icdCode: 'H16.0', gdrgCodes: ['OPHT07A', 'OPHT07C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPHT07A' },
-  { icdCode: 'H01.009', gdrgCodes: ['OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
+  { icdCode: 'H01.0', gdrgCodes: ['OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
 
   // Cataract → OPHT10A/C; with IOL → OPHT18A
   { icdCode: 'H26.9', gdrgCodes: ['OPHT10A', 'OPHT10C', 'OPHT18A', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPHT10A' },
@@ -424,14 +413,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Glaucoma → OPHT09A/C OPD; OPDC05 for consultation
   { icdCode: 'H40.9', gdrgCodes: ['OPHT09A', 'OPHT09C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
-  { icdCode: 'H40.11', gdrgCodes: ['OPHT09A', 'OPHT09C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
+  { icdCode: 'H40.1', gdrgCodes: ['OPHT09A', 'OPHT09C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
   { icdCode: 'H40.0', gdrgCodes: ['OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
 
   // Trachoma → OPDC05A/C; OPHT06A/C eyelid (for trichiasis surgery)
   { icdCode: 'A71.9', gdrgCodes: ['OPHT06A', 'OPHT06C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
 
   // Otitis media → OPDC04A/C ENT; ENTH14 if abscess/drainage needed
-  { icdCode: 'H66.90', gdrgCodes: ['OPDC04A', 'OPDC04C', 'ENTH14A', 'ENTH14C'], isPrimaryGdrg: 'OPDC04A' },
+  { icdCode: 'H66.9', gdrgCodes: ['OPDC04A', 'OPDC04C', 'ENTH14A', 'ENTH14C'], isPrimaryGdrg: 'OPDC04A' },
   { icdCode: 'H65.0', gdrgCodes: ['OPDC04A', 'OPDC04C'], isPrimaryGdrg: 'OPDC04A' },
   { icdCode: 'H66.0', gdrgCodes: ['OPDC04A', 'OPDC04C'], isPrimaryGdrg: 'OPDC04A' },
   { icdCode: 'H66.1', gdrgCodes: ['OPDC04A', 'OPDC04C'], isPrimaryGdrg: 'OPDC04A' },
@@ -449,7 +438,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K04.7', gdrgCodes: ['DENT10A', 'DENT10C', 'OPDC03A', 'OPDC03C'], isPrimaryGdrg: 'DENT10A' },
 
   // Traumatic oral conditions → DENT15A/C (suturing)
-  { icdCode: 'S09.90XA', gdrgCodes: ['DENT15A', 'DENT15C'], isPrimaryGdrg: 'DENT15A' },
+  { icdCode: 'S09.9', gdrgCodes: ['DENT15A', 'DENT15C'], isPrimaryGdrg: 'DENT15A' },
 
   // Periodontal diseases → DENT06/07
   { icdCode: 'K05.6', gdrgCodes: ['DENT06A', 'DENT06C', 'DENT07A', 'DENT07C', 'OPDC03A', 'OPDC03C'], isPrimaryGdrg: 'DENT06A' },
@@ -461,24 +450,23 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Cerebral palsy (already above in mental health)
   // Liver diseases → MEDI24A; PAED32C
-  { icdCode: 'K74.60', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
+  { icdCode: 'K74.6', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
   { icdCode: 'K70.9', gdrgCodes: ['MEDI24A', 'PAED32C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'K70.30', gdrgCodes: ['MEDI24A', 'PAED32C'], isPrimaryGdrg: 'MEDI24A' },
+  { icdCode: 'K70.3', gdrgCodes: ['MEDI24A', 'PAED32C'], isPrimaryGdrg: 'MEDI24A' },
   { icdCode: 'K76.0', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'K76.9', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
 
   // UTI → MEDI31A (localised); PAED39C
   { icdCode: 'N39.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N10', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'N30.00', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'N30.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R30.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Skin diseases → MEDI18A adult; PAED26C child
   { icdCode: 'L01.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L02.91', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L03.119', gdrgCodes: ['MEDI31A', 'PAED39C', 'MEDI18A', 'PAED26C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'L03.115', gdrgCodes: ['MEDI31A', 'PAED39C', 'MEDI18A', 'PAED26C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'L03.211', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'L02.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'L03.1', gdrgCodes: ['MEDI31A', 'PAED39C', 'MEDI18A', 'PAED26C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'L03.2', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
   { icdCode: 'L03.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
   { icdCode: 'L20.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'L25.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
@@ -494,17 +482,17 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B85.2', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'B37.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'B02.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B02.32', gdrgCodes: ['OPHT06A', 'OPHT06C', 'MEDI18A', 'PAED26C'], isPrimaryGdrg: 'OPHT06A' },
+  { icdCode: 'B02.3', gdrgCodes: ['OPHT06A', 'OPHT06C', 'MEDI18A', 'PAED26C'], isPrimaryGdrg: 'OPHT06A' },
   { icdCode: 'B00.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B07.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'B07', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'B08.1', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'A46', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
   { icdCode: 'D23.9', gdrgCodes: ['ASUR30A', 'MEDI18A', 'OPDC06A'], isPrimaryGdrg: 'ASUR30A' },
   { icdCode: 'E70.3', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
 
   // Ulcer → MEDI35A adult; PAED43C child
-  { icdCode: 'L89.90', gdrgCodes: ['MEDI35A', 'PAED43C'], isPrimaryGdrg: 'MEDI35A' },
-  { icdCode: 'L97.909', gdrgCodes: ['MEDI35A', 'PAED43C', 'OPDC06A'], isPrimaryGdrg: 'MEDI35A' },
+  { icdCode: 'L89.9', gdrgCodes: ['MEDI35A', 'PAED43C'], isPrimaryGdrg: 'MEDI35A' },
+  { icdCode: 'L97', gdrgCodes: ['MEDI35A', 'PAED43C', 'OPDC06A'], isPrimaryGdrg: 'MEDI35A' },
 
   // Kidney diseases → MEDI19A (without RF) or MEDI20A (with RF); PAED27C/28C
   { icdCode: 'N00.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A' },
@@ -522,7 +510,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Gynaecological conditions → OPDC08A / OBGY procedures
   { icdCode: 'N94.9', gdrgCodes: ['OBGY09A', 'OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A' },
-  { icdCode: 'N83.20', gdrgCodes: ['OBGY01A', 'OPDC08A'], isPrimaryGdrg: 'OBGY01A' },
+  { icdCode: 'N83.2', gdrgCodes: ['OBGY01A', 'OPDC08A'], isPrimaryGdrg: 'OBGY01A' },
   { icdCode: 'N92.0', gdrgCodes: ['OBGY09A', 'OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A' },
   { icdCode: 'N94.6', gdrgCodes: ['OBGY09A', 'OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A' },
   { icdCode: 'N80.9', gdrgCodes: ['OBGY01A', 'OPDC08A'], isPrimaryGdrg: 'OBGY01A' },
@@ -540,17 +528,16 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'O20.0', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
   { icdCode: 'O03.4', gdrgCodes: ['OBGY06A', 'OBGY07A'], isPrimaryGdrg: 'OBGY06A' },
   { icdCode: 'O21.1', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O98.61', gdrgCodes: ['OBGY09A', 'MEDI28A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O14.90', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O98.6', gdrgCodes: ['OBGY09A', 'MEDI28A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O14.9', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
   { icdCode: 'O14.0', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
   { icdCode: 'O14.1', gdrgCodes: ['OBGY09A', 'OBGY40A'], isPrimaryGdrg: 'OBGY09A' },
   { icdCode: 'O15.9', gdrgCodes: ['OBGY40A'], isPrimaryGdrg: 'OBGY40A' },
-  { icdCode: 'O24.4', gdrgCodes: ['OBGY09A', 'MEDI02A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O46.90', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O44.00', gdrgCodes: ['OBGY32A', 'OBGY09A'], isPrimaryGdrg: 'OBGY32A' },
+  { icdCode: 'O46.9', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O44.0', gdrgCodes: ['OBGY32A', 'OBGY09A'], isPrimaryGdrg: 'OBGY32A' },
   { icdCode: 'O45.9', gdrgCodes: ['OBGY09A', 'OBGY32A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O42.90', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O48.0', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O42.9', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O48', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
   { icdCode: 'O66.9', gdrgCodes: ['OBGY32A', 'OBGY29A'], isPrimaryGdrg: 'OBGY32A' },
   { icdCode: 'O68', gdrgCodes: ['OBGY09A', 'OBGY32A'], isPrimaryGdrg: 'OBGY09A' },
   { icdCode: 'O80', gdrgCodes: ['OBGY34A'], isPrimaryGdrg: 'OBGY34A' },
@@ -564,7 +551,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'Z39.0', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A' },
 
   // Anaemia in pregnancy
-  { icdCode: 'O99.011', gdrgCodes: ['OBGY09A', 'MEDI06A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O99.0', gdrgCodes: ['OBGY09A', 'MEDI06A'], isPrimaryGdrg: 'OBGY09A' },
 
   // Postpartum depression (also in mental health)
   { icdCode: 'F53.0', gdrgCodes: ['OBGY09A', 'MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
@@ -581,81 +568,80 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A59.0', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'B37.3', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N34.2', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'R36.9', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R36', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N89.8', gdrgCodes: ['OBGY09A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'A63.0', gdrgCodes: ['OBGY11A', 'OPDC06A'], isPrimaryGdrg: 'OBGY11A' },
-  { icdCode: 'N40.0', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N40.1', gdrgCodes: ['ASUR28A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'A64', gdrgCodes: ['OBGY11A', 'OPDC06A'], isPrimaryGdrg: 'OBGY11A' },
+  { icdCode: 'N40', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N41.9', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N52.9', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N50.819', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'N48.4', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'N50.8', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N43.3', gdrgCodes: ['ASUR22A', 'OPDC06A'], isPrimaryGdrg: 'ASUR22A' },
-  { icdCode: 'N46.9', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'Z31.41', gdrgCodes: ['OPDC06A', 'OPDC08A'], isPrimaryGdrg: 'OPDC08A' },
+  { icdCode: 'N46', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'Z31.4', gdrgCodes: ['OPDC06A', 'OPDC08A'], isPrimaryGdrg: 'OPDC08A' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 8: INJURIES
   // ══════════════════════════════════════════════════════════════
 
   // Road traffic → ORTH04/12/17 depending on fracture; MEDI for head
-  { icdCode: 'V89.2XXA', gdrgCodes: ['ORTH04A', 'ORTH04C', 'MEDI08A', 'PAED16C'], isPrimaryGdrg: 'ORTH04A' },
-  { icdCode: 'S06.9X0A', gdrgCodes: ['ORTH24A', 'ORTH24C', 'MEDI08A', 'PAED16C'], isPrimaryGdrg: 'ORTH24A' },
-  { icdCode: 'S72.90XA', gdrgCodes: ['ORTH12A', 'ORTH12C', 'ORTH17A', 'ORTH17C'], isPrimaryGdrg: 'ORTH17A' },
-  { icdCode: 'S82.90XA', gdrgCodes: ['ORTH12A', 'ORTH12C', 'ORTH17A', 'ORTH17C'], isPrimaryGdrg: 'ORTH17A' },
+  { icdCode: 'V89.2', gdrgCodes: ['ORTH04A', 'ORTH04C', 'MEDI08A', 'PAED16C'], isPrimaryGdrg: 'ORTH04A' },
+  { icdCode: 'S06.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'MEDI08A', 'PAED16C'], isPrimaryGdrg: 'ORTH24A' },
+  { icdCode: 'S72.9', gdrgCodes: ['ORTH12A', 'ORTH12C', 'ORTH17A', 'ORTH17C'], isPrimaryGdrg: 'ORTH17A' },
+  { icdCode: 'S82.9', gdrgCodes: ['ORTH12A', 'ORTH12C', 'ORTH17A', 'ORTH17C'], isPrimaryGdrg: 'ORTH17A' },
 
   // Home injuries
-  { icdCode: 'S52.90XA', gdrgCodes: ['ORTH04A', 'ORTH04C', 'ORTH12A', 'ORTH12C'], isPrimaryGdrg: 'ORTH04A' },
-  { icdCode: 'S42.009A', gdrgCodes: ['ORTH04A', 'ORTH04C'], isPrimaryGdrg: 'ORTH04A' },
-  { icdCode: 'S93.409A', gdrgCodes: ['ORTH04A', 'ORTH04C', 'ORTH01A', 'ORTH01C'], isPrimaryGdrg: 'ORTH01A' },
-  { icdCode: 'S63.509A', gdrgCodes: ['ORTH04A', 'ORTH04C', 'ORTH01A', 'ORTH01C'], isPrimaryGdrg: 'ORTH01A' },
-  { icdCode: 'W18.30XA', gdrgCodes: ['ORTH04A', 'ORTH04C'], isPrimaryGdrg: 'ORTH04A' },
-  { icdCode: 'S01.90XA', gdrgCodes: ['ASUR31A', 'PSUR06C', 'ZOOM07A', 'ZOOM07C'], isPrimaryGdrg: 'ZOOM07A' },
-  { icdCode: 'S80.91XA', gdrgCodes: ['ZOOM07A', 'ZOOM07C'], isPrimaryGdrg: 'ZOOM07A' },
-  { icdCode: 'T17.208A', gdrgCodes: ['ENTH13A', 'ENTH13C'], isPrimaryGdrg: 'ENTH13A' },
-  { icdCode: 'T16.XXA', gdrgCodes: ['ENTH13A', 'ENTH13C'], isPrimaryGdrg: 'ENTH13A' },
-  { icdCode: 'T15.90XA', gdrgCodes: ['OPHT03A', 'OPHT03C'], isPrimaryGdrg: 'OPHT03A' },
+  { icdCode: 'S52.9', gdrgCodes: ['ORTH04A', 'ORTH04C', 'ORTH12A', 'ORTH12C'], isPrimaryGdrg: 'ORTH04A' },
+  { icdCode: 'S42.0', gdrgCodes: ['ORTH04A', 'ORTH04C'], isPrimaryGdrg: 'ORTH04A' },
+  { icdCode: 'S93.4', gdrgCodes: ['ORTH04A', 'ORTH04C', 'ORTH01A', 'ORTH01C'], isPrimaryGdrg: 'ORTH01A' },
+  { icdCode: 'S63.5', gdrgCodes: ['ORTH04A', 'ORTH04C', 'ORTH01A', 'ORTH01C'], isPrimaryGdrg: 'ORTH01A' },
+  { icdCode: 'W18', gdrgCodes: ['ORTH04A', 'ORTH04C'], isPrimaryGdrg: 'ORTH04A' },
+  { icdCode: 'S01.9', gdrgCodes: ['ASUR31A', 'PSUR06C', 'ZOOM07A', 'ZOOM07C'], isPrimaryGdrg: 'ZOOM07A' },
+  { icdCode: 'S80.9', gdrgCodes: ['ZOOM07A', 'ZOOM07C'], isPrimaryGdrg: 'ZOOM07A' },
+  { icdCode: 'T17.2', gdrgCodes: ['ENTH13A', 'ENTH13C'], isPrimaryGdrg: 'ENTH13A' },
+  { icdCode: 'T16', gdrgCodes: ['ENTH13A', 'ENTH13C'], isPrimaryGdrg: 'ENTH13A' },
+  { icdCode: 'T15.9', gdrgCodes: ['OPHT03A', 'OPHT03C'], isPrimaryGdrg: 'OPHT03A' },
 
   // Occupational injuries
-  { icdCode: 'S61.209A', gdrgCodes: ['ZOOM07A', 'ZOOM07C', 'ORTH05A', 'ORTH05C'], isPrimaryGdrg: 'ZOOM07A' },
+  { icdCode: 'S61', gdrgCodes: ['ZOOM07A', 'ZOOM07C', 'ORTH05A', 'ORTH05C'], isPrimaryGdrg: 'ZOOM07A' },
 
   // Burns → RSUR procedures; PSUR26C/27C/28C for children
-  { icdCode: 'T22.009A', gdrgCodes: ['RSUR03A', 'RSUR03C', 'PSUR26C', 'PSUR27C'], isPrimaryGdrg: 'RSUR03A' },
-  { icdCode: 'T20.00XA', gdrgCodes: ['RSUR03A', 'RSUR03C', 'PSUR26C', 'PSUR27C'], isPrimaryGdrg: 'RSUR03A' },
+  { icdCode: 'T22.0', gdrgCodes: ['RSUR03A', 'RSUR03C', 'PSUR26C', 'PSUR27C'], isPrimaryGdrg: 'RSUR03A' },
+  { icdCode: 'T20.0', gdrgCodes: ['RSUR03A', 'RSUR03C', 'PSUR26C', 'PSUR27C'], isPrimaryGdrg: 'RSUR03A' },
 
   // Dog bite → MEDI37A (animal bites) adult; PAED44C child
-  { icdCode: 'W54.0XXA', gdrgCodes: ['MEDI37A', 'PAED44C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI37A' },
+  { icdCode: 'W54', gdrgCodes: ['MEDI37A', 'PAED44C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI37A' },
 
   // Human bites
-  { icdCode: 'W56.41XA', gdrgCodes: ['MEDI37A', 'PAED44C'], isPrimaryGdrg: 'MEDI37A' },
+  { icdCode: 'W56', gdrgCodes: ['MEDI37A', 'PAED44C'], isPrimaryGdrg: 'MEDI37A' },
 
   // Snake bite → MEDI08A (poisoning/animal bites) adult; PAED16C child
-  { icdCode: 'T63.001A', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
+  { icdCode: 'T63.0', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
 
   // Other animal bites
-  { icdCode: 'W53.81XA', gdrgCodes: ['MEDI37A', 'PAED44C'], isPrimaryGdrg: 'MEDI37A' },
-  { icdCode: 'W55.89XA', gdrgCodes: ['MEDI37A', 'PAED44C'], isPrimaryGdrg: 'MEDI37A' },
-  { icdCode: 'T63.2X1A', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
+  { icdCode: 'W53', gdrgCodes: ['MEDI37A', 'PAED44C'], isPrimaryGdrg: 'MEDI37A' },
+  { icdCode: 'W55', gdrgCodes: ['MEDI37A', 'PAED44C'], isPrimaryGdrg: 'MEDI37A' },
+  { icdCode: 'T63.2', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
 
   // Poisoning/occupational
-  { icdCode: 'T60.91XA', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
-  { icdCode: 'T58.01XA', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
-  { icdCode: 'T56.0X1A', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
+  { icdCode: 'T60.9', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
+  { icdCode: 'T58', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
+  { icdCode: 'T56.0', gdrgCodes: ['MEDI08A', 'PAED16C'], isPrimaryGdrg: 'MEDI08A' },
 
   // Sexual abuse → PSUR29C/30C for children; ASUR31A adult
-  { icdCode: 'T74.21XA', gdrgCodes: ['ASUR31A', 'PSUR29C', 'PSUR30C'], isPrimaryGdrg: 'ASUR31A' },
+  { icdCode: 'T74.2', gdrgCodes: ['ASUR31A', 'PSUR29C', 'PSUR30C'], isPrimaryGdrg: 'ASUR31A' },
 
   // Domestic violence → ZOOM07A/C (dressing) or appropriate surgical
-  { icdCode: 'Y08.XXXA', gdrgCodes: ['ZOOM07A', 'ZOOM07C', 'ASUR31A'], isPrimaryGdrg: 'ZOOM07A' },
+  { icdCode: 'Y08', gdrgCodes: ['ZOOM07A', 'ZOOM07C', 'ASUR31A'], isPrimaryGdrg: 'ZOOM07A' },
 
   // PUO → MEDI31A; PAED39C
   { icdCode: 'R50.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'R50.82', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R50.8', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Brought in dead → no GDRG (R99 is excluded from tariff per manual)
   // { icdCode: 'R99', gdrgCodes: [], isPrimaryGdrg: '' }, // intentionally excluded
 
   // All other diseases (catch-all)
-  { icdCode: 'Z03.89', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'Z03.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // ══════════════════════════════════════════════════════════════
   // EXTRA: commonly seen conditions not in sections 1-8 above
@@ -664,7 +650,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Thyroid diseases → MEDI01A adult; PAED01C child; surgery ASUR01A
   { icdCode: 'E03.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'E03.1', gdrgCodes: ['MEDI01A', 'PAED01C'], isPrimaryGdrg: 'PAED01C' },
-  { icdCode: 'E05.90', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'E05.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'E05.0', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   
 
@@ -672,21 +658,21 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'I26.9', gdrgCodes: ['MEDI34A', 'PAED42C'], isPrimaryGdrg: 'MEDI34A' },
 
   // Paralytic conditions → MEDI11A; PAED19C
-  { icdCode: 'G82.20', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
-  { icdCode: 'G82.50', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
+  { icdCode: 'G82.2', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
+  { icdCode: 'G82.5', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
 
   // Non-traumatic coma → MEDI10A; PAED18C
   { icdCode: 'R55', gdrgCodes: ['MEDI13A', 'PAED21C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Shock → MEDI27A; PAED35C
-  { icdCode: 'E86.9', gdrgCodes: ['MEDI27A', 'PAED35C'], isPrimaryGdrg: 'MEDI27A' },
+  { icdCode: 'E86', gdrgCodes: ['MEDI27A', 'PAED35C'], isPrimaryGdrg: 'MEDI27A' },
 
   // Appendicitis → ASUR (laparotomy) adult; PSUR12C child
-  { icdCode: 'K35.80', gdrgCodes: ['ASUR08A', 'PSUR12C'], isPrimaryGdrg: 'ASUR08A' },
+  { icdCode: 'K35.8', gdrgCodes: ['ASUR08A', 'PSUR12C'], isPrimaryGdrg: 'ASUR08A' },
   { icdCode: 'K35.2', gdrgCodes: ['ASUR08A', 'PSUR12C'], isPrimaryGdrg: 'ASUR08A' },
 
   // Hernia → ASUR20A (external hernia repair) adult; PSUR07C/08C child
-  { icdCode: 'K40.90', gdrgCodes: ['ASUR20A', 'PSUR07C'], isPrimaryGdrg: 'ASUR20A' },
+  { icdCode: 'K40.9', gdrgCodes: ['ASUR20A', 'PSUR07C'], isPrimaryGdrg: 'ASUR20A' },
   { icdCode: 'K42.9', gdrgCodes: ['ASUR20A', 'PSUR07C'], isPrimaryGdrg: 'ASUR20A' },
   { icdCode: 'K43.9', gdrgCodes: ['ASUR19A', 'PSUR08C'], isPrimaryGdrg: 'ASUR19A' },
 
@@ -697,10 +683,10 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Cholecystitis / gallstones → ASUR17A (biliary surgery)
   { icdCode: 'K81.0', gdrgCodes: ['ASUR17A', 'PSUR19C'], isPrimaryGdrg: 'ASUR17A' },
   { icdCode: 'K81.1', gdrgCodes: ['ASUR17A', 'PSUR19C'], isPrimaryGdrg: 'ASUR17A' },
-  { icdCode: 'K80.20', gdrgCodes: ['ASUR17A'], isPrimaryGdrg: 'ASUR17A' },
+  { icdCode: 'K80.2', gdrgCodes: ['ASUR17A'], isPrimaryGdrg: 'ASUR17A' },
 
   // Pancreatitis → ASUR18A adult; PSUR surgical child; MEDI for medical Mx
-  { icdCode: 'K85.90', gdrgCodes: ['ASUR18A', 'MEDI26A', 'PAED34C'], isPrimaryGdrg: 'MEDI26A' },
+  { icdCode: 'K85.9', gdrgCodes: ['ASUR18A', 'MEDI26A', 'PAED34C'], isPrimaryGdrg: 'MEDI26A' },
   { icdCode: 'K86.1', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
 
   // GI bleeding → MEDI25A; PAED33C
@@ -710,21 +696,19 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K27.9', gdrgCodes: ['MEDI25A', 'PAED33C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Non-specific abdominal → MEDI26A; PAED34C
-  { icdCode: 'R10.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'R10.13', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'R10.11', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R10.1', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R10.2', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Diarrhoea and vomiting symptoms → MEDI23A; PAED31C
-  { icdCode: 'R11.2', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'R19.7', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R11', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R19', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Osteomyelitis → ORTH20A; ORTH20C
   { icdCode: 'M86.9', gdrgCodes: ['ORTH20A', 'ORTH20C'], isPrimaryGdrg: 'ORTH20A' },
   { icdCode: 'M00.9', gdrgCodes: ['ORTH15A', 'ORTH15C', 'MEDI31A'], isPrimaryGdrg: 'MEDI31A' },
 
   // Antenatal → OPDC02A
-  { icdCode: 'Z34.00', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A' },
+  { icdCode: 'Z34.0', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A' },
 
   // Neonatal conditions → PAED07-14C
   { icdCode: 'P36.9', gdrgCodes: ['PAED14C'], isPrimaryGdrg: 'PAED14C' },
@@ -732,10 +716,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'P59.8', gdrgCodes: ['PAED08C'], isPrimaryGdrg: 'PAED08C' },
   { icdCode: 'P22.0', gdrgCodes: ['PAED12C', 'PAED13C'], isPrimaryGdrg: 'PAED12C' },
   { icdCode: 'P21.9', gdrgCodes: ['PAED11C'], isPrimaryGdrg: 'PAED11C' },
-  { icdCode: 'P05.9', gdrgCodes: ['PAED10C'], isPrimaryGdrg: 'PAED10C' },
-  { icdCode: 'P07.30', gdrgCodes: ['PAED10C'], isPrimaryGdrg: 'PAED10C' },
+  { icdCode: 'P07.1', gdrgCodes: ['PAED10C'], isPrimaryGdrg: 'PAED10C' },
+  { icdCode: 'P07.3', gdrgCodes: ['PAED10C'], isPrimaryGdrg: 'PAED10C' },
   { icdCode: 'P52.9', gdrgCodes: ['PAED07C'], isPrimaryGdrg: 'PAED07C' },
-  { icdCode: 'P39.8', gdrgCodes: ['PAED07C'], isPrimaryGdrg: 'PAED07C' },
 
   // Cleft lip/palate → PSUR18C child; RSUR11A adult
   { icdCode: 'Q36.9', gdrgCodes: ['RSUR11A', 'PSUR18C'], isPrimaryGdrg: 'PSUR18C' },
@@ -748,46 +731,46 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Various general OPD catch-all symptoms
   { icdCode: 'R51', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   
-  { icdCode: 'R53.83', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R53', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R60.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'R06.02', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R06.0', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R05', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'R31.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K59.00', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R31', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K59.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R42', gdrgCodes: ['MEDI13A', 'PAED21C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'Z00.00', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'Z00.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'Z23', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'Z20.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'Z22.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'T67.01XA', gdrgCodes: ['MEDI08A', 'PAED16C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI08A' },
+  { icdCode: 'T67.0', gdrgCodes: ['MEDI08A', 'PAED16C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI08A' },
 
   // Musculoskeletal / misc
   { icdCode: 'M54.5', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M54.2', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M54.3', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M51.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'M51.16', gdrgCodes: ['ORTH24A', 'ORTH24C'], isPrimaryGdrg: 'ORTH24A' },
+  { icdCode: 'M51.1', gdrgCodes: ['ORTH24A', 'ORTH24C'], isPrimaryGdrg: 'ORTH24A' },
   { icdCode: 'M81.0', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M79.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M71.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M77.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'G56.00', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'G56.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M32.9', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'M34.9', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
 
   // Parkinson / Alzheimer / Dementia
   { icdCode: 'G20', gdrgCodes: ['MEDI11A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'G30.9', gdrgCodes: ['MEDI11A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'F03.90', gdrgCodes: ['MEDI11A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'F03', gdrgCodes: ['MEDI11A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
 
   // Migraine / headache
-  { icdCode: 'G43.909', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'G43.109', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'G44.209', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'G43.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'G43.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'G44.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Varicose veins / DVT
   { icdCode: 'I83.9', gdrgCodes: ['ASUR25A'], isPrimaryGdrg: 'ASUR25A' },
-  { icdCode: 'I80.209', gdrgCodes: ['MEDI34A', 'PAED42C', 'OPDC06A'], isPrimaryGdrg: 'MEDI34A' },
+  { icdCode: 'I80.2', gdrgCodes: ['MEDI34A', 'PAED42C', 'OPDC06A'], isPrimaryGdrg: 'MEDI34A' },
 
   // ENT procedures for tonsillitis etc.
   
@@ -808,13 +791,12 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'G04.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
 
   // Intestinal obstruction → ASUR10/11 (bowel resection); PSUR child
-  { icdCode: 'K56.609', gdrgCodes: ['ASUR10A', 'PSUR11C'], isPrimaryGdrg: 'ASUR10A' },
+  { icdCode: 'K56.6', gdrgCodes: ['ASUR10A', 'PSUR11C'], isPrimaryGdrg: 'ASUR10A' },
 
   // IBD / IBS / colitis → MEDI26A
-  { icdCode: 'K51.90', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K50.90', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K58.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K58.0', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K51.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K50.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K58', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   // Non-infective gastroenteritis/colitis (K52) is listed under MEDI26; no paediatric K52 link is listed in Annex C.
   { icdCode: 'K52.9', gdrgCodes: ['MEDI26A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified adult link: Annex C lists K52 (other non-infective gastroenteritis and colitis) under MEDI26. K52 is not listed in PAED34, so no paediatric link is seeded.', status: 'verified' },
 
@@ -835,23 +817,21 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A21.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'A22.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'A23.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
-  { icdCode: 'A38.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
+  { icdCode: 'A38', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'B06.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'B27.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'A66.9', gdrgCodes: ['PAED43C'], isPrimaryGdrg: 'PAED43C', notes: 'Verified paediatric link: Annex C lists A66 (yaws) under PAED43 (ulcer of skin). No adult A66 link added because the adult row does not list it.', status: 'verified' },
   { icdCode: 'H33.2', gdrgCodes: ['OPHT12A', 'OPHT12C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPHT12A', notes: 'Eye specialty grouping provisional; procedure/pathology may alter group.', status: 'provisional' },
   { icdCode: 'H00.1', gdrgCodes: ['OPHT12A', 'OPHT12C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPHT12A', notes: 'Eye specialty grouping provisional; procedure/pathology may alter group.', status: 'provisional' },
-  { icdCode: 'J30.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Respiratory/allergy umbrella provisional; validate Annex C.', status: 'provisional' },
-  { icdCode: 'J91.8', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A', notes: 'Respiratory group provisional; severity/pleural procedures may change group. Validate Annex C.', status: 'provisional' },
+  { icdCode: 'J30', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Respiratory/allergy umbrella provisional; validate Annex C.', status: 'provisional' },
+  { icdCode: 'J91', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A', notes: 'Respiratory group provisional; severity/pleural procedures may change group. Validate Annex C.', status: 'provisional' },
   { icdCode: 'J93.1', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A', notes: 'Respiratory group provisional; severity/pleural procedures may change group. Validate Annex C.', status: 'provisional' },
   { icdCode: 'J96.9', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A', notes: 'Respiratory group provisional; severity/pleural procedures may change group. Validate Annex C.', status: 'provisional' },
   { icdCode: 'K21.9', gdrgCodes: ['PSUR14C'], isPrimaryGdrg: 'PSUR14C', notes: 'Verified against NHIA Tariffs Operation Manual v22 Annex C: K21.9 (gastro-oesophageal reflux) is listed under PSUR14 paediatric thoracotomy and oesophageal surgery. Resolver requires a completed procedure before selecting this surgical tariff; no adult link is listed.', status: 'verified' },
   { icdCode: 'K21.0', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
-  { icdCode: 'K29.00', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
-  { icdCode: 'K29.50', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
-  { icdCode: 'Z86.19', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'Z86.11', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'Z79.01', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
+  { icdCode: 'K29.0', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
+  { icdCode: 'K29.5', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
+  { icdCode: 'Z86.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'A04.7', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI23A', notes: 'Verified: Annex C lists A04.7 under MEDI23 and PAED31 (diarrhoea/vomiting).', status: 'verified' },
   { icdCode: 'A05.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'A16.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
@@ -859,9 +839,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A49.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'B34.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'B55.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
-  { icdCode: 'B57.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
+  { icdCode: 'B57', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'B59', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
-  { icdCode: 'B60.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
+  { icdCode: 'B60', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'D64.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Provisional anaemia grouping; validate Annex C.', status: 'provisional' },
   { icdCode: 'D63.8', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Provisional anaemia grouping; validate Annex C.', status: 'provisional' },
   { icdCode: 'E16.2', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A', notes: 'Provisional metabolic grouping; validate Annex C.', status: 'provisional' },
@@ -878,45 +858,38 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K12.1', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Provisional localized disease/OPD group; validate specialty mapping.', status: 'provisional' },
   { icdCode: 'K30', gdrgCodes: ['MEDI26A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified adult link: Annex C explicitly lists K30 (dyspepsia) under MEDI26. No paediatric K30 link added.', status: 'verified' },
   { icdCode: 'K62.5', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', notes: 'Verified adult link: Annex C includes K62 (other diseases of anus and rectum) under MEDI25 gastrointestinal tract bleeding.', status: 'verified' },
-  { icdCode: 'K70.10', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified adult link: Annex C lists K70 (alcoholic liver disease) under MEDI24. K70 is not listed in PAED32.', status: 'verified' },
-  { icdCode: 'K76.89', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Liver disease family; validate Annex C.', status: 'provisional' },
+  { icdCode: 'K70.1', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified adult link: Annex C lists K70 (alcoholic liver disease) under MEDI24. K70 is not listed in PAED32.', status: 'verified' },
+  { icdCode: 'K76.8', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Liver disease family; validate Annex C.', status: 'provisional' },
   { icdCode: 'L23.9', gdrgCodes: ['MEDI31A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C lists L23.9 under MEDI31 (adult localised infections) and PAED26 (paediatric skin/subcutaneous diseases).', status: 'verified' },
   { icdCode: 'L30.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI18A', notes: 'Verified: Annex C lists L30.9 under MEDI18 and PAED26 (skin/subcutaneous diseases).', status: 'verified' },
-  { icdCode: 'M25.50', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38 severe/systemic infections; not ORTH24.', status: 'verified' },
-  { icdCode: 'M25.60', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38; not ORTH24.', status: 'verified' },
-  { icdCode: 'M25.40', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38; not ORTH24.', status: 'verified' },
+  { icdCode: 'M25.5', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38 severe/systemic infections; not ORTH24.', status: 'verified' },
+  { icdCode: 'M25.6', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38; not ORTH24.', status: 'verified' },
+  { icdCode: 'M25.4', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38; not ORTH24.', status: 'verified' },
   { icdCode: 'M54.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Musculoskeletal provisional; injuries/procedures may require specific ORTH/ASUR/PSUR group.', status: 'provisional' },
   { icdCode: 'M79.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Musculoskeletal provisional; injuries/procedures may require specific ORTH/ASUR/PSUR group.', status: 'provisional' },
   { icdCode: 'N93.9', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O23.90', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O99.891', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O99.019', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O23.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O99.8', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'P28.9', gdrgCodes: ['PAED07C'], isPrimaryGdrg: 'PAED07C', notes: 'Neonatal grouping provisional; exact diagnosis may select another PAED tariff.', status: 'provisional' },
   { icdCode: 'P70.4', gdrgCodes: ['PAED07C'], isPrimaryGdrg: 'PAED07C', notes: 'Neonatal grouping provisional; exact diagnosis may select another PAED tariff.', status: 'provisional' },
-  { icdCode: 'R07.89', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'R09.89', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'R10.84', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified: Annex C includes R10.4 abdominal pain under MEDI26 and R10.8 abdominal pain under PAED34; R10.84 is an R10.8 code.', status: 'verified' },
+  { icdCode: 'R09.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
+  { icdCode: 'R10', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified: Annex C includes R10.4 abdominal pain under MEDI26 and R10.8 abdominal pain under PAED34; R10.84 is an R10.8 code.', status: 'verified' },
   { icdCode: 'R19.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'R23.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'R25.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
+  { icdCode: 'R25', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'R32', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'R63.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'R63.5', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'S00.90XA', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Verified: Annex C lists S00 superficial injury of head under ORTH24 conservative management of head and spinal injuries; ORTH24 is available for adult and child age bands.', status: 'verified' },
-  { icdCode: 'S13.4XXA', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
-  { icdCode: 'S16.1XXA', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
-  { icdCode: 'S43.409A', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
-  { icdCode: 'S93.401A', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
-  { icdCode: 'T14.90XA', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
+  { icdCode: 'S00.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Verified: Annex C lists S00 superficial injury of head under ORTH24 conservative management of head and spinal injuries; ORTH24 is available for adult and child age bands.', status: 'verified' },
+  { icdCode: 'S13.4', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
+  { icdCode: 'S16', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
+  { icdCode: 'S43.4', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
+  { icdCode: 'T14.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
   { icdCode: 'R03.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'E78.0', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A', notes: 'Provisional metabolic umbrella; validate Annex C.', status: 'provisional' },
-  { icdCode: 'D57.00', gdrgCodes: ['MEDI16A', 'PAED24C'], isPrimaryGdrg: 'MEDI16A', notes: 'Verified: Annex C lists D57.0 haemoglobinopathy with crisis under MEDI16 and PAED24.', status: 'verified' },
-  { icdCode: 'D57.01', gdrgCodes: ['MEDI16A', 'PAED24C'], isPrimaryGdrg: 'MEDI16A', notes: 'Verified: Annex C lists D57.0 haemoglobinopathy with crisis under MEDI16 and PAED24.', status: 'verified' },
+  { icdCode: 'D57.0', gdrgCodes: ['MEDI16A', 'PAED24C'], isPrimaryGdrg: 'MEDI16A', notes: 'Verified: Annex C lists D57.0 haemoglobinopathy with crisis under MEDI16 and PAED24.', status: 'verified' },
   { icdCode: 'R12', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'R73.03', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A', notes: 'Provisional metabolic umbrella; validate Annex C.', status: 'provisional' },
-  { icdCode: 'R11.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'R11.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'R53.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
+  { icdCode: 'R73.0', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A', notes: 'Provisional metabolic umbrella; validate Annex C.', status: 'provisional' },
   { icdCode: 'N76.0', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'N76.1', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'N72', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists N72 under OBGY09 expectant management/medical treatment.', status: 'verified' },
@@ -932,39 +905,34 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'N84', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'N93.0', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'N94.3', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N83.53', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N80.03', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'N83.5', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'N80.0', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'N90.9', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'Z30.09', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'Z30.430', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'Z32.01', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
-  { icdCode: 'Z32.00', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
+  { icdCode: 'Z30.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
+  { icdCode: 'Z30.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
+  { icdCode: 'Z32.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'N96', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O10.919', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O13.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O13 gestational hypertension without significant proteinuria under OBGY09.', status: 'verified' },
-  { icdCode: 'O11.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O10.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O13', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O13 gestational hypertension without significant proteinuria under OBGY09.', status: 'verified' },
+  { icdCode: 'O11', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O12.1', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O12 gestational oedema/proteinuria under OBGY09.', status: 'verified' },
-  { icdCode: 'O24.419', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O24.9 diabetes in pregnancy under OBGY09; this code is within O24.', status: 'verified' },
-  { icdCode: 'O30.003', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O30.9 multiple gestation under OBGY09; this code is within O30.', status: 'verified' },
+  { icdCode: 'O24.4', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O24.9 diabetes in pregnancy under OBGY09; this code is within O24.', status: 'verified' },
+  { icdCode: 'O30.0', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O30.9 multiple gestation under OBGY09; this code is within O30.', status: 'verified' },
   { icdCode: 'O32.1', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O41.03', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O36.593', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O41.0', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O36.5', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O47.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O70.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O71.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O90.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O91.23', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O92.29', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O99.212', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O99.283', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O99.413', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O98.413', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O99.013', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'C44.91', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A'], isPrimaryGdrg: 'MEDI18A', notes: 'Provisional skin disease umbrella; carcinoma subtype validation required.', status: 'provisional' },
-  { icdCode: 'C44.92', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A'], isPrimaryGdrg: 'MEDI18A', notes: 'Provisional skin disease umbrella; carcinoma subtype validation required.', status: 'provisional' },
+  { icdCode: 'O91.2', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O92.2', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O99.2', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O99.4', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O98.4', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'C44.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A'], isPrimaryGdrg: 'MEDI18A', notes: 'Provisional skin disease umbrella; carcinoma subtype validation required.', status: 'provisional' },
   { icdCode: 'N30.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional urinary infection grouping; validate exact Annex C.', status: 'provisional' },
   { icdCode: 'N39.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional genitourinary grouping; validate exact Annex C.', status: 'provisional' },
-  { icdCode: 'K59.09', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional GI grouping; validate exact Annex C.', status: 'provisional' },
   { icdCode: 'A04.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Catalogue-only placeholder for search/test completeness; no NHIA Annex C diagnosis-to-G-DRG mapping verified. Not seeded into automatic claim resolution; validate the correct principal G-DRG before NHIS billing.', status: 'provisional' },
   { icdCode: 'B68.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Catalogue-only placeholder for search/test completeness; no NHIA Annex C diagnosis-to-G-DRG mapping verified. Not seeded into automatic claim resolution; validate the correct principal G-DRG before NHIS billing.', status: 'provisional' },
   { icdCode: 'B69.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Catalogue-only placeholder for search/test completeness; no NHIA Annex C diagnosis-to-G-DRG mapping verified. Not seeded into automatic claim resolution; validate the correct principal G-DRG before NHIS billing.', status: 'provisional' },

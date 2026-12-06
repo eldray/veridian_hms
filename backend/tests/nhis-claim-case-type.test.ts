@@ -512,7 +512,7 @@ describe('NHIS claim finalization checks every line, not only the header', () =>
   it('refuses an inpatient claim that reports the outpatient scheme on a line', async () => {
     const { service } = setupFinalize(draft([
       { id: 'line-gdrg', itemCategory: 'gdrg', code: 'OBGY09A', lineTotal: 147.97, gdrgTariff: { gdrgCode: 'OBGY09A' } },
-      { id: 'line-dx', itemCategory: 'diagnosis', code: 'O42.90', lineTotal: 0, gdrgTariff: { gdrgCode: 'OPDC02A' } },
+      { id: 'line-dx', itemCategory: 'diagnosis', code: 'O42.9', lineTotal: 0, gdrgTariff: { gdrgCode: 'OPDC02A' } },
     ], {
       typeOfService: 'IPD',
       mdcCode: 'OBGY',
@@ -529,7 +529,7 @@ describe('NHIS claim finalization checks every line, not only the header', () =>
     const { service, prisma } = setupFinalize(draft([
       { id: 'line-gdrg', itemCategory: 'gdrg', code: 'ZOOM07A', lineTotal: 81.59, gdrgTariff: { gdrgCode: 'ZOOM07A' } },
       { id: 'line-proc', itemCategory: 'procedure', code: 'PROC-ORTH05A', lineTotal: 0, gdrgTariff: { gdrgCode: 'ZOOM07A' } },
-      { id: 'line-dx', itemCategory: 'diagnosis', code: 'L03.115', lineTotal: 0, gdrgTariff: { gdrgCode: 'OPDC06A' } },
+      { id: 'line-dx', itemCategory: 'diagnosis', code: 'L03.1', lineTotal: 0, gdrgTariff: { gdrgCode: 'OPDC06A' } },
     ], { principalGDRG: 'ZOOM07A', totalClaimAmount: 81.59 }));
 
     const claim = await service.finalizeClaim('claim-1', 'user-1');
