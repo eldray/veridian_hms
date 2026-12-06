@@ -46,6 +46,8 @@ import {
 interface Attendance {
   id: string;
   attendanceNumber: string;
+  autoClosedAt?: string | null;
+  visitDate?: string;
   // A counter ticket is an ordinary visit held against a walk-in customer, so the
   // register link is the field that may be absent — never both, never neither.
   patientId: string | null;

@@ -744,8 +744,8 @@ export default function AttendanceDetails() {
     }
   };
 
-  const getPaymentModeLabel = (mode: PaymentMode) => {
-    const modeMap: Record<PaymentMode, string> = {
+  const getPaymentModeLabel = (mode: string) => {
+    const modeMap: Record<string, string> = {
       'cash': 'Cash',
       'nhis': 'NHIS',
       'private_insurance': 'Private Insurance',
@@ -762,8 +762,8 @@ export default function AttendanceDetails() {
     }
   };
 
-  const getAttendanceTypeLabel = (type: AttendanceType) => {
-    const typeMap: Record<AttendanceType, string> = {
+  const getAttendanceTypeLabel = (type: string) => {
+    const typeMap: Record<string, string> = {
       'emergency_acute': 'Emergency/Acute',
       'antenatal': 'Antenatal',
       'postnatal': 'Postnatal',
@@ -1515,7 +1515,6 @@ export default function AttendanceDetails() {
                 <VitalsHistory 
                   vitals={vitalsList}
                   isLoading={vitalsLoading}
-                  isAntenatal={currentAttendance.attendanceType === 'antenatal'}
                 />
               ) : (
                 <div className="text-center py-8">

@@ -95,8 +95,9 @@ export class BillingRepository extends BaseRepository<any, any, any> {
   }
 
   async findAll(filters: BillFilters) {
-    const { patientId, status, paymentMode, dateFrom, dateTo, page = 1, limit = 1000 } = filters;
+    const { patientId, attendanceId, status, paymentMode, dateFrom, dateTo, page = 1, limit = 1000 } = filters;
     const where: any = {};
+    if (attendanceId) where.attendanceId = attendanceId;
 
     if (patientId) where.patientId = patientId;
     if (status) where.status = Array.isArray(status) ? { in: status } : status;
