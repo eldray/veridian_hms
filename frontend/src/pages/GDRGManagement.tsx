@@ -11,6 +11,7 @@ import { useSmartBack } from '../utils/useSmartBack';
 import { useGDRGTariffStore } from '../store/gdrgTariffStore';
 import { useMedicalServicesStore } from '../store/medicalServicesStore';
 import { useAuthStore } from '../store/authStore';
+import NonCuratedDiagnosesPanel from '../components/gdrg/NonCuratedDiagnosesPanel';
 import { useToast } from '../store/toastStore';
 import {
   ChevronLeft,
@@ -562,6 +563,7 @@ export default function GDRGManagement() {
           </>
         )}
       />
+      {isAdmin && <NonCuratedDiagnosesPanel />}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
         <StatCard title="Total Tariffs" value={stats.total} icon={Shield} colorVar="text-[var(--icon-cyan-text)]" bgVar="bg-[var(--icon-cyan-bg)]" />
         <StatCard title="Active" value={stats.active} icon={CheckCircle} colorVar="text-[var(--icon-green-text)]" bgVar="bg-[var(--icon-green-bg)]" />

@@ -3078,6 +3078,16 @@ export const updateDiagnosis = (id: string, data: any) =>
 export const deleteDiagnosis = (id: string) =>
   api.delete(`/diagnoses/${id}`).then(r => r.data);
 
+// Full WHO ICD-10 list — fallback when a diagnosis is not in the curated list.
+export interface WhoIcd10Hit { code: string; name: string; diagnosisId: string | null; inCuratedList: boolean; inDatabase: boolean }
+export const searchWhoIcd10 = (q: string, limit = 25): Promise<WhoIcd10Hit[]> =>
+  api.get('/diagnoses/who/search', { params: { q, limit } }).then(r => r.data?.data ?? []);
+export const adoptWhoIcd10 = (code: string) =>
+  api.post('/diagnoses/who/adopt', { code }).then(r => r.data?.data || r.data);
+export interface NonCuratedDiagnosisUsage { id: string; icdCode: string; name: string; timesUsed: number; totalUses: number; hasGdrgLink: boolean }
+export const getNonCuratedDiagnosisUsage = (params?: { from?: string; to?: string }): Promise<NonCuratedDiagnosisUsage[]> =>
+  api.get('/diagnoses/non-curated', { params }).then(r => r.data?.data ?? []);
+
 export const searchDiagnoses = async (query: string) => {
   const pageSize = 100;
   const firstResponse = await api.get('/diagnoses/search', {

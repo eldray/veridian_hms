@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Search, Stethoscope, AlertCircle, Star, Clock, Plus, CheckCircle } from 'lucide-react';
 import { useAttendanceStore } from '../../../store/attendanceStore';
 import { useToast } from '../../../store/toastStore';
+import { searchWhoIcd10, adoptWhoIcd10, type WhoIcd10Hit } from '../../../api';
 import { describeApiError, describeApiErrorTitle } from '../../../utils/apiError';
 
 interface DiagnosisModalProps {
@@ -75,6 +76,10 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
   const [classification, setClassification] = useState<'' | 'NEW_DIAGNOSIS' | 'OLD_DIAGNOSIS'>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [whoHits, setWhoHits] = useState<WhoIcd10Hit[]>([]);
+  const [whoLoading, setWhoLoading] = useState(false);
+  const [whoError, setWhoError] = useState(false);
+  const [adoptingCode, setAdoptingCode] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const debouncedSearch = useDebounced(searchTerm, 150);
@@ -91,6 +96,7 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
     setDiagnosisType('provisional');
     setClassification('');
     setShowDropdown(false);
+    setWhoHits([]);
     const t = setTimeout(() => searchInputRef.current?.focus(), 60);
     return () => clearTimeout(t);
   }, [isOpen]);
@@ -109,6 +115,38 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
       d.name?.toLowerCase().includes(q) || d.icdCode?.toLowerCase().includes(q)
     ).slice(0, 40);
   }, [diagnoses, debouncedSearch]);
+
+  // Fall back to the full WHO ICD-10 list so any real diagnosis can be recorded with a valid code.
+  useEffect(() => {
+    const q = debouncedSearch.trim();
+    if (!isOpen || selectedDiagnosis || q.length < 2) { setWhoHits([]); setWhoError(false); return; }
+    let cancelled = false;
+    setWhoLoading(true);
+    searchWhoIcd10(q, 20)
+      .then(hits => { if (!cancelled) { setWhoHits(hits); setWhoError(false); } })
+      .catch(() => { if (!cancelled) { setWhoHits([]); setWhoError(true); } })
+      .finally(() => { if (!cancelled) setWhoLoading(false); });
+    return () => { cancelled = true; };
+  }, [debouncedSearch, isOpen, selectedDiagnosis]);
+
+  // WHO matches not already shown in the curated results above.
+  const extraWhoHits = useMemo(() => {
+    const shown = new Set(filteredDiagnoses.filter(d => d.isCurated !== false).map(d => d.icdCode));
+    return whoHits.filter(h => !shown.has(h.code) || !h.inCuratedList);
+  }, [whoHits, filteredDiagnoses]);
+
+  const handleSelectWho = async (hit: WhoIcd10Hit) => {
+    if (adoptingCode) return;
+    setAdoptingCode(hit.code);
+    try {
+      const row = await adoptWhoIcd10(hit.code);
+      handleSelect(row);
+    } catch (err: any) {
+      error(describeApiErrorTitle(err, 'Could not use this code'), describeApiError(err, 'The WHO ICD-10 code could not be added.'));
+    } finally {
+      setAdoptingCode(null);
+    }
+  };
 
   const handleSelect = (d: any) => {
     setSelectedDiagnosis(d);
@@ -237,16 +275,47 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
                   <button type="button" key={d.id} onClick={() => handleSelect(d)}
                     className="w-full text-left p-3 hover:bg-[var(--bg-main)] border-b border-[var(--border-color)] last:border-b-0 transition-colors">
                     <p className="text-xs font-semibold text-[var(--text-primary)]">{d.name}</p>
-                    <p className="text-[10px] font-mono text-[var(--text-secondary)] mt-0.5">ICD-10: {d.icdCode}</p>
+                    <p className="text-[10px] font-mono text-[var(--text-secondary)] mt-0.5">
+                      ICD-10: {d.icdCode}
+                      {d.isCurated === false && <span className="ml-2 font-sans rounded-full bg-[var(--icon-yellow-bg)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--icon-yellow-text)]">WHO list</span>}
+                    </p>
                   </button>
                 ))}
               </div>
             )}
 
-            {showDropdown && debouncedSearch && filteredDiagnoses.length === 0 && (
+            {showDropdown && debouncedSearch && extraWhoHits.length > 0 && (
+              <div className="mt-2">
+                <p className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">
+                  More from the full WHO ICD-10 list
+                </p>
+                <div className="max-h-56 overflow-y-auto rounded-lg border border-dashed border-[var(--border-color)] bg-[var(--bg-card)]" style={{ scrollbarWidth: 'thin' }}>
+                  {extraWhoHits.map(h => (
+                    <button type="button" key={h.code} onClick={() => handleSelectWho(h)} disabled={!!adoptingCode}
+                      className="w-full text-left p-3 hover:bg-[var(--bg-main)] border-b border-[var(--border-color)] last:border-b-0 transition-colors disabled:opacity-60">
+                      <p className="text-xs font-semibold text-[var(--text-primary)]">{h.name}</p>
+                      <p className="text-[10px] font-mono text-[var(--text-secondary)] mt-0.5">
+                        ICD-10: {h.code}
+                        <span className="ml-2 font-sans rounded-full bg-[var(--icon-yellow-bg)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--icon-yellow-text)]">
+                          {adoptingCode === h.code ? 'Adding…' : 'Not in curated list'}
+                        </span>
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {showDropdown && debouncedSearch && whoLoading && filteredDiagnoses.length === 0 && extraWhoHits.length === 0 && (
+              <p className="mt-2 px-1 text-[11px] text-[var(--text-tertiary)]">Searching the WHO ICD-10 list…</p>
+            )}
+
+            {showDropdown && debouncedSearch && !whoLoading && filteredDiagnoses.length === 0 && extraWhoHits.length === 0 && (
               <div className="mt-1 p-4 text-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)]">
                 <AlertCircle className="w-6 h-6 text-[var(--text-tertiary)] mx-auto mb-2" />
-                <p className="text-xs text-[var(--text-secondary)]">No diagnoses match "{debouncedSearch}".</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  No diagnoses match "{debouncedSearch}"{whoError ? ' (the WHO ICD-10 list could not be searched right now)' : ''}.
+                </p>
               </div>
             )}
           </div>
@@ -266,6 +335,15 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
                   Change
                 </button>
               </div>
+              {selectedDiagnosis.isCurated === false && (
+                <div className="mt-2 flex items-start gap-1.5 rounded-md bg-[var(--bg-card)] px-2 py-1.5 text-[10px] text-[var(--icon-yellow-text)]">
+                  <AlertCircle className="mt-px h-3 w-3 shrink-0" />
+                  <span>
+                    From the full WHO ICD-10 list, not the curated list. It has no GDRG mapping or drug checks yet, so
+                    {diagnosisType === 'primary' ? ' an insurance claim cannot use it as the primary diagnosis until an admin maps it.' : ' keep a curated diagnosis as the primary one for insurance claims.'}
+                  </span>
+                </div>
+              )}
             </div>
           )}
 

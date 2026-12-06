@@ -81,8 +81,12 @@ export async function buildNHISClaimItems(
     include: { gdrgTariff: true },
   });
   if (!primaryGdrgLink) {
+    const notCurated = (primary.Diagnosis as { isCurated?: boolean } | null | undefined)?.isCurated === false;
     throw new ValidationError(
-      `No GDRG tariff mapping for primary diagnosis ${primary.Diagnosis?.icdCode}`,
+      notCurated
+        ? `Primary diagnosis ${primary.Diagnosis?.icdCode} (${primary.Diagnosis?.name}) was picked from the full WHO ICD-10 list and has no GDRG mapping yet. ` +
+          'Choose a curated diagnosis as the primary diagnosis, or ask an admin to map this diagnosis to a GDRG.'
+        : `No GDRG tariff mapping for primary diagnosis ${primary.Diagnosis?.icdCode}`,
     );
   }
   const principalGDRG = primaryGdrgLink.gdrgTariff.gdrgCode;

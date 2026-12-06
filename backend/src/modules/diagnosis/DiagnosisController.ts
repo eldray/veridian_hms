@@ -3,6 +3,7 @@ import { body, validationResult } from 'express-validator';
 import { PrismaClient } from '@prisma/client';
 import { BaseController } from '../../shared/base/BaseController';
 import { DiagnosisService } from './DiagnosisService';
+import { WhoIcd10Service } from './WhoIcd10Service';
 
 interface AuthRequest extends Request {
   user?: any;
@@ -10,10 +11,12 @@ interface AuthRequest extends Request {
 
 export class DiagnosisController extends BaseController {
   private service: DiagnosisService;
+  private who: WhoIcd10Service;
 
   constructor(prisma: PrismaClient) {
     super();
     this.service = new DiagnosisService(prisma);
+    this.who = new WhoIcd10Service(prisma);
   }
 
   getAll = this.asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -73,6 +76,7 @@ export class DiagnosisController extends BaseController {
     body('icdCode').optional().trim().toUpperCase(),
     body('morbidityGroup').optional(),
     body('isActive').optional().isBoolean(),
+    body('isCurated').optional().isBoolean(),
     this.asyncHandler(async (req: AuthRequest, res: Response) => {
       const errors = validationResult(req);
       if (!errors.isEmpty()) return this.badRequest(res, 'Validation failed', errors.array() as any[]);
@@ -106,6 +110,42 @@ export class DiagnosisController extends BaseController {
       const { page, limit } = this.getPaginationParams(req);
       const result = await this.service.searchDiagnoses(q, field, page, limit);
       return this.paginated(res, result.data, result.pagination, 'Diagnoses searched successfully');
+    } catch (e: any) {
+      return this.error(res, e);
+    }
+  });
+
+  // GET /api/diagnoses/who/search?q= — full WHO ICD-10 list (fallback when not in the curated list)
+  searchWho = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    try {
+      const q = String(req.query.q || '');
+      if (q.trim().length < 2) return this.badRequest(res, 'Search query must be at least 2 characters');
+      const limit = Math.min(Number(req.query.limit) || 25, 60);
+      return this.ok(res, await this.who.search(q, limit), 'WHO ICD-10 codes searched successfully');
+    } catch (e: any) {
+      return this.error(res, e);
+    }
+  });
+
+  // POST /api/diagnoses/who/adopt { code } — returns (creating if needed) the Diagnosis row for a WHO code
+  adoptWho = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    try {
+      const code = String(req.body?.code || '').trim();
+      if (!code) return this.badRequest(res, 'ICD-10 code is required');
+      const result = await this.who.adopt(code);
+      return (result.created ? this.created : this.ok).call(this, res, result.diagnosis, result.created ? 'Diagnosis added from WHO ICD-10 list' : 'Diagnosis already exists');
+    } catch (e: any) {
+      if (/not a valid WHO/.test(e?.message || '')) return this.badRequest(res, e.message);
+      return this.error(res, e);
+    }
+  });
+
+  // GET /api/diagnoses/non-curated — usage report for promoting WHO-picked diagnoses (admin)
+  nonCuratedUsage = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    try {
+      const from = req.query.from ? new Date(String(req.query.from)) : undefined;
+      const to = req.query.to ? new Date(String(req.query.to)) : undefined;
+      return this.ok(res, await this.who.usageReport(from, to), 'Non-curated diagnosis usage retrieved');
     } catch (e: any) {
       return this.error(res, e);
     }

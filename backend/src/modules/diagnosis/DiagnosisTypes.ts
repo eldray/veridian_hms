@@ -21,6 +21,8 @@ export interface UpdateDiagnosisDTO {
   isNHISCovered?: boolean;
   tariffCode?: string;
   isActive?: boolean;
+  /** Admin promotes a WHO-picked diagnosis into the curated list. */
+  isCurated?: boolean;
 }
 
 export interface DiagnosisFilterDTO {
