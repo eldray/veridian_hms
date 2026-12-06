@@ -17,6 +17,11 @@ export function createDiagnosisRoutes(prisma: PrismaClient): Router {  // ✅ Ac
   // GET /api/diagnoses/search - Search diagnoses
   router.get('/search', controller.search);
 
+  // WHO ICD-10 fallback (must stay above /:id)
+  router.get('/who/search', controller.searchWho);
+  router.post('/who/adopt', requireRole(['doctor', 'admin', 'records', 'nurse', 'midwife']), controller.adoptWho);
+  router.get('/non-curated', requireRole(['admin']), controller.nonCuratedUsage);
+
   // GET /api/diagnoses/stats - Get diagnosis statistics (Admin only)
   router.get('/stats', requireRole(['admin']), controller.getStats);
 
