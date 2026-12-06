@@ -5,8 +5,9 @@ import type { Vitals } from '../../types';
 
 interface VitalsHistoryProps {
   vitals: Vitals[];
-  onEdit: (vitals: Vitals) => void;
-  onDelete: (vitals: Vitals) => void;
+  /** Omit both for a read-only history (e.g. the attendance page). */
+  onEdit?: (vitals: Vitals) => void;
+  onDelete?: (vitals: Vitals) => void;
   isLoading?: boolean;
 }
 
@@ -238,22 +239,22 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
                 {/* Actions */}
                 <td className="px-3 py-3 whitespace-nowrap">
                   <div className="flex items-center gap-1">
-                    <button
+                    {onEdit && <button
                       onClick={() => onEdit(vitalsRecord)}
                       disabled={isLoading}
-                      className="p-1 text-[var(--icon-cyan-text)] hover:bg:[var(--icon-cyan-bg)] rounded transition-colors disabled:opacity-50"
+                      className="p-1 text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] rounded transition-colors disabled:opacity-50"
                       title="Edit vitals"
                     >
                       <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
+                    </button>}
+                    {onDelete && <button
                       onClick={() => onDelete(vitalsRecord)}
                       disabled={isLoading}
-                      className="p-1 text-[var(--icon-red-text)] hover:bg:[var(--icon-red-bg)] rounded transition-colors disabled:opacity-50"
+                      className="p-1 text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)] rounded transition-colors disabled:opacity-50"
                       title="Delete vitals"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </button>}
                   </div>
                 </td>
               </tr>

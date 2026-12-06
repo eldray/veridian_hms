@@ -2,6 +2,7 @@
 
 export interface BillFilters {
   patientId?: string;
+  attendanceId?: string;
   admissionId?: string;
   status?: 'PENDING' | 'PARTIAL' | 'PAID' | 'WAIVED' | 'CANCELLED';
   dateFrom?: string;
