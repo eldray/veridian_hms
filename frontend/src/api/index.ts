@@ -1713,6 +1713,12 @@ export const updateEncounter = (id: string, data: any) => {
   });
 };
 
+// Advisory clinical checks for a visit (same rules the claims vetting uses).
+export interface ClinicalFinding { ruleId: string; category: string; severity: 'high' | 'med' | 'low'; message: string; advice: string; lines?: number[] }
+export interface ClinicalChecks { attendanceId: string; findings: ClinicalFinding[]; counts: { high: number; med: number; low: number } }
+export const getEncounterClinicalChecks = (id: string): Promise<ClinicalChecks> =>
+  api.get(`/encounters/${id}/clinical-checks`).then(r => r.data?.data ?? r.data);
+
 export const finalizeEncounterClinicalRecord = (id: string) => {
   if (!id || id === 'undefined' || id === 'null') {
     return Promise.reject(new Error('Valid Encounter ID is required'));

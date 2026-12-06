@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client'; // ✅ Added import
+import { checkAttendance } from '../clinicalRules/AttendanceChecks';
 import { BaseController } from '../../shared/base/BaseController';
 import { EncounterService } from './EncounterService';
 import { AuthRequest } from '../../middleware/authMiddleware';
@@ -101,11 +102,13 @@ export const parseWorklistQuery = (query: Record<string, any> = {}): WorklistQue
 
 export class EncounterController extends BaseController {
   private service: EncounterService;
+  private prisma: PrismaClient;
 
   // ✅ FIXED: Added prisma parameter and passed it to the service
   constructor(prisma: PrismaClient) {
     super();
     this.service = new EncounterService(prisma);
+    this.prisma = prisma;
     console.log('✅ EncounterController initialized');
   }
 
@@ -156,6 +159,13 @@ export class EncounterController extends BaseController {
     const { id } = req.params;
     await this.service.deleteEncounter(id);
     return this.ok(res, null, 'Encounter deleted successfully');
+  });
+
+  // GET /encounters/:id/clinical-checks — advisory clinical checks (same rules as claims vetting) for this visit
+  getClinicalChecks = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    const result = await checkAttendance(this.prisma, req.params.id);
+    if (!result) return this.notFound(res, 'Encounter');
+    return this.ok(res, result, 'Clinical checks completed');
   });
 
   finalizeClinicalRecord = this.asyncHandler(async (req: AuthRequest, res: Response) => {
