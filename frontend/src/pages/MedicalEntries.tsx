@@ -14,6 +14,7 @@ import { useStockStore } from '../store/stockStore';
 import { useAuthStore } from '../store/authStore';
 import { canCreateOutgoingReferral } from '../config/referralPermissions';
 import { useWardStore } from '../store/wardStore'; 
+import ClinicalChecksButton from '../components/medical-entries/ClinicalChecksButton';
 import { useToast } from '../store/toastStore';
 import { useHospitalStore } from '../store/hospitalStore';
 import { generatePDF, openPrintWindow } from '../utils/pdfGenerator';
@@ -2544,6 +2545,7 @@ className="shrink-0 whitespace-nowrap rounded-full border border-[var(--icon-yel
 </div>
 )}
 <span role="status" className={`ml-auto text-[11px] ${assessmentSaveStatus === 'error' ? 'font-semibold text-[var(--icon-red-text)]' : 'text-[var(--text-secondary)]'}`}>{draftStatusText}</span>
+{selectedAttendanceId && <ClinicalChecksButton attendanceId={selectedAttendanceId} refreshKey={`${diagnosesList.map((d: any) => d.id).join(',')}|${medicationsList.map((m: any) => `${m.id}:${m.quantity}:${m.status}`).join(',')}`} />}
 <button type="button" onClick={handleSaveClinical} disabled={!canAddEntries}
 className="flex items-center gap-1.5 rounded-lg bg-[var(--icon-cyan-text)] px-4 py-1.5 text-xs font-semibold text-[var(--icon-cyan-on-text)] hover:opacity-90 disabled:opacity-50">
 <CheckCircle className="w-3.5 h-3.5" /> Save Clinical Info

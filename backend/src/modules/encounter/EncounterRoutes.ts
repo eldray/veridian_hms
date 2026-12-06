@@ -134,6 +134,7 @@ export function createEncounterRoutes(prisma: PrismaClient): Router {
   router.get('/', requireRole(encounterReaders), controller.getAll);
   // Pharmacists need the selected encounter to dispense its prescriptions, but do not need the general encounter list.
   router.get('/:id', requireRole(encounterDetailReaders), controller.getById);
+  router.get('/:id/clinical-checks', requireRole(['admin', 'doctor', 'nurse', 'midwife', 'records', 'pharmacist']), controller.getClinicalChecks);
   router.post('/:id/finalize-clinical', requireRole(['doctor', 'nurse', 'midwife']), controller.finalizeClinicalRecord);
   router.put('/:id', requireRole(['admin', 'super_admin', 'doctor', 'nurse', 'midwife']), controller.update);
   router.put('/:id/status', requireRole(['admin', 'super_admin', 'doctor', 'nurse', 'midwife']), controller.updateStatus);
