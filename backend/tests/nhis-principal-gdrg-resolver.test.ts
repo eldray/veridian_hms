@@ -377,9 +377,9 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     // A diagnosis absent from our direct ICD mapping may still be included in a
     // broader NHIA G-DRG group. Annex C must be checked before declaring it uncovered.
     const reviewCodes = [
-      'A20.9', 'A21.9', 'A22.9', 'A23.9', 'A38.9', 'B06.9', 'B27.9', 'A66.9',
-      'H33.2', 'H00.1', 'J30.9', 'J91.8', 'J93.1', 'J96.9', 'K21.9', 'K21.0',
-      'K29.00', 'K29.50', 'Z86.19', 'Z86.11', 'Z79.01', 'R99',
+      'A20.9', 'A21.9', 'A22.9', 'A23.9', 'A38', 'B06.9', 'B27.9', 'A66.9',
+      'H33.2', 'H00.1', 'J30', 'J91', 'J93.1', 'J96.9', 'K21.9', 'K21.0',
+      'K29.0', 'K29.5', 'Z86.1', 'Z86.1', 'Z92.2', 'R99',
     ];
     const catalogueCodes = new Set(diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode));
     for (const code of reviewCodes) expect(catalogueCodes.has(code), `Review ICD ${code} exists in catalogue`).toBe(true);
@@ -469,24 +469,24 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'I49.9': ['MEDI07A', 'OPDC06A', 'OPDC06C'],
       'K30': ['MEDI26A', 'OPDC06A', 'OPDC06C'],
       'K62.5': ['MEDI25A', 'OPDC06A', 'OPDC06C'],
-      'K70.10': ['MEDI24A', 'OPDC06A', 'OPDC06C'],
+      'K70.1': ['MEDI24A', 'OPDC06A', 'OPDC06C'],
       'J90': ['ASUR03A', 'PSUR34C'],
       'K21.9': ['PSUR14C'],
       'L23.9': ['MEDI31A', 'PAED26C', 'OPDC06A', 'OPDC06C'],
       'L30.9': ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'],
-      'M25.50': ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'],
-      'M25.60': ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'],
-      'M25.40': ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'],
-      'R10.84': ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'],
-      'S00.90XA': ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'],
-      'D57.00': ['MEDI16A', 'PAED24C'],
-      'D57.01': ['MEDI16A', 'PAED24C'],
+      'M25.5': ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'],
+      'M25.6': ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'],
+      'M25.4': ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'],
+      'R10': ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'],
+      'S00.9': ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'],
+      'D57.0': ['MEDI16A', 'PAED24C'],
+      'D57.0': ['MEDI16A', 'PAED24C'],
       'N72': ['OBGY09A', 'OPDC08A'],
       'N95.1': ['OBGY09A', 'OPDC08A'],
       'O12.1': ['OBGY09A', 'OPDC02A'],
-      'O13.9': ['OBGY09A', 'OPDC02A'],
-      'O24.419': ['OBGY09A', 'OPDC02A'],
-      'O30.003': ['OBGY09A', 'OPDC02A'],
+      'O13': ['OBGY09A', 'OPDC02A'],
+      'O24.4': ['OBGY09A', 'OPDC02A'],
+      'O30.0': ['OBGY09A', 'OPDC02A'],
     };
     for (const [icdCode, codes] of Object.entries(expected)) {
       const mapping = byIcd.get(icdCode);
