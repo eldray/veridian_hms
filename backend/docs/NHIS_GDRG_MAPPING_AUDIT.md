@@ -621,3 +621,29 @@ No diagnosis should be changed to fit a tariff. Procedure-led G-DRGs require the
 No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Obstetrics and Gynaecology tables (printed pages 113–114), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — haematology, endocrine and cardiac review batch 10 (7 December 2026)
+
+This pass checked selected provisional diagnoses against the adult MEDI04, MEDI06 and MEDI07 entries in NHIA Tariffs Operation Manual v22, Annex C. A broad clinical relationship is not treated as proof that a distinct ICD-10 code is listed.
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| D64.9 | Anaemia, unspecified | Adult MEDI06 lists D50–D59 families and selected subcodes D51.9/D58.9; D64.9 is not among the listed codes. | Retain provisional; do not assign MEDI06A from this entry alone |
+| D63.8 | Anaemia in other chronic diseases classified elsewhere | Not listed in the reviewed adult MEDI06 entries. The underlying chronic disease and anaemia code are distinct diagnoses. | Retain provisional; do not assign MEDI06A from this entry alone |
+| E16.2 | Hypoglycaemia, unspecified | Adult MEDI02/03 diabetes tables list specified diabetes codes and complications; the reviewed MEDI04 table lists other endocrine codes but not E16.2. | Retain provisional; no automatic MEDI02A/MEDI04A link |
+| E78.5 | Hyperlipidaemia, unspecified | Not listed in the reviewed adult MEDI04 endocrine diagnosis entries. | Retain provisional; no automatic MEDI04A link |
+| E78.0 | Pure hypercholesterolaemia | Not listed in the reviewed adult MEDI04 endocrine diagnosis entries. | Retain provisional; no automatic MEDI04A link |
+| I47.9 | Paroxysmal tachycardia, unspecified | MEDI07 lists I49 (other cardiac arrhythmias), not I47.9. Do not extend the I49 code to a distinct I47 subcategory. | Retain provisional; no automatic MEDI07A link |
+| I95.9 | Hypotension, unspecified | Not listed in the reviewed adult MEDI07 heart-disease entries. | Retain provisional; no automatic MEDI07A link |
+
+The manual's adult MEDI06 table includes the D50–D59 anaemia families and the specified D51.9 and D58.9 subcodes; MEDI07 lists I49, I20, I21, I22 and selected structural/rheumatic/heart-failure codes. These are exact listed-code findings, not permission to generalise to all clinically related diagnoses. This pass did not independently verify corresponding paediatric PAED mappings for the unlisted codes.
+
+No diagnosis should be altered to fit a tariff. The provisional entries remain subject to clinical coding review and NHIA clarification where necessary. This is a diagnosis-to-G-DRG mapping decision, not a declaration that the underlying condition or necessary care is excluded from NHIS benefits.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine MEDI04, MEDI06 and MEDI07 (printed page 104 and following), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
