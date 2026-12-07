@@ -988,7 +988,9 @@ async function seedDiagnosisGDRGLinks() {
   for (const mapping of MAPPINGS) {
     // Provisional candidate links are documented for completeness, but must not
     // enter automatic claim resolution until verified against the exact Annex C row.
-    if (mapping.status === 'provisional') continue;
+    // Detention (ZOOM02) does not depend on that row, so it is still linked, and
+    // the diagnosis's other links are left exactly as they are.
+    const provisional = mapping.status === 'provisional';
     const diagnosis = diagnosisMap.get(mapping.icdCode);
     if (!diagnosis) {
       diagnosisNotFound++;
@@ -996,7 +998,7 @@ async function seedDiagnosisGDRGLinks() {
       continue;
     }
 
-    const linkCodes = withDetentionGdrgs(mapping.gdrgCodes);
+    const linkCodes = provisional ? [...DETENTION_GDRG_CODES] : withDetentionGdrgs(mapping.gdrgCodes);
     const missingTariffs = linkCodes.filter((code) => !tariffMap.has(code));
     if (missingTariffs.length) {
       gdrgNotFound += missingTariffs.length;
@@ -1009,7 +1011,7 @@ async function seedDiagnosisGDRGLinks() {
 
     // The mapping table is the source of truth for each diagnosis. Remove obsolete
     // links left by earlier seeds before writing the current adult/child alternatives.
-    await prisma.gDRGTariffDiagnosis.deleteMany({
+    if (!provisional) await prisma.gDRGTariffDiagnosis.deleteMany({
       where: {
         diagnosisId: diagnosis.id,
         ...(desiredTariffIds.length ? { gdrgTariffId: { notIn: desiredTariffIds } } : {}),
