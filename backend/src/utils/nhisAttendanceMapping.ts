@@ -53,7 +53,9 @@ export function normalizeNHISAttendanceCode(code: string | null | undefined): NH
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** The specialties the claim form accepts in <specialtiesAttended>. */
-export const NHIS_SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR'] as const;
+// NHIA e-claims XML v8.6, validation rules 271–295. INVE is diagnostic-only;
+// ZOOM is accepted for outpatient/inpatient service claims.
+export const NHIS_SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'INVE', 'MEDI', 'OBGY', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR', 'ZOOM'] as const;
 
 /** OPDC is the outpatient scheme a visit is billed under, not a specialty an admission attends. */
 export const OPD_SCHEME_SPECIALTY = 'OPDC';
@@ -99,6 +101,10 @@ export function findSpecialtyServiceMismatch(
   const reported = Array.from(new Set(
     Array.from(specialties).map((s) => String(s ?? '').trim().toUpperCase()).filter(Boolean)
   ));
+  if (service === 'DIA') {
+    if (reported.length !== 1 || reported[0] !== 'INVE') return 'A diagnostic claim must report exactly one specialty: INVE.';
+    return null;
+  }
   if (service === 'OPD') {
     const clinical = reported.filter((s) => s !== OPD_SCHEME_SPECIALTY);
     if (!reported.includes(OPD_SCHEME_SPECIALTY)) {
@@ -107,8 +113,10 @@ export function findSpecialtyServiceMismatch(
     if (clinical.length) {
       return `An outpatient claim reports OPDC only — remove ${clinical.join(', ')} or make the encounter an inpatient admission.`;
     }
-    return null;
+    return reported.length === 1 ? null : 'An outpatient claim must report exactly one specialty: OPDC.';
   }
+  if (reported.includes('INVE')) return 'INVE is reserved for diagnostic (DIA) claims; an inpatient claim must report its clinical specialty.';
+  if (reported.length !== 1) return 'An inpatient claim must report exactly one clinical specialty.';
   if (reported.includes(OPD_SCHEME_SPECIALTY)) {
     return 'OPDC is the outpatient scheme. An inpatient claim must report the clinical specialty that attended it (ASUR, MEDI, OBGY, PAED, ...).';
   }
