@@ -16,6 +16,7 @@ Relevant validation rules:
 |---|---|
 | 240 | A diagnostic (DIA) claim must contain at least one investigation. |
 | 241 | OPD and IPD claims must not contain investigation lines. |
+| 242–243 | OPD and IPD claims must each specify exactly one principal service G-DRG. |
 | 267–269 | A DIA claim must not contain a procedure, diagnosis or medicine. |
 | 270 | A claim whose specialty is INVE or MEDI must not contain procedures. |
 | 271 | OPD/IPD specialty values: ASUR, DENT, ENTH, MEDI, OBGY, OPDC, OPHT, ORTH, PAED, PSUR, RSUR and ZOOM. |
@@ -27,7 +28,7 @@ Relevant validation rules:
 Implementation notes:
 - INVE is deliberately not offered as an ordinary OPD/IPD specialty. It is assigned automatically to DIA claims.
 - ZOOM is accepted as an OPD/IPD specialty.
-- OPD claims continue to report OPDC; IPD claims report one clinical specialty.
+- OPD claims continue to report OPDC; IPD claims report one clinical specialty. OPD/IPD claims also carry exactly one principal service G-DRG.
 - Diagnostic claims carry one full INVE investigation G-DRG per investigation, no principal outpatient/inpatient G-DRG, and no diagnosis/procedure/medicine lines. The NHIA Diagnostic Centre tariff includes both letter-suffixed codes (for example INVE52D and INVE30E) and three-digit codes (for example INVE125 and INVE149); both forms are valid investigation G-DRGs. Official tariff: https://nhis.gov.gh/files/Tariff%20for%20Diagnostic%20Centre.pdf
 - The XML builder, CLAIM-it pre-flight validator, claim finalization service, claim editor and claim PDF must apply the same distinction.
 
