@@ -240,8 +240,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'D52.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Annex C lists D52 folate-deficiency anaemia under both adult MEDI06 and paediatric PAED06.', status: 'verified' },
 
   // Other nutritional diseases → MEDI04A (other endocrine/nutritional); PAED04C
-  { icdCode: 'E01.8', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A' },
-  { icdCode: 'E02', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
+  { icdCode: 'E01.8', gdrgCodes: ['MEDI01A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified adult link only: Annex C MEDI01 explicitly lists E01.8. PAED01 does not list E01.8; no paediatric link is inferred.' },
+  { icdCode: 'E02', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E02 subclinical iodine-deficiency hypothyroidism is not listed in the reviewed MEDI01, MEDI04, PAED01 or PAED04 entries. Keep general OPD fallbacks only.' },
   { icdCode: 'E50.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: E50.9 is not listed in the reviewed adult MEDI05 or paediatric PAED05/PAED04 entries; do not infer a vitamin-deficiency grouping from neighbouring codes.', status: 'provisional' },
   { icdCode: 'E55.9', gdrgCodes: ['MEDI05A', 'PAED05C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI05A', notes: 'Annex C lists E55.9 vitamin D deficiency under both adult MEDI05 and paediatric PAED05; correct the prior MEDI04/PAED04 assignment.', status: 'verified' },
   { icdCode: 'E54', gdrgCodes: ['PAED05C'], isPrimaryGdrg: 'PAED05C', notes: 'Annex C lists E54 (scurvy) under paediatric PAED05; adult MEDI05 lists E43 and E55.9 only.', status: 'verified' },
@@ -656,10 +656,10 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // ══════════════════════════════════════════════════════════════
 
   // Thyroid diseases → MEDI01A adult; PAED01C child; surgery ASUR01A
-  { icdCode: 'E03.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'E03.1', gdrgCodes: ['MEDI01A', 'PAED01C'], isPrimaryGdrg: 'PAED01C' },
-  { icdCode: 'E05.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'E05.0', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'E03.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified: Annex C explicitly lists E03.9 hypothyroidism under both adult MEDI01 and paediatric PAED01.' },
+  { icdCode: 'E03.1', gdrgCodes: ['PAED01C'], isPrimaryGdrg: 'PAED01C', status: 'verified', notes: 'Verified paediatric link only: Annex C PAED01 explicitly lists E03.1 congenital hypothyroidism. Adult MEDI01 lists E03.9, not E03.1; no adult link is inferred.' },
+  { icdCode: 'E05.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified: Annex C explicitly lists E05.9 thyrotoxicosis under both adult MEDI01 and paediatric PAED01.' },
+  { icdCode: 'E05.0', gdrgCodes: ['MEDI01A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified adult link only: adult MEDI01 lists E05 thyrotoxicosis/hyperthyroidism. PAED01 lists E05.9 specifically, not E05.0; no paediatric link is inferred.' },
   
 
   // Pulmonary embolism → MEDI34A adult; PAED42C child
