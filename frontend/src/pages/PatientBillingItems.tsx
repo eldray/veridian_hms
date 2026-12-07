@@ -123,6 +123,19 @@ const refundedOn = (payment: BillPayment) =>
 /** Never negative: several partial refunds may exhaust a payment. */
 const refundableOn = (payment: BillPayment) => Math.max(0, roundMoney(Number(payment.amount) - refundedOn(payment)));
 
+/**
+ * NHIS-covered services are settled by the scheme through the claims workflow, so a line the
+ * patient owes nothing on must not appear in billing, where it reads as money to collect.
+ * Co-payment and cash lines (patient liability > 0) stay visible.
+ */
+const isFullyInsurerCovered = (item: any): boolean =>
+  Number(item?.insuranceCoveredAmount || 0) > 0 &&
+  Number(item?.patientPayableAmount || 0) + Number(item?.vatAmount || 0) <= 0.01;
+
+const getBillableItems = (bill: ProcessedBill | null | undefined): BillLineItem[] =>
+  (bill?.BillLineItem || []).filter((item) =>
+    !item.isVoided && !(bill?.paymentMode === 'nhis' && isFullyInsurerCovered(item)));
+
 const getGroupedBillItems = (bill: ProcessedBill): Record<string, BillLineItem[]> => {
   const groups: Record<string, BillLineItem[]> = {
     Consultation: [], 'Laboratory Tests': [], 'Scans & Imaging': [],
@@ -132,11 +145,9 @@ const getGroupedBillItems = (bill: ProcessedBill): Record<string, BillLineItem[]
     consultation: 'Consultation', lab_test: 'Laboratory Tests', scan: 'Scans & Imaging',
     medication: 'Medications', procedure: 'Procedures', ward: 'Ward & Accommodation',
   };
-  (bill.BillLineItem || []).forEach((item) => {
-    if (!item.isVoided) {
-      const key = categoryMap[item.serviceType?.toLowerCase()] ?? 'Other Services';
-      groups[key].push(item);
-    }
+  getBillableItems(bill).forEach((item) => {
+    const key = categoryMap[item.serviceType?.toLowerCase()] ?? 'Other Services';
+    groups[key].push(item);
   });
   const wardGroups = new Map<string, BillLineItem[]>();
   for (const item of groups['Ward & Accommodation']) {
@@ -1133,7 +1144,10 @@ export default function PatientBillingItems() {
                 ?? ((bill as any).BillLineItem?.length > 0 ? bill as ProcessedBill : null);
               const isLoadingThis = loadingBillIds.has(bill.id);
               const groupedItems = billDetails ? getGroupedBillItems(billDetails) : {};
-              const billItems = billDetails?.BillLineItem?.filter((item) => !item.isVoided) || [];
+              const billItems = getBillableItems(billDetails);
+              const hiddenCoveredCount = billDetails
+                ? (billDetails.BillLineItem || []).filter((item) => !item.isVoided).length - billItems.length
+                : 0;
               const lineSubtotal = billItems.reduce((sum, item) => sum + Number(item.lineTotal || 0), 0);
               const taxAmount = Number(billDetails?.taxAmount || 0);
               const totals = billDetails ? {
@@ -1202,7 +1216,7 @@ export default function PatientBillingItems() {
                         <div className="text-right hidden sm:block">
                           <p className="text-[10px] uppercase tracking-wide font-semibold text-[var(--text-tertiary)]">Billed</p>
                           <p className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
-                            {formatCurrency(bill.totalAmount)}
+                            {formatCurrency(bill.paymentMode === 'nhis' ? Number(bill.patientPayable ?? bill.totalAmount) : bill.totalAmount)}
                           </p>
                         </div>
                         <div className="text-right">
@@ -1233,7 +1247,7 @@ export default function PatientBillingItems() {
                               Line Items
                             </span>
                             <span className="px-2 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-color)] text-[10px] font-bold text-[var(--text-tertiary)] tabular-nums">
-                              {billDetails.BillLineItem?.filter((i) => !i.isVoided).length || 0}
+                              {billItems.length}
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
@@ -1255,6 +1269,14 @@ export default function PatientBillingItems() {
                           <div className="mb-4 rounded-lg border border-[var(--border-color)] bg-[var(--icon-yellow-bg)] p-4 text-sm text-[var(--icon-yellow-text)]">
                             <p className="font-semibold">No itemised charges recorded</p>
                             <p className="mt-1">This zero-value bill has no active line items. Review the attendance and clinical records before taking any billing action.</p>
+                          </div>
+                        )}
+
+                        {/* NHIS: every service on this bill is covered by the scheme */}
+                        {Object.entries(groupedItems).length === 0 && hiddenCoveredCount > 0 && (
+                          <div className="mb-4 rounded-lg border border-[var(--border-color)] bg-[var(--icon-cyan-bg)] p-4 text-sm text-[var(--icon-cyan-text)]">
+                            <p className="font-semibold">Nothing to collect</p>
+                            <p className="mt-1">All services on this visit are covered by NHIS and will be settled through the claims workflow.</p>
                           </div>
                         )}
 
