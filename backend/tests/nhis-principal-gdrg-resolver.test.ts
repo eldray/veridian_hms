@@ -368,6 +368,26 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(obsolete, 'Mappings for diagnosis codes absent from catalogue').toEqual([]);
   });
 
+  it('marks the reviewed legacy meningitis and septicaemia links as Annex C verified', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected = [
+      'G00.9', 'G00.1', 'G00.2', 'G00.3', 'G03.9', 'A87.9',
+      'A40.9', 'A41.0', 'A41.9',
+    ];
+    for (const icdCode of expected) {
+      const mapping = reviewed.get(icdCode);
+      expect(mapping, `Mapping exists for ${icdCode}`).toBeDefined();
+      expect(mapping?.status, `${icdCode} is explicitly verified`).toBe('verified');
+      expect(getSeedableDiagnosisGdrgCodes(mapping!), `${icdCode} retains its verified links`)
+        .toEqual(expect.arrayContaining(mapping!.gdrgCodes));
+    }
+    for (const icdCode of ['G00.9', 'G00.1', 'G00.2', 'G00.3', 'G03.9', 'A87.9', 'A40.9', 'A41.0', 'A41.9']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.gdrgCodes).toContain('MEDI30A');
+      expect(mapping.gdrgCodes).toContain('PAED38C');
+    }
+  });
+
   it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
     const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     // R99 (brought in dead) is intentionally not claimable and must never receive an OPD tariff.
