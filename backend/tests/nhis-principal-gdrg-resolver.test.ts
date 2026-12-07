@@ -890,6 +890,8 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'I09.9': { codes: ['MEDI07A'], primary: 'MEDI07A', status: 'verified' },
       'Q24.9': { codes: ['MEDI07A', 'PAED15C'], primary: 'PAED15C', status: 'verified' },
       'I46.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'I47.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'I95.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
       'R07': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
       'Q21.0': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
       'Q21.1': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
