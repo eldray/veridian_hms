@@ -107,6 +107,16 @@ describe('NHIS claim XML itemization safeguards', () => {
     expect(xml).not.toContain('<diagnoses>');
   });
 
+  it('exports three-digit INVE G-DRG codes used in the NHIA diagnostic tariff list', () => {
+    const claim = exportableClaim({
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '', mdcCode: 'INVE',
+      items: [{ itemCategory: 'investigation', code: 'INVE125', description: 'A-scan', quantity: 1, clinician: 'LIC-001',
+        serviceDate: new Date('2026-10-01T11:00:00Z') }],
+    });
+    const xml = builder.buildSingleClaimXml(claim, hospital);
+    expect(xml).toContain('<gdrgCode>INVE125</gdrgCode>');
+  });
+
   it('rejects investigations on outpatient claims', () => {
     const claim = exportableClaim({
       items: [...exportableClaim().items, { itemCategory: 'investigation', code: 'INVE30E',
