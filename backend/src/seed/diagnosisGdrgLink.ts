@@ -252,7 +252,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'I11.9', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A', notes: 'Verified: Annex C lists I11 hypertensive heart disease under adult MEDI32 and paediatric PAED40.', status: 'verified' },
   { icdCode: 'I12.9', gdrgCodes: ['MEDI32A', 'PAED40C'], isPrimaryGdrg: 'MEDI32A', notes: 'Verified: Annex C lists I12 hypertensive renal disease under adult MEDI32 and paediatric PAED40.', status: 'verified' },
 
-  // Cardiac diseases → MEDI07A adult; PAED15C child
+  // General heart disease → MEDI07A adult; PAED15C child. Age-band links are limited to exact Annex C entries.
   { icdCode: 'I20.9', gdrgCodes: ['MEDI33A', 'PAED41C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: Annex C lists I20 angina pectoris under adult MEDI33 and paediatric PAED41.', status: 'verified' },
   { icdCode: 'I20.8', gdrgCodes: ['MEDI33A', 'PAED41C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: ICD-10 I20.8 is a specified angina code within the I20 family explicitly listed under adult MEDI33 and paediatric PAED41.', status: 'verified' },
   { icdCode: 'I20.0', gdrgCodes: ['MEDI33A', 'PAED41C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: Annex C explicitly lists I20.0 unstable angina under adult MEDI33 and paediatric PAED41.', status: 'verified' },
@@ -260,19 +260,19 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'I21.0', gdrgCodes: ['MEDI33A', 'PAED41C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: ICD-10 I21.0 is an acute myocardial infarction subcode within the I21 family explicitly listed under adult MEDI33 and paediatric PAED41.', status: 'verified' },
   { icdCode: 'I21.4', gdrgCodes: ['MEDI33A', 'PAED41C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: ICD-10 I21.4 is an acute myocardial infarction subcode within the I21 family explicitly listed under adult MEDI33 and paediatric PAED41.', status: 'verified' },
   { icdCode: 'I25.9', gdrgCodes: ['MEDI33A', 'PAED41C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: Annex C lists I25 chronic ischaemic heart disease under adult MEDI33 and paediatric PAED41.', status: 'verified' },
-  { icdCode: 'I50.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I50.1', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I48.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I48.0', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I48.2', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I46.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I42.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I09.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'R07', gdrgCodes: ['MEDI07A', 'PAED15C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'I50.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists I50.9 under adult MEDI07 and paediatric PAED15.', status: 'verified' },
+  { icdCode: 'I50.1', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists I50.1 under adult MEDI07; paediatric PAED15 does not list I50.1.', status: 'verified' },
+  { icdCode: 'I48.9', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists the I48 arrhythmia family under adult MEDI07; paediatric PAED15 does not list I48.', status: 'verified' },
+  { icdCode: 'I48.0', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists the I48 arrhythmia family under adult MEDI07; paediatric PAED15 does not list I48.', status: 'verified' },
+  { icdCode: 'I48.2', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists the I48 arrhythmia family under adult MEDI07; paediatric PAED15 does not list I48.', status: 'verified' },
+  { icdCode: 'I46.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: I46.9 is not listed in the reviewed adult MEDI07 or paediatric PAED15 heart-disease entries; retain general OPD fallback only pending NHIA clarification.', status: 'provisional' },
+  { icdCode: 'I42.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists I42 cardiomyopathy under adult MEDI07 and paediatric PAED15.', status: 'verified' },
+  { icdCode: 'I09.9', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists the I09 family under adult MEDI07; paediatric PAED15 does not list I09.', status: 'verified' },
+  { icdCode: 'R07', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: chest-pain symptom code R07 is not listed as a heart-disease diagnosis in the reviewed adult MEDI07 or paediatric PAED15 entries; retain general OPD fallback only.', status: 'provisional' },
   // Congenital heart disease
-  { icdCode: 'Q24.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C' },
-  { icdCode: 'Q21.0', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C' },
-  { icdCode: 'Q21.1', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C' },
+  { icdCode: 'Q24.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C', notes: 'Verified: Annex C explicitly lists Q24.9 under adult MEDI07 and paediatric PAED15.', status: 'verified' },
+  { icdCode: 'Q21.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Q21.0 is not listed in the reviewed adult MEDI07 or paediatric PAED15 congenital-heart-disease entries; only Q24.9 is listed. Retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'Q21.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Q21.1 is not listed in the reviewed adult MEDI07 or paediatric PAED15 congenital-heart-disease entries; only Q24.9 is listed. Retain general OPD fallback only.', status: 'provisional' }
 
   // Stroke → MEDI14A adult; PAED22C child
   { icdCode: 'I64', gdrgCodes: ['MEDI14A', 'PAED22C'], isPrimaryGdrg: 'MEDI14A' },
