@@ -1452,7 +1452,8 @@ export default function EditNHISClaim() {
     const savedSpecialties: string[] = diagnosticEnabled ? ['INVE'] : (Array.isArray(meta.specialties)
       ? meta.specialties.filter((code: string) => code !== 'INVE')
       : (currentClaim.mdcCode && String(currentClaim.mdcCode) !== 'INVE' ? [String(currentClaim.mdcCode)] : []));
-    setSpecialties(Array.from(new Set([...savedSpecialties, ...derivedSpecialties])));
+    const selectedSpecialty = diagnosticEnabled ? 'INVE' : (derivedSpecialties[0] || savedSpecialties[0] || '');
+    setSpecialties(selectedSpecialty ? [selectedSpecialty] : []);
     setReferringFacility(
       referralRecord?.referredToFacility ??
       meta.referringFacility ??
@@ -1802,8 +1803,10 @@ export default function EditNHISClaim() {
   const attendanceChoices = ATTENDANCE_OPTIONS.some(o => o.code === typeOfAttendance)
     ? ATTENDANCE_OPTIONS
     : [...ATTENDANCE_OPTIONS, { code: typeOfAttendance, label: `Other (${typeOfAttendance})` }];
-  const toggleSpecialty = (code: string, on: boolean) =>
-    setSpecialties(prev => on ? Array.from(new Set([...prev, code])) : prev.filter(c => c !== code));
+  const toggleSpecialty = (code: string) => setSpecialties([code]);
+  const visibleSpecialties = effectiveServiceType === 'OPD'
+    ? ['OPDC']
+    : SPECIALTIES.filter(code => code !== 'INVE' && code !== 'OPDC');
   const locked = !canEditClaim;
 
   return (
@@ -1915,14 +1918,17 @@ export default function EditNHISClaim() {
                 ) : (
                   <>
                     <div className="grid grid-cols-3 gap-x-2 gap-y-3 text-[14px]">
-                      {SPECIALTIES.filter(code => code !== 'INVE').map(code => (
-                        <CheckItem key={code} label={code} checked={specialties.includes(code)} onChange={v => toggleSpecialty(code, v)} disabled={locked} />
+                      {visibleSpecialties.map(code => (
+                        <label key={code} className="inline-flex items-center gap-2 rounded border border-[var(--border-color)] px-2 py-1 text-xs cursor-pointer">
+                          <input type="radio" name="nhis-specialty" checked={specialties.includes(code)} onChange={() => toggleSpecialty(code)} disabled={locked} />
+                          <span>{code}</span>
+                        </label>
                       ))}
                     </div>
                     <Hint>
                       {primaryServiceType === 'OPD'
-                        ? `An outpatient visit is billed under the ${OPD_SCHEME_SPECIALTY} outpatient scheme. Tick the clinical families too and the save refuses them — they belong to an admission.`
-                        : `An admission reports the clinical specialty that attended it. ${OPD_SCHEME_SPECIALTY} is the outpatient scheme, so the save refuses it here.`}
+                        ? `NHIA requires exactly one specialty. OPD claims use ${OPD_SCHEME_SPECIALTY}.`
+                        : 'NHIA requires exactly one clinical specialty for an inpatient claim.'}
                     </Hint>
                   </>
                 )}
