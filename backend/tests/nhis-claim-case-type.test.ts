@@ -48,6 +48,9 @@ type EncounterInput = {
   medications?: any[];
   labTests?: any[];
   scans?: any[];
+  diagnoses?: any[];
+  procedures?: any[];
+  serviceRendered?: any[];
 };
 
 /** Runs generateNHISClaim against one encounter and returns the claim row it would write. */
@@ -70,6 +73,9 @@ function generate(input: EncounterInput) {
     medications = [],
     labTests = [],
     scans = [],
+    diagnoses,
+    procedures,
+    serviceRendered = [],
   } = input;
 
   const attendance = {
@@ -89,12 +95,12 @@ function generate(input: EncounterInput) {
     Admission: admission ? { ...admission, dischargeStatus: attendanceStatus === 'referred' ? 'transfer' : 'discharged' } : null,
     referral,
     familyPlanningServices,
-    AttendanceDiagnosis: [{ id: 'dx-1', diagnosisId: 'diag-1', diagnosisType: 'primary', date: serviceDate, Diagnosis: { icdCode: 'B54', name: 'Malaria' } }],
-    ServiceRendered: [],
+    AttendanceDiagnosis: diagnoses ?? [{ id: 'dx-1', diagnosisId: 'diag-1', diagnosisType: 'primary', date: serviceDate, Diagnosis: { icdCode: 'B54', name: 'Malaria' } }],
+    ServiceRendered: serviceRendered,
     Medication: medications,
     LabTest: labTests,
     Scan: scans,
-    Procedure: [{ id: 'proc-1', serviceCatalogId: 'service-proc-1', performedAt: serviceDate, ProcedureTemplate: { procedureCode, name: procedureCode }, ServiceCatalog: { id: 'service-proc-1', code: 'PROC-' + procedureCode, nhisServiceCode: procedureCode, name: procedureCode } }],
+    Procedure: procedures ?? [{ id: 'proc-1', serviceCatalogId: 'service-proc-1', performedAt: serviceDate, ProcedureTemplate: { procedureCode, name: procedureCode }, ServiceCatalog: { id: 'service-proc-1', code: 'PROC-' + procedureCode, nhisServiceCode: procedureCode, name: procedureCode } }],
   };
 
   const tx: any = {
@@ -107,7 +113,7 @@ function generate(input: EncounterInput) {
     gDRGTariffDiagnosis: { findMany: vi.fn().mockResolvedValue(diagnosisTariffs.map((link) => ({ diagnosisId: "diag-1", gdrgTariff: link.tariff, isPrimary: link.isPrimary }))) },
     gDRGTariffProcedure: { findMany: vi.fn().mockResolvedValue(procedureTariffs.map((link) => ({ procedureId: "service-proc-1", gdrgTariff: link.tariff, isPrimary: link.isPrimary }))) },
     gDRGTariff: { findMany: vi.fn(async ({ where }: any) => zoomTariffs.filter((row) => where.gdrgCode.in.includes(row.gdrgCode))) },
-    attendanceDiagnosis: { findMany: vi.fn().mockResolvedValue([]) },
+    attendanceDiagnosis: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(attendance.AttendanceDiagnosis.length) },
     admission: { findFirst: vi.fn().mockResolvedValue(otherStay) },
     stockItemPayerRule: { findUnique: vi.fn().mockResolvedValue({ isCovered: true, authorizationRequired: false, prescribingLevel: 'A', effectiveFrom: new Date('2025-01-01'), effectiveTo: null, tariffPrice: 5, copaymentMode: 'none', copaymentAmount: null, copaymentPercentage: null }) },
     serviceCatalog: { findUnique: vi.fn().mockResolvedValue({ pricing: [{ cashPrice: 6, nhisPrice: 5 }] }) },
@@ -204,7 +210,7 @@ describe('NHIS claim generation follows the case the encounter is', () => {
     expect(claim.totalClaimAmount).toBe(160);
   });
 
-  it('prices NHIS lab and scan investigations from their active Service Catalog tariffs and adds them to the claim total', async () => {
+  it('keeps OPD lab and scan codes for traceability but does not submit investigation lines separately (NHIA rule 241)', async () => {
     const labTests = [{
       id: 'lab-protein', status: 'completed', requestedAt: serviceDate,
       LabTestTemplate: { investigationCode: 'INVE02D', name: '24hr Urine for Protein' },
@@ -231,11 +237,37 @@ describe('NHIS claim generation follows the case the encounter is', () => {
 
     const { claim } = await run();
     const investigationLines = lines(claim).filter((item: any) => item.itemCategory === 'investigation');
-    expect(investigationLines).toMatchObject([
-      { code: 'INVE02D', unitPrice: 18.25, lineTotal: 18.25 },
-      { code: 'INVE30E', unitPrice: 38.57, lineTotal: 38.57 },
-    ]);
-    expect(claim.totalClaimAmount).toBe(156.82);
+    expect(investigationLines).toEqual([]);
+    expect(claim.labTestCodes).toEqual(['INVE02D']);
+    expect(claim.scanCodes).toEqual(['INVE30E']);
+    expect(claim.totalClaimAmount).toBe(100);
+  });
+
+  it('creates a diagnosis-free DIA claim for standalone investigations under INVE', async () => {
+    const { run } = generate({
+      attendanceType: 'general_consultation',
+      encounterCategory: 'outpatient',
+      diagnoses: [],
+      procedures: [],
+      labTests: [{
+        id: 'lab-dia', status: 'completed', name: 'Random Blood Glucose', completedAt: serviceDate,
+        LabTestTemplate: { investigationCode: 'INVE46D', name: 'Random Blood Glucose' },
+        ServiceCatalog: { id: 'lab-dia-service', name: 'Random Blood Glucose', nhisServiceCode: 'INVE46D', serviceType: 'lab_test', pricing: [{ nhisPrice: 12.5 }] },
+      }],
+      scans: [{
+        id: 'scan-dia', status: 'completed', name: 'Abdominal Ultrasound', completedAt: serviceDate,
+        ScanTemplate: { investigationCode: 'INVE30E', name: 'Abdominal Ultrasound' },
+        ServiceCatalog: { id: 'scan-dia-service', name: 'Abdominal Ultrasound', nhisServiceCode: 'INVE30E', serviceType: 'scan', pricing: [{ nhisPrice: 38.57 }] },
+      }],
+    });
+    const { claim } = await run();
+    expect(claim.typeOfService).toBe('DIA');
+    expect(claim.mdcCode).toBe('INVE');
+    expect(claim.principalGDRG).toBe('');
+    expect(claim.diagnosisCodes).toEqual([]);
+    expect(claim.gdrgCodes).toEqual([]);
+    expect(lines(claim).map((item: any) => item.code)).toEqual(['INVE46D', 'INVE30E']);
+    expect(claim.totalClaimAmount).toBe(51.07);
   });
 
   it('excludes medicines with missing NHIS coverage rules without blocking claim generation', async () => {
