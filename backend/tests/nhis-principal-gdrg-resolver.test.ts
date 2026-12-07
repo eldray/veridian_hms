@@ -944,6 +944,29 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
   });
 
 
+  it('uses Annex C liver-disease age-band links without unsupported paediatric alcoholic-liver links', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected = {
+      'B15.9': { codes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], status: 'verified' },
+      'B16.9': { codes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], status: 'verified' },
+      'B18.1': { codes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], status: 'verified' },
+      'B18.2': { codes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], status: 'verified' },
+      'K74.6': { codes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], status: 'verified' },
+      'K70.9': { codes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], status: 'verified' },
+      'K70.3': { codes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], status: 'verified' },
+      'K70.1': { codes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], status: 'verified' },
+    } as const;
+    for (const [icdCode, expectation] of Object.entries(expected)) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status).toBe(expectation.status);
+      expect(mapping?.gdrgCodes).toEqual(expectation.codes);
+      expect(mapping?.isPrimaryGdrg).toBe('MEDI24A');
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(expect.arrayContaining(expectation.codes));
+    }
+  });
+
+
   it('maps unspecified stroke to adult MEDI14 and paediatric PAED18', () => {
     const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === 'I64');
     expect(mapping).toBeDefined();
