@@ -993,15 +993,12 @@ async function seedDiagnosisGDRGLinks() {
 
   console.log(`📋 Found ${allDiagnoses.length} diagnoses and ${allTariffs.length} GDRG tariffs in DB\n`);
 
-  // Fail closed if the catalogue grows without a corresponding mapping. R99 is the
-  // single intentional exception: brought-in-dead cases are not claimable under OPD.
+  // Diagnosis rows added outside the curated catalogue still need a safe OPD route.
+  // They receive the general age-split OPD tariffs below, while R99 remains non-claimable.
   const mappedIcdCodes = new Set(MAPPINGS.map((mapping) => mapping.icdCode));
   const unmappedCatalogueDiagnoses = allDiagnoses.filter(
     (diagnosis) => diagnosis.icdCode !== 'R99' && !mappedIcdCodes.has(diagnosis.icdCode)
   );
-  if (unmappedCatalogueDiagnoses.length) {
-    errors.push(`Diagnoses missing a G-DRG mapping: ${unmappedCatalogueDiagnoses.map((d) => d.icdCode).join(', ')}`);
-  }
 
   // Remove any stale tariff links left by an earlier seed for the explicitly
   // non-claimable brought-in-dead diagnosis.
@@ -1081,12 +1078,48 @@ async function seedDiagnosisGDRGLinks() {
     }
   }
 
+  // Any user-selected WHO/custom diagnosis outside the curated mapping table receives
+  // the general adult/child OPD fallback. Preserve manually configured clinical links and
+  // do not guess an inpatient family; the curated JSON coverage is enforced by unit tests.
+  const fallbackCodes = ['OPDC06A', 'OPDC06C'];
+  for (const diagnosis of unmappedCatalogueDiagnoses) {
+    for (const gdrgCode of fallbackCodes) {
+      const tariff = tariffMap.get(gdrgCode);
+      if (!tariff) {
+        gdrgNotFound++;
+        errors.push(`⚠️  OPD fallback tariff not found: ${gdrgCode} (for ICD ${diagnosis.icdCode})`);
+        continue;
+      }
+      try {
+        await prisma.gDRGTariffDiagnosis.upsert({
+          where: {
+            gdrgTariffId_diagnosisId: {
+              gdrgTariffId: tariff.id,
+              diagnosisId: diagnosis.id,
+            }
+          },
+          // Preserve any existing admin-selected ranking on a pre-existing link.
+          update: { mappedIcdCode: diagnosis.icdCode },
+          create: {
+            gdrgTariffId: tariff.id,
+            diagnosisId: diagnosis.id,
+            isPrimary: false,
+            mappedIcdCode: diagnosis.icdCode,
+          }
+        });
+        created++;
+      } catch (err: any) {
+        errors.push(`❌ DB error for custom ICD ${diagnosis.icdCode} → ${gdrgCode}: ${err.message}`);
+      }
+    }
+  }
+
   // ── Summary ──────────────────────────────────────────────────
   console.log('\n════════════════════════════════════════════');
   console.log('✅  SEED COMPLETE');
   console.log(`    Links created/updated : ${created}`);
   console.log(`    Diagnoses not found   : ${diagnosisNotFound}`);
-  console.log(`    Catalogue unmapped   : ${unmappedCatalogueDiagnoses.length}`);
+  console.log(`    Additional diagnoses with OPD fallback: ${unmappedCatalogueDiagnoses.length}`);
   console.log(`    GDRGs not found       : ${gdrgNotFound}`);
   console.log(`    Mappings processed    : ${MAPPINGS.length}`);
   console.log('════════════════════════════════════════════\n');
@@ -1097,7 +1130,7 @@ async function seedDiagnosisGDRGLinks() {
   }
 
   await prisma.$disconnect();
-  if (errors.length > 0 || diagnosisNotFound > 0 || gdrgNotFound > 0 || unmappedCatalogueDiagnoses.length > 0) {
+  if (errors.length > 0 || diagnosisNotFound > 0 || gdrgNotFound > 0) {
     throw new Error(`Diagnosis G-DRG seeding incomplete: ${errors.length} error(s), ${diagnosisNotFound} diagnoses missing, ${gdrgNotFound} tariffs missing.`);
   }
   return { success: true, diagnoses: allDiagnoses.length, mappings: MAPPINGS.length, links: created };
