@@ -16,6 +16,7 @@
 import type { HttpFieldDetail } from '../../../utils/httpError';
 import {
   findSpecialtyServiceMismatch,
+  gdrgSpecialty,
   isNHISClaimUnbundled,
   nhisDatesOfService,
   nhisSpecialtiesFor,
@@ -343,6 +344,23 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   if (specialtyMismatch) add('specialtyAttended', specialtyMismatch);
   if (!claim.specialtyAttended.length && allCodes.length) {
     add('specialtyAttended', `None of the GDRG codes on this claim (${allCodes.join(', ')}) start with a recognised specialty.`);
+  }
+  const principalSpecialty = claim.specialtyAttended[0] ?? '';
+  if (claim.typeOfService === 'OPD') {
+    const mismatchedProcedures = claim.procedure.map((entry) => entry.gdrgCode).filter((code) => {
+      const specialty = gdrgSpecialty(code);
+      return specialty && specialty !== 'OPDC';
+    });
+    if (mismatchedProcedures.length) add('procedure', `An outpatient claim reports OPDC only — remove ${mismatchedProcedures.join(', ')} or make the encounter an inpatient admission.`);
+  }
+  if (claim.typeOfService === 'IPD') {
+    const outpatientLines = [...claim.diagnosis, ...claim.procedure].map((entry) => entry.gdrgCode).filter((code) => gdrgSpecialty(code) === 'OPDC');
+    if (outpatientLines.length) add('diagnosis', `OPDC is the outpatient scheme. An inpatient claim must report the clinical specialty that attended it (ASUR, MEDI, OBGY, PAED, ...); remove ${outpatientLines.join(', ')} from the inpatient lines.`);
+    const mismatchedProcedures = claim.procedure.map((entry) => entry.gdrgCode).filter((code) => {
+      const specialty = gdrgSpecialty(code);
+      return specialty && specialty !== principalSpecialty;
+    });
+    if (mismatchedProcedures.length) add('procedure', `An inpatient procedure G-DRG must match the claim's reported clinical specialty ${principalSpecialty}; correct ${mismatchedProcedures.join(', ')}.`);
   }
   if (claim.typeOfService === 'IPD' && !claim.principalGDRG) {
     add('principalGDRG', 'An inpatient claim needs the principal GDRG that the visit is billed under.');
