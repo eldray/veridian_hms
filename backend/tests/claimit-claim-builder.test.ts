@@ -115,9 +115,11 @@ describe('CLAIM-it claim payload', () => {
     expect(buildClaimItClaim(claimFixture()).dateOfService).toEqual(['2026-03-02', '2026-03-04']);
   });
 
-  it('accepts ONNU and NSUR as current NHIS inpatient specialty codes', () => {
-    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'])).toBeNull();
-    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'])).toBeNull();
+  it('enforces facility-level eligibility for the 2026 ONNU and NSUR specialties', () => {
+    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], [], 'PRIMARY')).toMatch(/not enabled for primary facilities/);
+    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], [], 'PRIMARY')).toMatch(/not yet configured for the submitted NSUR G-DRG/);
+    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], [], 'SECONDARY')).toBeNull();
+    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], [], 'SECONDARY')).toBeNull();
   });
 
   it('requires a principal G-DRG for outpatient and inpatient claims', () => {
