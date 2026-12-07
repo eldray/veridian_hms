@@ -181,6 +181,20 @@ describe('CLAIM-it claim payload', () => {
     expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('NHIA rule 270'))).toBe(true);
   });
 
+  it('accepts both letter-suffixed and three-digit full INVE G-DRG codes', () => {
+    for (const code of ['INVE09D', 'INVE125', 'INVE149']) {
+      const raw = claimFixture({
+        typeOfService: 'DIA', principalGDRG: '',
+        Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { licenseNumber: 'DVA-ATT-0042' } },
+        items: [{ itemCategory: 'investigation', code, description: 'NHIS investigation', quantity: 1,
+          serviceDate: new Date('2026-03-02T11:00:00Z') }],
+      });
+      const claim = buildClaimItClaim(raw);
+      expect(claim.specialtyAttended).toEqual(['INVE']);
+      expect(findClaimItBlockers(claim, [])).toEqual([]);
+    }
+  });
+
   it('recognises ZOOM as a valid inpatient specialty when the principal G-DRG is ZOOM', () => {
     const zoom = buildClaimItClaim(claimFixture({ typeOfService: 'IPD', principalGDRG: 'ZOOM07A',
       items: claimFixture().items.map((item: any) => item.itemCategory === 'gdrg' ? { ...item, code: 'ZOOM07A', gdrgTariff: { gdrgCode: 'ZOOM07A' } } : item) }));
