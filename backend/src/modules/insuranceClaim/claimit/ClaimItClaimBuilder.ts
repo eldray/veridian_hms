@@ -340,7 +340,7 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   if (allCodes.length === 0) add(isDiagnostic ? 'investigation' : 'principalGDRG', isDiagnostic
     ? 'A diagnostic claim needs at least one INVE investigation G-DRG.'
     : 'The claim has no GDRG code, so there is nothing for CLAIM-it to price.');
-  const specialtyMismatch = findSpecialtyServiceMismatch(claim.typeOfService, claim.specialtyAttended);
+  const specialtyMismatch = findSpecialtyServiceMismatch(claim.typeOfService, claim.specialtyAttended, allCodes);
   if (specialtyMismatch) add('specialtyAttended', specialtyMismatch);
   if (!claim.specialtyAttended.length && allCodes.length) {
     add('specialtyAttended', `None of the GDRG codes on this claim (${allCodes.join(', ')}) start with a recognised specialty.`);
