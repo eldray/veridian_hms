@@ -252,12 +252,12 @@ describe('NHIS claim generation follows the case the encounter is', () => {
       labTests: [{
         id: 'lab-dia', status: 'completed', name: 'Random Blood Glucose', completedAt: serviceDate,
         LabTestTemplate: { investigationCode: 'INVE46D', name: 'Random Blood Glucose' },
-        ServiceCatalog: { id: 'lab-dia-service', name: 'Random Blood Glucose', nhisServiceCode: 'INVE46D', serviceType: 'lab_test', pricing: [{ nhisPrice: 12.5 }] },
+        ServiceCatalog: { id: 'lab-dia-service', name: 'Random Blood Glucose', nhisServiceCode: 'INVE46D', serviceType: 'lab_test', isNHISCovered: true, pricing: [{ nhisPrice: 12.5 }] },
       }],
       scans: [{
         id: 'scan-dia', status: 'completed', name: 'Abdominal Ultrasound', completedAt: serviceDate,
         ScanTemplate: { investigationCode: 'INVE30E', name: 'Abdominal Ultrasound' },
-        ServiceCatalog: { id: 'scan-dia-service', name: 'Abdominal Ultrasound', nhisServiceCode: 'INVE30E', serviceType: 'scan', pricing: [{ nhisPrice: 38.57 }] },
+        ServiceCatalog: { id: 'scan-dia-service', name: 'Abdominal Ultrasound', nhisServiceCode: 'INVE30E', serviceType: 'scan', isNHISCovered: true, pricing: [{ nhisPrice: 38.57 }] },
       }],
     });
     const { claim } = await run();
