@@ -275,7 +275,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'Q21.1', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C' },
 
   // Stroke → MEDI14A adult; PAED22C child
-  { icdCode: 'I64', gdrgCodes: ['MEDI14A', 'PAED22C'], isPrimaryGdrg: 'MEDI14A' },
+  { icdCode: 'I64', gdrgCodes: ['MEDI14A', 'PAED18C'], isPrimaryGdrg: 'MEDI14A', notes: 'Verified: Annex C lists I64 stroke under adult MEDI14 and paediatric PAED18 (Non-Traumatic Coma); PAED22 does not list I64.', status: 'verified' },
 
   // Diabetes — simple → MEDI02A; PAED02C
   { icdCode: 'E10.9', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
