@@ -511,6 +511,19 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('does not infer inpatient infection groups from unsupported helminthic and Buruli-ulcer codes', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const provisionalCodes = ['B65.9', 'B72', 'B73', 'B74.9', 'A31.1'];
+    for (const icdCode of provisionalCodes) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} remains provisional`).toBe('provisional');
+      expect(mapping?.gdrgCodes, `ICD ${icdCode} retains only general OPD fallbacks`)
+        .toEqual(['OPDC06A', 'OPDC06C']);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+  });
+
   it('uses the exact Annex C groups for polio, TB meningitis and neonatal tetanus', () => {
     const expected: Record<string, { codes: string[]; primary: string }> = {
       'A80.9': { codes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI11A' },
