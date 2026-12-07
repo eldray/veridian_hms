@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import {
+  findSpecialtyServiceMismatch,
   isNHISClaimUnbundled,
   nhisDatesOfService,
   nhisSpecialtiesFor,
@@ -131,7 +132,14 @@ export class NHISClaimXMLBuilder {
     const isUnbundled = isNHISClaimUnbundled(claim) ? '1' : '0';
     const typeOfAttendance = this.esc(claim.typeOfAttendance ?? 'EAE');
     const serviceOutcome = this.esc(claim.serviceOutcome ?? 'DISC');
-    const mdcCode = this.esc(claim.mdcCode ?? this.deriveMdcFromGdrg(claim.principalGDRG, claim.typeOfService));
+    const diagnosticGdrg = items
+      .filter((item) => item?.itemCategory === 'investigation')
+      .map((item) => item?.gdrgTariff?.gdrgCode ?? item?.code ?? '')
+      .find((code) => String(code).toUpperCase().startsWith('INVE'));
+    const mdcCode = this.esc(claim.mdcCode ?? this.deriveMdcFromGdrg(
+      claim.typeOfService === 'DIA' ? diagnosticGdrg : claim.principalGDRG,
+      claim.typeOfService,
+    ));
     const datesOfService = this.resolveDatesOfService(claim, attendance, admission)
       .map((d) => `        <date>${this.esc(d)}</date>`)
       .join('\n');
@@ -273,18 +281,45 @@ export class NHISClaimXMLBuilder {
     if (!['male', 'female', 'M', 'F'].includes(String(patient?.gender ?? ''))) fail('patient gender must be male or female');
     required(patient?.folderNumber, 'hospital folder number');
     required(this.resolvePhysicianLicense(items, attendance), 'physician or prescriber licence');
-    required(claim?.principalGDRG, 'principal G-DRG');
-    const gdrgLines = items.filter((item) => item?.itemCategory === 'gdrg');
-    if (!gdrgLines.some((item) => String(item?.gdrgTariff?.gdrgCode ?? item?.code ?? '') === String(claim.principalGDRG))) {
-      fail('principal G-DRG is not present on a G-DRG claim line');
+    const typeOfService = String(claim?.typeOfService ?? '');
+    const isDiagnostic = typeOfService === 'DIA';
+    if (!['OPD', 'IPD', 'DIA', 'PHC'].includes(typeOfService)) fail('type of service must be OPD, IPD, DIA or PHC');
+    if (['OPD', 'IPD'].includes(typeOfService) && !['EAE', 'CFU', 'ANC', 'PNC'].includes(String(claim?.typeOfAttendance ?? ''))) {
+      fail('outpatient and inpatient claims must specify a valid type of attendance');
     }
-    if (!['OPD', 'IPD', 'DIA', 'PHC'].includes(String(claim?.typeOfService ?? ''))) fail('type of service must be OPD, IPD, DIA or PHC');
-    if (!['EAE', 'CFU', 'ANC', 'PNC'].includes(String(claim?.typeOfAttendance ?? ''))) fail('type of attendance must be EAE, CFU, ANC or PNC');
+    const diagnosticGdrg = items
+      .filter((item) => item?.itemCategory === 'investigation')
+      .map((item) => item?.gdrgTariff?.gdrgCode ?? item?.code ?? '')
+      .find((code) => String(code).toUpperCase().startsWith('INVE'));
+    const mdc = String(claim?.mdcCode ?? this.deriveMdcFromGdrg(isDiagnostic ? diagnosticGdrg : claim?.principalGDRG, typeOfService)).trim().toUpperCase();
+    const specialtyMismatch = findSpecialtyServiceMismatch(typeOfService, [mdc]);
+    if (specialtyMismatch) fail(specialtyMismatch);
+    const gdrgLines = items.filter((item) => item?.itemCategory === 'gdrg');
+    if (!isDiagnostic) {
+      required(claim?.principalGDRG, 'principal G-DRG');
+      if (!gdrgLines.some((item) => String(item?.gdrgTariff?.gdrgCode ?? item?.code ?? '') === String(claim.principalGDRG))) {
+        fail('principal G-DRG is not present on a G-DRG claim line');
+      }
+    } else if (claim?.principalGDRG || gdrgLines.length) {
+      fail('diagnostic claims must not specify a principal or service G-DRG');
+    }
     if (!['DISC', 'DIED', 'TFOT', 'ABSC'].includes(String(claim?.serviceOutcome ?? ''))) fail('service outcome must be DISC, DIED, TFOT or ABSC');
     if (!this.resolveDatesOfService(claim, attendance, attendance?.Admission ?? null).length) fail('service dates are missing or invalid');
 
     const diagnoses = items.filter((item) => item?.itemCategory === 'diagnosis');
-    if (!diagnoses.length) fail('at least one diagnosis line is required');
+    const investigations = items.filter((item) => item?.itemCategory === 'investigation');
+    const procedures = items.filter((item) => item?.itemCategory === 'procedure');
+    const medicines = items.filter((item) => item?.itemCategory === 'medicine');
+    if (isDiagnostic) {
+      if (!investigations.length) fail('a diagnostic claim must contain at least one investigation');
+      if (diagnoses.length) fail('a diagnostic claim must not specify a diagnosis');
+      if (procedures.length) fail('a diagnostic claim must not specify a procedure');
+      if (medicines.length) fail('a diagnostic claim must not specify a medicine');
+    } else {
+      if (!diagnoses.length) fail('at least one diagnosis line is required');
+      if (['OPD', 'IPD'].includes(typeOfService) && investigations.length) fail('outpatient and inpatient claims must not specify investigations');
+    }
+    if ((mdc === 'INVE' || mdc === 'MEDI') && procedures.length) fail('NHIA rule 270: claims attended under INVE or MEDI must not specify procedures');
     diagnoses.forEach((item, index) => {
       required(item?.code, `diagnosis line ${index + 1} ICD-10 code`);
       required(item?.description, `diagnosis line ${index + 1} description`);
