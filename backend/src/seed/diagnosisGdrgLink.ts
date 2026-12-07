@@ -195,22 +195,23 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
 
   // URTI → MEDI31A (localised infections, per manual pneumonia/URTI rule); PAED39C
-  { icdCode: 'J06.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'OPD is primary for simple URTI' },
-  { icdCode: 'J00', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'J06.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J06.9 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
+  { icdCode: 'J00', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J00 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
   { icdCode: 'J01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'J32.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'J02.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'J02.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'J02.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J02.9 pharyngitis, not J02.0; do not infer the grouping across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J03.9', gdrgCodes: ['ENTH08A', 'ENTH08C', 'OPDC04A', 'OPDC04C'], isPrimaryGdrg: 'OPDC04A' },
-  { icdCode: 'J04.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'J04.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J04.0 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
   { icdCode: 'J20.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Pneumonia → MEDI31A (per manual: pneumonia billed under localised infection); PAED39C
   { icdCode: 'J18.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'J18.1', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'J18.0', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'J13', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'J21.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'PAED39C', notes: 'Bronchiolitis mainly paediatric' },
+  { icdCode: 'J18.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.1, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
+  { icdCode: 'J18.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.0, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
+  { icdCode: 'J13', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact J13 mapping not identified in the MEDI31/PAED39 localised-infection rows; retain OPD fallbacks only.', status: 'provisional' },
+  // Annex C lists J21/J21.9 under PAED30 Obstructive Airway Disease; no adult MEDI22 J21 entry is listed.
+  { icdCode: 'J21.9', gdrgCodes: ['PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED30C', notes: 'Verified: Annex C lists J21 acute bronchiolitis and J21.9 under PAED30 Obstructive Airway Disease <12 years. No adult J21 entry is listed in MEDI22.', status: 'verified' },
 
   // Septicaemia → MEDI30A (systemic infections); PAED38C
   { icdCode: 'A40.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
