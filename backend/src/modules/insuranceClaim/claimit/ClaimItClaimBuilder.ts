@@ -36,7 +36,7 @@ const SERVICE_OUTCOME_ALIASES: Record<string, string> = { DTH: 'DIED', REF: 'TFO
 const TYPE_OF_SERVICE = new Set(['OPD', 'IPD', 'DIA', 'PHC']);
 const TYPE_OF_ATTENDANCE = new Set(['EAE', 'CFU', 'ANC', 'PNC']);
 
-/** GDRG codes in the spec samples (INVE09D, DENT01A, MEDI28A): four letters, digits, one letter. */
+/** Standard GDRGs use a trailing letter; the INVE investigation tariff also has three-digit forms. */
 const GDRG_CODE = /^(?:[A-Z]{4}\d{1,2}[A-Z]|INVE\d{3})$/;
 const INVESTIGATION_GDRG_CODE = /^INVE(?:\d{1,2}[A-Z]|\d{3})$/;
 
