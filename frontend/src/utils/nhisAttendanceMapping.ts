@@ -114,8 +114,13 @@ export function nhisSpecialtiesFor(
 ): string[] {
   const service = typeOfService || 'OPD';
   if (service === 'OPD') return [OPD_SCHEME_SPECIALTY];
-  const codes = Array.from(gdrgCodes).map(gdrgSpecialty);
-  if (service === 'DIA') return codes.includes('INVE') ? [NHIS_DIAGNOSTIC_SPECIALTY] : [];
+  const rawCodes = Array.from(gdrgCodes).map((code) => String(code ?? '').trim().toUpperCase());
+  if (service === 'DIA') {
+    return rawCodes.some((code) => code.startsWith(NHIS_DIAGNOSTIC_SPECIALTY))
+      ? [NHIS_DIAGNOSTIC_SPECIALTY]
+      : [];
+  }
+  const codes = rawCodes.map(gdrgSpecialty);
   // Use the principal G-DRG family; NHIA requires one specialty for each claim.
   const primary = codes.find((specialty) => specialty && specialty !== OPD_SCHEME_SPECIALTY);
   return primary ? [primary] : [];
