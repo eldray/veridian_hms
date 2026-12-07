@@ -1287,12 +1287,14 @@ This pass reconciles selected skin and localised-infection diagnoses against NHI
 | L01.0 | PAED39C only for age <12; provisional-free verified paediatric link | PAED39 explicitly lists L01 impetigo; adult MEDI31 does not list L01. |
 | L02.9 | OPDC06A / OPDC06C only; provisional | Skin abscess L02.9 is not explicitly listed in the reviewed groups. |
 | L03.1, L03.2, L03.9 | MEDI31A / PAED39C | L03 cellulitis is explicitly listed in adult MEDI31 and paediatric PAED39. |
+| B00.9, B02.9 | MEDI31A / PAED39C | B00 herpes simplex and B02 herpes zoster are explicitly listed in adult MEDI31 and paediatric PAED39. |
+| B35.0, B35.3, B35.4, B36.0, B85.2, B86, B37.3, B37.9 | OPDC06A / OPDC06C only; provisional | These specific fungal, parasitic and candidiasis codes are not explicitly listed in the reviewed skin/localised-infection groups. Do not infer STD grouping for candidiasis from the general section 3.6 note. |
 | L20.9, L25.9, L40.9, L50.9, L70.0, L29.9 | OPDC06A / OPDC06C only; provisional | These specific diagnoses are not the exact diagnoses listed in MEDI18/PAED26 or MEDI31/PAED39. |
 | L23.9 | PAED26C only for age <12, plus OPD fallbacks | PAED26 explicitly lists L23.9; adult MEDI31 does not. |
 | L30.9 | MEDI18A / PAED26C | Severe eczema is explicitly listed in adult MEDI18 and paediatric PAED26. |
 | L89.9, L97 | OPDC06A / OPDC06C only; provisional | MEDI35 lists L98.4 chronic skin ulcer, not pressure-ulcer L89.9 or lower-limb-ulcer L97. |
 
-The unsupported MEDI18/PAED26 links were removed from L01.0, L02.9, L20.9, L25.9, L40.9, L50.9, and L70.0. L01.0 now uses the paediatric PAED39 link documented for impetigo. The incorrect MEDI18/PAED26 links were removed from L03.1; all three L03 cellulitis entries now match MEDI31/PAED39. L23.9 retains PAED26 but no longer inherits adult MEDI31. Pressure and lower-limb ulcer links were removed because the reviewed MEDI35 entry is L98.4, not L89.9 or L97. No surgical burn mappings were changed: T20/T22 remain outside this diagnosis-only review, and a procedure-based burn pathway must not be inferred from the separate T30.0 medicine-group entry. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+The unsupported MEDI18/PAED26 links were removed from L01.0, L02.9, L20.9, L25.9, L40.9, L50.9, and L70.0. B00.9 and B02.9 were corrected to the exact MEDI31/PAED39 herpes simplex and zoster links. The unsupported MEDI18/PAED26 links were also removed from the reviewed dermatophyte, pityriasis, scabies, pediculosis and candidiasis codes; these remain provisional OPD-only. L01.0 now uses the paediatric PAED39 link documented for impetigo. The incorrect MEDI18/PAED26 links were removed from L03.1; all three L03 cellulitis entries now match MEDI31/PAED39. L23.9 retains PAED26 but no longer inherits adult MEDI31. Pressure and lower-limb ulcer links were removed because the reviewed MEDI35 entry is L98.4, not L89.9 or L97. No surgical burn mappings were changed: T20/T22 remain outside this diagnosis-only review, and a procedure-based burn pathway must not be inferred from the separate T30.0 medicine-group entry. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
 
 Regression coverage checks exact age-band links, provisional OPD-only fallbacks, and the existing L30.9 verified mapping.
 
@@ -1301,7 +1303,7 @@ Sources: NHIA, *Tariffs Operation Manual v2022*, Annex C adult MEDI18 (printed p
 ### Reconciliation snapshot after batch 22
 
 - 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
-- 189 provisional mappings.
-- 145 explicitly verified mappings.
-- 277 legacy mappings remain without an explicit verification status.
+- 197 provisional mappings.
+- 147 explicitly verified mappings.
+- 267 legacy mappings remain without an explicit verification status.
 - No mapping keys were added or removed; 14 existing records were corrected or explicitly verified.
