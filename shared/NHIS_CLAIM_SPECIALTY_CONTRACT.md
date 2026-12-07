@@ -14,14 +14,6 @@ The 2026 tariff schedule index lists 15 MDCs: ASUR, DENT, ENTH, INVE, MEDI, OBGY
 
 The public NHIA XML interface document remains v8.6 and does not list the later ONNU/NSUR MDCs in its older rule 271 table. Treat the 2026 tariff schedule as the current MDC catalogue, but confirm any new XML acceptance rule with NHIA/CLAIM-it before production submission.
 
-## Facility eligibility
-
-Veridian defaults to PRIMARY accreditation:
-- ONNU is not enabled for primary facilities.
-- NSUR is blocked unless the exact G-DRG code has written NHIA approval and is listed in `NHIS_PRIMARY_NSUR_GDRG_CODES`.
-- The browser mirrors these settings through `VITE_NHIS_FACILITY_LEVEL` and `VITE_NHIS_PRIMARY_NSUR_GDRG_CODES`.
-- The current Fuo private-primary tariff file contains no ONNU or NSUR tariff rows. Do not invent tariff amounts or codes.
-
 ## Claim structure
 
 - OPD reports exactly one specialty: OPDC.
