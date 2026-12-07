@@ -59,48 +59,6 @@ export function normalizeNHISAttendanceCode(code: string | null | undefined): NH
 export const NHIS_SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'ONNU', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR', 'NSUR', 'ZOOM'] as const;
 export const NHIS_DIAGNOSTIC_SPECIALTY = 'INVE' as const;
 
-/**
- * Facility-specific NHIS specialty eligibility.
- *
- * The registry above records codes supported by the national schedule. It does NOT mean every
- * facility may bill every specialty. Fuo is a primary facility by default. Future installations
- * can set NHIS_FACILITY_LEVEL to PRIMARY, SECONDARY or TERTIARY, and can explicitly whitelist
- * primary-level NSUR G-DRGs after NHIA confirms the exact codes.
- */
-export type NHISFacilityLevel = 'PRIMARY' | 'SECONDARY' | 'TERTIARY';
-export const NHIS_FACILITY_LEVEL: NHISFacilityLevel =
-  (['PRIMARY', 'SECONDARY', 'TERTIARY'].includes(String(process.env.NHIS_FACILITY_LEVEL ?? 'PRIMARY').toUpperCase())
-    ? String(process.env.NHIS_FACILITY_LEVEL ?? 'PRIMARY').toUpperCase()
-    : 'PRIMARY') as NHISFacilityLevel;
-export const NHIS_PRIMARY_NSUR_GDRG_CODES = new Set(
-  String(process.env.NHIS_PRIMARY_NSUR_GDRG_CODES ?? '')
-    .split(',')
-    .map((code) => code.trim().toUpperCase())
-    .filter((code) => /^NSUR\\d{1,2}[A-Z]$/.test(code)),
-);
-
-export function findFacilitySpecialtyMismatch(
-  specialties: Iterable<unknown>,
-  gdrgCodes: Iterable<unknown> = [],
-  facilityLevel: NHISFacilityLevel = NHIS_FACILITY_LEVEL,
-): string | null {
-  const reported = Array.from(specialties).map((value) => String(value ?? '').trim().toUpperCase()).filter(Boolean);
-  const codes = Array.from(gdrgCodes).map((value) => String(value ?? '').trim().toUpperCase()).filter(Boolean);
-  const carriesONNU = reported.includes('ONNU') || codes.some((code) => code.startsWith('ONNU'));
-  const carriesNSUR = reported.includes('NSUR') || codes.some((code) => code.startsWith('NSUR'));
-  if (facilityLevel === 'PRIMARY' && carriesONNU) {
-    return 'ONNU (Oncology and Nuclear Medicine) is not enabled for primary facilities. Confirm the facility accreditation level before billing this specialty.';
-  }
-  if (facilityLevel === 'PRIMARY' && carriesNSUR) {
-    const nsurCodes = codes.filter((code) => code.startsWith('NSUR'));
-    const unapproved = nsurCodes.filter((code) => !NHIS_PRIMARY_NSUR_GDRG_CODES.has(code));
-    if (!nsurCodes.length || unapproved.length) {
-      return 'This primary facility is not yet configured for the submitted NSUR G-DRG. Add only NHIA-confirmed primary-level NSUR codes to NHIS_PRIMARY_NSUR_GDRG_CODES after verification.';
-    }
-  }
-  return null;
-}
-
 /** OPDC is the outpatient scheme a visit is billed under, not a specialty an admission attends. */
 export const OPD_SCHEME_SPECIALTY = 'OPDC';
 
@@ -146,14 +104,11 @@ export function findSpecialtyServiceMismatch(
   typeOfService: string | null | undefined,
   specialties: Iterable<unknown>,
   gdrgCodes: Iterable<unknown> = [],
-  facilityLevel: NHISFacilityLevel = NHIS_FACILITY_LEVEL,
 ): string | null {
   const service = typeOfService || 'OPD';
   const reported = Array.from(new Set(
     Array.from(specialties).map((s) => String(s ?? '').trim().toUpperCase()).filter(Boolean)
   ));
-  const facilityMismatch = findFacilitySpecialtyMismatch(reported, gdrgCodes, facilityLevel);
-  if (facilityMismatch) return facilityMismatch;
   if (service === 'DIA') {
     if (reported.length !== 1 || reported[0] !== 'INVE') return 'A diagnostic claim must report exactly one specialty: INVE.';
     return null;
