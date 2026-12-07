@@ -171,6 +171,11 @@ describe('CLAIM-it claim payload', () => {
     expect(outpatient.dateOfService).toEqual(['2026-03-02']);
   });
 
+  it('rejects investigations on OPD and IPD claims (NHIA rule 241)', () => {
+    const claim = buildClaimItClaim(claimFixture({ typeOfService: 'IPD' }));
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('NHIA rule 241'))).toBe(true);
+  });
+
   it('rejects an inpatient MEDI claim that also contains a procedure (NHIA rule 270)', () => {
     const claim = buildClaimItClaim(claimFixture({ typeOfService: 'IPD', principalGDRG: 'MEDI30A' }));
     expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('NHIA rule 270'))).toBe(true);
@@ -296,7 +301,10 @@ describe('CLAIM-it XML document', () => {
 describe('CLAIM-it pre-flight check', () => {
   /** The same two inputs the submission service hands over: the payload and the claim's bundled GDRGs. */
   const blockersFor = (overrides: Record<string, any> = {}) => {
-    const raw = claimFixture(overrides);
+    const raw = claimFixture({
+      items: claimFixture().items.filter((item: any) => !['procedure', 'investigation'].includes(item.itemCategory)),
+      ...overrides,
+    });
     return findClaimItBlockers(buildClaimItClaim(raw), claimGdrgCodes(raw));
   };
 
