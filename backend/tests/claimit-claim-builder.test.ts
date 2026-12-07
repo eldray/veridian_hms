@@ -96,22 +96,17 @@ describe('CLAIM-it claim payload', () => {
     expect(buildClaimItClaim(claimFixture()).dateOfService).toEqual(['2026-03-02', '2026-03-04']);
   });
 
-  it('does not treat INVE investigation codes as G-DRGs or specialties', () => {
+  it('recognises three-digit INVE investigation G-DRGs under the DIA specialty', () => {
     const raw = claimFixture({
-      typeOfService: 'OPD',
-      principalGDRG: 'OPDC06A',
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '',
       Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { fullName: 'Attending Clinician', licenseNumber: 'DVA-ATT-0042' } },
-      items: [
-        { itemCategory: 'gdrg', code: 'OPDC06A', gdrgTariff: { gdrgCode: 'OPDC06A' } },
-        { itemCategory: 'diagnosis', code: 'B54', gdrgTariff: { gdrgCode: 'OPDC06A' }, diagnosis: { icdCode: 'B54', name: 'Malaria' } },
-        { itemCategory: 'investigation', code: 'INVE122', description: 'Malaria rapid test', serviceDate: new Date('2026-03-02T11:00:00Z') },
-      ],
+      items: [{ itemCategory: 'investigation', code: 'INVE122', description: 'Malaria rapid test', serviceDate: new Date('2026-03-02T11:00:00Z') }],
     });
     const claim = buildClaimItClaim(raw);
-    expect(claim.principalGDRG).toBe('OPDC06A');
+    expect(claim.principalGDRG).toBe('');
     expect(claim.investigation[0].gdrgCode).toBe('INVE122');
-    expect(claim.specialtyAttended).toEqual(['OPDC']);
-    expect(findClaimItBlockers(claim, claimGdrgCodes(raw)).some((b) => b.message.includes('NHIA rule 241'))).toBe(true);
+    expect(claim.specialtyAttended).toEqual(['INVE']);
+    expect(findClaimItBlockers(claim, claimGdrgCodes(raw))).toEqual([]);
   });
 
   it('falls back to the assigned attendance clinician licence when claim lines have no clinician', () => {
