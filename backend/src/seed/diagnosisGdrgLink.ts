@@ -526,7 +526,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'O00.9', gdrgCodes: ['OBGY01A'], isPrimaryGdrg: 'OBGY01A' },
   { icdCode: 'O20.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Early-pregnancy bleeding; Annex C specifically lists O20.0 under OBGY09, not this unspecified code. Keep outpatient antenatal mapping until confirmed.', status: 'provisional' },
   { icdCode: 'O20.0', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O03.4', gdrgCodes: ['OBGY06A'], isPrimaryGdrg: 'OBGY06A', notes: 'Incomplete spontaneous abortion maps to OBGY06 MVA/EOU. OBGY07 is reserved for molar pregnancy (O02.0).' },
+  { icdCode: 'O03.4', gdrgCodes: ['OBGY06A'], isPrimaryGdrg: 'OBGY06A', notes: 'Verified: Annex C lists O03 spontaneous abortion under OBGY06 MVA/EOU. OBGY07 is reserved for molar pregnancy (O02.0).', status: 'verified' },
   { icdCode: 'O21.1', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
   { icdCode: 'O98.6', gdrgCodes: ['MEDI28A', 'OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Infectious/parasitic disease complicating pregnancy; exact Annex C OBGY grouping not confirmed. Retain only the applicable OPD/ANC link until reviewed.', status: 'provisional' },
   { icdCode: 'O14.9', gdrgCodes: ['OBGY40A', 'OPDC02A'], isPrimaryGdrg: 'OBGY40A', notes: 'Verified: Annex C lists O14.9 pre-eclampsia under OBGY40.', status: 'verified' },
