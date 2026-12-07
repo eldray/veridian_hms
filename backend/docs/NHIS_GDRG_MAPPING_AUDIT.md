@@ -1168,3 +1168,83 @@ Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI02–MEDI03 (
 - 128 explicitly verified mappings.
 - 315 legacy mappings remain without an explicit verification status.
 - No mapping keys were added or removed; 13 existing records were corrected or explicitly verified.
+
+## Legacy mapping verification — batch 18: thyroid diagnosis age bands (7 December 2026)
+
+This pass reconciles selected thyroid diagnoses against NHIA Tariffs Operation Manual v2022, Annex C, adult MEDI01 and paediatric PAED01 (printed pages 103 and 130).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| E01.8 | MEDI01A only, plus standard OPD fallbacks | Adult MEDI01 explicitly lists E01.8. PAED01 does not list E01.8. |
+| E02 | OPDC06A / OPDC06C only; provisional | E02 is not listed in the reviewed MEDI01, MEDI04, PAED01 or PAED04 entries. |
+| E03.9 | MEDI01A / PAED01C | Both adult MEDI01 and paediatric PAED01 explicitly list E03.9. |
+| E03.1 | PAED01C only, plus standard OPD fallbacks | Paediatric PAED01 explicitly lists E03.1 congenital hypothyroidism; adult MEDI01 lists E03.9, not E03.1. |
+| E05.9 | MEDI01A / PAED01C | Both adult MEDI01 and paediatric PAED01 explicitly list E05.9. |
+| E05.0 | MEDI01A only, plus standard OPD fallbacks | Adult MEDI01 lists the E05 thyrotoxicosis/hyperthyroidism family. PAED01 lists E05.9 specifically, not E05.0. |
+
+Unsupported paediatric links were removed from E01.8 and E05.0; the unsupported adult MEDI01A link was removed from E03.1. E02 was removed from MEDI04/PAED04 and now remains provisional with general OPD fallbacks only. The five supported records are explicitly marked verified with exact age-band links. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage checks exact mapping arrays, primary selections, verification status and fallback-only seeding for all six records.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI01/04 (printed page 103) and paediatric PAED01/04 (printed page 130), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 18
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 169 provisional mappings.
+- 133 explicitly verified mappings.
+- 309 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; six existing records were corrected or explicitly verified.
+
+## Legacy mapping correction — batch 19: anaemia diagnosis specificity (7 December 2026)
+
+This pass checks the existing anaemia diagnosis links against NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI06 Anaemia (printed page 104) and paediatric PAED06 Anaemia (printed pages 131–132).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| D50.9 | MEDI06A / PAED06C | Explicitly listed under both adult MEDI06 and paediatric PAED06. |
+| D51.9 | MEDI06A / PAED06C | Explicitly listed under both adult MEDI06 and paediatric PAED06. |
+| D52.9 | MEDI06A / PAED06C | The D52 folate-deficiency anaemia family is listed under both age bands. |
+| D57.3 | OPDC06A / OPDC06C only; provisional | Sickle-cell trait is not the D57.0 haemoglobinopathy-with-crisis entry and must not be assigned a crisis G-DRG. |
+| D64.9 | OPDC06A / OPDC06C only; provisional | Unspecified anaemia is not listed in the reviewed MEDI06/PAED06 entries. |
+| D63.8 | OPDC06A / OPDC06C only; provisional | Anaemia in other chronic diseases is not listed in the reviewed MEDI06/PAED06 entries. |
+
+The existing D64.9 and D63.8 provisional inpatient MEDI06A/PAED06C links were removed; both now seed only general OPD fallbacks pending NHIA clarification. D57.3 remains OPD-only and is not treated as a sickle-cell crisis. The explicitly listed D50.9, D51.9 and D52.9 mappings remain verified across adult and paediatric age bands. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage protects the exact mappings and ensures unspecified anaemia and sickle-cell trait do not receive unsupported inpatient links.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI06 (printed page 104) and paediatric PAED06 (printed pages 131–132), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 19
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 169 provisional mappings.
+- 133 explicitly verified mappings.
+- 309 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; two provisional records had unsupported inpatient links removed.
+
+## Legacy mapping correction — batch 20: renal diagnosis specificity and dialysis status (7 December 2026)
+
+This pass compares renal diagnosis links with NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI19–MEDI21 (printed pages 107–108) and paediatric PAED27–PAED29 (printed pages 133–134).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| N00.9 | MEDI19A / PAED27C | N00 acute nephritic syndrome is listed under both adult MEDI19 and paediatric PAED27. |
+| N04.9 | MEDI19A / PAED27C | N04 nephrotic syndrome is listed under both adult MEDI19 and paediatric PAED27. |
+| N10 | MEDI19A only | Adult MEDI19 explicitly lists N10 acute tubulo-interstitial nephritis; paediatric PAED27 lists N00 and N04, not N10. |
+| N18.1–N18.5 | OPDC06A / OPDC06C only; provisional | These CKD stage subcodes are not listed in the reviewed MEDI19/20/21 or PAED27/28/29 diagnosis entries. Stage 5 alone does not establish dialysis. |
+| N17.9 | OPDC06A / OPDC06C only; provisional | Adult MEDI20 is renal failure without dialysis and MEDI21 is with dialysis; paediatric PAED29 is with dialysis. N17.9 alone does not establish which care pathway occurred. |
+
+The unsupported MEDI19/20/21 and PAED27/28/29 links were removed from N18.1–N18.5; those CKD-stage records now remain provisional with general OPD fallbacks only. N17.9 also remains provisional until dialysis status is documented, rather than automatically selecting a dialysis or non-dialysis tariff. N10 was corrected from general localised-infection groups to adult MEDI19 only. N00.9 and N04.9 retain verified adult and paediatric MEDI19/PAED27 links. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage checks exact renal links and ensures CKD stage or an unspecified acute renal failure code alone does not trigger a dialysis tariff.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI19–MEDI21 (printed pages 107–108) and paediatric PAED27–PAED29 (printed pages 133–134), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 20
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 175 provisional mappings.
+- 136 explicitly verified mappings.
+- 300 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; nine existing records were corrected or explicitly verified.

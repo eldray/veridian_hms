@@ -240,8 +240,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'D52.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Annex C lists D52 folate-deficiency anaemia under both adult MEDI06 and paediatric PAED06.', status: 'verified' },
 
   // Other nutritional diseases → MEDI04A (other endocrine/nutritional); PAED04C
-  { icdCode: 'E01.8', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A' },
-  { icdCode: 'E02', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
+  { icdCode: 'E01.8', gdrgCodes: ['MEDI01A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified adult link only: Annex C MEDI01 explicitly lists E01.8. PAED01 does not list E01.8; no paediatric link is inferred.' },
+  { icdCode: 'E02', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E02 subclinical iodine-deficiency hypothyroidism is not listed in the reviewed MEDI01, MEDI04, PAED01 or PAED04 entries. Keep general OPD fallbacks only.' },
   { icdCode: 'E50.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: E50.9 is not listed in the reviewed adult MEDI05 or paediatric PAED05/PAED04 entries; do not infer a vitamin-deficiency grouping from neighbouring codes.', status: 'provisional' },
   { icdCode: 'E55.9', gdrgCodes: ['MEDI05A', 'PAED05C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI05A', notes: 'Annex C lists E55.9 vitamin D deficiency under both adult MEDI05 and paediatric PAED05; correct the prior MEDI04/PAED04 assignment.', status: 'verified' },
   { icdCode: 'E54', gdrgCodes: ['PAED05C'], isPrimaryGdrg: 'PAED05C', notes: 'Annex C lists E54 (scurvy) under paediatric PAED05; adult MEDI05 lists E43 and E55.9 only.', status: 'verified' },
@@ -466,7 +466,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // UTI → MEDI31A (localised); PAED39C
   { icdCode: 'N39.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N10', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'N10', gdrgCodes: ['MEDI19A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified adult link only: Annex C lists N10 acute tubulo-interstitial nephritis under adult MEDI19. PAED27 lists N00 and N04, not N10; no paediatric link is inferred.' },
   { icdCode: 'N30.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R30.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
@@ -503,14 +503,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'L97', gdrgCodes: ['MEDI35A', 'PAED43C', 'OPDC06A'], isPrimaryGdrg: 'MEDI35A' },
 
   // Kidney diseases → MEDI19A (without RF) or MEDI20A (with RF); PAED27C/28C
-  { icdCode: 'N00.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A' },
-  { icdCode: 'N18.1', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N18.2', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N18.3', gdrgCodes: ['MEDI20A', 'PAED28C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI20A' },
-  { icdCode: 'N18.4', gdrgCodes: ['MEDI20A', 'PAED28C'], isPrimaryGdrg: 'MEDI20A' },
-  { icdCode: 'N18.5', gdrgCodes: ['MEDI21A', 'PAED29C'], isPrimaryGdrg: 'MEDI21A', notes: 'ESRD with dialysis' },
-  { icdCode: 'N17.9', gdrgCodes: ['MEDI20A', 'PAED28C'], isPrimaryGdrg: 'MEDI20A' },
-  { icdCode: 'N04.9', gdrgCodes: ['MEDI19A', 'PAED27C'], isPrimaryGdrg: 'MEDI19A' },
+  { icdCode: 'N00.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified: Annex C lists N00 acute nephritic syndrome under adult MEDI19 and paediatric PAED27.' },
+  { icdCode: 'N18.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.1 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.2 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.3 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.4 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.5', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.5 chronic kidney disease stage 5 is not itself proof of dialysis and is not listed as an exact diagnosis in MEDI19/20/21 or PAED27/28/29. Do not infer a dialysis G-DRG from CKD stage alone; retain OPD fallbacks only.' },
+  { icdCode: 'N17.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: adult acute renal failure tariffs split MEDI20 without dialysis and MEDI21 with dialysis; paediatric PAED29 is specifically with dialysis. N17.9 alone does not establish dialysis status, so retain general OPD fallbacks only pending the documented care pathway.' },
+  { icdCode: 'N04.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified: Annex C lists N04 nephrotic syndrome under adult MEDI19 and paediatric PAED27.' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 6: OBSTETRICS & GYNAECOLOGY
@@ -656,10 +656,10 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // ══════════════════════════════════════════════════════════════
 
   // Thyroid diseases → MEDI01A adult; PAED01C child; surgery ASUR01A
-  { icdCode: 'E03.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'E03.1', gdrgCodes: ['MEDI01A', 'PAED01C'], isPrimaryGdrg: 'PAED01C' },
-  { icdCode: 'E05.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'E05.0', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'E03.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified: Annex C explicitly lists E03.9 hypothyroidism under both adult MEDI01 and paediatric PAED01.' },
+  { icdCode: 'E03.1', gdrgCodes: ['PAED01C'], isPrimaryGdrg: 'PAED01C', status: 'verified', notes: 'Verified paediatric link only: Annex C PAED01 explicitly lists E03.1 congenital hypothyroidism. Adult MEDI01 lists E03.9, not E03.1; no adult link is inferred.' },
+  { icdCode: 'E05.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified: Annex C explicitly lists E05.9 thyrotoxicosis under both adult MEDI01 and paediatric PAED01.' },
+  { icdCode: 'E05.0', gdrgCodes: ['MEDI01A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified adult link only: adult MEDI01 lists E05 thyrotoxicosis/hyperthyroidism. PAED01 lists E05.9 specifically, not E05.0; no paediatric link is inferred.' },
   
 
   // Pulmonary embolism → MEDI34A adult; PAED42C child
@@ -850,8 +850,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B57', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'B59', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'B60', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
-  { icdCode: 'D64.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Provisional anaemia grouping; validate Annex C.', status: 'provisional' },
-  { icdCode: 'D63.8', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Provisional anaemia grouping; validate Annex C.', status: 'provisional' },
+  { icdCode: 'D64.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: D64.9 unspecified anaemia is not listed in the reviewed adult MEDI06 or paediatric PAED06 entries. Retain general OPD fallbacks only pending NHIA clarification.', status: 'provisional' },
+  { icdCode: 'D63.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: D63.8 anaemia in other chronic diseases is not listed in the reviewed adult MEDI06 or paediatric PAED06 entries. Retain general OPD fallbacks only pending NHIA clarification.', status: 'provisional' },
   { icdCode: 'E16.2', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A', notes: 'Provisional metabolic grouping; validate Annex C.', status: 'provisional' },
   { icdCode: 'E78.5', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A', notes: 'Provisional metabolic umbrella; validate Annex C.', status: 'provisional' },
   { icdCode: 'E88.9', gdrgCodes: ['PAED07C'], isPrimaryGdrg: 'PAED07C', notes: 'Verified paediatric link: Annex C lists E88.9 (metabolic diseases) under PAED07 other neonatal diseases. No adult MEDI04 link added.', status: 'verified' },
