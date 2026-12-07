@@ -195,12 +195,12 @@ export default function LeaveManagement() {
   const goToPage = (p: number) => setCurrentPage(Math.max(1, Math.min(p, totalPages)));
 
   const yearlyStaffRows = useMemo(() => {
-    const byStaff = new Map<string, { id: string; name: string; role: string; leaves: any[] }>();
+    const byStaff = new Map<string, { id: string; name: string; role: string; department: string; leaves: any[] }>();
     for (const l of visibleLeaves) {
       if (!l.userId) continue;
       if (filterUser !== 'all' && l.userId !== filterUser) continue;
       if (!byStaff.has(l.userId)) {
-        byStaff.set(l.userId, { id: l.userId, name: l.user?.fullName || '—', role: l.user?.role || '', leaves: [] });
+        byStaff.set(l.userId, { id: l.userId, name: l.user?.fullName || '—', role: l.user?.role || '', department: l.user?.department?.name || '', leaves: [] });
       }
       byStaff.get(l.userId)!.leaves.push(l);
     }
@@ -394,6 +394,7 @@ export default function LeaveManagement() {
               <table className="w-full">
                 <thead><tr className={TH_ROW}>
                   <th className={TH}>Staff</th>
+                  <th className={TH}>Department</th>
                   <th className={TH}>Type</th>
                   <th className={`${TH} whitespace-nowrap`}>Dates</th>
                   <th className={TH}>Days</th>
@@ -411,10 +412,11 @@ export default function LeaveManagement() {
                             <div className="w-8 h-8 rounded-full bg-[var(--icon-cyan-bg)] flex items-center justify-center shrink-0"><UserIcon className="w-4 h-4 text-[var(--icon-cyan-text)]" /></div>
                             <div className="min-w-0">
                               <p className="font-semibold text-[var(--text-primary)] whitespace-nowrap truncate">{leave.user?.fullName || '—'}</p>
-                              <p className="text-[11px] text-[var(--text-tertiary)] truncate">@{leave.user?.username ?? '—'}{leave.user?.role && ` · ${leave.user.role.replace(/_/g, ' ')}`}{leave.user?.department && ` · ${leave.user.department.name}`}</p>
+                              <p className="text-[11px] text-[var(--text-tertiary)] truncate">@{leave.user?.username ?? '—'}{leave.user?.role && ` · ${leave.user.role.replace(/_/g, ' ')}`}</p>
                             </div>
                           </div>
                         </td>
+                        <td className={`${TD} whitespace-nowrap`}>{leave.user?.department?.name || '—'}</td>
                         <td className={TD}><span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border whitespace-nowrap ${cfg.barClass}`}>{cfg.label}</span></td>
                         <td className={`${TD} whitespace-nowrap`}>{formatDate(leave.startDate)} – {formatDate(leave.endDate)}</td>
                         <td className={TD}>{leave.totalDays} day{leave.totalDays !== 1 ? 's' : ''}</td>
@@ -444,6 +446,7 @@ export default function LeaveManagement() {
                       {statusBadge(leave)}
                     </div>
                     <dl className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="bg-[var(--bg-main)] rounded-lg p-2 col-span-2"><dt className="text-[var(--text-tertiary)]">Department</dt><dd className="font-semibold text-[var(--text-primary)]">{leave.user?.department?.name || '—'}</dd></div>
                       <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Type</dt><dd className="font-semibold text-[var(--text-primary)]">{cfg.label}</dd></div>
                       <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Days</dt><dd className="font-semibold text-[var(--text-primary)]">{leave.totalDays} day{leave.totalDays !== 1 ? 's' : ''}</dd></div>
                       <div className="bg-[var(--bg-main)] rounded-lg p-2 col-span-2"><dt className="text-[var(--text-tertiary)]">Dates</dt><dd className="font-medium text-[var(--text-primary)]">{formatDate(leave.startDate)} – {formatDate(leave.endDate)}</dd></div>
@@ -465,10 +468,11 @@ export default function LeaveManagement() {
         <>
           <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="border-collapse" style={{ minWidth: '1400px' }}>
+              <table className="border-collapse" style={{ minWidth: '1560px' }}>
                 <thead>
                   <tr className="bg-[var(--bg-main)] border-b border-[var(--border-color)]">
                     <th className="sticky left-0 bg-[var(--bg-main)] px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] min-w-[180px] z-10">Staff</th>
+                    <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] min-w-[140px]">Department</th>
                     {MONTHS.map((m) => (
                       <th key={m} className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]" style={{ minWidth: '108px' }}>{m.slice(0, 3)}</th>
                     ))}
@@ -476,7 +480,7 @@ export default function LeaveManagement() {
                 </thead>
                 <tbody className="divide-y divide-[var(--border-color)]">
                   {paginatedStaffRows.length === 0 ? (
-                    <tr><td colSpan={13} className="px-4 py-6 text-center text-sm text-[var(--text-secondary)]">No leave records found for {year}</td></tr>
+                    <tr><td colSpan={14} className="px-4 py-6 text-center text-sm text-[var(--text-secondary)]">No leave records found for {year}</td></tr>
                   ) : (
                     paginatedStaffRows.map((row) => (
                       <tr key={row.id} className="hover:bg-[var(--bg-main)]">
@@ -484,6 +488,7 @@ export default function LeaveManagement() {
                           <div className="text-xs font-medium text-[var(--text-primary)] truncate max-w-[160px]">{row.name}</div>
                           <div className="text-[10px] text-[var(--text-tertiary)] capitalize">{row.role.replace(/_/g, ' ')}</div>
                         </td>
+                        <td className="px-3 py-2 text-xs text-[var(--text-primary)] whitespace-nowrap">{row.department || '—'}</td>
                         {MONTHS.map((_, idx) => (
                           <td key={idx} className="px-1 py-2 align-top">{row.leaves.map((leave) => renderLeaveBar(leave, idx))}</td>
                         ))}
