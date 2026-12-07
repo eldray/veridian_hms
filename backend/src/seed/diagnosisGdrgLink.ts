@@ -172,21 +172,22 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Buruli ulcer → MEDI35A (ulcer of skin) adult; PAED43C child
   { icdCode: 'A31.1', gdrgCodes: ['MEDI35A', 'PAED43C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI35A' },
 
-  // Leprosy → MEDI31A; PAED39C
-  { icdCode: 'A30.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  // Leprosy: no exact A30.9 diagnosis mapping identified in Annex C.
+  { icdCode: 'A30.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A30.9 diagnosis-to-G-DRG mapping not identified in Annex C; retain general OPD fallbacks only.', status: 'provisional' },
 
   // HIV/AIDS → MEDI38A (retroviral / immunosuppression) adult; PAED45C child
   { icdCode: 'B24', gdrgCodes: ['MEDI38A', 'PAED45C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI38A' },
   { icdCode: 'B20.0', gdrgCodes: ['MEDI38A', 'PAED45C'], isPrimaryGdrg: 'MEDI38A' },
   { icdCode: 'Z21', gdrgCodes: ['MEDI38A', 'PAED45C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI38A' },
 
-  // Mumps → MEDI31A; PAED39C
-  { icdCode: 'B26.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  // Mumps: do not infer a localised-infection grouping from the broad viral-infection family.
+  { icdCode: 'B26.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B26.9 diagnosis-to-G-DRG mapping not identified in Annex C; retain general OPD fallbacks only.', status: 'provisional' },
 
-  // Intestinal worms → MEDI31A; PAED39C
-  { icdCode: 'B76.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'B77.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'B79', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
+  // Helminth infections: MEDI26 lists B83.9 (helminthiasis) and B89 (parasitic disease),
+  // but that does not validate these distinct ICD-10 subcodes as MEDI31/PAED39 indications.
+  { icdCode: 'B76.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B76.9 diagnosis-to-G-DRG mapping not identified in Annex C. MEDI26 generic B83.9/B89 entries do not establish this exact subcode mapping.', status: 'provisional' },
+  { icdCode: 'B77.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B77.9 diagnosis-to-G-DRG mapping not identified in Annex C. MEDI26 generic B83.9/B89 entries do not establish this exact subcode mapping.', status: 'provisional' },
+  { icdCode: 'B79', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B79 diagnosis-to-G-DRG mapping not identified in Annex C; retain general OPD fallbacks only.', status: 'provisional' },
 
   // Chickenpox → MEDI31A; PAED39C
   { icdCode: 'B01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
@@ -205,7 +206,6 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Pneumonia → MEDI31A (per manual: pneumonia billed under localised infection); PAED39C
   { icdCode: 'J18.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
   // Annex C explicitly lists J18.9 under MEDI31/PAED39; do not infer that link for other
-  // pneumonia subcodes or bronchiolitis without an exact diagnosis indication.
   { icdCode: 'J18.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.1, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J18.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.0, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J13', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact J13 mapping not identified in the MEDI31/PAED39 localised-infection rows; retain OPD fallbacks only.', status: 'provisional' },
