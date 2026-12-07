@@ -68,6 +68,7 @@ describe('national NHIS specialty registry', () => {
     expect(gdrgSpecialty('UNKNOWN')).toBe('');
   });
 
+  // Primary facilities need explicit NHIA approval before these MDCs can be billed.
   it('enforces primary-facility restrictions for ONNU and NSUR', () => {
     expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], [], 'PRIMARY')).toMatch(/not enabled for primary facilities/);
     expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], [], 'PRIMARY')).toMatch(/not yet configured for the submitted NSUR G-DRG/);
@@ -111,13 +112,6 @@ describe('CLAIM-it claim payload', () => {
   it('sends the admission endpoints, the way this facility actually submitted', () => {
     // The August 2026 batch has 2,437 dates over 2,097 claims: one per visit, two per admission.
     expect(buildClaimItClaim(claimFixture()).dateOfService).toEqual(['2026-03-02', '2026-03-04']);
-  });
-
-  it('enforces facility-level eligibility for the 2026 ONNU and NSUR specialties', () => {
-    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], [], 'PRIMARY')).toMatch(/not enabled for primary facilities/);
-    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], [], 'PRIMARY')).toMatch(/not yet configured for the submitted NSUR G-DRG/);
-    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], [], 'SECONDARY')).toBeNull();
-    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], [], 'SECONDARY')).toBeNull();
   });
 
   it('requires a principal G-DRG for outpatient and inpatient claims', () => {
