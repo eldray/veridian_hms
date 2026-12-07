@@ -28,7 +28,7 @@ Implementation notes:
 - INVE is deliberately not offered as an ordinary OPD/IPD specialty. It is assigned automatically to DIA claims.
 - ZOOM is accepted as an OPD/IPD specialty.
 - OPD claims continue to report OPDC; IPD claims report one clinical specialty.
-- Diagnostic claims carry one full INVE investigation G-DRG per investigation, no principal outpatient/inpatient G-DRG, and no diagnosis/procedure/medicine lines. The NHIA Diagnostic Centre tariff includes both letter-suffixed codes (for example INVE09D) and three-digit codes (for example INVE125 and INVE149); both forms are valid investigation G-DRGs.
+- Diagnostic claims carry one full INVE investigation G-DRG per investigation, no principal outpatient/inpatient G-DRG, and no diagnosis/procedure/medicine lines. The NHIA Diagnostic Centre tariff includes both letter-suffixed codes (for example INVE52D) and three-digit codes (for example INVE125 and INVE149); both forms are valid investigation G-DRGs.
 - The XML builder, CLAIM-it pre-flight validator, claim finalization service, claim editor and claim PDF must apply the same distinction.
 
 ## Free Primary Healthcare (FPHC) is not a specialty
