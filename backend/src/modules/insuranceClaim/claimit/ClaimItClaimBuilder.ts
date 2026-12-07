@@ -362,9 +362,6 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   } else if (!claim.diagnosis.length) {
     add('diagnosis', 'The claim has no diagnosis line; every outpatient or inpatient claim needs at least one ICD-10 diagnosis.');
   }
-  if (!isDiagnostic && (claim.specialtyAttended.includes('INVE') || claim.specialtyAttended.includes('MEDI')) && claim.procedure.length) {
-    add('procedure', 'NHIA rules do not allow procedure lines on claims attended under INVE or MEDI.');
-  }
   for (const [index, entry] of claim.diagnosis.entries()) {
     if (!entry.icd10) add(`diagnosis[${index}]`, `Diagnosis line ${index + 1} ("${entry.diagnosis || entry.gdrgCode}") has no ICD-10 code.`);
     if (!entry.gdrgCode) add(`diagnosis[${index}]`, `Diagnosis line ${index + 1} ("${entry.diagnosis}") has no GDRG code.`);
