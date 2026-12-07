@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findSpecialtyServiceMismatch, gdrgSpecialty } from '../src/utils/nhisAttendanceMapping';
+import { gdrgSpecialty } from '../src/utils/nhisAttendanceMapping';
 import {
   buildClaimItClaim,
   claimGdrgCodes,
