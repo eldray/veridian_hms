@@ -197,16 +197,16 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // URTI → MEDI31A (localised infections, per manual pneumonia/URTI rule); PAED39C
   { icdCode: 'J06.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J06.9 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
   { icdCode: 'J00', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J00 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
-  { icdCode: 'J01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'J32.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'J02.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'J01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Verified: Annex C lists J01 acute sinusitis under adult MEDI31 and paediatric PAED39; J01.9 is within that listed ICD-10 category.', status: 'verified' },
+  { icdCode: 'J32.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Verified: Annex C explicitly lists J32.9 under adult MEDI31 and paediatric PAED39 chronic/localised infections.', status: 'verified' },
+  { icdCode: 'J02.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Verified: Annex C explicitly lists J02.9 under adult MEDI31 and paediatric PAED39.', status: 'verified' },
   { icdCode: 'J02.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J02.9 pharyngitis, not J02.0; do not infer the grouping across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J03.9', gdrgCodes: ['ENTH08A', 'ENTH08C', 'OPDC04A', 'OPDC04C'], isPrimaryGdrg: 'OPDC04A' },
   { icdCode: 'J04.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J04.0 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
   { icdCode: 'J20.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Pneumonia → MEDI31A (per manual: pneumonia billed under localised infection); PAED39C
-  { icdCode: 'J18.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'J18.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C explicitly lists J18.9 under adult MEDI31 and paediatric PAED39.', status: 'verified' },
   { icdCode: 'J18.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.1, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J18.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.0, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J13', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact J13 mapping not identified in the MEDI31/PAED39 localised-infection rows; retain OPD fallbacks only.', status: 'provisional' },
