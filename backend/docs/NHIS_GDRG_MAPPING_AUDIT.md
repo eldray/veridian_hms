@@ -380,3 +380,22 @@ Regression tests assert the exact B54 and B50.0 groupings, provisional OPD-only 
 Sources:
 - NHIA, Tariffs Operation Manual v2022, introduction section 3.3 (MEDI28/PAED36 malaria, MEDI29/PAED37 blackwater fever and cerebral malaria MEDI41/PAED46) and Annex C, adult medicine and paediatrics: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - WHO ICD-10, B50–B54: B50.0 cerebral complications; B50.8 other severe/complicated falciparum malaria; B51.9 vivax malaria without complication; B52.9 malariae malaria without complication; B54 unspecified malaria: https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=B50.
+
+
+## Legacy mapping correction — batch 4: leprosy, mumps and helminth codes (7 December 2026)
+
+The next exact-code reconciliation identified five legacy records that inherited broad localised-infection mappings without an exact diagnosis-to-G-DRG match in the reviewed Annex C tables. They now remain provisional with general OPD fallbacks only:
+
+| ICD-10 | Diagnosis | Previous links | Updated links | Finding |
+|---|---|---|---|---|
+| A30.9 | Leprosy, unspecified | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | No exact A30.9 diagnosis link identified in Annex C. |
+| B26.9 | Mumps without complication | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | No exact B26.9 diagnosis link identified in Annex C. |
+| B76.9 | Hookworm disease, unspecified | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | No exact B76.9 link identified. MEDI26's generic B83.9 (helminthiasis) and B89 (parasitic diseases) entries do not establish this exact subcode as a mapped indication. |
+| B77.9 | Ascariasis, unspecified | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact B77.9 link identified in Annex C. |
+| B79 | Cysticercosis | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact B79 link identified in Annex C. |
+
+The correction does not declare these conditions clinically ineligible for NHIS benefits. It withholds automatic inpatient grouping until an exact applicable Annex C mapping is verified. The general OPD fallbacks remain available. MEDI26's explicitly listed B83.9 and B89 entries are preserved and are not changed by this batch.
+
+Regression tests assert that all five records remain provisional and seed only the general OPD fallback codes. No tariff amounts, procedure mappings, diagnosis catalogue labels or resolver rules were changed.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, especially Adult Medicine MEDI26 (B83.9 and B89) and MEDI31, and the Paediatrics tables. Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
