@@ -380,3 +380,21 @@ Regression tests assert the exact B54 and B50.0 groupings, provisional OPD-only 
 Sources:
 - NHIA, Tariffs Operation Manual v2022, introduction section 3.3 (MEDI28/PAED36 malaria, MEDI29/PAED37 blackwater fever and cerebral malaria MEDI41/PAED46) and Annex C, adult medicine and paediatrics: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - WHO ICD-10, B50–B54: B50.0 cerebral complications; B50.8 other severe/complicated falciparum malaria; B51.9 vivax malaria without complication; B52.9 malariae malaria without complication; B54 unspecified malaria: https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=B50.
+
+
+## Legacy mapping correction — batch 5: pneumonia subcodes and bronchiolitis (7 December 2026)
+
+The exact Annex C rows for adult MEDI31 and paediatric PAED39 list J18.9 (pneumonia, unspecified organism) but do not list J18.1, J18.0, J13 or J21.9. The previous seed had generalized the J18.9 mapping to those distinct codes. The four unsupported records now remain provisional with general OPD fallbacks only:
+
+| ICD-10 | Diagnosis | Previous links | Updated links | Finding |
+|---|---|---|---|---|
+| J18.1 | Lobar pneumonia, unspecified organism | MEDI31A / PAED39C | OPDC06A / OPDC06C | Annex C lists J18.9, not J18.1. |
+| J18.0 | Bronchopneumonia, unspecified organism | MEDI31A / PAED39C | OPDC06A / OPDC06C | Annex C lists J18.9, not J18.0. |
+| J13 | Pneumonia due to Streptococcus pneumoniae | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact J13 indication in the reviewed MEDI31/PAED39 rows. |
+| J21.9 | Acute bronchiolitis, unspecified | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact J21.9 indication in the reviewed MEDI31/PAED39 rows. |
+
+The explicit J18.9 links are preserved. This is an exact-code safeguard, not a statement that these diagnoses are not clinically treatable or reimbursable under any other supported claim route. The claim resolver can still use an eligible completed procedure or another verified primary diagnosis when applicable.
+
+Regression coverage asserts provisional OPD-only seeding for the four codes and preserves both adult and paediatric J18.9 mappings. No tariff amounts, procedure mappings, diagnosis catalogue labels or resolver rules were changed.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine MEDI31 (printed page 110) and Paediatrics PAED39 (printed page 137). Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
