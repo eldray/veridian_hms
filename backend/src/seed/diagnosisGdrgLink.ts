@@ -153,11 +153,11 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A09', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI23A' },
 
   // Viral hepatitis → MEDI24A (liver diseases) adult; PAED32C child
-  { icdCode: 'B15.9', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'B16.9', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'B18.1', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'B18.2', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'Z22', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
+  { icdCode: 'B15.9', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Annex C lists B15 acute hepatitis A under adult MEDI24, but PAED32 does not list B15. Retain adult MEDI24 only; no paediatric link is evidenced.', status: 'verified' },
+  { icdCode: 'B16.9', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Annex C lists B16 acute hepatitis B under adult MEDI24, but PAED32 does not list B16. Retain adult MEDI24 only; no paediatric link is evidenced.', status: 'verified' },
+  { icdCode: 'B18.1', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Annex C lists B18 chronic viral hepatitis under both adult MEDI24 and paediatric PAED32; retain both age-band links.', status: 'verified' },
+  { icdCode: 'B18.2', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Annex C lists B18 chronic viral hepatitis under both adult MEDI24 and paediatric PAED32; retain both age-band links.', status: 'verified' },
+  { icdCode: 'Z22', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Z22 is a carrier/status code and is not listed among the hepatitis diagnosis indications in adult MEDI24 or paediatric PAED32. Do not infer active liver disease from carrier status; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
 
   // Schistosomiasis: Annex C names B65.9 only as an indication for ASUR28 genitourinary surgery.
   // Do not assign that surgical tariff from diagnosis alone; keep OPD fallback until a
