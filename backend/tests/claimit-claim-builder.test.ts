@@ -141,6 +141,7 @@ describe('CLAIM-it claim payload', () => {
   it('recognises diagnostic claims under INVE and validates their investigation-only payload', () => {
     const raw = claimFixture({
       typeOfService: 'DIA', principalGDRG: '',
+      Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { licenseNumber: 'DVA-ATT-0042' } },
       items: [{ itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
         serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE09D' } }],
     });
@@ -163,6 +164,12 @@ describe('CLAIM-it claim payload', () => {
     const outpatient = buildClaimItClaim(claimFixture({ typeOfService: 'OPD', datesOfService: ['2026-03-02'] }));
     expect(outpatient.specialtyAttended).toEqual(['OPDC']);
     expect(outpatient.dateOfService).toEqual(['2026-03-02']);
+  });
+
+  it('recognises ZOOM as a valid inpatient specialty when the principal G-DRG is ZOOM', () => {
+    const zoom = buildClaimItClaim(claimFixture({ typeOfService: 'IPD', principalGDRG: 'ZOOM07A',
+      items: claimFixture().items.map((item: any) => item.itemCategory === 'gdrg' ? { ...item, code: 'ZOOM07A', gdrgTariff: { gdrgCode: 'ZOOM07A' } } : item) }));
+    expect(zoom.specialtyAttended).toEqual(['ZOOM']);
   });
 
   it('bills a day case as an outpatient visit even though it held a bed', () => {
