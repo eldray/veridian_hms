@@ -1057,6 +1057,8 @@ This pass reconciles the remaining general heart-disease links against the exact
 | I09.9 | MEDI07A only | The I09 family appears in adult MEDI07; it is not listed in paediatric PAED15. |
 | Q24.9 | MEDI07A / PAED15C | Q24.9 is explicitly listed in both adult MEDI07 and paediatric PAED15. |
 | I46.9 | OPDC06A / OPDC06C only; provisional | I46.9 is not listed in the reviewed MEDI07 or PAED15 heart-disease entries. |
+| I47.9 | OPDC06A / OPDC06C only; provisional | I47.9 is not listed in the reviewed MEDI07 or PAED15 heart-disease entries. |
+| I95.9 | OPDC06A / OPDC06C only; provisional | I95.9 is not listed in the reviewed MEDI07 or PAED15 heart-disease entries. |
 | R07 | OPDC06A / OPDC06C only; provisional | Chest-pain symptom code R07 is not listed as a heart-disease diagnosis in the reviewed MEDI07 or PAED15 entries. |
 | Q21.0, Q21.1 | OPDC06A / OPDC06C only; provisional | The reviewed congenital-heart-disease rows list Q24.9, not Q21.0 or Q21.1. |
 
