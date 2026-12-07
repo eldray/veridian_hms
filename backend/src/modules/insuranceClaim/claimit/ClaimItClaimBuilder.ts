@@ -15,6 +15,7 @@
 
 import type { HttpFieldDetail } from '../../../utils/httpError';
 import {
+  findSpecialtyServiceMismatch,
   isNHISClaimUnbundled,
   nhisDatesOfService,
   nhisSpecialtiesFor,
@@ -230,6 +231,7 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
       String(claim?.principalGDRG ?? ''),
       ...diagnoses.map((d) => d.gdrgCode),
       ...procedures.map((p) => p.gdrgCode),
+      ...investigations.map((i) => i.gdrgCode),
     ], typeOfService),
     investigation: investigations,
     procedure: procedures,
@@ -260,6 +262,10 @@ const lineGdrgCodes = (claim: ClaimItClaim): string[] =>
     ...claim.diagnosis.map((d) => d.gdrgCode),
     ...claim.procedure.map((p) => p.gdrgCode),
   ].filter(Boolean)));
+
+/** Diagnostic claims carry INVE investigation G-DRGs instead of a principal clinical G-DRG. */
+const diagnosticGdrgCodes = (claim: ClaimItClaim): string[] =>
+  Array.from(new Set(claim.investigation.map((entry) => entry.gdrgCode).filter(Boolean)));
 
 /**
  * The GDRG codes held on the claim record but not sent as their own element.
@@ -323,12 +329,16 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
     add('serviceOutcome', `Service outcome "${claim.serviceOutcome || '(blank)'}" must be DISC, DIED, TFOT or ABSC. An admission still open cannot be claimed.`);
   }
 
+  const isDiagnostic = claim.typeOfService === 'DIA';
   const lineCodes = lineGdrgCodes(claim);
-  // The GDRGs "used in the claim", as CLAIM-it means it: every code the claim carries, whether or
-  // not it becomes its own element.
-  const usedCodes = Array.from(new Set([...lineCodes, ...bundledGdrgCodes]));
-  const allCodes = Array.from(new Set([claim.principalGDRG, ...usedCodes].filter(Boolean)));
-  if (allCodes.length === 0) add('principalGDRG', 'The claim has no GDRG code, so there is nothing for CLAIM-it to price.');
+  // DIA claims carry investigation G-DRGs only; other claims use diagnosis/procedure and bundled G-DRGs.
+  const usedCodes = Array.from(new Set([...(isDiagnostic ? diagnosticGdrgCodes(claim) : lineCodes), ...bundledGdrgCodes]));
+  const allCodes = Array.from(new Set([...(isDiagnostic ? [] : [claim.principalGDRG]), ...usedCodes].filter(Boolean)));
+  if (allCodes.length === 0) add(isDiagnostic ? 'investigation' : 'principalGDRG', isDiagnostic
+    ? 'A diagnostic claim needs at least one INVE investigation G-DRG.'
+    : 'The claim has no GDRG code, so there is nothing for CLAIM-it to price.');
+  const specialtyMismatch = findSpecialtyServiceMismatch(claim.typeOfService, claim.specialtyAttended);
+  if (specialtyMismatch) add('specialtyAttended', specialtyMismatch);
   if (!claim.specialtyAttended.length && allCodes.length) {
     add('specialtyAttended', `None of the GDRG codes on this claim (${allCodes.join(', ')}) start with a recognised specialty.`);
   }
@@ -343,7 +353,18 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
     if (!GDRG_CODE.test(code)) add('principalGDRG', `GDRG code "${code}" is not in the expected form, for example MEDI28A.`);
   }
 
-  if (!claim.diagnosis.length) add('diagnosis', 'The claim has no diagnosis line; every claim needs at least one ICD-10 diagnosis.');
+  if (isDiagnostic) {
+    if (!claim.investigation.length) add('investigation', 'A diagnostic (DIA) claim must contain at least one investigation.');
+    if (claim.diagnosis.length) add('diagnosis', 'A diagnostic (DIA) claim must not contain diagnosis lines.');
+    if (claim.procedure.length) add('procedure', 'A diagnostic (DIA) claim must not contain procedures.');
+    if (claim.medicine.length) add('medicine', 'A diagnostic (DIA) claim must not contain medicines.');
+    if (claim.principalGDRG) add('principalGDRG', 'A diagnostic (DIA) claim must not carry a principal outpatient or inpatient G-DRG.');
+  } else if (!claim.diagnosis.length) {
+    add('diagnosis', 'The claim has no diagnosis line; every outpatient or inpatient claim needs at least one ICD-10 diagnosis.');
+  }
+  if (!isDiagnostic && (claim.specialtyAttended.includes('INVE') || claim.specialtyAttended.includes('MEDI')) && claim.procedure.length) {
+    add('procedure', 'NHIA rules do not allow procedure lines on claims attended under INVE or MEDI.');
+  }
   for (const [index, entry] of claim.diagnosis.entries()) {
     if (!entry.icd10) add(`diagnosis[${index}]`, `Diagnosis line ${index + 1} ("${entry.diagnosis || entry.gdrgCode}") has no ICD-10 code.`);
     if (!entry.gdrgCode) add(`diagnosis[${index}]`, `Diagnosis line ${index + 1} ("${entry.diagnosis}") has no GDRG code.`);
@@ -358,6 +379,7 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   }
   for (const [index, entry] of claim.investigation.entries()) {
     if (!entry.gdrgCode) add(`investigation[${index}]`, `Investigation line ${index + 1} has no GDRG code.`);
+    else if (!/^INVE\\d+[A-Z]$/.test(entry.gdrgCode)) add(`investigation[${index}]`, `Investigation line ${index + 1} must use an INVE G-DRG code.`);
     if (!entry.serviceDate) add(`investigation[${index}]`, `Investigation line ${index + 1} has no date of service.`);
   }
   for (const [index, entry] of claim.medicine.entries()) {
