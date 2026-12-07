@@ -848,7 +848,12 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
       expect(mapping?.status, `ICD ${icdCode} is Annex C verified`).toBe('verified');
       expect(mapping?.gdrgCodes).toEqual(codes);
-      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(codes);
+      const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
+      // Verified inpatient family links remain intact, and the shared resolver
+      // adds the standard adult and paediatric OPD fallbacks at seed time.
+      expect(seedable).toEqual(expect.arrayContaining(codes));
+      expect(seedable).toContain('OPDC06A');
+      expect(seedable).toContain('OPDC06C');
     }
   });
 
