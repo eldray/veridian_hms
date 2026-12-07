@@ -437,3 +437,16 @@ The previous broad assignment of J21.9 to MEDI31A/PAED39C was incorrect. It is n
 Regression tests cover the three provisional pneumonia subcodes, preserve J18.9, and assert the PAED30C bronchiolitis mapping. No tariff amounts, procedure mappings or resolver rules were changed, and no live database seed was run.
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C: Adult Medicine MEDI31 (printed page 110), Paediatrics PAED30 (printed pages 134–135), and PAED39 (printed page 137). Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+The same exact-code check also removed unsupported inherited localised-infection links from the following respiratory diagnoses. J01.9 remains linked because Annex C lists the J01 acute-sinusitis category; J02.9 remains linked because it is explicitly listed.
+
+| ICD-10 | Updated diagnosis mapping | Finding |
+|---|---|---|
+| J06.9 | OPDC06A / OPDC06C only; provisional | Not explicitly listed in the reviewed MEDI31/PAED39 rows |
+| J00 | OPDC06A / OPDC06C only; provisional | Not explicitly listed in the reviewed MEDI31/PAED39 rows |
+| J02.0 | OPDC06A / OPDC06C only; provisional | Annex C lists J02.9, not J02.0 |
+| J04.0 | OPDC06A / OPDC06C only; provisional | Not explicitly listed in the reviewed MEDI31/PAED39 rows |
+| J01.9 | MEDI31A / PAED39C | Covered by the listed J01 acute-sinusitis category |
+| J02.9 | MEDI31A / PAED39C | Explicitly listed as pharyngitis |
+
+The regression test now checks these exact codes alongside the pneumonia subcodes and bronchiolitis. These provisional records remain eligible for general OPD billing and are not auto-promoted to inpatient groupings.
