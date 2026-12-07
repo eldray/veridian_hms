@@ -909,6 +909,40 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  
+  it('uses the exact Annex C age-band links for neurological diagnoses', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected: Record<string, { codes: string[]; primary: string; status: 'verified' | 'provisional' }> = {
+      'G40.9': { codes: ['MEDI12A', 'OPDC06A', 'OPDC06C'], primary: 'MEDI12A', status: 'verified' },
+      'G40.3': { codes: ['MEDI12A'], primary: 'MEDI12A', status: 'verified' },
+      'G40.1': { codes: ['MEDI12A'], primary: 'MEDI12A', status: 'verified' },
+      'R56.0': { codes: ['MEDI12A', 'OPDC06A', 'OPDC06C'], primary: 'MEDI12A', status: 'verified' },
+      'G80.9': { codes: ['MEDI11A', 'MEDI14A', 'PAED22C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI11A', status: 'verified' },
+      'G80.0': { codes: ['MEDI11A', 'MEDI14A'], primary: 'MEDI11A', status: 'verified' },
+      'G80.1': { codes: ['MEDI11A', 'MEDI14A'], primary: 'MEDI11A', status: 'verified' },
+      'G61.0': { codes: ['MEDI11A', 'PAED19C'], primary: 'MEDI11A', status: 'verified' },
+      'G82.2': { codes: ['MEDI11A', 'PAED19C'], primary: 'MEDI11A', status: 'verified' },
+      'G82.5': { codes: ['MEDI11A', 'PAED19C'], primary: 'MEDI11A', status: 'verified' },
+      'R55': { codes: ['MEDI13A', 'PAED21C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI13A', status: 'verified' },
+      'R42': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+    };
+    for (const [icdCode, expectation] of Object.entries(expected)) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status).toBe(expectation.status);
+      expect(mapping?.gdrgCodes).toEqual(expectation.codes);
+      expect(mapping?.isPrimaryGdrg).toBe(expectation.primary);
+      const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
+      if (expectation.status === 'provisional') {
+        expect(seedable).toEqual(['OPDC06A', 'OPDC06C']);
+      } else {
+        expect(seedable).toEqual(expect.arrayContaining(expectation.codes));
+        expect(seedable).toContain('OPDC06A');
+        expect(seedable).toContain('OPDC06C');
+      }
+    }
+  });
+
 
   it('maps unspecified stroke to adult MEDI14 and paediatric PAED18', () => {
     const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === 'I64');
