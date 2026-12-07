@@ -356,6 +356,9 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   if ((claim.specialtyAttended.includes('INVE') || claim.specialtyAttended.includes('MEDI')) && claim.procedure.length) {
     add('procedure', 'NHIA rule 270: a claim attended under INVE or MEDI must not contain procedure lines.');
   }
+  if (['OPD', 'IPD'].includes(claim.typeOfService) && claim.investigation.length) {
+    add('investigation', 'NHIA rule 241: outpatient and inpatient claims must not contain investigation lines.');
+  }
   if (isDiagnostic) {
     if (!claim.investigation.length) add('investigation', 'A diagnostic (DIA) claim must contain at least one investigation.');
     if (claim.diagnosis.length) add('diagnosis', 'A diagnostic (DIA) claim must not contain diagnosis lines.');
