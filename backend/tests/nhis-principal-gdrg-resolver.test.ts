@@ -421,6 +421,15 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(gynaecologyInpatient.tariff.gdrgCode).toBe('OBGY09A');
   });
 
+  it('has a completed-procedure mapping for every surgical G-DRG linked to a diagnosis', () => {
+    const procedureTariffs = new Set(procedureGdrgMappings.flatMap((mapping) => mapping.gdrgCodes));
+    const diagnosisSurgicalTariffs = new Set(diagnosisGdrgMappings.flatMap((mapping) =>
+      mapping.gdrgCodes.filter((code) => tariffDataByCode.get(code)?.isSurgical)
+    ));
+    const missing = [...diagnosisSurgicalTariffs].filter((code) => !procedureTariffs.has(code));
+    expect(missing, 'Surgical diagnosis G-DRGs without a procedure mapping').toEqual([]);
+  });
+
   it('covers every procedure template with a G-DRG mapping', () => {
     const mappedProcedureCodes = new Set(procedureGdrgMappings.map((mapping) => mapping.procedureCode));
     const catalogueProcedureCodes = new Set(proceduresCatalogue.map((procedure) => procedure.procedureCode));
