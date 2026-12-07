@@ -248,9 +248,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'E52', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: E52 is not listed in the reviewed adult MEDI05 or paediatric PAED05/PAED04 entries; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
 
   // Hypertension → MEDI32A adult; PAED40C child
-  { icdCode: 'I10', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A' },
-  { icdCode: 'I11.9', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A' },
-  { icdCode: 'I12.9', gdrgCodes: ['MEDI32A', 'PAED40C'], isPrimaryGdrg: 'MEDI32A' },
+  { icdCode: 'I10', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A', notes: 'Verified: Annex C lists I10 essential (primary) hypertension under adult MEDI32 and paediatric PAED40.', status: 'verified' },
+  { icdCode: 'I11.9', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A', notes: 'Verified: Annex C lists I11 hypertensive heart disease under adult MEDI32 and paediatric PAED40.', status: 'verified' },
+  { icdCode: 'I12.9', gdrgCodes: ['MEDI32A', 'PAED40C'], isPrimaryGdrg: 'MEDI32A', notes: 'Verified: Annex C lists I12 hypertensive renal disease under adult MEDI32 and paediatric PAED40.', status: 'verified' },
 
   // Cardiac diseases → MEDI07A adult; PAED15C child
   { icdCode: 'I20.9', gdrgCodes: ['MEDI33A', 'PAED41C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: Annex C lists I20 angina pectoris under adult MEDI33 and paediatric PAED41.', status: 'verified' },

@@ -1014,3 +1014,31 @@ A fresh count after this batch records 610 active diagnosis mappings across 611 
 - 100 records explicitly marked verified.
 - 358 legacy records remain without an explicit verification status and are still in the Annex C review queue.
 - No mapping keys were added or removed; six existing incorrect clinical G-DRG assignments were corrected.
+
+
+## Legacy mapping verification — batch 12: hypertension (7 December 2026)
+
+This pass explicitly verifies three existing hypertension mappings against the adult MEDI32 and paediatric PAED40 entries in NHIA Tariffs Operation Manual v2022, Annex C.
+
+| ICD-10 | Retained mapping | Annex C evidence |
+|---|---|---|
+| I10 | MEDI32A / PAED40C plus existing OPD fallbacks | I10 essential (primary) hypertension is included in adult MEDI32 and paediatric PAED40. |
+| I11.9 | MEDI32A / PAED40C plus existing OPD fallbacks | I11 hypertensive heart disease is included in adult MEDI32 and paediatric PAED40. |
+| I12.9 | MEDI32A / PAED40C | I12 hypertensive renal disease is included in adult MEDI32 and paediatric PAED40. |
+
+The three existing records now carry explicit `status: 'verified'` and evidence notes. Their G-DRG arrays, primary selection (MEDI32A), and existing OPD fallback structure are retained. Regression coverage checks the exact arrays, verification status and seeder output.
+
+This verification is limited to the I10, I11 and I12 families shown above. It does not infer mappings for I13 or other cardiovascular diagnoses. No tariff amounts, procedure mappings, resolver logic, detention fallback, diagnosis catalogue records or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI32 Hypertension, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED40 Hypertension, same official PDF.
+
+## Reconciliation snapshot after legacy mapping verification batch 12 — 7 December 2026
+
+A fresh count after batches 11–12 records 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 152 provisional records: only general OPD fallback links are seeded.
+- 103 records explicitly marked verified.
+- 355 legacy records remain without an explicit verification status and are still in the Annex C review queue.
+- No mapping keys were added or removed in this batch; three existing records received explicit verification status and evidence notes.
