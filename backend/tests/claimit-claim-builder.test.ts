@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findFacilitySpecialtyMismatch, findSpecialtyServiceMismatch } from '../src/utils/nhisAttendanceMapping';
+import { findSpecialtyServiceMismatch, gdrgSpecialty } from '../src/utils/nhisAttendanceMapping';
 import {
   buildClaimItClaim,
   claimGdrgCodes,
@@ -61,24 +61,20 @@ const claimFixture = (overrides: Record<string, any> = {}) => ({
   ...overrides,
 });
 
-describe('facility-level NHIS specialty eligibility', () => {
-  it('keeps ONNU in the national registry but blocks it for a primary facility', () => {
-    expect(findFacilitySpecialtyMismatch(['ONNU'], ['ONNU01A'], 'PRIMARY')).toMatch(/not enabled for primary facilities/i);
-    expect(findFacilitySpecialtyMismatch(['ONNU'], ['ONNU01A'], 'SECONDARY')).toBeNull();
-    expect(findFacilitySpecialtyMismatch(['ONNU'], ['ONNU01A'], 'TERTIARY')).toBeNull();
+describe('facilidescribe('national NHIS specialty registry', () => {
+  it('recognises ONNU and NSUR prefixes without creating diagnosis mappings', () => {
+    expect(gdrgSpecialty('ONNU01A')).toBe('ONNU');
+    expect(gdrgSpecialty('NSUR01A')).toBe('NSUR');
+    expect(gdrgSpecialty('UNKNOWN01A')).toBe('');
   });
 
-  it('keeps NSUR extensible but blocks unverified primary-level codes by default', () => {
-    expect(findFacilitySpecialtyMismatch(['NSUR'], ['NSUR01A'], 'PRIMARY')).toMatch(/not yet configured/i);
-    expect(findFacilitySpecialtyMismatch(['NSUR'], ['NSUR01A'], 'SECONDARY')).toBeNull();
-  });
-
-  it('applies facility eligibility through the shared claim specialty validator', () => {
-    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], ['ONNU01A'])).toMatch(/not enabled for primary facilities/i);
+  it('accepts registered ONNU and NSUR specialties for inpatient claims', () => {
+    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], ['ONNU01A'])).toBeNull();
+    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], ['NSUR01A'])).toBeNull();
   });
 });
 
-describe('CLAIM-it claim payload', () => {
+it claim payload', () => {
   it('sends the header in the flat shape and code values the spec lists', () => {
     const claim = buildClaimItClaim(claimFixture());
 
