@@ -1005,4 +1005,27 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('uses the exact Annex C age-band links for thyroid diagnoses', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected: Record<string, { codes: string[]; primary: string; status: 'verified' | 'provisional' }> = {
+      'E01.8': { codes: ['MEDI01A', 'OPDC06A', 'OPDC06C'], primary: 'MEDI01A', status: 'verified' },
+      'E02': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'E03.9': { codes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI01A', status: 'verified' },
+      'E03.1': { codes: ['PAED01C'], primary: 'PAED01C', status: 'verified' },
+      'E05.9': { codes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI01A', status: 'verified' },
+      'E05.0': { codes: ['MEDI01A', 'OPDC06A', 'OPDC06C'], primary: 'MEDI01A', status: 'verified' },
+    };
+    for (const [icdCode, expectation] of Object.entries(expected)) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status).toBe(expectation.status);
+      expect(mapping?.gdrgCodes).toEqual(expectation.codes);
+      expect(mapping?.isPrimaryGdrg).toBe(expectation.primary);
+      const expectedSeedable = expectation.status === 'provisional'
+        ? ['OPDC06A', 'OPDC06C']
+        : [...expectation.codes, ...['OPDC06A', 'OPDC06C'].filter((code) => !expectation.codes.includes(code))];
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(expectedSeedable);
+    }
+  });
+
 });
