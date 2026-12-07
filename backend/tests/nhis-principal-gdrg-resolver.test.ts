@@ -359,7 +359,7 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     const mappedCodes = new Set(diagnosisGdrgMappings.map((mapping) => mapping.icdCode));
     // R99 and newly added catalogue entries without verified Annex C mapping are excluded
     // from automatic claim-driving G-DRG resolution until reviewed.
-    const nonClaimDiagnosisCodes = new Set(['R99', 'A04.8', 'B68.9', 'B69.9', 'B78.9', 'B80', 'B81.4', 'B81.8', 'B82.0', 'B82.9', 'B83.9', 'K29.6', 'B98.0']);
+    const nonClaimDiagnosisCodes = new Set(['R99']);
     const catalogueCodes = new Set(diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode));
     const unmapped = diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode)
       .filter((code) => !mappedCodes.has(code) && !nonClaimDiagnosisCodes.has(code));
@@ -370,7 +370,9 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
 
   it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
     const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
-    for (const diagnosis of diagnosesCatalogue) {
+    // R99 (brought in dead) is intentionally not claimable and must never receive an OPD tariff.
+    expect(mappingsByCode.has('R99')).toBe(false);
+    for (const diagnosis of diagnosesCatalogue.filter((item) => item.icdCode !== 'R99')) {
       const mapping = mappingsByCode.get(diagnosis.icdCode);
       expect(mapping, `Diagnosis ${diagnosis.icdCode} has a seed mapping`).toBeDefined();
       const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
@@ -521,7 +523,7 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'O48': ['OBGY32A', 'OPDC02A'],
       'O66.9': ['OBGY32A', 'OPDC02A'],
       'O68': ['OBGY29A', 'OBGY32A', 'OPDC02A'],
-      'O72.1': ['OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'],
+      'O72.1': ['OBGY38A', 'OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'],
       'O73.0': ['OBGY06A', 'OPDC02A'],
       'N92.0': ['OBGY26A', 'OPDC08A'],
       'N80.9': ['OBGY01A', 'OBGY02A', 'OBGY03A', 'OBGY05A', 'OBGY11A', 'OBGY14A', 'OBGY20A', 'OPDC08A'],
