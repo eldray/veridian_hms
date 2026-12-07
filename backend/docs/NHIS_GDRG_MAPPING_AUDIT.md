@@ -591,3 +591,33 @@ No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis
 Sources:
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, MEDI31/PAED39 localised-infection tables and OBGY01–OBGY14 tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - Official NHIA manual search extracts: OBGY09 diagnosis list and page 114: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf#page=114.
+
+
+
+
+
+## Annex C verification pass — non-obstetric gynaecology review batch 9 (7 December 2026)
+
+This pass reviewed remaining provisional gynaecology diagnoses against the specific ICD-10 codes in NHIA Tariffs Operation Manual v22, Annex C, OBGY tables. Diagnosis-only medical management is distinguished from procedure-led surgical groups.
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| N94.9 | Unspecified condition associated with female genital organs and menstrual cycle | No exact N94.9 entry identified in OBGY09. | Retain provisional OPDC08A/OPDC06A only |
+| N83.2 | Other and unspecified ovarian cyst | No exact N83.2 diagnosis-only OBGY09 entry identified. Related ovarian/adnexal codes in procedure groups do not create an automatic medical-management mapping. | Retain provisional outpatient mapping; procedure tariff only if the applicable procedure is performed |
+| N94.6 | Dysmenorrhoea, unspecified | No exact N94.6 entry identified in OBGY09. | Retain provisional outpatient mapping |
+| N89.8 | Other specified noninflammatory disorders of vagina | OBGY12 lists N89.9 as an indication for incision and drainage, not a general N89.8 medical-management mapping. | Retain provisional outpatient mapping; do not infer procedure tariff |
+| N76.0 / N76.1 | Acute/subacute vaginitis and vulvitis | OBGY09 lists N72 (cervicitis/vulvitis) and N70 (salpingitis/oophoritis), but not N76.0 or N76.1. Do not substitute neighbouring inflammatory diagnoses. | Retain provisional OPDC08A/OPDC06A only |
+| N91.2 | Amenorrhoea, unspecified | No exact N91.2 entry identified in OBGY09. | Retain provisional outpatient mapping |
+| N95.0 | Postmenopausal bleeding | OBGY09 lists N95.1 (menopausal disorders), not N95.0. The distinct code is not automatically included by that entry. | Retain provisional outpatient mapping |
+| N95.2 | Postmenopausal atrophic vaginitis | OBGY09 lists N95.1, not N95.2. | Retain provisional outpatient mapping |
+| N94.3 | Premenstrual tension syndrome | No exact N94.3 entry identified in OBGY09. | Retain provisional outpatient mapping |
+| N83.5 | Torsion of ovary, ovarian pedicle or fallopian tube | No exact diagnosis-only OBGY09 entry identified. Any operative grouping must be based on the completed procedure and applicable indication. | Retain provisional outpatient mapping pending applicable procedure |
+| N96 | Recurrent pregnancy loss | No exact N96 entry identified in OBGY09. | Retain provisional outpatient mapping |
+
+The Annex C entries that must remain distinct include N70 and N72 under OBGY09; N95.1 under OBGY09; N75.9 under OBGY10/OBGY12; and N89.9/N90.9 under OBGY12 as indications for incision and drainage. These entries do not authorise automatic mapping of all codes in the same clinical chapter or nearby ICD family.
+
+No diagnosis should be changed to fit a tariff. Procedure-led G-DRGs require the actual completed procedure. These findings concern automatic diagnosis-to-G-DRG assignment and do not declare that the conditions or their necessary care are excluded from NHIS benefits.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Obstetrics and Gynaecology tables (printed pages 113–114), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
