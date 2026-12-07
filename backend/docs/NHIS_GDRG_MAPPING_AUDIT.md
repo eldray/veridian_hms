@@ -305,3 +305,27 @@ Sources:
 - NHIA Downloads page and Private Primary Care (Catering Exclusive) tariff booklet (2022 Version 2.0, effective 1 October 2022): https://nhis.gov.gh/downloads.
 - NHIA, “NHIA Starts Partial Implementation of Revised Service Tariffs”, 15 August 2026: https://www.nhis.gov.gh/News/nhia-starts-partial-implementation-of-revised-service-tariffs-6434.
 - Repository source data: `backend/src/data/gdrgTariffs.json` (metadata and structural count checked on 7 December 2026).
+
+
+## Annex C verification pass — provisional code review batch 4 (7 December 2026)
+
+This pass checked the 15 provisional diagnosis records not yet explicitly discussed in the preceding three provisional-review notes. The exact ICD-10 strings were checked against the relevant diagnosis/indication entries in NHIA Tariffs Operation Manual v22, Annex C. No exact Annex C match was established for these candidates, so **none was promoted** and no diagnosis-to-G-DRG links were changed.
+
+### Exact-code hold decisions
+
+- **Cardiovascular:** I95.9 (hypotension, unspecified) was not found as an exact Annex C indication in the reviewed cardiovascular rows. It is not interchangeable with I49 (other cardiac arrhythmias), which is already a separately verified code.
+- **Obstetrics:** O23.9 (genitourinary tract infection in pregnancy) and O99.8 (other specified diseases/conditions complicating pregnancy) were not found as exact listed indications in the OBGY medical-management rows checked. The specific OBGY09 pregnancy-complication list must not be expanded to every O-code in the same chapter.
+- **Metabolic/symptom:** R73.0 (abnormal glucose tolerance test) was not found as an exact Annex C indication. It remains a documentation/OPD candidate and must not be converted into a diabetes inpatient grouping without a supported diagnosis.
+- **Gastrointestinal infection:** A04.8 (other specified bacterial intestinal infections) was not found as an exact listed indication. A04.7, which has its own verified diarrhoea/vomiting grouping, does not establish A04.8.
+- **Parasitic/helminthic diagnoses:** B68.9, B69.9, B78.9, B80, B81.4, B81.8, B82.0 and B82.9 were not found as exact Annex C indications in the reviewed infectious/helminthic rows. B83.9 is a separately verified code under MEDI26/PAED34; it does not validate these other ICD-10 codes.
+- **Other infectious-agent code:** B98.0 was not found as an exact Annex C indication. A causative-agent code should not inherit an inpatient grouping solely because a related underlying infection may be listed.
+- **Gastrointestinal:** K29.6 (other gastritis) was not found as an exact Annex C indication in the rows checked. The K27 peptic-ulcer entries and MEDI26 dyspepsia grouping do not establish K29.6.
+
+### Outcome and safeguards
+
+- The 15 records remain `status: 'provisional'`; the existing seeder continues to exclude their unverified clinical/inpatient links from automatic claim resolution.
+- No tariff amounts, mapping arrays, or resolver rules were changed.
+- A missing exact Annex C text match is a reason to withhold an automatic inpatient mapping, not a declaration that the clinical service is excluded from NHIS benefits. A claim may still be supported by a different verified diagnosis, an eligible OPD attendance, or a completed qualifying procedure.
+- The remaining provisional queue is **100 unique ICD-10 entries**. The next major verification task is the separate reconciliation of the 496 legacy mapping records that predate the provisional queue; their existing seed eligibility must not be mistaken for completed Annex C validation.
+
+Source: NHIA, *Tariffs Operation Manual 2022*, Annex C, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
