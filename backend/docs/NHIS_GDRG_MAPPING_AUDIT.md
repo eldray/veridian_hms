@@ -924,3 +924,19 @@ Regression coverage protects the exact age-band differences and provisional safe
 Sources:
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI04/MEDI05 (printed pages 103–104), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED04/PAED05 (printed page 131), same official PDF.
+
+
+## Legacy mapping correction — batch 9: anaemia age-band verification and sickle-cell trait (7 December 2026)
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| D50.9 | MEDI06A / PAED06C | Explicitly listed under adult and paediatric anaemia groups. |
+| D51.9 | MEDI06A / PAED06C | Explicitly listed under adult and paediatric anaemia groups. |
+| D52.9 | MEDI06A / PAED06C | D52 folate-deficiency anaemia is listed under both adult and paediatric anaemia groups. |
+| D57.3 | OPDC06A / OPDC06C only; provisional | Annex C lists D57.0 haemoglobinopathy with crisis under MEDI16/PAED24, not D57.3 sickle-cell trait. A trait code must not inherit the crisis tariff. |
+
+The three anaemia mappings now carry explicit verified status and evidence notes. D57.3 is provisional and restricted to general OPD fallback seeding. This correction does not alter the separately verified crisis grouping for D57.0. No tariff amounts, procedure mappings, resolver logic, detention fallbacks or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI06 and MEDI16 (printed pages 104 and 107), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED06 and PAED24 (printed pages 131 and 133), same official PDF.
