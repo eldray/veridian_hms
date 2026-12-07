@@ -1119,3 +1119,29 @@ The seed now marks the exact mappings above as verified, preserves the standard 
 Regression coverage checks exact codes, age-band links, primary selection, verification status and provisional fallback-only seeding.
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult medicine MEDI11–MEDI14 (printed pages 105–106) and paediatrics PAED19–PAED22 (printed pages 132–133), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+## Legacy mapping correction — batch 17: diabetes diagnosis age bands and specificity (7 December 2026)
+
+This pass compares the existing simple and complicated diabetes diagnosis links with the exact diagnosis entries in NHIA Tariffs Operation Manual v2022, Annex C (adult medicine MEDI02–MEDI03, printed page 103; paediatrics PAED02–PAED03, printed page 130).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| E10.9 | MEDI02A only, plus standard OPD fallbacks | Adult MEDI02 lists E10 insulin-dependent diabetes. PAED02 lists E10 as uncontrolled blood glucose; this is not treated as a verified match for the uncomplicated E10.9 subtype. |
+| E11.9 | MEDI02A only, plus standard OPD fallbacks | Adult MEDI02 lists E11 non-insulin-dependent diabetes. PAED02 does not list E11. |
+| E10.3, E10.4, E10.6, E10.1, E10.2 | OPDC06A / OPDC06C only; provisional | The reviewed MEDI03/PAED03 entries do not list these exact subcodes. MEDI03 lists specific entries including E10.5 and E14.1; no broader inference is made. |
+| E11.3, E11.4, E11.6, E11.1, E11.2 | OPDC06A / OPDC06C only; provisional | The reviewed MEDI03/PAED03 entries do not list these exact subcodes. MEDI03 lists E11.5 specifically; no broader inference is made. |
+| Z92.2 | OPDC06A / OPDC06C only; provisional | A history/status code, not a diabetes diagnosis listed under MEDI02 or PAED02. |
+
+The existing unsupported PAED02C links were removed from E10.9 and E11.9; the unsupported PAED03C links were removed from the ten complicated-diabetes subcodes. Those ten complicated subcodes now retain only general OPD fallbacks pending NHIA clarification. Z92.2 was also removed from the diabetes grouping and returned to OPD fallback only. The adult MEDI02A links for E10.9 and E11.9 are explicitly marked verified. No diagnosis is auto-added, no tariff amount or procedure mapping is changed, and no live database is seeded.
+
+Regression coverage checks exact mapping arrays, primary selections, verification status and fallback-only seeding for all 13 records.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI02–MEDI03 (printed page 103) and paediatric PAED02–PAED03 (printed page 130), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 17
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 168 provisional mappings.
+- 125 explicitly verified mappings.
+- 318 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; 13 existing records were corrected or explicitly verified.
