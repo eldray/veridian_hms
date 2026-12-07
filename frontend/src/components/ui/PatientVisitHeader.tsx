@@ -63,7 +63,7 @@ const Field = ({ label, value, mono, tone = 'default' }: HeaderField) => {
       </span>
       <span
         className={cn(
-          'leading-tight truncate tabular-nums',
+          'max-w-[11rem] leading-tight truncate tabular-nums',
           tone === 'money' || tone === 'moneyZero'
             ? cn('text-[13px] font-bold', moneyColor)
             : 'text-[12.5px] font-semibold text-[var(--text-primary)]',
@@ -125,9 +125,7 @@ export function PatientVisitHeader({
   const bedNumber = getBedNumber(attendance);
 
   const base: HeaderField[] = [
-    // Split Sex and Age into separate fields
-    { label: 'Sex', value: sexLabel(patient?.gender) },
-    { label: 'Age', value: yearsOld(patient) },
+    // Sex and age sit under the patient's name, so they are not repeated here.
     { label: 'Folder No.', value: getPatientFolderNumber(patient) || '—', mono: true },
     { label: 'Visit No.', value: getAttendanceNumber(attendance) || 'New Visit', mono: true },
     { label: 'Visit Date', value: visitDate(attendance) },
@@ -146,7 +144,7 @@ export function PatientVisitHeader({
     if (f.tone) return f;
     const l = f.label.toLowerCase();
     if (l === 'payment' || l === 'payment mode' || l.includes('method')) {
-      return { ...f, label: 'Payment Mode', tone: 'pill' };
+      return { ...f, label: 'Payment', tone: 'pill' };
     }
     if (l === 'balance') {
       const n = Number(String(f.value ?? '').replace(/[^0-9.-]/g, ''));
@@ -155,10 +153,7 @@ export function PatientVisitHeader({
     return f;
   });
 
-  const isFinancial = (f: HeaderField) =>
-    f.tone === 'pill' || f.tone === 'money' || f.tone === 'moneyZero';
-  const facts = [...base, ...extra.filter((f) => !isFinancial(f))];
-  const financials = extra.filter(isFinancial);
+  const facts = [...base, ...extra];
 
   const displayName = getPatientName(patient);
   const initials = initialsOf(displayName);
@@ -179,9 +174,9 @@ export function PatientVisitHeader({
         }}
       />
 
-      <div className="flex flex-col lg:flex-row">
-        {/* Patient identity stays together and gets its own row on small screens. */}
-        <div className="flex min-w-0 items-center gap-3 px-3 py-3 sm:px-4 lg:w-[260px] lg:shrink-0">
+      {/* One flowing row: it stays on a single line while there is room and wraps cleanly when there is not. */}
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 px-3 py-2.5 sm:px-4">
+        <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:max-w-[14rem]">
           <PatientAvatar
             imageUrl={patient?.imageUrl}
             name={displayName}
@@ -202,32 +197,15 @@ export function PatientVisitHeader({
           </div>
         </div>
 
-        {/* Patient and visit facts use a predictable grid instead of competing flex rows. */}
-        <div className={cn(
-          'min-w-0 flex-1 border-t border-[var(--border-color)] px-3 py-3 sm:px-4',
-          'lg:border-l lg:border-t-0',
-        )}>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 xl:grid-cols-4">
-            {facts.map((field) => (
-              <Field key={field.label} {...field} />
-            ))}
-          </div>
-
-          {financials.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-start gap-x-6 gap-y-3 border-t border-[var(--border-color)] pt-3">
-              {financials.map((field) => (
-                <Field key={field.label} {...field} />
-              ))}
-            </div>
-          )}
+        {/* Phones: tidy 2-column grid. From sm up the fields join the parent row directly so they flow on one line and wrap only when needed. */}
+        <div className="grid w-full min-w-0 grid-cols-2 gap-x-4 gap-y-3 sm:contents">
+          {facts.map((field) => (
+            <Field key={field.label} {...field} />
+          ))}
         </div>
 
-        {/* Status and page actions never squeeze the patient details. */}
         {(attendance?.status || aside) && (
-          <div className={cn(
-            'flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] px-3 py-3 sm:px-4',
-            'lg:w-auto lg:shrink-0 lg:flex-col lg:items-start lg:justify-center lg:border-l lg:border-t-0',
-          )}>
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:justify-end">
             {attendance?.status && (
               <Badge tone={statusTone(attendance.status)} dot size="sm">
                 {humanStatus(attendance.status)}
