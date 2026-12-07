@@ -831,7 +831,7 @@ ${claimsXml}
         : [claim.principalGDRG],
     )[0] ?? '';
     const reported = [String(claim.mdcCode || derivedSpecialty).trim()].filter(Boolean);
-    const mismatch = findSpecialtyServiceMismatch(claimType, reported);
+    const mismatch = findSpecialtyServiceMismatch(claimType, reported, Array.from(carried));
     if (mismatch) throw new ValidationError(mismatch);
 
     const lineCode = (item: any): string => String(item.gdrgTariff?.gdrgCode ?? (item.itemCategory === 'gdrg' ? item.code : '') ?? '').trim().toUpperCase();
