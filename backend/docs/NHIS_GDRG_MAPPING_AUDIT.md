@@ -900,7 +900,7 @@ Sources:
 
 ## Legacy mapping correction — batch 8: malnutrition, vitamin deficiencies and obesity (7 December 2026)
 
-This pass reconciled ten legacy nutrition-related records against the adult MEDI04/MEDI05 and paediatric PAED04/PAED05 Annex C tables.
+This pass reconciled eleven legacy nutrition-related records against the adult MEDI04/MEDI05 and paediatric PAED04/PAED05 Annex C tables.
 
 | ICD-10 | Updated mapping | Annex C finding |
 |---|---|---|
@@ -909,6 +909,7 @@ This pass reconciled ten legacy nutrition-related records against the adult MEDI
 | E44.1 | PAED05C only | E44 is listed under paediatric PAED05; adult MEDI05 does not list E44. |
 | E46 | PAED05C only | Listed under paediatric PAED05; adult MEDI05 lists E43 and E55.9 only. |
 | E64.0 | PAED05C only | E64 is listed under paediatric PAED05; not listed under adult MEDI05. |
+| E54 | PAED05C only | E54 (scurvy) is listed under paediatric PAED05; not listed under adult MEDI05. |
 | E55.9 | MEDI05A / PAED05C | Explicitly listed under both MEDI05 and PAED05; corrected from the previous MEDI04/PAED04 assignment. |
 | E50.9 | OPDC06A / OPDC06C only; provisional | Not listed in the reviewed MEDI05/PAED05 or MEDI04/PAED04 tables. |
 | E52 | OPDC06A / OPDC06C only; provisional | Not listed in the reviewed MEDI05/PAED05 or MEDI04/PAED04 tables. |
