@@ -204,10 +204,12 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Pneumonia → MEDI31A (per manual: pneumonia billed under localised infection); PAED39C
   { icdCode: 'J18.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'J18.1', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'J18.0', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'J13', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'J21.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'PAED39C', notes: 'Bronchiolitis mainly paediatric' },
+  // Annex C explicitly lists J18.9 under MEDI31/PAED39; do not infer that link for other
+  // pneumonia subcodes or bronchiolitis without an exact diagnosis indication.
+  { icdCode: 'J18.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.1, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
+  { icdCode: 'J18.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.0, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
+  { icdCode: 'J13', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact J13 mapping not identified in the MEDI31/PAED39 localised-infection rows; retain OPD fallbacks only.', status: 'provisional' },
+  { icdCode: 'J21.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact J21.9 bronchiolitis mapping not identified in the MEDI31/PAED39 localised-infection rows; retain OPD fallbacks only.', status: 'provisional' },
 
   // Septicaemia → MEDI30A (systemic infections); PAED38C
   { icdCode: 'A40.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
