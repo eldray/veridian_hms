@@ -146,7 +146,24 @@ export const ClaimFooter: React.FC<{ onCancel: () => void; onSave?: () => void; 
   </div>
 );
 
-export const SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'ONNU', 'OPDC', 'OPHT', 'ORTH', 'NSUR', 'PAED', 'PSUR', 'RSUR', 'ZOOM'] as const;
+/** National specialty registry; facility eligibility is applied before showing the picker. */
+export const NHIS_SPECIALTY_REGISTRY = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'ONNU', 'OPDC', 'OPHT', 'ORTH', 'NSUR', 'PAED', 'PSUR', 'RSUR', 'ZOOM'] as const;
+const nhisFacilityLevel = String(import.meta.env?.VITE_NHIS_FACILITY_LEVEL ?? 'PRIMARY').toUpperCase();
+const primaryNsurCodes = new Set(
+  String(import.meta.env?.VITE_NHIS_PRIMARY_NSUR_GDRG_CODES ?? '')
+    .split(',')
+    .map(code => code.trim().toUpperCase())
+    .filter(code => /^NSUR\\d{1,2}[A-Z]$/.test(code))
+);
+/**
+ * Fuo is primary by default. ONNU is held back at primary level. NSUR appears only when
+ * NHIA-confirmed primary-level G-DRGs have been explicitly configured. For another facility,
+ * set VITE_NHIS_FACILITY_LEVEL and (where applicable) VITE_NHIS_PRIMARY_NSUR_GDRG_CODES.
+ */
+export const SPECIALTIES = NHIS_SPECIALTY_REGISTRY.filter(code =>
+  nhisFacilityLevel !== 'PRIMARY' ||
+  (code !== 'ONNU' && (code !== 'NSUR' || primaryNsurCodes.size > 0))
+);
 
 export const ATTENDANCE_OPTIONS: { code: string; label: string }[] = [
   { code: 'CFU', label: 'Chronic Follow-up' },
