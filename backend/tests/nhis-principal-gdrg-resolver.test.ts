@@ -388,6 +388,20 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('keeps HIV codes not listed in Annex C distinct from the B20 disease group', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['B24', 'Z21']) {
+      const mapping = reviewed.get(icdCode);
+      expect(mapping?.status).toBe('provisional');
+      expect(mapping?.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+    const specifiedHivDisease = reviewed.get('B20.0');
+    expect(specifiedHivDisease?.status).not.toBe('provisional');
+    expect(specifiedHivDisease?.gdrgCodes).toContain('MEDI38A');
+    expect(specifiedHivDisease?.gdrgCodes).toContain('PAED45C');
+  });
+
   it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
     const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     // R99 (brought in dead) is intentionally not claimable and must never receive an OPD tariff.
