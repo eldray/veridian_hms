@@ -199,7 +199,7 @@ describe('NHIS claim XML itemization safeguards', () => {
   it('blocks an investigation without its own service date instead of using claim creation date', () => {
     const claim = exportableClaim({
       typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '', mdcCode: 'INVE',
-      items: [{ itemCategory: 'investigation', code: 'INVE01', clinician: 'LIC-001', gdrgTariff: { gdrgCode: 'INVE01' } }],
+      items: [{ itemCategory: 'investigation', code: 'INVE09D', clinician: 'LIC-001', gdrgTariff: { gdrgCode: 'INVE09D' } }],
     });
     expect(() => builder.buildSingleClaimXml(claim, hospital)).toThrow(/investigation line 1 has no valid service date/);
   });
