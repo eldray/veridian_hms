@@ -466,7 +466,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // UTI → MEDI31A (localised); PAED39C
   { icdCode: 'N39.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N10', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'N10', gdrgCodes: ['MEDI19A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified adult link only: Annex C lists N10 acute tubulo-interstitial nephritis under adult MEDI19. PAED27 lists N00 and N04, not N10; no paediatric link is inferred.' },
   { icdCode: 'N30.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R30.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
@@ -503,14 +503,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'L97', gdrgCodes: ['MEDI35A', 'PAED43C', 'OPDC06A'], isPrimaryGdrg: 'MEDI35A' },
 
   // Kidney diseases → MEDI19A (without RF) or MEDI20A (with RF); PAED27C/28C
-  { icdCode: 'N00.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A' },
-  { icdCode: 'N18.1', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N18.2', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N18.3', gdrgCodes: ['MEDI20A', 'PAED28C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI20A' },
-  { icdCode: 'N18.4', gdrgCodes: ['MEDI20A', 'PAED28C'], isPrimaryGdrg: 'MEDI20A' },
-  { icdCode: 'N18.5', gdrgCodes: ['MEDI21A', 'PAED29C'], isPrimaryGdrg: 'MEDI21A', notes: 'ESRD with dialysis' },
-  { icdCode: 'N17.9', gdrgCodes: ['MEDI20A', 'PAED28C'], isPrimaryGdrg: 'MEDI20A' },
-  { icdCode: 'N04.9', gdrgCodes: ['MEDI19A', 'PAED27C'], isPrimaryGdrg: 'MEDI19A' },
+  { icdCode: 'N00.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified: Annex C lists N00 acute nephritic syndrome under adult MEDI19 and paediatric PAED27.' },
+  { icdCode: 'N18.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.1 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.2 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.3 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.4 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.5', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.5 chronic kidney disease stage 5 is not itself proof of dialysis and is not listed as an exact diagnosis in MEDI19/20/21 or PAED27/28/29. Do not infer a dialysis G-DRG from CKD stage alone; retain OPD fallbacks only.' },
+  { icdCode: 'N17.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: adult acute renal failure tariffs split MEDI20 without dialysis and MEDI21 with dialysis; paediatric PAED29 is specifically with dialysis. N17.9 alone does not establish dialysis status, so retain general OPD fallbacks only pending the documented care pathway.' },
+  { icdCode: 'N04.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified: Annex C lists N04 nephrotic syndrome under adult MEDI19 and paediatric PAED27.' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 6: OBSTETRICS & GYNAECOLOGY
