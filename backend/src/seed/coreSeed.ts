@@ -59,8 +59,8 @@ const generateFacilityDrugCode = (item: any, usedCodes: Set<string>): string => 
 // Enum normalizers (protects against JSON casing drift)
 // ─────────────────────────────────────────────────────────────
 const GDRG_MDC_VALUES = new Set([
-  'ASUR','DENT','ENTH','INVE','MEDI','OBGY','OPDC','OPHT',
-  'ORTH','PAED','PSUR','RSUR','ZOOM',
+  'ASUR','DENT','ENTH','INVE','MEDI','OBGY','ONNU','OPDC','OPHT',
+  'ORTH','NSUR','PAED','PSUR','RSUR','ZOOM',
 ]);
 const normalizeMdc = (v: any): GDRGMDC => {
   const s = String(v ?? 'MEDI').toUpperCase();
