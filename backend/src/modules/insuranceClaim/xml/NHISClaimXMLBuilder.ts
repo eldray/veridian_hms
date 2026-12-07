@@ -297,6 +297,7 @@ export class NHISClaimXMLBuilder {
     const gdrgLines = items.filter((item) => item?.itemCategory === 'gdrg');
     if (!isDiagnostic) {
       required(claim?.principalGDRG, 'principal G-DRG');
+      if (gdrgLines.length !== 1) fail('outpatient and inpatient claims must specify exactly one G-DRG service line');
       if (!gdrgLines.some((item) => String(item?.gdrgTariff?.gdrgCode ?? item?.code ?? '') === String(claim.principalGDRG))) {
         fail('principal G-DRG is not present on a G-DRG claim line');
       }
