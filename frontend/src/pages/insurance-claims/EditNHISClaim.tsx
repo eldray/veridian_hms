@@ -29,7 +29,7 @@ import {
 } from '../../api';
 import { Download, Printer, XCircle, Plus, Search, Trash2, Edit, ChevronDown, Send } from 'lucide-react';
 import {
-  findFacilitySpecialtyMismatch, findSpecialtyServiceMismatch, gdrgSpecialty, isNHISClaimUnbundled, mapAttendanceToNHIS,
+  findSpecialtyServiceMismatch, gdrgSpecialty, isNHISClaimUnbundled, mapAttendanceToNHIS,
   NHIS_SERVICE_OUTCOME_LABELS, NHIS_SERVICE_OUTCOMES, normalizeNHISAttendanceCode,
   normalizeNHISOutcomeCode, nhisSpecialtiesFor, OPD_SCHEME_SPECIALTY,
 } from '../../utils/nhisAttendanceMapping';
@@ -1804,10 +1804,9 @@ export default function EditNHISClaim() {
     ? ATTENDANCE_OPTIONS
     : [...ATTENDANCE_OPTIONS, { code: typeOfAttendance, label: `Other (${typeOfAttendance})` }];
   const toggleSpecialty = (code: string) => setSpecialties([code]);
-  const visibleSpecialties = (effectiveServiceType === 'OPD'
+  const visibleSpecialties = effectiveServiceType === 'OPD'
     ? ['OPDC']
-    : SPECIALTIES.filter(code => code !== 'INVE' && code !== 'OPDC'))
-    .filter(code => !findFacilitySpecialtyMismatch([code], carriedGDRGCodes));
+    : SPECIALTIES.filter(code => code !== 'INVE' && code !== 'OPDC');
   const locked = !canEditClaim;
 
   return (
