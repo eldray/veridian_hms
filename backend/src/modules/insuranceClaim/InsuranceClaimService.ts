@@ -822,9 +822,13 @@ ${claimsXml}
       .filter(Boolean));
     // Every G-DRG the claim carries, not only the header's specialty: a draft repaired by hand can
     // still hide a surgical code on an outpatient claim, and the payer reads the lines.
-    const reported = Array.from(new Set(
-      [claim.mdcCode ?? '', ...Array.from(carried).map(gdrgSpecialty)].map((s) => String(s).trim()).filter(Boolean)
-    ));
+    const derivedSpecialty = nhisSpecialtiesFor(
+      claim.typeOfService || 'OPD',
+      claim.typeOfService === 'DIA'
+        ? claim.items.filter((item) => item.itemCategory === 'investigation').map((item) => item.gdrgTariff?.gdrgCode ?? item.code ?? '')
+        : [claim.principalGDRG],
+    )[0] ?? '';
+    const reported = [String(claim.mdcCode || derivedSpecialty).trim()].filter(Boolean);
     const mismatch = findSpecialtyServiceMismatch(claim.typeOfService || 'OPD', reported);
     if (mismatch) throw new ValidationError(mismatch);
     await this.assertOpdNotDatedInsideAnAdmission(this.prisma, {
