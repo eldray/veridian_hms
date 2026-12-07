@@ -312,7 +312,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Breast → MEDI39A (chemo) or ASUR23A (mastectomy); OPD OPDC06A
   { icdCode: 'C50.9', gdrgCodes: ['ASUR23A', 'MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   // Cervical → MEDI39A / MEDI40A; OBGY39A (Wertheim's)
-  { icdCode: 'C53.9', gdrgCodes: ['OBGY39A', 'MEDI39A', 'MEDI40A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C53.9', gdrgCodes: ['MEDI39A', 'MEDI40A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A', notes: 'Invasive cervical cancer retains its medical oncology groups. OBGY39 is linked from the completed Wertheim procedure rather than inferred from C53.9 alone.' },
   // Lymphoma → MEDI39A; PAED47C/PAED51C
   { icdCode: 'C81.9', gdrgCodes: ['MEDI39A', 'PAED51C', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C85.9', gdrgCodes: ['MEDI39A', 'PAED47C', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
@@ -333,7 +333,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'C25.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C32.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C34.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
-  { icdCode: 'C56', gdrgCodes: ['MEDI39A', 'OBGY20A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C56', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A', notes: 'Ovarian malignancy retains the medical oncology group; OBGY20 is procedure-driven and must come from a completed abdominal hysterectomy.' },
   { icdCode: 'C67.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C64', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C43.9', gdrgCodes: ['MEDI18A', 'MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI18A' },
@@ -526,7 +526,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'O00.9', gdrgCodes: ['OBGY01A'], isPrimaryGdrg: 'OBGY01A' },
   { icdCode: 'O20.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Early-pregnancy bleeding; Annex C specifically lists O20.0 under OBGY09, not this unspecified code. Keep outpatient antenatal mapping until confirmed.', status: 'provisional' },
   { icdCode: 'O20.0', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O03.4', gdrgCodes: ['OBGY06A', 'OBGY07A'], isPrimaryGdrg: 'OBGY06A' },
+  { icdCode: 'O03.4', gdrgCodes: ['OBGY06A'], isPrimaryGdrg: 'OBGY06A', notes: 'Incomplete spontaneous abortion maps to OBGY06 MVA/EOU. OBGY07 is reserved for molar pregnancy (O02.0).' },
   { icdCode: 'O21.1', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
   { icdCode: 'O98.6', gdrgCodes: ['MEDI28A', 'OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Infectious/parasitic disease complicating pregnancy; exact Annex C OBGY grouping not confirmed. Retain only the applicable OPD/ANC link until reviewed.', status: 'provisional' },
   { icdCode: 'O14.9', gdrgCodes: ['OBGY40A', 'OPDC02A'], isPrimaryGdrg: 'OBGY40A', notes: 'Verified: Annex C lists O14.9 pre-eclampsia under OBGY40.', status: 'verified' },
@@ -534,8 +534,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'O14.1', gdrgCodes: ['OBGY40A', 'OPDC02A'], isPrimaryGdrg: 'OBGY40A', notes: 'Pre-eclampsia is linked to the Annex C OBGY40 eclampsia/pre-eclampsia group; procedure-independent obstetric management.', status: 'verified' },
   { icdCode: 'O15.9', gdrgCodes: ['OBGY40A'], isPrimaryGdrg: 'OBGY40A' },
   { icdCode: 'O46.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Antepartum haemorrhage; no exact Annex C OBGY09 mapping confirmed. Keep outpatient antenatal mapping pending review.', status: 'provisional' },
-  { icdCode: 'O44.0', gdrgCodes: ['OBGY32A', 'OBGY09A'], isPrimaryGdrg: 'OBGY32A' },
-  { icdCode: 'O45.9', gdrgCodes: ['OBGY09A', 'OBGY32A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O44.0', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists placenta previa under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
+  { icdCode: 'O45.9', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists placental abruption under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
   { icdCode: 'O42.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Premature rupture of membranes; no exact Annex C medical-management mapping confirmed. Keep outpatient antenatal mapping pending review.', status: 'provisional' },
   { icdCode: 'O48', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists prolonged pregnancy (O48) under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
   { icdCode: 'O66.9', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists other obstructed labour (O66/O66.9) under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
@@ -554,7 +554,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'O99.0', gdrgCodes: ['MEDI06A', 'OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Anaemia complicating pregnancy; exact Annex C OBGY grouping is not listed. Retain outpatient/ANC mapping pending review.', status: 'provisional' },
 
   // Postpartum depression (also in mental health)
-  { icdCode: 'F53.0', gdrgCodes: ['OBGY09A', 'MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'F53.0', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'MEDI30A', notes: 'Puerperal mental/behavioural disorder remains in the medical mental-health group; do not assign the general OBGY09 obstetric medical-management tariff.' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 7: REPRODUCTIVE TRACT
@@ -569,8 +569,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B37.3', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N34.2', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R36', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N89.8', gdrgCodes: ['OBGY09A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'A64', gdrgCodes: ['OBGY11A', 'OPDC06A'], isPrimaryGdrg: 'OBGY11A' },
+  { icdCode: 'N89.8', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A', notes: 'Other noninflammatory vaginal disorder; no exact Annex C inpatient OBGY mapping confirmed.', status: 'provisional' },
+  { icdCode: 'A64', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A', notes: 'Unspecified sexually transmitted infection; no exact Annex C OBGY11 genital-lesion excision mapping confirmed.', status: 'provisional' },
   { icdCode: 'N40', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N41.9', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N48.4', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
