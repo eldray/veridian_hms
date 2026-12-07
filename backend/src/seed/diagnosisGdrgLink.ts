@@ -135,11 +135,11 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A00.9', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI23A' },
 
   // Diarrhoeal diseases → MEDI23A adult; PAED31C child
-  { icdCode: 'A03.0', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A03.1', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A03.2', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A03.3', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A03.8', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
+  { icdCode: 'A03.0', gdrgCodes: ['MEDI23A'], isPrimaryGdrg: 'MEDI23A', notes: 'Annex C lists the A03 Shigellosis family under adult MEDI23; the paediatric PAED31 entry is specifically A03.9.' },
+  { icdCode: 'A03.1', gdrgCodes: ['MEDI23A'], isPrimaryGdrg: 'MEDI23A', notes: 'Annex C lists the A03 Shigellosis family under adult MEDI23; the paediatric PAED31 entry is specifically A03.9.' },
+  { icdCode: 'A03.2', gdrgCodes: ['MEDI23A'], isPrimaryGdrg: 'MEDI23A', notes: 'Annex C lists the A03 Shigellosis family under adult MEDI23; the paediatric PAED31 entry is specifically A03.9.' },
+  { icdCode: 'A03.3', gdrgCodes: ['MEDI23A'], isPrimaryGdrg: 'MEDI23A', notes: 'Annex C lists the A03 Shigellosis family under adult MEDI23; the paediatric PAED31 entry is specifically A03.9.' },
+  { icdCode: 'A03.8', gdrgCodes: ['MEDI23A'], isPrimaryGdrg: 'MEDI23A', notes: 'Annex C lists the A03 Shigellosis family under adult MEDI23; the paediatric PAED31 entry is specifically A03.9.' },
   { icdCode: 'A03.9', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
   { icdCode: 'A04.5', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A04.5 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
   { icdCode: 'A06.0', gdrgCodes: ['MEDI23A'], isPrimaryGdrg: 'MEDI23A', notes: 'Annex C lists A06.0 under adult MEDI23; no exact paediatric PAED31 entry was identified.', status: 'verified' },
