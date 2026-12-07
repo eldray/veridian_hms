@@ -357,8 +357,8 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
 
   it('covers every diagnosis catalogue code with a G-DRG mapping and has no obsolete mapping keys', () => {
     const mappedCodes = new Set(diagnosisGdrgMappings.map((mapping) => mapping.icdCode));
-    // R99 and newly added catalogue entries without verified Annex C mapping are excluded
-    // from automatic claim-driving G-DRG resolution until reviewed.
+    // R99 (brought in dead) is excluded entirely. Other provisional catalogue diagnoses
+    // receive OPD fallback links, but their unverified inpatient family links are not seeded.
     const nonClaimDiagnosisCodes = new Set(['R99']);
     const catalogueCodes = new Set(diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode));
     const unmapped = diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode)
