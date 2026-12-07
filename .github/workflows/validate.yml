@@ -1,4 +1,5 @@
 name: Validate HMS
+# Workflow/configuration changes are classified as shared and run both backend and frontend validation.
 
 on:
   push:
