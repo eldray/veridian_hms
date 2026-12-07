@@ -257,7 +257,7 @@ function firstPhysician(items: any[]): string {
   return '';
 }
 
-/** The GDRG codes carried by diagnosis/procedure lines; INVE investigation codes are not G-DRGs. */
+/** G-DRG codes on diagnosis/procedure lines; INVE investigation G-DRGs are handled separately. */
 const lineGdrgCodes = (claim: ClaimItClaim): string[] =>
   Array.from(new Set([
     ...claim.diagnosis.map((d) => d.gdrgCode),
