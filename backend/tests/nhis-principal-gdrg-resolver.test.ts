@@ -1077,4 +1077,37 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('uses exact Annex C digestive diagnosis groups and keeps unsupported codes provisional', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected: Record<string, { codes: string[]; primary: string; status: 'verified' | 'provisional' }> = {
+      'K25.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'K26.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'K27.9': { codes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI26A', status: 'verified' },
+      'K50.9': { codes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], primary: 'MEDI25A', status: 'verified' },
+      'K51.9': { codes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], primary: 'MEDI25A', status: 'verified' },
+      'K58': { codes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], primary: 'MEDI25A', status: 'verified' },
+      'K86.1': { codes: ['MEDI26A', 'OPDC06A', 'OPDC06C'], primary: 'MEDI26A', status: 'verified' },
+      'K85.9': { codes: ['ASUR18A', 'OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'K21.0': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'K29.0': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'K29.5': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'K76.0': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'K76.8': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'K76.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+    };
+    for (const [icdCode, expectation] of Object.entries(expected)) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status).toBe(expectation.status);
+      expect(mapping?.gdrgCodes).toEqual(expectation.codes);
+      expect(mapping?.isPrimaryGdrg).toBe(expectation.primary);
+      const expectedSeedable = expectation.status === 'provisional'
+        ? ['OPDC06A', 'OPDC06C']
+        : [...expectation.codes, ...['OPDC06A', 'OPDC06C'].filter((code) => !expectation.codes.includes(code))];
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(expectedSeedable);
+    }
+    expect(gdrgBillsCase(tariff('ASUR18A'), { caseType: 'ipd', age: 34, facilityLevel: 3 }, 'diagnosis')).toBe(false);
+    expect(gdrgBillsCase(tariff('ASUR18A'), { caseType: 'ipd', age: 34, facilityLevel: 3 }, 'procedure')).toBe(true);
+  });
+
 });
