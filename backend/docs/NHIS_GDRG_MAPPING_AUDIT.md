@@ -647,3 +647,52 @@ No diagnosis should be altered to fit a tariff. The provisional entries remain s
 No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine MEDI04, MEDI06 and MEDI07 (printed page 104 and following), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — neonatal, ophthalmic, orthopaedic and injury review batch 11 (7 December 2026)
+
+This pass checked the remaining provisional diagnoses below against the relevant PAED, OPHT, ORTH and PSUR tables in NHIA Tariffs Operation Manual v22, Annex C. A diagnosis code mentioned as an indication for a particular procedure is not an automatic diagnosis-only inpatient mapping.
+
+### Neonatal diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| P28.9 | Respiratory condition of newborn, unspecified | No exact P28.9 entry identified in the reviewed PAED neonatal tables. PAED12 covers specified neonatal respiratory conditions, including P21 birth asphyxia; it does not establish P28.9. | Retain provisional OPD fallback only |
+| P70.4 | Other neonatal hypoglycaemia | No exact P70.4 entry identified in the reviewed PAED neonatal tables. PAED07 lists E88.9, E70.0 and E74.2; PAED02/03 diabetes codes do not establish a P70.4 mapping. | Retain provisional OPD fallback only |
+
+### Ophthalmology
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| H33.2 | Serous retinal detachment | No exact H33.2 entry identified in the reviewed OPHT tables. OPHT12 is incision and curettage of eyelid and lists H00.19 (chalazion), not retinal detachment. | Retain provisional OPD fallback only; do not seed OPHT12A/OPHT12C from H33.2 |
+
+### Orthopaedics and injury
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| M54.9 | Dorsalgia, unspecified | Not listed in ORTH24. ORTH24 is conservative management of head/spinal injuries and lists S00, S09, S02, T08 and T09. | Retain provisional OPD fallback only |
+| M79.9 | Soft tissue disorder, unspecified | No exact M79.9 entry identified in the reviewed ORTH tables. | Retain provisional OPD fallback only |
+| S13.4 | Sprain and strain of cervical spine | Not listed in ORTH24; the table's spinal injury codes are T08/T09 and specified head injury codes. | Retain provisional OPD fallback only |
+| S16 | Injury of muscle and tendon at neck level | Not listed in ORTH24. | Retain provisional OPD fallback only |
+| T14.9 | Injury, unspecified | Annex C lists T14.9 under PSUR22 for change of dressing, not ORTH24. The manual separately identifies outpatient change-of-dressing/wound-dressing tariffs (ZOOM05/ZOOM07). A completed dressing procedure, age and applicable setting must determine the relevant procedure G-DRG; the diagnosis alone must not assign PSUR22 or another surgical tariff. | Do not seed ORTH24 from T14.9; retain provisional status pending procedure-specific resolver review |
+
+### Skin malignancy
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| C44.9 | Malignant neoplasm of skin, unspecified | No exact C44.9 entry identified in the reviewed MEDI18/PAED26 diagnosis tables. The benefit-package exclusion rules for cancer treatment are a separate coverage decision and must not be inferred solely from a diagnosis-to-G-DRG lookup. | Retain provisional OPD fallback only pending NHIA/benefit clarification |
+
+### Seeding safeguard
+
+These entries are marked provisional in `diagnosisGdrgLink.ts`. The current `getSeedableDiagnosisGdrgCodes()` deliberately omits all non-OPDC links for provisional entries and seeds only the safe OPD fallbacks. Therefore, the draft candidate codes currently present on these records are not seeded as active inpatient/specialty links. Keep this safeguard in place until exact-code and procedure conditions are confirmed.
+
+The NHIA manual states that the core G-DRG is determined by the dominant procedure when a procedure was performed; otherwise the primary diagnosis is used. Accordingly, a procedure indication such as T14.9 under PSUR22 must not be converted into an automatic diagnosis-only procedure claim.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, PAED neonatal tables, printed pages 131–132; OPHT tables, printed page 119; ORTH24, printed page 126; PSUR22, printed page 129: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, sections 3.2 and 7.4–7.5: outpatient wound dressing/change-of-dressing G-DRGs and rule that a performed procedure determines the core G-DRG: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
