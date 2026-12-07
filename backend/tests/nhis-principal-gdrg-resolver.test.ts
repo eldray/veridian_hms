@@ -402,6 +402,26 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(specifiedHivDisease?.gdrgCodes).toContain('PAED45C');
   });
 
+  it('applies exact age-band Annex C links to hepatitis and does not treat carrier status as liver disease', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['B15.9', 'B16.9']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('verified');
+      expect(mapping.gdrgCodes).toContain('MEDI24A');
+      expect(mapping.gdrgCodes).not.toContain('PAED32C');
+    }
+    for (const icdCode of ['B18.1', 'B18.2']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('verified');
+      expect(mapping.gdrgCodes).toContain('MEDI24A');
+      expect(mapping.gdrgCodes).toContain('PAED32C');
+    }
+    const carrier = reviewed.get('Z22')!;
+    expect(carrier.status).toBe('provisional');
+    expect(carrier.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+    expect(getSeedableDiagnosisGdrgCodes(carrier)).toEqual(['OPDC06A', 'OPDC06C']);
+  });
+
   it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
     const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     // R99 (brought in dead) is intentionally not claimable and must never receive an OPD tariff.
