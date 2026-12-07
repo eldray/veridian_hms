@@ -292,7 +292,7 @@ export class NHISClaimXMLBuilder {
       .map((item) => item?.gdrgTariff?.gdrgCode ?? item?.code ?? '')
       .find((code) => String(code).toUpperCase().startsWith('INVE'));
     const mdc = String(claim?.mdcCode || this.deriveMdcFromGdrg(isDiagnostic ? diagnosticGdrg : claim?.principalGDRG, typeOfService)).trim().toUpperCase();
-    const specialtyMismatch = findSpecialtyServiceMismatch(typeOfService, [mdc]);
+    const specialtyMismatch = findSpecialtyServiceMismatch(typeOfService, [mdc], items.map((item) => item?.gdrgTariff?.gdrgCode ?? (item?.itemCategory === 'gdrg' ? item?.code : '')).filter(Boolean));
     if (specialtyMismatch) fail(specialtyMismatch);
     const gdrgLines = items.filter((item) => item?.itemCategory === 'gdrg');
     if (!isDiagnostic) {
