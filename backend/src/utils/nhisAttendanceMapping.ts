@@ -80,13 +80,13 @@ export function nhisSpecialtiesFor(
   typeOfService: string | null | undefined,
   gdrgCodes: Iterable<unknown>
 ): string[] {
-  if ((typeOfService || 'OPD') === 'OPD') return [OPD_SCHEME_SPECIALTY];
-  const found = Array.from(new Set(
-    Array.from(gdrgCodes)
-      .map(gdrgSpecialty)
-      .filter((specialty) => specialty && specialty !== OPD_SCHEME_SPECIALTY)
-  ));
-  return found;
+  const service = typeOfService || 'OPD';
+  if (service === 'OPD') return [OPD_SCHEME_SPECIALTY];
+  const codes = Array.from(gdrgCodes).map(gdrgSpecialty);
+  if (service === 'DIA') return codes.includes('INVE') ? ['INVE'] : [];
+  // NHIA rule 294 requires exactly one specialty; use the principal G-DRG first.
+  const primary = codes.find((specialty) => specialty && specialty !== OPD_SCHEME_SPECIALTY && specialty !== 'INVE');
+  return primary ? [primary] : [];
 }
 
 /**
