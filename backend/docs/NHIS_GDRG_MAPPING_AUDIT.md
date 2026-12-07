@@ -1078,3 +1078,22 @@ A fresh count after batches 11–13 records 610 active diagnosis mappings across
 - 111 records explicitly marked verified.
 - 343 legacy records remain without an explicit verification status and are still in the Annex C review queue.
 - No mapping keys were added or removed; existing age-inappropriate or unsupported diagnosis links were corrected.
+
+
+## Legacy mapping correction — batch 14: unspecified stroke age bands (7 December 2026)
+
+- Corrected I64 from the unsupported paediatric PAED22C link to PAED18C; adult MEDI14A remains.
+- I64 is now explicitly marked verified, with MEDI14A as the primary G-DRG.
+- The seed resolver continues to add the standard OPDC06A and OPDC06C fallbacks.
+- Official NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI14 lists I64 under stroke; paediatric PAED18 lists I64 under Non-Traumatic Coma. PAED22 does not list I64.
+- No other diagnosis mapping, tariff amount, procedure mapping, resolver logic, or live database record changed.
+
+Official manual: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf (adult MEDI14, printed page 106; paediatric PAED18, printed page 133).
+
+### Reconciliation snapshot after batch 14
+
+- 610 active diagnosis mappings across 611 diagnosis catalogue codes (R99 remains intentionally excluded).
+- 156 provisional mappings.
+- 112 explicitly verified mappings.
+- 342 legacy mappings not yet individually re-verified in this audit.
+- No duplicate active ICD-10 mapping keys.
