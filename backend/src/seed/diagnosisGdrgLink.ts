@@ -1037,7 +1037,7 @@ async function seedDiagnosisGDRGLinks() {
       // selects the correct one for the patient's age. Specialty/ANC OPDC links retain their
       // own mapping rank when present.
       const isPrimary = gdrgCode === mapping.isPrimaryGdrg ||
-        (mapping.status === 'provisional' && (gdrgCode === 'OPDC06A' || gdrgCode === 'OPDC06C'));
+        (mapping.status === 'provisional' && gdrgCode.startsWith('OPDC'));
 
       try {
         await prisma.gDRGTariffDiagnosis.upsert({
