@@ -526,7 +526,7 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
 
   it('keeps pneumonia subcodes exact and maps paediatric bronchiolitis to PAED30', () => {
     const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
-    for (const icdCode of ['J18.1', 'J18.0', 'J13']) {
+    for (const icdCode of ['J18.1', 'J18.0', 'J13', 'J06.9', 'J00', 'J02.0', 'J04.0']) {
       const mapping = byIcd.get(icdCode);
       expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
       expect(mapping?.status).toBe('provisional');
@@ -536,6 +536,9 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     const j189 = byIcd.get('J18.9');
     expect(j189?.gdrgCodes).toContain('MEDI31A');
     expect(j189?.gdrgCodes).toContain('PAED39C');
+    const j029 = byIcd.get('J02.9');
+    expect(j029?.gdrgCodes).toContain('MEDI31A');
+    expect(j029?.gdrgCodes).toContain('PAED39C');
 
     const bronchiolitis = byIcd.get('J21.9');
     expect(bronchiolitis?.status).toBe('verified');
