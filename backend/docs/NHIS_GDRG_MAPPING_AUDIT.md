@@ -228,3 +228,41 @@ The current seed contained 101 provisional diagnosis records. One was checked ag
 This reduces the provisional queue from **101 to 100**. No other provisional mapping was promoted in this pass without an exact Annex C diagnosis/indication match. In particular, a nearby or clinically related code is not treated as proof for an unspecified or different ICD-10 code.
 
 Source: NHIA, *Tariffs Operation Manual 2022*, Annex C, Adult Medicine, page 111 (printed page; PDF text lines 5506–5541), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Annex C verification pass — provisional code review batch 2 (7 December 2026)
+
+This pass reviewed selected provisional communicable/respiratory, genitourinary, and obstetrics/gynaecology candidates against the corresponding exact-code rows in Annex C. The purpose was to prevent broad ICD-family similarity from becoming an automatic inpatient mapping.
+
+### Adult and paediatric localised-infection rows
+
+The MEDI31 and PAED39 tables explicitly list codes including L03, N39.0, B01, B00, B02, J40, J20, J41, J01, J32, J18.9, J98, J32.9, H66.9, J02.9, J98.8 and L01. The adult MEDI31 table additionally lists L23.9 and A64. These rows do not establish a match for a different, nearby code.
+
+The following provisional candidates were checked against those rows and were **not promoted**: A20.9, A21.9, A22.9, A23.9, A38, A05.9, A16.9, A17.9, A49.9, B06.9, B27.9, B34.9, B55.9, B57, B59, B60, J11.1, J22, J30, J30.4, N30.9 and N39.9. In particular:
+- A20.3 is listed elsewhere in the adult/paediatric systemic-infection tables; that does not verify A20.9.
+- N39.0 is listed for urinary tract infection; that does not verify N39.9 or N30.9.
+- J40/J20/J41/J01/J32/J18.9/J98/J02.9 are the listed respiratory codes in these rows; they do not establish J11.1, J22, J30 or J30.4.
+
+### Obstetrics and gynaecology rows
+
+The OBGY09 expectant-management/medical-treatment row lists specific codes including N73.9, N72, N70, O21, O12, O13, R10.2, N95.1, O26.9, O20.0, O22.8, O86.1, O24.9, O25, O30.9, O74.9, O85, O88.8, O89 and O92.7. OBGY12 lists N75.9, N89.9, N90.9, O71.9, O87.8 and O92.7. OBGY09 was explicitly modified to include only specific pregnancy complications.
+
+The following provisional candidates were checked against the relevant OBGY09/OBGY12 indications and **not promoted**: N94.9, N83.2, N94.6, O20.9, O98.6, O46.9, O42.9, O86.0, O99.0, N89.8, N76.0, N76.1, N91.2, N95.0, N95.2, N94.3, N83.5, N96, O11, O41.0, O36.5, O47.9, O70.9, O91.2, O92.2, O99.2, O99.4 and O98.4. Examples of distinctions retained:
+- O20.0 is listed; O20.9 is not thereby verified.
+- O86.1 is listed; O86.0 is not thereby verified.
+- N89.9 is listed under OBGY12; N89.8 is not thereby verified.
+- O92.7 is listed; O92.2 is not thereby verified.
+- N95.1 is listed under OBGY09 and is already a verified mapping; that does not verify N95.0 or N95.2.
+
+### Outcome
+
+No mapping was promoted in this batch. The provisional mapping queue remains **100 unique ICD-10 codes**. This is an evidence-based hold, not a statement that these diagnoses are excluded from NHIS coverage. Any mapping should be added only when the exact diagnosis/indication and applicable age, specialty and procedure conditions are supported by the tariff documentation. Surgical G-DRGs remain dependent on the corresponding completed procedure.
+
+### Tariff-version caveat
+
+The NHIA downloads portal currently lists the Tariffs Operation Manual v22 alongside separate provider tariff schedules. NHIA also announced training on revised service tariffs in November 2025. The v22 Annex C remains the source used for the diagnosis-to-group cross-check in this pass; tariff amounts and any later grouping changes must be checked against the applicable current facility tariff schedule and NHIA instructions before billing changes are made.
+
+Sources:
+- NHIA, Tariffs Operation Manual v22, Annex C, Adult Medicine (MEDI31), printed pages 110–111; Paediatrics (PAED39), printed page 137; Obstetrics and Gynaecology (OBGY09/OBGY12), printed pages 114–115: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA Downloads portal: https://www.nhis.gov.gh/downloads.
+- NHIA, “NHIA Begins Training on Revised Tariffs and DRG Application”, 21 November 2025: https://www.nhis.gov.gh/News/nhia-begins-training-on-revised-tariffs-and-drg-application--6010.
