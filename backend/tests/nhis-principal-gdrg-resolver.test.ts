@@ -500,6 +500,17 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('keeps unsupported leprosy, mumps and helminth codes provisional', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['A30.9', 'B26.9', 'B76.9', 'B77.9', 'B79']) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} remains provisional`).toBe('provisional');
+      expect(mapping?.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+  });
+
   it('does not infer pneumonia or bronchiolitis groups from the exact J18.9 Annex C entry', () => {
     const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     for (const icdCode of ['J18.1', 'J18.0', 'J13', 'J21.9']) {
