@@ -815,4 +815,21 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('marks the exact Annex C sinusitis, pharyngitis and pneumonia mappings as verified', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected: Record<string, string[]> = {
+      'J01.9': ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'],
+      'J32.9': ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'],
+      'J02.9': ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'],
+      'J18.9': ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'],
+    };
+    for (const [icdCode, codes] of Object.entries(expected)) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} is Annex C verified`).toBe('verified');
+      expect(mapping?.gdrgCodes).toEqual(codes);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(codes);
+    }
+  });
+
 });
