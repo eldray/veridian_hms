@@ -389,16 +389,18 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'F95.2', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'Q90.9', gdrgCodes: ['PAED38C', 'OPDC06C'], isPrimaryGdrg: 'PAED38C' },
 
-  // Epilepsy → MEDI12A adult; PAED20C child
-  { icdCode: 'G40.9', gdrgCodes: ['MEDI12A', 'PAED20C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI12A' },
-  { icdCode: 'G40.3', gdrgCodes: ['MEDI12A', 'PAED20C'], isPrimaryGdrg: 'MEDI12A' },
-  { icdCode: 'G40.1', gdrgCodes: ['MEDI12A', 'PAED20C'], isPrimaryGdrg: 'MEDI12A' },
-  { icdCode: 'R56.0', gdrgCodes: ['MEDI12A', 'PAED20C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED20C' },
+  // Annex C: MEDI12 lists G40 (epilepsy) and R56; PAED20 lists G41 and R56.8,
+  // but does not list G40 or R56.0. Keep these mappings adult-only.
+  { icdCode: 'G40.9', gdrgCodes: ['MEDI12A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI12A', notes: 'Verified: Annex C lists G40 epilepsy under adult MEDI12; PAED20 does not list G40.', status: 'verified' },
+  { icdCode: 'G40.3', gdrgCodes: ['MEDI12A'], isPrimaryGdrg: 'MEDI12A', notes: 'Verified at the G40 epilepsy group level in adult MEDI12; no paediatric G40 entry is listed under PAED20.', status: 'verified' },
+  { icdCode: 'G40.1', gdrgCodes: ['MEDI12A'], isPrimaryGdrg: 'MEDI12A', notes: 'Verified at the G40 epilepsy group level in adult MEDI12; no paediatric G40 entry is listed under PAED20.', status: 'verified' },
+  { icdCode: 'R56.0', gdrgCodes: ['MEDI12A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI12A', notes: 'Verified at the R56 convulsions group level in adult MEDI12. PAED20 lists R56.8 specifically, not R56.0.', status: 'verified' },
 
-  // Cerebral palsy → MEDI11A (paralytic) adult; PAED19C child
-  { icdCode: 'G80.9', gdrgCodes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED19C' },
-  { icdCode: 'G80.0', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'PAED19C' },
-  { icdCode: 'G80.1', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'PAED19C' },
+  // Annex C lists cerebral palsy under adult MEDI11 and MEDI14; the paediatric
+  // entry is G80.9 under PAED22 only (not PAED19).
+  { icdCode: 'G80.9', gdrgCodes: ['MEDI11A', 'MEDI14A', 'PAED22C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified: Annex C lists G80 under adult MEDI11 and MEDI14, and G80.9 under paediatric PAED22.', status: 'verified' },
+  { icdCode: 'G80.0', gdrgCodes: ['MEDI11A', 'MEDI14A'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified at the G80 cerebral palsy group level under adult MEDI11 and MEDI14; no exact paediatric G80.0 entry is listed.', status: 'verified' },
+  { icdCode: 'G80.1', gdrgCodes: ['MEDI11A', 'MEDI14A'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified at the G80 cerebral palsy group level under adult MEDI11 and MEDI14; no exact paediatric G80.1 entry is listed.', status: 'verified' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 5: SPECIALIZED CONDITIONS
@@ -663,12 +665,12 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Pulmonary embolism → MEDI34A adult; PAED42C child
   { icdCode: 'I26.9', gdrgCodes: ['MEDI34A', 'PAED42C'], isPrimaryGdrg: 'MEDI34A' },
 
-  // Paralytic conditions → MEDI11A; PAED19C
-  { icdCode: 'G82.2', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
-  { icdCode: 'G82.5', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
+  // Annex C explicitly lists G82.2 and G82.5 under MEDI11 and PAED19.
+  { icdCode: 'G82.2', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified: Annex C lists G82.2 under adult MEDI11 and paediatric PAED19.', status: 'verified' },
+  { icdCode: 'G82.5', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified: Annex C lists G82.5 under adult MEDI11 and paediatric PAED19.', status: 'verified' },
 
-  // Non-traumatic coma → MEDI10A; PAED18C
-  { icdCode: 'R55', gdrgCodes: ['MEDI13A', 'PAED21C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  // Syncope is explicitly listed in adult MEDI13 and paediatric PAED21.
+  { icdCode: 'R55', gdrgCodes: ['MEDI13A', 'PAED21C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI13A', notes: 'Verified: Annex C lists R55 syncope and collapse under adult MEDI13 and paediatric PAED21.', status: 'verified' },
 
   // Shock → MEDI27A; PAED35C
   { icdCode: 'E86', gdrgCodes: ['MEDI27A', 'PAED35C'], isPrimaryGdrg: 'MEDI27A' },
@@ -743,7 +745,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'R05', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R31', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'K59.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'R42', gdrgCodes: ['MEDI13A', 'PAED21C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R42', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists R42 as an indication for the ENTH21 vestibulometry procedure, not as a diagnosis-only MEDI13/PAED21 grouping. Keep OPD fallback only; the procedure-origin tariff requires the completed investigation/procedure.', status: 'provisional' },
   { icdCode: 'Z00.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'Z23', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'Z20.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
