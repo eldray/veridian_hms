@@ -159,18 +159,20 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B18.2', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
   { icdCode: 'Z22', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
 
-  // Schistosomiasis → MEDI31A localised; PAED39C
-  { icdCode: 'B65.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  // Schistosomiasis: Annex C names B65.9 only as an indication for ASUR28 genitourinary surgery.
+  // Do not assign that surgical tariff from diagnosis alone; keep OPD fallback until a
+  // matching completed procedure is recorded and retain the diagnosis mapping as provisional.
+  { icdCode: 'B65.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: B65.9 appears in Annex C only as an ASUR28 procedure indication; no MEDI31/PAED39 diagnosis-only link is established. Surgical G-DRG must come from the completed procedure.', status: 'provisional' },
 
-  // Guinea worm → MEDI31A; PAED39C
-  { icdCode: 'B72', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
+  // Guinea worm: no exact diagnosis-to-G-DRG entry was identified in Annex C.
+  { icdCode: 'B72', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B72 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
 
-  // Onchocerciasis / filariasis → MEDI31A; PAED39C
-  { icdCode: 'B73', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'B74.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
+  // Onchocerciasis / filariasis: do not infer MEDI31/PAED39 from a broad infection family.
+  { icdCode: 'B73', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B73 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'B74.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B74.9 mapping not confirmed in Annex C; retain general OPD fallback only. B74 is mentioned as an indication in specific surgical groups, which does not establish a diagnosis-only medical grouping.', status: 'provisional' },
 
-  // Buruli ulcer → MEDI35A (ulcer of skin) adult; PAED43C child
-  { icdCode: 'A31.1', gdrgCodes: ['MEDI35A', 'PAED43C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI35A' },
+  // Buruli ulcer (A31.1): no exact MEDI35/PAED43 diagnosis mapping was identified in Annex C.
+  { icdCode: 'A31.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A31.1 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
 
   // Leprosy: no exact A30.9 diagnosis mapping identified in Annex C.
   { icdCode: 'A30.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A30.9 diagnosis-to-G-DRG mapping not identified in Annex C; retain general OPD fallbacks only.', status: 'provisional' },
@@ -205,11 +207,11 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Pneumonia → MEDI31A (per manual: pneumonia billed under localised infection); PAED39C
   { icdCode: 'J18.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  // Annex C explicitly lists J18.9 under MEDI31/PAED39; do not infer that link for other
   { icdCode: 'J18.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.1, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J18.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.0, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J13', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact J13 mapping not identified in the MEDI31/PAED39 localised-infection rows; retain OPD fallbacks only.', status: 'provisional' },
-  { icdCode: 'J21.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact J21.9 bronchiolitis mapping not identified in the MEDI31/PAED39 localised-infection rows; retain OPD fallbacks only.', status: 'provisional' },
+  // Annex C lists J21/J21.9 under PAED30 Obstructive Airway Disease; no adult MEDI22 J21 entry is listed.
+  { icdCode: 'J21.9', gdrgCodes: ['PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED30C', notes: 'Verified: Annex C lists J21 acute bronchiolitis and J21.9 under PAED30 Obstructive Airway Disease <12 years. No adult J21 entry is listed in MEDI22.', status: 'verified' },
 
   // Septicaemia → MEDI30A (systemic infections); PAED38C
   { icdCode: 'A40.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
