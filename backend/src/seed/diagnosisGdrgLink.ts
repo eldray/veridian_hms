@@ -277,21 +277,21 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Stroke → MEDI14A adult; PAED22C child
   { icdCode: 'I64', gdrgCodes: ['MEDI14A', 'PAED18C'], isPrimaryGdrg: 'MEDI14A', status: 'verified', notes: 'Verified: Annex C lists I64 under adult MEDI14 and paediatric PAED18 (Non-Traumatic Coma); PAED22 does not list I64.' },
 
-  // Diabetes — simple → MEDI02A; PAED02C
-  { icdCode: 'E10.9', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
-  { icdCode: 'E11.9', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
-  { icdCode: 'Z92.2', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
-  // Diabetes — complicated → MEDI03A; PAED03C
-  { icdCode: 'E10.3', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.4', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.6', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.1', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.2', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.3', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.4', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.6', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.1', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.2', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  // Diabetes — simple: Annex C lists E10 and E11 under adult MEDI02. PAED02 lists E14 and E10 (uncontrolled blood glucose); do not extend that paediatric entry to E10.9 or E11.9 without an exact match.
+  { icdCode: 'E10.9', gdrgCodes: ['MEDI02A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A', status: 'verified', notes: 'Verified adult link only: Annex C MEDI02 lists E10 insulin-dependent diabetes. PAED02 lists E10 as uncontrolled blood glucose, not the E10.9 uncomplicated subtype; no paediatric link is inferred.' },
+  { icdCode: 'E11.9', gdrgCodes: ['MEDI02A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A', status: 'verified', notes: 'Verified adult link only: Annex C MEDI02 lists E11 non-insulin-dependent diabetes. PAED02 does not list E11; no paediatric link is inferred.' },
+  { icdCode: 'Z92.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: Z92.2 is a history/status code, not a diabetes diagnosis listed under MEDI02 or PAED02. Keep general OPD fallbacks only.' },
+  // The reviewed MEDI03/PAED03 entries list specific diabetes complication codes. These catalogue subcodes are not exact Annex C entries; do not infer an inpatient grouping.
+  { icdCode: 'E10.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E10.3 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E10.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E10.4 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E10.6', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E10.6 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E10.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: MEDI03 lists E14.1 diabetes ketoacidosis, not E10.1. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E10.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E10.2 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E11.3 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E11.4 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.6', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E11.6 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: MEDI03 lists E14.1 diabetes ketoacidosis, not E11.1. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E11.2 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
 
   // Rheumatism / arthritis → OPDC06A/C OPD; MEDI for admitted
   { icdCode: 'M06.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
