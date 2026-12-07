@@ -1425,8 +1425,10 @@ export default function EditNHISClaim() {
     const hasDiagnosis = diagFromServer.length > 0 || (Array.isArray(meta.diagnoses) && meta.diagnoses.length > 0) || attendanceDiagnoses.length > 0;
     const hasProcedure = procFromServer.length > 0 || attendanceProcedures.length > 0 || (Array.isArray(meta.procedures) && meta.procedures.length > 0);
     const renderedServices: any[] = attendance?.ServiceRendered ?? attendance?.serviceRendered ?? [];
+    const familyPlanningServices: any[] = attendance?.familyPlanningServices ?? attendance?.FamilyPlanningServices ?? [];
     const hasOtherRenderedServices = renderedServices.length > 0;
-    const isStandaloneDiagnostics = (attendanceLabs.length + attendanceScans.length) > 0 && !hasConsultation && !hasMedication && !hasDiagnosis && !hasProcedure && !hasOtherRenderedServices;
+    const hasFamilyPlanning = familyPlanningServices.length > 0;
+    const isStandaloneDiagnostics = (attendanceLabs.length + attendanceScans.length) > 0 && !hasConsultation && !hasMedication && !hasDiagnosis && !hasProcedure && !hasOtherRenderedServices && !hasFamilyPlanning;
     const diagnosticEnabled = storedDiagnostic || isStandaloneDiagnostics;
     setDiagnosticEligible(isStandaloneDiagnostics || currentClaim.typeOfService === 'DIA');
     setServiceFlags({
