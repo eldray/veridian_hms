@@ -133,9 +133,30 @@ describe('CLAIM-it claim payload', () => {
     expect(claim.physicianID).toBe('DVA-CLIN-009');
   });
 
-  it('reads the specialties off the GDRG codes on the claim', () => {
-    // MEDI30A/MEDI28A are Adult Medicine and ASUR01A is Adult Surgery; INVE09D is not a specialty.
-    expect(buildClaimItClaim(claimFixture()).specialtyAttended).toEqual(['MEDI', 'ASUR']);
+  it('reports exactly one specialty from the principal clinical G-DRG', () => {
+    // MEDI30A is the principal G-DRG; the ASUR procedure does not create a second specialty.
+    expect(buildClaimItClaim(claimFixture()).specialtyAttended).toEqual(['MEDI']);
+  });
+
+  it('recognises diagnostic claims under INVE and validates their investigation-only payload', () => {
+    const raw = claimFixture({
+      typeOfService: 'DIA', principalGDRG: '',
+      items: [{ itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
+        serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE09D' } }],
+    });
+    const claim = buildClaimItClaim(raw);
+    expect(claim.specialtyAttended).toEqual(['INVE']);
+    expect(findClaimItBlockers(claim, [])).toEqual([]);
+  });
+
+  it('rejects a diagnostic claim that reports a non-INVE specialty', () => {
+    const raw = claimFixture({
+      typeOfService: 'DIA', principalGDRG: '',
+      items: [{ itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
+        serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE09D' } }],
+    });
+    const claim = { ...buildClaimItClaim(raw), specialtyAttended: ['MEDI'] };
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('exactly one specialty: INVE'))).toBe(true);
   });
 
   it('reports an outpatient visit under the OPD scheme, whatever family its codes are in', () => {
