@@ -469,9 +469,9 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
   it('corrects typhoid, tetanus and amoebiasis mappings to exact Annex C coverage', () => {
     const expected: Record<string, { codes: string[]; primary: string; status: string }> = {
       'A01.0': { codes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI30A', status: 'verified' },
-      'A01.1': { codes: ['MEDI30A', 'PAED38C'], primary: 'MEDI30A', status: 'verified' },
-      'A01.2': { codes: ['MEDI30A', 'PAED38C'], primary: 'MEDI30A', status: 'verified' },
-      'A01.3': { codes: ['MEDI30A', 'PAED38C'], primary: 'MEDI30A', status: 'verified' },
+      'A01.1': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'A01.2': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'A01.3': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
       'A35': { codes: ['MEDI30A'], primary: 'MEDI30A', status: 'verified' },
       'A06.0': { codes: ['MEDI23A'], primary: 'MEDI23A', status: 'verified' },
       'A06.4': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
