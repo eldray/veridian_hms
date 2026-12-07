@@ -857,6 +857,9 @@ ${claimsXml}
       if (!claim.principalGDRG) {
         throw new ValidationError('An NHIS claim must name a principal G-DRG before it can be finalized.');
       }
+      if (claim.items.filter((item) => item.itemCategory === 'gdrg').length !== 1) {
+        throw new ValidationError('NHIA rules 242 and 243: an OPD/IPD claim must specify exactly one principal G-DRG service line.');
+      }
       if (['OPD', 'IPD'].includes(String(claim.typeOfService)) && investigations.length) {
         throw new ValidationError('NHIA rule 241: outpatient and inpatient claims must not contain investigation lines.');
       }
