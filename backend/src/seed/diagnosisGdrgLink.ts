@@ -172,23 +172,24 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B74.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B74.9 mapping not confirmed in Annex C; retain general OPD fallback only. B74 is mentioned as an indication in specific surgical groups, which does not establish a diagnosis-only medical grouping.', status: 'provisional' },
 
   // Buruli ulcer (A31.1): no exact MEDI35/PAED43 diagnosis mapping was identified in Annex C.
-  { icdCode: 'A31.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A31.1 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' }
+  { icdCode: 'A31.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A31.1 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
 
-  // Leprosy → MEDI31A; PAED39C
-  { icdCode: 'A30.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  // Leprosy: no exact A30.9 diagnosis mapping identified in Annex C.
+  { icdCode: 'A30.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A30.9 diagnosis-to-G-DRG mapping not identified in Annex C; retain general OPD fallbacks only.', status: 'provisional' },
 
   // HIV/AIDS → MEDI38A (retroviral / immunosuppression) adult; PAED45C child
   { icdCode: 'B24', gdrgCodes: ['MEDI38A', 'PAED45C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI38A' },
   { icdCode: 'B20.0', gdrgCodes: ['MEDI38A', 'PAED45C'], isPrimaryGdrg: 'MEDI38A' },
   { icdCode: 'Z21', gdrgCodes: ['MEDI38A', 'PAED45C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI38A' },
 
-  // Mumps → MEDI31A; PAED39C
-  { icdCode: 'B26.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  // Mumps: do not infer a localised-infection grouping from the broad viral-infection family.
+  { icdCode: 'B26.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B26.9 diagnosis-to-G-DRG mapping not identified in Annex C; retain general OPD fallbacks only.', status: 'provisional' },
 
-  // Intestinal worms → MEDI31A; PAED39C
-  { icdCode: 'B76.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'B77.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'B79', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
+  // Helminth infections: MEDI26 lists B83.9 (helminthiasis) and B89 (parasitic disease),
+  // but that does not validate these distinct ICD-10 subcodes as MEDI31/PAED39 indications.
+  { icdCode: 'B76.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B76.9 diagnosis-to-G-DRG mapping not identified in Annex C. MEDI26 generic B83.9/B89 entries do not establish this exact subcode mapping.', status: 'provisional' },
+  { icdCode: 'B77.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B77.9 diagnosis-to-G-DRG mapping not identified in Annex C. MEDI26 generic B83.9/B89 entries do not establish this exact subcode mapping.', status: 'provisional' },
+  { icdCode: 'B79', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B79 diagnosis-to-G-DRG mapping not identified in Annex C; retain general OPD fallbacks only.', status: 'provisional' },
 
   // Chickenpox → MEDI31A; PAED39C
   { icdCode: 'B01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
