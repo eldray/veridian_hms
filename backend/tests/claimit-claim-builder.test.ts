@@ -171,6 +171,11 @@ describe('CLAIM-it claim payload', () => {
     expect(outpatient.dateOfService).toEqual(['2026-03-02']);
   });
 
+  it('rejects an inpatient MEDI claim that also contains a procedure (NHIA rule 270)', () => {
+    const claim = buildClaimItClaim(claimFixture({ typeOfService: 'IPD', principalGDRG: 'MEDI30A' }));
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('NHIA rule 270'))).toBe(true);
+  });
+
   it('recognises ZOOM as a valid inpatient specialty when the principal G-DRG is ZOOM', () => {
     const zoom = buildClaimItClaim(claimFixture({ typeOfService: 'IPD', principalGDRG: 'ZOOM07A',
       items: claimFixture().items.map((item: any) => item.itemCategory === 'gdrg' ? { ...item, code: 'ZOOM07A', gdrgTariff: { gdrgCode: 'ZOOM07A' } } : item) }));
