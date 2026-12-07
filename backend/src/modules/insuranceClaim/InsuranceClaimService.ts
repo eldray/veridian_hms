@@ -894,7 +894,7 @@ ${claimsXml}
         throw new ValidationError('NHIA rule 270: claims attended under INVE or MEDI must not contain procedures.');
       }
     }
-    if (!isDiagnostic && carried.size && !carried.has(claim.principalGDRG)) {
+    if (!isDiagnostic && carried.size && claim.principalGDRG && !carried.has(claim.principalGDRG)) {
       throw new ValidationError(
         `The principal G-DRG "${claim.principalGDRG}" is not one of the G-DRG codes this claim carries (${Array.from(carried).join(', ')}).`,
       );
