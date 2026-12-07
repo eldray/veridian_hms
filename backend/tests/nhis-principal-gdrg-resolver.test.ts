@@ -443,6 +443,20 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('keeps anaemia links aligned to MEDI06/PAED06 and excludes sickle-cell trait from crisis tariffs', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['D50.9', 'D51.9', 'D52.9']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('verified');
+      expect(mapping.gdrgCodes).toContain('MEDI06A');
+      expect(mapping.gdrgCodes).toContain('PAED06C');
+    }
+    const trait = reviewed.get('D57.3')!;
+    expect(trait.status).toBe('provisional');
+    expect(trait.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+    expect(getSeedableDiagnosisGdrgCodes(trait)).toEqual(['OPDC06A', 'OPDC06C']);
+  });
+
   it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
     const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     // R99 (brought in dead) is intentionally not claimable and must never receive an OPD tariff.
