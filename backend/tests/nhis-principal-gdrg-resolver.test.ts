@@ -877,4 +877,13 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('maps unspecified stroke to the exact adult and paediatric Annex C groups', () => {
+    const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === 'I64');
+    expect(mapping).toBeDefined();
+    expect(mapping?.status).toBe('verified');
+    expect(mapping?.gdrgCodes).toEqual(['MEDI14A', 'PAED18C']);
+    expect(mapping?.isPrimaryGdrg).toBe('MEDI14A');
+    expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['MEDI14A', 'PAED18C', 'OPDC06A', 'OPDC06C']);
+  });
+
 });
