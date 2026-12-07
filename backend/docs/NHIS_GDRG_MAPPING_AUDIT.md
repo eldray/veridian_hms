@@ -458,8 +458,9 @@ A fresh static count against the current main branch after the respiratory corre
 - Diagnosis catalogue: **611 unique ICD-10 codes**.
 - Diagnosis mapping records: **610 active records**, with R99 intentionally excluded as brought-in-dead.
 - Duplicate active mapping keys: **0**.
-- Provisional mapping records: **143**. These remain restricted to the general OPD fallbacks by the seed resolver and are not promoted to automatic inpatient grouping.
-- The remaining active records are not all independently re-verified against Annex C; absence of the provisional flag must not be read as proof of a complete current-manual audit.
+- Provisional mapping records: **152**. These remain restricted to the general OPD fallbacks by the seed helper and are not promoted to automatic clinical-family grouping.
+- Explicitly marked verified: **89** mapping records, including the legacy batches reviewed through 7 December 2026.
+- Legacy records without an explicit verification status: **369**. These remain seed-eligible under the current resolver, but have not yet all been independently reconciled against Annex C; absence of the provisional flag must not be read as proof of a complete current-manual audit.
 
 The earlier catalogue totals and provisional counts above in this document are historical snapshots from prior audit passes. Use this dated snapshot as the current structural count.
 
@@ -940,3 +941,15 @@ The three anaemia mappings now carry explicit verified status and evidence notes
 Sources:
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI06 and MEDI16 (printed pages 104 and 107), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED06 and PAED24 (printed pages 131 and 133), same official PDF.
+
+
+## Reconciliation snapshot after legacy audit batches 5–9 — 7 December 2026
+
+A fresh count of `diagnosisGdrgLink.ts` after PRs #964–#969 confirms 610 active mapping records across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 152 provisional records: general OPD fallback only when seeded.
+- 89 records explicitly marked verified.
+- 369 legacy records remain without an explicit verification status and are the next Annex C review queue.
+- No duplicate mapping keys were introduced.
+
+The detention fallback remains independent of diagnosis-link verification: observation/detention cases continue to resolve through the case-type-filtered ZOOM02 fallback. The audit PRs did not add ZOOM codes to diagnosis mappings.
