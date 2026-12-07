@@ -1203,6 +1203,13 @@ export const recordClaimBatchTrackingEvent = (batchId: string, data: BatchTracki
 export const getClaimsSummary = (insuranceType?: 'nhis' | 'private' | 'corporate') =>
   api.get('/insurance-claims/summary', { params: { insuranceType } }).then(r => r.data);
 
+/** Closed visits for one payer that have no claim yet — light rows, "no claim" decided by the server. */
+export const getClaimEligibleAttendances = (type: 'nhis' | 'private' | 'corporate') =>
+  api.get('/insurance-claims/eligible-attendances', { params: { type } }).then(r => {
+    const body = r.data?.data ?? r.data;
+    return { data: (body?.data ?? []) as any[], total: Number(body?.total ?? 0) };
+  });
+
 // ──────────────────────────────────────────────
 // CLAIM XML + PRINT (single claim — open in new tab)
 // ──────────────────────────────────────────────

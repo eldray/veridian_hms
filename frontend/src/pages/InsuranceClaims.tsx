@@ -12,9 +12,8 @@ import { getPatientName as resolvePatientName } from '../utils/patient';
 //   with WHAT it is (tariff / items / billed), and a note says the components do not sum to the billed total.
 // Pagination: totalPages=Math.max(1,...) + safePage clamp (was: could strand on empty page).
 // Sorting: click Claim total / Submitted to sort. Eligible worklist: now a table (one data point per column), not stacked divs.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useInsuranceStore } from '../store/insuranceStore';
-import { useAttendanceStore } from '../store/attendanceStore';
 import { useToast } from '../store/toastStore';
 import { useAuthStore } from '../store/authStore';
 import { confirmDialog } from '../context/ConfirmDialog';
@@ -23,7 +22,7 @@ import { useNavigate } from 'react-router-dom';
 import InsuranceTabs, { INSURANCE_FAMILIES, insuranceSectionPath, type InsuranceFamily } from '../components/InsuranceTabs';
 import { Badge, cn, Button, Card, FilterSelect, INPUT, TD_MONO, PageHeader, Pagination, SearchInput, StatCard, statusTone, TABLE_SHELL, TD, TH, TH_ROW, TR } from '../components/ui';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
-import { submitClaimToClaimIt } from '../api';
+import { submitClaimToClaimIt, getClaimEligibleAttendances } from '../api';
 const localDateInputValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const currentMonthStart = () => localDateInputValue(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 const currentLocalDate = () => localDateInputValue(new Date());
@@ -33,29 +32,40 @@ export default function InsuranceClaims({ family }: { family: InsuranceFamily })
   const navigate = useNavigate(); const { success, error: toastError } = useToast(); const { hasRole } = useAuthStore();
   const canDeleteDraft = hasRole(['admin', 'accounts']);
   const canSendToClaimIt = family === 'nhis' && hasRole(['admin', 'accounts']);
-  const { nhisClaims, getNHISClaims, generateNHISClaim, privateClaims, getPrivateInsuranceClaims, generatePrivateInsuranceClaim, corporateClaims, getCorporateClaims, generateCorporateClaim, finalizeClaim, deleteClaimDraft, downloadClaimXml, printClaim, getClaimsSummary, isLoading: claimsLoading } = useInsuranceStore();
-  const { attendances, getAttendances, isLoading: attendanceLoading } = useAttendanceStore();
+  const { nhisClaims, getNHISClaims, generateNHISClaim, privateClaims, getPrivateInsuranceClaims, generatePrivateInsuranceClaim, corporateClaims, getCorporateClaims, generateCorporateClaim, finalizeClaim, deleteClaimDraft, downloadClaimXml, printClaim, isLoading: claimsLoading } = useInsuranceStore();
+  // Visits ready for a claim load on their own, so they never hold up the claims table.
+  const [eligibleAttendances, setEligibleAttendances] = useState<any[]>([]);
+  const eligibleRequest = useRef(0);
   const [searchTerm, setSearchTerm] = useState('');
   const activeTab: InsuranceFamily = family; const [showPendingAttendances, setShowPendingAttendances] = useState(false);
   const [processingClaims, setProcessingClaims] = useState<Set<string>>(new Set()); const [startDate, setStartDate] = useState(currentMonthStart); const [endDate, setEndDate] = useState(currentLocalDate);
   const [currentPage, setCurrentPage] = useState(1); const [itemsPerPage, setItemsPerPage] = useState(50);
   const [sortKey, setSortKey] = useState<'total'|'submitted'>('submitted'); const [sortDir, setSortDir] = useState<'asc'|'desc'>('desc');
-  const isLoading = claimsLoading || attendanceLoading;
+  const isLoading = claimsLoading;
   const currentClaims = activeTab === 'nhis' ? nhisClaims : activeTab === 'private' ? privateClaims : corporateClaims;
   const paymentModeForTab = activeTab === 'nhis' ? 'nhis' : activeTab === 'private' ? 'private_insurance' : 'corporate';
-  const loadData = async () => {
-    const filters: any = { page: 1, limit: 100 }; if (startDate) filters.dateFrom = new Date(`${startDate}T00:00:00`).toISOString(); if (endDate) filters.dateTo = new Date(`${endDate}T23:59:59.999`).toISOString();
+  const loadClaims = async () => {
+    // This screen lists drafts only (finalized claims live in Claim Batches), so ask the server
+    // for drafts instead of fetching every claim with its line items and discarding most of them.
+    const filters: any = { page: 1, limit: 100, status: 'draft' }; if (startDate) filters.dateFrom = new Date(`${startDate}T00:00:00`).toISOString(); if (endDate) filters.dateTo = new Date(`${endDate}T23:59:59.999`).toISOString();
     try { if (activeTab === 'nhis') await getNHISClaims(filters); else if (activeTab === 'private') await getPrivateInsuranceClaims(filters); else await getCorporateClaims(filters); }
     catch (e: any) { toastError('Load failed', e?.response?.data?.message || e?.message || 'Could not fetch claims'); }
-    // Claim eligibility is based on when an attendance was closed, not when it was opened.
-    // Inpatient stays can start in a prior month and be discharged/absconded/deceased now;
-    // filtering this worklist by Attendance.dateTime silently hid those visits.
-    try { await getAttendances({ status: 'completed,discharged,referred,absconded,expired', paymentMode: paymentModeForTab, limit: 1000 }); } catch {}
-    try { await getClaimsSummary(activeTab); } catch {}
   };
-  useEffect(() => { loadData(); }, [activeTab, startDate, endDate]);
+  // Claim eligibility is based on when an attendance was closed, not when it was opened (inpatient
+  // stays can start in a prior month), so this list is not date-filtered. The server returns only
+  // closed visits for this payer that have no claim, in light rows.
+  const loadEligible = async () => {
+    const requestId = ++eligibleRequest.current;
+    try {
+      const res = await getClaimEligibleAttendances(activeTab);
+      if (requestId === eligibleRequest.current) setEligibleAttendances(res.data);
+    } catch { if (requestId === eligibleRequest.current) setEligibleAttendances([]); }
+  };
+  // Claims and eligible visits load in parallel; only the claims table waits on a spinner.
+  const loadData = async () => { await Promise.all([loadClaims(), loadEligible()]); };
+  useEffect(() => { loadClaims(); }, [activeTab, startDate, endDate]);
+  useEffect(() => { setEligibleAttendances([]); loadEligible(); }, [activeTab]);
   const getPatientFullName = (p:any) => resolvePatientName(p);
-  const eligibleAttendances = useMemo(()=> attendances.filter(a=> a.paymentMode===paymentModeForTab && (['completed','discharged','referred','absconded','expired'].includes(a.status) || a.clinicalOutcome === 'deceased' || Boolean(a.deathDateTime)) && !currentClaims.some(c=>c.attendanceId===a.id)), [attendances, paymentModeForTab, currentClaims]);
   const currentStats = useMemo(()=>({ total: currentClaims.length, draft: currentClaims.filter((c:any)=>c.status==='draft').length, submitted: currentClaims.filter((c:any)=>c.status!=='draft').length, totalAmount: currentClaims.reduce((s:number,c:any)=>s+(c.totalClaimAmount||0),0), draftAmount: currentClaims.filter((c:any)=>c.status==='draft').reduce((s:number,c:any)=>s+(Number(c.totalClaimAmount)||0),0) }), [currentClaims]);
   const summarize = (claim:any)=>{ const items=Array.isArray(claim?.items)?claim.items:[]; const t=items.reduce((s:any,it:any)=>{ const a=Number(it?.lineTotal??it?.amount??it?.total??0)||0; const cat=String(it?.itemCategory??it?.category??'').toLowerCase(); const code=String(it?.code??'').toLowerCase(); if(cat==='service'||(!cat&&code.includes('service'))) s.services+=a; if(cat==='procedure') s.procedures+=a; if(cat==='investigation'||code.includes('lab')||code.includes('scan')) s.labs+=a; if(cat==='medicine'||cat==='medication'||code.includes('med')) s.medications+=a; if(cat==='gdrg'||code.includes('gdrg')||it?.gdrgTariff||it?.gdrgAmount) s.gdrg+=a||Number(it?.gdrgTariff?.nhiaTariff??it?.gdrgAmount??0); return s; },{services:0,procedures:0,labs:0,medications:0,gdrg:0}); const claimTotal=Number(claim?.totalClaimAmount??0)||(t.services+t.procedures+t.labs+t.medications+t.gdrg); if(activeTab==='nhis'){ const inferred=t.gdrg>0?t.gdrg:(claim?.principalGDRG||claim?.gdrgTariff?.nhiaTariff||claim?.gdrgAmount?Number(typeof claim.principalGDRG==='number'?claim.principalGDRG:claim.gdrgTariff?.nhiaTariff??claim.gdrgAmount??0):claimTotal>0&&t.medications>0?Math.max(claimTotal-t.medications,0):0); return {services:0,procedures:0,labs:0,medications:t.medications,gdrg:inferred,total:claimTotal||inferred+t.medications}; } return {...t,total:claimTotal}; };
   const filteredClaims = useMemo(()=>{ const q=searchTerm.toLowerCase(); const list=currentClaims.filter((claim:any)=>{ const mS=!q||claim.claimNumber?.toLowerCase().includes(q)||getPatientFullName(claim.patient).toLowerCase().includes(q)||claim.insuranceProvider?.name?.toLowerCase().includes(q)||claim.corporateAccount?.companyName?.toLowerCase().includes(q); const normalizedStatus=claim.status==='draft'?'draft':'finalized'; const mSt=normalizedStatus==='draft'; const attendanceDate=claim.Attendance?.dateTime||claim.attendance?.dateTime; let mD=true; if(startDate) mD=mD&&!!attendanceDate&&new Date(attendanceDate)>=new Date(`${startDate}T00:00:00`); if(endDate) mD=mD&&!!attendanceDate&&new Date(attendanceDate)<=new Date(`${endDate}T23:59:59.999`); return mS&&mSt&&mD; }); return [...list].sort((a:any,b:any)=>{ const av=sortKey==='total'?summarize(a).total:new Date(a.submissionDate||0).getTime(); const bv=sortKey==='total'?summarize(b).total:new Date(b.submissionDate||0).getTime(); return sortDir==='asc'?av-bv:bv-av; }); }, [currentClaims, searchTerm, startDate, endDate, sortKey, sortDir]);

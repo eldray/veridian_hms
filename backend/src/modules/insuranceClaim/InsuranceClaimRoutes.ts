@@ -29,6 +29,7 @@ export const createInsuranceClaimRoutes = () => {
   router.post('/:claimId/tracking-events', requireRole(['admin', 'accounts']), insuranceClaimController.recordTrackingEvent);
 
   router.get('/summary', insuranceClaimController.getClaimsSummary);
+  router.get('/eligible-attendances', insuranceClaimController.listEligibleAttendances);
   // Read-only audit endpoint; only authorised claims/accounts staff can inspect legacy gaps.
   router.get('/audit/missing-items', requireRole(['admin', 'accounts']), insuranceClaimController.listClaimsMissingItems);
 

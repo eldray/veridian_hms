@@ -1040,6 +1040,46 @@ ${claimsXml}
     };
   }
 
+  /**
+   * Closed visits for one payer type that have no claim yet.
+   *
+   * The claims screen used to load up to 1,000 full attendance records (ten page requests)
+   * and subtract only the claims it happened to have loaded, which was slow and let visits
+   * with an older claim look eligible. The "no claim yet" test now runs in the database and
+   * only the few fields the screen shows are returned.
+   */
+  async listClaimEligibleAttendances(type: 'nhis' | 'private' | 'corporate', limit = 2000) {
+    const paymentMode = type === 'nhis' ? 'nhis' : type === 'private' ? 'private_insurance' : 'corporate';
+    const where: any = {
+      paymentMode,
+      insuranceClaim: { is: null },
+      OR: [
+        { status: { in: ['completed', 'discharged', 'referred', 'absconded', 'expired'] } },
+        { clinicalOutcome: 'deceased' },
+        { deathDateTime: { not: null } },
+      ],
+    };
+    const take = Math.min(Math.max(1, limit), 5000);
+    const [rows, total] = await Promise.all([
+      this.prisma.attendance.findMany({
+        where,
+        select: {
+          id: true, attendanceNumber: true, dateTime: true, attendanceType: true, status: true,
+          clinicalOutcome: true, deathDateTime: true, paymentMode: true,
+          Patient: { select: { id: true, folderNumber: true, surname: true, otherNames: true, imageUrl: true } },
+          Admission: { select: { dischargeStatus: true } },
+        },
+        orderBy: { dateTime: 'asc' },
+        take,
+      }),
+      this.prisma.attendance.count({ where }),
+    ]);
+    return {
+      data: rows.map(({ Patient, ...rest }: any) => ({ ...rest, patient: Patient })),
+      total,
+    };
+  }
+
   async getFinalizedClaimsTotal(dateFrom?: Date, dateTo?: Date, type?: string) {
     const where: any = { status: 'finalized' };
     if (type === 'nhis') where.InsuranceProvider = { type: 'nhis' };

@@ -290,6 +290,15 @@ export class InsuranceClaimController extends BaseController {
     return this.created(res, event, 'Claim tracking event recorded');
   });
 
+  listEligibleAttendances = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    const type = String(req.query.type ?? '');
+    if (!['nhis', 'private', 'corporate'].includes(type)) {
+      return this.ok(res, { data: [], total: 0 }, 'Unknown insurance type');
+    }
+    const result = await this.service.listClaimEligibleAttendances(type as 'nhis' | 'private' | 'corporate');
+    return this.ok(res, result, 'Claim-eligible attendances retrieved');
+  });
+
   getClaimsSummary = this.asyncHandler(async (req: AuthRequest, res: Response) => {
     const summary = await this.service.getClaimsSummary({ insuranceType: req.query.insuranceType as any });
     return this.ok(res, summary, 'Claims summary retrieved');
