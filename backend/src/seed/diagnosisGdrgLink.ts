@@ -995,9 +995,9 @@ async function seedDiagnosisGDRGLinks() {
   console.log(`📋 Found ${allDiagnoses.length} diagnoses and ${allTariffs.length} GDRG tariffs in DB\n`);
 
   for (const mapping of MAPPINGS) {
-    // Provisional candidate links are documented for completeness, but must not
-    // enter automatic claim resolution until verified against the exact Annex C row.
-    if (mapping.status === 'provisional') continue;
+    // Every diagnosis receives its general OPD fallback. Provisional entries contribute
+    // only OPDC links; their unverified inpatient candidates are deliberately excluded.
+    const seedableGdrgCodes = getSeedableDiagnosisGdrgCodes(mapping);
     const diagnosis = diagnosisMap.get(mapping.icdCode);
     if (!diagnosis) {
       diagnosisNotFound++;
