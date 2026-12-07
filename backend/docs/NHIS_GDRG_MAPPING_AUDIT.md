@@ -1097,3 +1097,25 @@ Official manual: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v2
 - 112 explicitly verified mappings.
 - 342 legacy mappings not yet individually re-verified in this audit.
 - No duplicate active ICD-10 mapping keys.
+
+
+## Legacy mapping verification — batch 15: neurological diagnoses (7 December 2026)
+
+This pass reconciles selected seizure, paralytic, cerebral-palsy and consciousness diagnoses against the exact adult and paediatric Annex C rows in the NHIA Tariffs Operation Manual v2022.
+
+| ICD-10 | Verified mapping | Annex C finding |
+|---|---|---|
+| G40.9, G40.3, G40.1 | MEDI12A (adult) | Adult MEDI12 lists G40 epilepsy. PAED20 lists G41 and R56.8, not G40; remove the unsupported PAED20C links. |
+| R56.0 | MEDI12A (adult) | Adult MEDI12 lists R56 generally. PAED20 lists R56.8 specifically, not R56.0; remove PAED20C. |
+| G80.9 | MEDI11A, MEDI14A, PAED22C | Adult MEDI11 lists G80 cerebral palsy and adult MEDI14 also lists G80; paediatric PAED22 lists G80.9. |
+| G80.0, G80.1 | MEDI11A, MEDI14A (adult) | Adult MEDI11 and MEDI14 list the G80 cerebral-palsy group. PAED22 lists G80.9 specifically, not these subcodes; remove PAED19C. |
+| G61.0 | MEDI11A, PAED19C | Both adult MEDI11 and paediatric PAED19 list Guillain-Barre syndrome. |
+| G82.2, G82.5 | MEDI11A, PAED19C | Both age-band tables list paraplegia/tetraplegia. |
+| R55 | MEDI13A, PAED21C | Syncope and collapse is listed in both adult MEDI13 and paediatric PAED21. |
+| R42 | OPDC06A / OPDC06C only; provisional | R42 is listed as an indication for the ENTH21 vestibulometry procedure, not as a diagnosis-only MEDI13/PAED21 grouping. Procedure-origin G-DRG requires the completed procedure. |
+
+The seed now marks the exact mappings above as verified, preserves the standard OPD fallback links, and leaves R42 with OPD fallback only. The primary diagnosis mapping for cerebral palsy is MEDI11A (paralytic conditions); MEDI14A remains an additional Annex C-listed adult alternative. No diagnosis is auto-added, no tariff amount or procedure mapping is changed, and no live database is seeded.
+
+Regression coverage checks exact codes, age-band links, primary selection, verification status and provisional fallback-only seeding.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult medicine MEDI11–MEDI14 (printed pages 105–106) and paediatrics PAED19–PAED22 (printed pages 132–133), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
