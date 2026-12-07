@@ -380,3 +380,24 @@ Regression tests assert the exact B54 and B50.0 groupings, provisional OPD-only 
 Sources:
 - NHIA, Tariffs Operation Manual v2022, introduction section 3.3 (MEDI28/PAED36 malaria, MEDI29/PAED37 blackwater fever and cerebral malaria MEDI41/PAED46) and Annex C, adult medicine and paediatrics: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - WHO ICD-10, B50–B54: B50.0 cerebral complications; B50.8 other severe/complicated falciparum malaria; B51.9 vivax malaria without complication; B52.9 malariae malaria without complication; B54 unspecified malaria: https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=B50.
+
+
+## Legacy mapping correction — batch 3: helminthic and Buruli-ulcer diagnoses (7 December 2026)
+
+A further exact-code reconciliation identified five legacy diagnosis mappings that had inherited broad localised-infection or ulcer groupings without an exact Annex C diagnosis indication. They now retain general OPD fallbacks only and are marked provisional:
+
+| ICD-10 | Previous links | Updated links | Finding |
+|---|---|---|---|
+| B65.9 — Schistosomiasis | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | Annex C mentions B65.9 only as an indication for ASUR28 genitourinary surgery. That is a procedure indication, not a diagnosis-only MEDI31/PAED39 mapping. |
+| B72 — Dracunculiasis | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact B72 diagnosis mapping identified in Annex C. |
+| B73 — Onchocerciasis | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | No exact B73 diagnosis mapping identified in Annex C. |
+| B74.9 — Filariasis, unspecified | MEDI31A / PAED39C | OPDC06A / OPDC06C | B74 appears in specific surgical indication rows; this does not establish a diagnosis-only MEDI31/PAED39 link. |
+| A31.1 — Cutaneous mycobacterial infection (Buruli ulcer) | MEDI35A / PAED43C / OPD fallbacks | OPDC06A / OPDC06C | No exact A31.1 diagnosis mapping identified in Annex C. |
+
+The B65.9 reference to ASUR28 is not discarded as a possible procedure claim: the relevant G-DRG must be selected from a mapped, completed procedure, not auto-selected merely because the diagnosis is present. No procedure mapping or tariff amount was changed.
+
+Regression coverage asserts that all five codes remain provisional and seed only the general OPD fallback links. No other mappings, resolver rules or live data were changed.
+
+Sources:
+- NHIA Tariffs Operation Manual v22, Annex C, ASUR28 Genitourinary surgery, printed page 95: B65.9 Schistosoma Granuloma appears as a procedure indication. Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA Tariffs Operation Manual v22, Annex C, MEDI31/PAED39 localised-infection rows and MEDI35/PAED43 ulcer rows: no exact B65.9, B72, B73, B74.9 or A31.1 diagnosis link identified in the reviewed rows.
