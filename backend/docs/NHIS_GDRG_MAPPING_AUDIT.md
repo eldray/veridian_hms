@@ -1195,3 +1195,30 @@ Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI01/04 (printe
 - 133 explicitly verified mappings.
 - 309 legacy mappings remain without an explicit verification status.
 - No mapping keys were added or removed; six existing records were corrected or explicitly verified.
+
+## Legacy mapping correction — batch 19: anaemia diagnosis specificity (7 December 2026)
+
+This pass checks the existing anaemia diagnosis links against NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI06 Anaemia (printed page 104) and paediatric PAED06 Anaemia (printed pages 131–132).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| D50.9 | MEDI06A / PAED06C | Explicitly listed under both adult MEDI06 and paediatric PAED06. |
+| D51.9 | MEDI06A / PAED06C | Explicitly listed under both adult MEDI06 and paediatric PAED06. |
+| D52.9 | MEDI06A / PAED06C | The D52 folate-deficiency anaemia family is listed under both age bands. |
+| D57.3 | OPDC06A / OPDC06C only; provisional | Sickle-cell trait is not the D57.0 haemoglobinopathy-with-crisis entry and must not be assigned a crisis G-DRG. |
+| D64.9 | OPDC06A / OPDC06C only; provisional | Unspecified anaemia is not listed in the reviewed MEDI06/PAED06 entries. |
+| D63.8 | OPDC06A / OPDC06C only; provisional | Anaemia in other chronic diseases is not listed in the reviewed MEDI06/PAED06 entries. |
+
+The existing D64.9 and D63.8 provisional inpatient MEDI06A/PAED06C links were removed; both now seed only general OPD fallbacks pending NHIA clarification. D57.3 remains OPD-only and is not treated as a sickle-cell crisis. The explicitly listed D50.9, D51.9 and D52.9 mappings remain verified across adult and paediatric age bands. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage protects the exact mappings and ensures unspecified anaemia and sickle-cell trait do not receive unsupported inpatient links.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI06 (printed page 104) and paediatric PAED06 (printed pages 131–132), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 19
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 169 provisional mappings.
+- 133 explicitly verified mappings.
+- 309 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; two provisional records had unsupported inpatient links removed.
