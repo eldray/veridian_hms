@@ -328,7 +328,7 @@ export class NHISClaimXMLBuilder {
     items.filter((item) => item?.itemCategory === 'investigation').forEach((item, index) => {
       const code = String(item?.gdrgTariff?.gdrgCode ?? item?.code ?? '').trim().toUpperCase();
       required(code, `investigation line ${index + 1} code`);
-      if (!/^INVE(?:\\d{1,2}[A-Z]|\\d{3})$/.test(code)) fail(`investigation line ${index + 1} must carry a valid full INVE G-DRG code`);
+      if (!/^INVE(?:\d{1,2}[A-Z]|\d{3})$/.test(code)) fail(`investigation line ${index + 1} must carry a valid full INVE G-DRG code`);
       if (!this.isoDate(item?.serviceDate)) fail(`investigation line ${index + 1} has no valid service date`);
     });
     items.filter((item) => item?.itemCategory === 'procedure').forEach((item, index) => {
