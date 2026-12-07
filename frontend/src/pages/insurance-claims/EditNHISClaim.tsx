@@ -1221,12 +1221,13 @@ export default function EditNHISClaim() {
     const isZoomAttendance = attendanceTypeCodeForClaim.includes('zoom');
     const mapped = mapAttendanceToNHIS(attendance?.attendanceType, !!admissionRaw || currentClaim.typeOfService === 'IPD');
     const reResolved = currentClaim.status === 'draft' && !!attendance?.attendanceType;
+    const storedDiagnostic = currentClaim.typeOfService === 'DIA' || (currentClaim.metadata as any)?.serviceFlags?.diagnostic === true;
     // ZOOM is billed as an outpatient encounter and must carry the OPDC scheme.
     const serviceType: 'OPD' | 'IPD' = isZoomAttendance
       ? 'OPD'
       : (reResolved ? mapped.typeOfService : (currentClaim.typeOfService === 'IPD' ? 'IPD' : 'OPD'));
     setPrimaryServiceType(serviceType);
-    setTypeOfAttendance(diagnosticEnabled ? '' : (reResolved
+    setTypeOfAttendance(storedDiagnostic ? '' : (reResolved
       ? mapped.typeOfAttendance
       : (normalizeNHISAttendanceCode(currentClaim.typeOfAttendance) || mapped.typeOfAttendance)));
     const referralRecord = attendance?.referral ?? attendance?.ReferralRecord ?? null;
@@ -1406,6 +1407,8 @@ export default function EditNHISClaim() {
 
     const unbundled = isNHISClaimUnbundled(currentClaim) || meta.serviceFlags?.unbundled === true;
     const attendanceLabs: any[] = attendance?.labTest ?? attendance?.LabTest ?? [];
+    const attendanceScans: any[] = attendance?.scan ?? attendance?.Scan ?? [];
+    const attendanceProcedures: any[] = attendance?.procedure ?? attendance?.Procedure ?? [];
     const attendanceMedicines: any[] = attendance?.medication ?? attendance?.Medication ?? [];
     const attendanceTypeCode = String(attendance?.attendanceType ?? '').toLowerCase();
     const attendanceServices: any[] = attendance?.services ?? attendance?.Service ?? attendance?.serviceItems ?? attendance?.ServiceItem ?? [];
@@ -1418,11 +1421,11 @@ export default function EditNHISClaim() {
         String(service?.serviceType ?? service?.category ?? service?.serviceCategory ?? '').toLowerCase().includes('consultation')
       ));
     const hasMedication = attendanceMedicines.length > 0 || medFromServer.length > 0;
-    const hasDiagnosis = diagFromServer.length > 0 || (Array.isArray(meta.diagnoses) && meta.diagnoses.length > 0) ||
-      (attendance?.attendanceDiagnosis ?? attendance?.AttendanceDiagnosis ?? []).length > 0;
-    const hasProcedure = procFromServer.length > 0 || (Array.isArray(meta.procedures) && meta.procedures.length > 0);
-    const isStandaloneDiagnostics = attendanceLabs.length > 0 && !hasConsultation && !hasMedication && !hasDiagnosis && !hasProcedure;
-    const diagnosticEnabled = currentClaim.typeOfService === 'DIA' || meta.serviceFlags?.diagnostic === true || isStandaloneDiagnostics;
+    const attendanceDiagnoses: any[] = attendance?.attendanceDiagnosis ?? attendance?.AttendanceDiagnosis ?? [];
+    const hasDiagnosis = diagFromServer.length > 0 || (Array.isArray(meta.diagnoses) && meta.diagnoses.length > 0) || attendanceDiagnoses.length > 0;
+    const hasProcedure = procFromServer.length > 0 || attendanceProcedures.length > 0 || (Array.isArray(meta.procedures) && meta.procedures.length > 0);
+    const isStandaloneDiagnostics = (attendanceLabs.length + attendanceScans.length) > 0 && !hasConsultation && !hasMedication && !hasDiagnosis && !hasProcedure;
+    const diagnosticEnabled = storedDiagnostic || isStandaloneDiagnostics;
     setDiagnosticEligible(isStandaloneDiagnostics || currentClaim.typeOfService === 'DIA');
     setServiceFlags({
       // DIA is reserved for a laboratory-only claim: investigations, without diagnoses, procedures or medicines.
@@ -1438,7 +1441,7 @@ export default function EditNHISClaim() {
       ...(Array.isArray(meta.diagnoses) ? meta.diagnoses.map((d: any) => d.gdrgCode || '') : []),
     ];
     const investigationGDRGs = [
-      ...invFromServer.map((i: any) => i.gdrdTariff?.gdrgCode || i.gdrgTariff?.gdrgCode || i.code || ''),
+      ...invFromServer.map((i: any) => i.gdrgTariff?.gdrgCode || i.code || ''),
       ...(Array.isArray(meta.investigations) ? meta.investigations.map((i: any) => i.gdrgCode || '') : []),
     ];
     const derivedSpecialties = nhisSpecialtiesFor(diagnosticEnabled ? 'DIA' : serviceType, [currentClaim.principalGDRG, ...diagnosisGDRGs, ...investigationGDRGs]);
@@ -1590,13 +1593,12 @@ export default function EditNHISClaim() {
 
   const validateNHISClaim = () => {
     const errs: string[] = [];
-    if (!cccCode) errs.push('A five-digit Claim Check Code is required');
+    if (!/^\d{5}$/.test(cccCode)) errs.push('A five-digit Claim Check Code is required');
     if (serviceFlags.diagnostic) {
       if (!investigations.length) errs.push('A diagnostic claim needs at least one investigation');
       if (diagnoses.length) errs.push('A diagnostic claim must not contain diagnosis lines');
       if (procedures.length) errs.push('A diagnostic claim must not contain procedure lines');
       if (medicines.length) errs.push('A diagnostic claim must not contain medicine lines');
-      if (principalGDRG) errs.push('A diagnostic claim must not carry a principal G-DRG');
       if (visitDates.filter(Boolean).length !== 1) errs.push('A diagnostic claim must have exactly one visit date');
     } else {
       if (diagnoses.length === 0) errs.push('At least one diagnosis is required');
@@ -1885,7 +1887,9 @@ export default function EditNHISClaim() {
 
           <div className="space-y-5">
             <ClaimCard title="Dates Of Service">
-              {primaryServiceType === 'OPD' ? (
+              {serviceFlags.diagnostic ? (
+                <UField label="Visit Date" type="date" value={visitDates[0] || ''} onChange={v => updateVisitDate(0, v)} disabled={locked} />
+              ) : primaryServiceType === 'OPD' ? (
                 <div className="space-y-3">
                   {['1st Visit', '2nd Visit', '3rd Visit', '4th Visit'].map((label, idx) => (
                     <UField key={idx} label={idx === 0 ? label : ''} placeholder={label} type="date" value={visitDates[idx] || ''} onChange={v => updateVisitDate(idx, v)} disabled={locked} />
