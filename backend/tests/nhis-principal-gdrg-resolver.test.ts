@@ -578,6 +578,15 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(resolved.origin).toBe('procedure');
   });
 
+  it('does not extend the paediatric diarrhoea grouping beyond the exact A03.9 Annex C entry', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['A03.0', 'A03.1', 'A03.2', 'A03.3', 'A03.8']) {
+      expect(byIcd.get(icdCode)?.gdrgCodes, `${icdCode} adult-only MEDI23 link`).toEqual(['MEDI23A']);
+      expect(byIcd.get(icdCode)?.isPrimaryGdrg).toBe('MEDI23A');
+    }
+    expect(byIcd.get('A03.9')?.gdrgCodes).toContain('PAED31C');
+  });
+
   it('keeps the Annex C-confirmed diagnosis mappings exact and marked verified', () => {
     const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     const expected: Record<string, string[]> = {
