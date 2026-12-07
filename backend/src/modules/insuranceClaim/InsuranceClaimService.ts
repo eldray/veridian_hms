@@ -844,6 +844,9 @@ ${claimsXml}
     const medicines = claim.items.filter((item) => item.itemCategory === 'medicine');
     if (isDiagnostic) {
       if (!investigations.length) throw new ValidationError('A diagnostic (DIA) claim must contain at least one investigation.');
+      if (investigations.some((item) => !/^INVE(?:\\d{1,2}[A-Z]|\\d{3})$/.test(String(item.gdrgTariff?.gdrgCode ?? item.code ?? '').trim().toUpperCase()))) {
+        throw new ValidationError('NHIA rules 280 and 286: every diagnostic investigation must carry a valid full INVE G-DRG code.');
+      }
       if (diagnoses.length || procedures.length || medicines.length) {
         throw new ValidationError('A diagnostic (DIA) claim must not contain diagnosis, procedure or medicine lines.');
       }
