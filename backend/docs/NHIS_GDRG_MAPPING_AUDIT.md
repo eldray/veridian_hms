@@ -834,3 +834,26 @@ Do not automatically convert R73.0 to diabetes mellitus or another endocrine dia
 No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed.
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI02/MEDI04 and paediatric PAED02/PAED04 tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Legacy mapping verification — batch 5: meningitis and septicaemia (7 December 2026)
+
+This pass checked nine previously seed-eligible diagnosis records against the exact adult MEDI30 and paediatric PAED38 entries in Annex C.
+
+| ICD-10 | Existing mapping retained | Annex C basis |
+|---|---|---|
+| G00.9 | MEDI30A / PAED38C | The tables list G00 bacterial meningitis in both age bands. |
+| G00.1 | MEDI30A / PAED38C | Within the G00 bacterial meningitis category listed in both age bands. |
+| G00.2 | MEDI30A / PAED38C | Within the G00 bacterial meningitis category listed in both age bands. |
+| G00.3 | MEDI30A / PAED38C | Within the G00 bacterial meningitis category listed in both age bands. |
+| G03.9 | MEDI30A / PAED38C | Explicitly listed under both MEDI30 and PAED38. |
+| A87.9 | MEDI30A / PAED38C | A87 viral meningitis is listed in both age-band continuation rows. |
+| A40.9 | MEDI30A / PAED38C | A40 streptococcal septicaemia is listed in both age-band tables. |
+| A41.0 | MEDI30A / PAED38C | A41 other septicaemia is listed in both age-band tables. |
+| A41.9 | MEDI30A / PAED38C | Explicitly listed under both MEDI30 and PAED38. |
+
+The mapping arrays and primary selections are unchanged. The records now carry explicit `status: 'verified'` and evidence notes, and a regression test protects the verified status and age-band links. This is a mapping-evidence update only: no tariff amounts, procedure mappings, resolver rules, detention fallbacks or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI30 (printed pages 109–110), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED38 (printed pages 136–137), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
