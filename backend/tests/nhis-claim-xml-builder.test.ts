@@ -97,7 +97,7 @@ describe('NHIS claim XML itemization safeguards', () => {
   it('exports a diagnostic claim with INVE specialty and no principal G-DRG', () => {
     const claim = exportableClaim({
       typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '', mdcCode: 'INVE',
-      items: [{ itemCategory: 'investigation', code: 'INVE30E', description: 'Ultrasound', quantity: 1,
+      items: [{ itemCategory: 'investigation', code: 'INVE30E', description: 'Ultrasound', quantity: 1, clinician: 'LIC-001',
         serviceDate: new Date('2026-10-01T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE30E' } }],
     });
     const xml = builder.buildSingleClaimXml(claim, hospital);
