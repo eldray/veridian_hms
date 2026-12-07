@@ -1405,9 +1405,9 @@ ${claimsXml}
       const specialty = isDiagnostic ? 'INVE' : resolvedSpecialty;
       const serviceOutcome = nhisServiceOutcome(att.status, att.Admission?.dischargeStatus, att.clinicalOutcome);
 
-      // Supporting diagnoses and procedures remain informational lines. Investigation
-      // lines carry the configured NHIS tariff for the facility's internal claim valuation;
-      // the NHIA XML still submits their INVE codes as supporting claim entries.
+      // DIA claims submit each investigation as a full INVE G-DRG line. On OPD/IPD claims,
+      // investigations are part of the principal G-DRG bundle and must not be sent separately
+      // (NHIA rule 241). Keep their catalogue codes in the header for internal traceability.
       const otherDiagnoses = isDiagnostic ? [] : await tx.attendanceDiagnosis.findMany({
         where: { attendanceId: att.id, id: { not: pd!.id } },
         include: { Diagnosis: true },
@@ -1486,7 +1486,7 @@ ${claimsXml}
           diagnosisId: d.diagnosisId,
           gdrgTariffId: gdrgIdForDiagnosis(d.diagnosisId),
         })),
-        ...att.LabTest.map((l) => {
+        ...(isDiagnostic ? att.LabTest.map((l) => {
           const label = l.ServiceCatalog?.name ?? l.LabTestTemplate?.name ?? 'laboratory investigation';
           const amount = requiredNhisInvestigationPrice(l.ServiceCatalog, label);
           return {
@@ -1501,8 +1501,8 @@ ${claimsXml}
             labTestId: l.id,
             serviceCatalogId: l.serviceCatalogId ?? null,
           };
-        }),
-        ...att.Scan.map((s) => {
+        }) : []),
+        ...(isDiagnostic ? att.Scan.map((s) => {
           const label = s.ServiceCatalog?.name ?? s.ScanTemplate?.name ?? 'scan';
           const amount = requiredNhisInvestigationPrice(s.ServiceCatalog, label);
           return {
@@ -1517,7 +1517,7 @@ ${claimsXml}
             scanId: s.id,
             serviceCatalogId: s.serviceCatalogId ?? null,
           };
-        }),
+        }) : []),
         ...att.Procedure.map((p) => ({
           itemCategory: 'procedure',
           itemType: 'P',
@@ -1573,8 +1573,8 @@ ${claimsXml}
           preAuthNumber: authorizationNumbers.size ? Array.from(authorizationNumbers).join(',') : undefined,
           totalClaimAmount: Math.round(((tariff ? Number(tariff.nhiaTariff) : 0) + nhisMedicineClaimTotal + nhisInvestigationClaimTotal) * 100) / 100, status: 'draft', createdById: userId,
           diagnosisCodes: safeMap([pd?.Diagnosis?.icdCode], c => c),
-          labTestCodes: safeMap(att.LabTest, l => requiredNhisInvestigationCode(l.LabTestTemplate?.investigationCode ?? l.ServiceCatalog?.nhisServiceCode, l.ServiceCatalog?.name ?? l.LabTestTemplate?.name ?? 'laboratory investigation')),
-          scanCodes: safeMap(att.Scan, s => requiredNhisInvestigationCode(s.ScanTemplate?.investigationCode ?? s.ServiceCatalog?.nhisServiceCode, s.ServiceCatalog?.name ?? s.ScanTemplate?.name ?? 'scan')),
+          labTestCodes: safeMap(att.LabTest, l => l.LabTestTemplate?.investigationCode ?? l.ServiceCatalog?.nhisServiceCode),
+          scanCodes: safeMap(att.Scan, s => s.ScanTemplate?.investigationCode ?? s.ServiceCatalog?.nhisServiceCode),
           procedureCodes: [
             ...safeMap(att.Procedure, p => requiredNhisProcedureCode(p.ProcedureTemplate?.procedureCode ?? p.ServiceCatalog?.nhisServiceCode, p.ServiceCatalog?.name ?? p.ProcedureTemplate?.name ?? 'procedure')),
             ...familyPlanningZoomCodes,
