@@ -366,7 +366,7 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
     if (claim.diagnosis.length) add('diagnosis', 'A diagnostic (DIA) claim must not contain diagnosis lines.');
     if (claim.procedure.length) add('procedure', 'A diagnostic (DIA) claim must not contain procedures.');
     if (claim.medicine.length) add('medicine', 'A diagnostic (DIA) claim must not contain medicines.');
-    if (claim.principalGDRG) add('principalGDRG', 'A diagnostic (DIA) claim must not carry a principal outpatient or inpatient G-DRG.');
+    if (claim.principalGDRG || bundledGdrgCodes.length) add('principalGDRG', 'A diagnostic (DIA) claim must not carry a principal or outpatient/inpatient G-DRG line.');
   } else if (!claim.diagnosis.length) {
     add('diagnosis', 'The claim has no diagnosis line; every outpatient or inpatient claim needs at least one ICD-10 diagnosis.');
   }
