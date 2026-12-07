@@ -127,9 +127,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Typhoid / Paratyphoid → MEDI31A adult; PAED39C child
   { icdCode: 'A01.0', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists A01.0 under adult MEDI30 Systemic Infections and paediatric PAED38 Severe Infections; procedure tariffs remain linked only through completed procedures.', status: 'verified' },
-  { icdCode: 'A01.1', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists the A01 typhoid/paratyphoid family under adult MEDI30 and paediatric PAED38.', status: 'verified' },
-  { icdCode: 'A01.2', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists the A01 typhoid/paratyphoid family under adult MEDI30 and paediatric PAED38.', status: 'verified' },
-  { icdCode: 'A01.3', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists the A01 typhoid/paratyphoid family under adult MEDI30 and paediatric PAED38.', status: 'verified' },
+  { icdCode: 'A01.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: this subcode is not explicitly identified in the reviewed Annex C entries; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A01.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: this subcode is not explicitly identified in the reviewed Annex C entries; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A01.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: this subcode is not explicitly identified in the reviewed Annex C entries; retain general OPD fallback only.', status: 'provisional' },
 
   // Cholera → MEDI23A (diarrhoea/vomiting) adult; PAED31C child
   { icdCode: 'A00.9', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI23A' },
