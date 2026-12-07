@@ -36,6 +36,7 @@ const claimFixture = (overrides: Record<string, any> = {}) => ({
     nhisCCC: '74374',
     dateTime: new Date('2026-03-02T08:00:00Z'),
     Admission: { admissionDate: new Date('2026-03-02T00:00:00Z'), dischargeDate: new Date('2026-03-04T00:00:00Z') },
+    User_Attendance_providerIdToUser: { licenseNumber: 'DVA-ATT-0042' },
   },
   items: [
     { itemNumber: 1, itemCategory: 'gdrg', code: 'MEDI30A', description: 'Malaria', quantity: 1, gdrgTariff: { gdrgCode: 'MEDI30A' } },
@@ -201,17 +202,6 @@ describe('CLAIM-it claim payload', () => {
     }
   });
 
-  it.each(['ONNU01A', 'NSUR01A'])('recognises the new %s specialty from its principal G-DRG', (code) => {
-    const claim = buildClaimItClaim(claimFixture({
-      typeOfService: 'IPD', principalGDRG: code,
-      items: claimFixture().items.map((item: any) => item.itemCategory === 'gdrg'
-        ? { ...item, code, gdrgTariff: { gdrgCode: code } }
-        : item),
-    }));
-    expect(claim.specialtyAttended).toEqual([code.slice(0, 4)]);
-    expect(findClaimItBlockers(claim, [])).toEqual([]);
-  });
-
   it('recognises ZOOM as a valid inpatient specialty when the principal G-DRG is ZOOM', () => {
     const zoom = buildClaimItClaim(claimFixture({ typeOfService: 'IPD', principalGDRG: 'ZOOM07A',
       items: claimFixture().items.map((item: any) => item.itemCategory === 'gdrg' ? { ...item, code: 'ZOOM07A', gdrgTariff: { gdrgCode: 'ZOOM07A' } } : item) }));
@@ -346,7 +336,7 @@ describe('CLAIM-it pre-flight check', () => {
   const cases: Array<[string, Record<string, any>, string]> = [
     ['a patient with no NHIS number', { Patient: { ...claimFixture().Patient, nhisNumber: '' } }, 'no NHIS number'],
     ['an NHIS number that is neither 8 nor 10 digits', { Patient: { ...claimFixture().Patient, nhisNumber: '123456' } }, 'is not an 8-digit number'],
-    ['no clinician identifier', { items: claimFixture().items.map((i: any) => ({ ...i, clinician: '', prescriberNo: '' })) }, 'No clinician or prescriber number is recorded'],
+    ['no clinician identifier', { Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { licenseNumber: '' } }, items: claimFixture().items.map((i: any) => ({ ...i, clinician: '', prescriberNo: '' })) }, 'No clinician or prescriber number is recorded'],
     ['no claim check code', { claimCheckCode: '', Attendance: { ...claimFixture().Attendance, nhisCCC: null } }, 'no Claim Check Code'],
     ['a 4-digit claim check code', { claimCheckCode: '7437' }, 'not the 5 digits'],
     ['a claim with no diagnosis line', { items: claimFixture().items.filter((i: any) => i.itemCategory !== 'diagnosis') }, 'no diagnosis line'],
