@@ -754,7 +754,7 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'K70.1': ['MEDI24A', 'OPDC06A', 'OPDC06C'],
       'J90': ['ASUR03A', 'PSUR34C'],
       'K21.9': ['PSUR14C'],
-      'L23.9': ['MEDI31A', 'PAED26C', 'OPDC06A', 'OPDC06C'],
+      'L23.9': ['PAED26C', 'OPDC06A', 'OPDC06C'],
       'L30.9': ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'],
       'M25.5': ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'],
       'M25.6': ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'],
