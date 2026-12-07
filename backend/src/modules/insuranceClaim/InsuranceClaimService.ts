@@ -1060,7 +1060,17 @@ ${claimsXml}
         throw new ValidationError(`Attendance ${att.attendanceNumber} has no valid five-digit Claim Check Code (CCC). Generate or enter a five-digit NHIS CCC before creating the claim.`);
       }
       const pd = att.AttendanceDiagnosis[0];
-      if (!pd) throw new ValidationError(`Attendance ${att.attendanceNumber} has no primary diagnosis. Record a primary diagnosis before creating the NHIS claim.`);
+      const diagnosisCount = pd ? 1 : await tx.attendanceDiagnosis.count({ where: { attendanceId: att.id } });
+      const hasConsultation = att.ServiceRendered.some((row: any) =>
+        String(row.ServiceCatalog?.serviceType ?? '').toLowerCase() === 'consultation'
+      );
+      const hasDiagnosticWork = att.LabTest.length + att.Scan.length > 0;
+      const isDiagnostic = !pd && diagnosisCount === 0 && hasDiagnosticWork &&
+        att.Medication.length === 0 && att.Procedure.length === 0 &&
+        !(att.familyPlanningServices?.length) && !hasConsultation;
+      if (!pd && !isDiagnostic) {
+        throw new ValidationError(`Attendance ${att.attendanceNumber} has no primary diagnosis. Record a primary diagnosis before creating an OPD/IPD NHIS claim; a diagnosis-free claim is allowed only for a standalone investigation attendance.`);
+      }
 
       // Bill is optional for legacy or bill-less encounters, but when present its
       // patient and payer identity must agree with the attendance before the claim
@@ -1298,10 +1308,10 @@ ${claimsXml}
         effectiveFrom: { lte: servicePolicyDate },
         OR: [{ effectiveTo: null }, { effectiveTo: { gt: servicePolicyDate } }],
       };
-      const diagnosisLinks = await tx.gDRGTariffDiagnosis.findMany({
+      const diagnosisLinks = pd ? await tx.gDRGTariffDiagnosis.findMany({
         where: { diagnosisId: pd.diagnosisId, gdrgTariff: pricedOnServiceDate },
         include: { gdrgTariff: true },
-      });
+      }) : [];
       const procedureCatalogIds = Array.from(new Set(
         att.Procedure.map((p) => p.serviceCatalogId).filter((id): id is string => Boolean(id))
       ));
@@ -1344,7 +1354,7 @@ ${claimsXml}
         throw new ValidationError(`NHIS referral cannot be claimed because tariff ${referralZoomCode} is not configured and active for the service date.`);
       }
 
-      const principal = resolvePrincipalGdrg({
+      const principal = isDiagnostic ? null : resolvePrincipalGdrg({
         ...tariffContext,
         isSurgicalCase: att.attendanceType === 'surgery' || att.attendanceType === 'delivery',
         links: [
@@ -1370,7 +1380,8 @@ ${claimsXml}
         ],
         fallbacks: fallbackTariffs,
       });
-      const tariff = principal.tariff;
+      const tariff = principal?.tariff ?? null;
+      if (!isDiagnostic && !tariff) throw new ValidationError('No active NHIS G-DRG tariff could be resolved for this attendance.');
 
       // nextNHISClaimNumber() already returns "NHIS-<n>" - do not prefix it again
       const claimNumber = getCounterService().nextNHISClaimNumber();
@@ -1380,19 +1391,22 @@ ${claimsXml}
       // whatever family its G-DRG belongs to. A day case or an observation stay goes out as OPD
       // even though it held a bed, because that is how its ZOOM code is priced.
       const { typeOfAttendance: typeOfAtt, typeOfService: mappedService } = mapAttendanceToNHIS(att.attendanceType, !!att.Admission);
-      const typeOfService = caseType === 'zoom' ? 'OPD' : mappedService;
+      const typeOfService = isDiagnostic ? 'DIA' : caseType === 'zoom' ? 'OPD' : mappedService;
       const datesOfService = nhisDatesOfService(null, att, att.Admission, typeOfService);
       await this.assertOpdNotDatedInsideAnAdmission(tx, {
         patientId: att.patientId, attendanceId: att.id, typeOfService, datesOfService,
       });
-      const [specialty] = nhisSpecialtiesFor(typeOfService, [tariff.gdrgCode]);
+      const [resolvedSpecialty] = nhisSpecialtiesFor(typeOfService, isDiagnostic
+        ? [...att.LabTest.map((l: any) => l.LabTestTemplate?.investigationCode ?? l.ServiceCatalog?.nhisServiceCode ?? ''), ...att.Scan.map((s: any) => s.ScanTemplate?.investigationCode ?? s.ServiceCatalog?.nhisServiceCode ?? '')]
+        : [tariff?.gdrgCode]);
+      const specialty = isDiagnostic ? 'INVE' : resolvedSpecialty;
       const serviceOutcome = nhisServiceOutcome(att.status, att.Admission?.dischargeStatus, att.clinicalOutcome);
 
       // Supporting diagnoses and procedures remain informational lines. Investigation
       // lines carry the configured NHIS tariff for the facility's internal claim valuation;
       // the NHIA XML still submits their INVE codes as supporting claim entries.
-      const otherDiagnoses = await tx.attendanceDiagnosis.findMany({
-        where: { attendanceId: att.id, id: { not: pd.id } },
+      const otherDiagnoses = isDiagnostic ? [] : await tx.attendanceDiagnosis.findMany({
+        where: { attendanceId: att.id, id: { not: pd!.id } },
         include: { Diagnosis: true },
         orderBy: { date: 'asc' },
       });
@@ -1410,7 +1424,7 @@ ${claimsXml}
         origin: 'diagnosis' | 'procedure'
       ): string => {
         const own = links.filter((link) => gdrgBillsCase(link.gdrgTariff, tariffContext, origin));
-        return (own.find((link) => link.isPrimary) ?? own[0])?.gdrgTariff.id ?? tariff.id;
+        return (own.find((link) => link.isPrimary) ?? own[0])?.gdrgTariff.id ?? tariff?.id ?? '';
       };
       const gdrgIdForDiagnosis = (diagnosisId: string): string =>
         billableGdrgId(otherDiagnosisLinks.filter((link) => link.diagnosisId === diagnosisId), 'diagnosis');
@@ -1445,7 +1459,7 @@ ${claimsXml}
 
       const physicianLicense = String(att.User_Attendance_providerIdToUser?.licenseNumber ?? '').trim();
       const supportingItems: any[] = [
-        {
+        ...(pd ? [{
           itemCategory: 'diagnosis',
           itemType: 'D',
           code: pd.Diagnosis?.icdCode ?? '',
@@ -1455,8 +1469,8 @@ ${claimsXml}
           lineTotal: 0,
           serviceDate: pd.date,
           diagnosisId: pd.diagnosisId,
-          gdrgTariffId: tariff.id,
-        },
+          gdrgTariffId: tariff?.id,
+        }] : []),
         ...otherDiagnoses.map((d) => ({
           itemCategory: 'diagnosis',
           itemType: 'D',
@@ -1512,10 +1526,10 @@ ${claimsXml}
           serviceDate: p.performedAt ?? p.scheduledDate ?? att.dateTime,
           procedureId: p.id,
           serviceCatalogId: p.serviceCatalogId ?? null,
-          diagnosisId: pd.diagnosisId,
+          diagnosisId: pd?.diagnosisId,
           gdrgTariffId: p.serviceCatalogId
             ? billableGdrgId(procedureLinks.filter((link) => link.procedureId === p.serviceCatalogId), 'procedure')
-            : tariff.id,
+            : (tariff?.id ?? ''),
         })),
         ...(att.familyPlanningServices ?? []).flatMap((service: any) => {
           const code = familyPlanningZoomCode(service.method);
@@ -1529,7 +1543,7 @@ ${claimsXml}
             unitPrice: 0,
             lineTotal: 0,
             serviceDate: service.serviceDate ?? att.dateTime,
-            diagnosisId: pd.diagnosisId,
+            diagnosisId: pd?.diagnosisId,
             gdrgTariffId: linkedTariff.id,
           }] : [];
         }),
@@ -1542,7 +1556,7 @@ ${claimsXml}
           unitPrice: 0,
           lineTotal: 0,
           serviceDate: att.Admission?.dischargeDate ?? att.dateTime,
-          diagnosisId: pd.diagnosisId,
+          diagnosisId: pd?.diagnosisId,
           gdrgTariffId: (additionalZoomTariffByCode.get(referralZoomCode) as any).id,
         }] : []),
       ];
@@ -1554,8 +1568,8 @@ ${claimsXml}
         data: {
           claimNumber, billId: att.Bill?.id, patientId: att.patientId, attendanceId: att.id, insuranceProviderId: att.insuranceProviderId!,
           preAuthNumber: authorizationNumbers.size ? Array.from(authorizationNumbers).join(',') : undefined,
-          totalClaimAmount: Math.round((Number(tariff.nhiaTariff) + nhisMedicineClaimTotal + nhisInvestigationClaimTotal) * 100) / 100, status: 'draft', createdById: userId,
-          diagnosisCodes: safeMap([pd.Diagnosis?.icdCode], c => c),
+          totalClaimAmount: Math.round(((tariff ? Number(tariff.nhiaTariff) : 0) + nhisMedicineClaimTotal + nhisInvestigationClaimTotal) * 100) / 100, status: 'draft', createdById: userId,
+          diagnosisCodes: safeMap([pd?.Diagnosis?.icdCode], c => c),
           labTestCodes: safeMap(att.LabTest, l => requiredNhisInvestigationCode(l.LabTestTemplate?.investigationCode ?? l.ServiceCatalog?.nhisServiceCode, l.ServiceCatalog?.name ?? l.LabTestTemplate?.name ?? 'laboratory investigation')),
           scanCodes: safeMap(att.Scan, s => requiredNhisInvestigationCode(s.ScanTemplate?.investigationCode ?? s.ServiceCatalog?.nhisServiceCode, s.ServiceCatalog?.name ?? s.ScanTemplate?.name ?? 'scan')),
           procedureCodes: [
@@ -1565,15 +1579,15 @@ ${claimsXml}
           ],
           medicationCodes: safeMap(att.Medication, m => m.StockItem?.isNHISCovered ? m.StockItem?.drugCode : null),
           serviceCodes: safeMap(att.ServiceRendered, s => s.ServiceCatalog?.nhisServiceCode),
-          gdrgCodes: [tariff.gdrgCode], nhisServiceCodes: tariff.nhisServiceCode ? [tariff.nhisServiceCode] : [],
-          principalGDRG: tariff.gdrgCode, claimCheckCode: att.nhisCCC,
+          gdrgCodes: tariff ? [tariff.gdrgCode] : [], nhisServiceCodes: tariff?.nhisServiceCode ? [tariff.nhisServiceCode] : [],
+          principalGDRG: tariff?.gdrgCode ?? '', claimCheckCode: att.nhisCCC,
           typeOfService, serviceOutcome,
-          mdcCode: specialty, typeOfAttendance: typeOfAtt, datesOfService,
+          mdcCode: specialty, typeOfAttendance: isDiagnostic ? '' : typeOfAtt, datesOfService,
           metadata: att.referral?.referralType === 'outgoing' ? { referringFacility: att.referral.referredToFacility ?? '' } : undefined,
-          notes: `NHIS CCC: ${att.nhisCCC}, GDRG: ${tariff.gdrgCode}`,
+          notes: isDiagnostic ? `NHIS CCC: ${att.nhisCCC}, Diagnostic claim (INVE)` : `NHIS CCC: ${att.nhisCCC}, GDRG: ${tariff?.gdrgCode}`,
           items: {
             create: [
-              {
+              ...(tariff ? [{
                 itemCategory: 'gdrg',
                 itemType: 'GDRG',
                 code: tariff.gdrgCode,
@@ -1583,7 +1597,7 @@ ${claimsXml}
                 lineTotal: tariff.nhiaTariff,
                 serviceDate: servicePolicyDate,
                 gdrgTariffId: tariff.id
-              },
+              }] : []),
               ...supportingItems,
               ...nhisMedicineItems,
             ] .map((item, index) => ({
