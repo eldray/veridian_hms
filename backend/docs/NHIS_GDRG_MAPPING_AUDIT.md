@@ -266,3 +266,42 @@ Sources:
 - NHIA, Tariffs Operation Manual v22, Annex C, Adult Medicine (MEDI31), printed pages 110–111; Paediatrics (PAED39), printed page 137; Obstetrics and Gynaecology (OBGY09/OBGY12), printed pages 114–115: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA Downloads portal: https://www.nhis.gov.gh/downloads.
 - NHIA, “NHIA Begins Training on Revised Tariffs and DRG Application”, 21 November 2025: https://www.nhis.gov.gh/News/nhia-begins-training-on-revised-tariffs-and-drg-application--6010.
+
+
+## Annex C verification pass — provisional code review batch 3 (7 December 2026)
+
+This pass checked a further selected group of haematology, endocrine, cardiac, gastrointestinal, neonatal, ophthalmic, musculoskeletal/trauma, symptom and family-planning candidates against the relevant Annex C rows. No automatic diagnosis-to-inpatient mapping was promoted in this pass.
+
+### Exact-code findings and hold decisions
+
+- **Anaemia:** D64.9 and D63.8 were not promoted. MEDI06 lists D50.9, D50–D59 families and the named subcodes D51.9/D58.9; PAED06 lists D50.9, D50, D51, D52, D53 and D55, with continuation entries for D56–D59. The manual's listed anaemia codes do not establish D64.9 or D63.8 as exact matches.
+- **Cardiac rhythm:** I49 is listed under MEDI07 as other cardiac arrhythmias. I47.9 is a different ICD family and was not promoted on that basis.
+- **Gastrointestinal:** K27 (peptic ulcer) appears under the non-specific abdominal grouping; it does not establish K29.0 or K29.5 (gastritis) as exact matches. No K29 candidate was promoted.
+- **Neonatal:** PAED13 lists P22.0, P28.1 and P22. P28.9 is not an exact listed code and was not promoted. P70.4 was also not identified as an exact Annex C match in the neonatal rows reviewed.
+- **Musculoskeletal and soft tissue:** Annex C includes M79 as an indication for soft-tissue lumps under an excision/biopsy procedure group. That does not make M79.9 an automatic diagnosis-only surgical mapping: the documented lump and completed procedure must support the relevant procedure-origin G-DRG. M54.9 and S13.4/S16 were not identified as exact codes in the rows reviewed.
+- **Injury:** T14 appears as a broad injury indication in several surgical/procedure rows, and T14.3 is separately listed for sprain/strain. This does not justify assigning all T14 subcodes, including T14.9, to those surgical G-DRGs. The procedure-origin and completed-procedure requirement remains in force.
+- **Other reviewed candidates:** H33.2, E16.2, E78.0, E78.5, K11.7, K12.1, K76.8, R03.0, R09.8, R12, R23.8, R25, R32, R63.4, R63.5, Z30.0, Z30.4 and Z32.0 were not promoted from the Annex C rows checked. Family-planning ZOOM codes are service/procedure groupings; their existence does not establish a diagnosis-only mapping for these Z codes.
+
+The above are mapping-verification decisions only. They do not mean that a condition is excluded from the NHIS benefit package or that no claim can be made where a qualifying service/procedure is performed. No code was promoted solely because it shared a broad ICD family with a listed indication.
+
+### Provisional queue
+
+The source mapping file still contains **100 unique provisional ICD-10 entries**. This batch did not change that count. The seed continues to exclude provisional mappings from automatic claim resolution.
+
+### Repository tariff-data provenance check — 7 December 2026
+
+The current repository file `backend/src/data/gdrgTariffs.json` declares:
+- Source label: **August 2026 NHIS Service Tariffs — Private Primary Hospital (Level C), Catering Exclusive**.
+- Effective date: **2026-08-01**.
+- **444** G-DRG tariff records across 12 MDC prefixes.
+- **0 duplicate G-DRG codes**.
+
+This corrects any earlier description of the repository tariff data as merely the 2022 schedule. The NHIA public Downloads page currently exposes the Tariffs Operation Manual v22 and the Private Primary Care (Catering Exclusive) PDF, whose cover and introduction identify it as the 2022 Version 2.0 schedule effective 1 October 2022. NHIA's public announcement confirms a 50% service-tariff increase effective August 2026, but that announcement alone does not publish the full facility-specific 444-row schedule or validate every local amount.
+
+Therefore, retain the repository's August 2026 dataset as the current configured data source; do not overwrite it with the public 2022 PDF, apply a blanket 50% calculation, or infer unlisted tariff values. The facility should retain the approved August 2026 Level C catering-exclusive schedule/notification as the source-of-truth evidence for future amount reconciliation. Diagnosis grouping review continues to use Annex C v22 unless NHIA issues a replacement grouping manual.
+
+Sources:
+- NHIA Tariffs Operation Manual v22, Annex C, Adult Medicine (MEDI06–MEDI31), Paediatrics (PAED06/PAED13), Orthopaedics and other procedure groupings: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA Downloads page and Private Primary Care (Catering Exclusive) tariff booklet (2022 Version 2.0, effective 1 October 2022): https://nhis.gov.gh/downloads.
+- NHIA, “NHIA Starts Partial Implementation of Revised Service Tariffs”, 15 August 2026: https://www.nhis.gov.gh/News/nhia-starts-partial-implementation-of-revised-service-tariffs-6434.
+- Repository source data: `backend/src/data/gdrgTariffs.json` (metadata and structural count checked on 7 December 2026).
