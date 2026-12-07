@@ -543,3 +543,51 @@ These six records remain provisional and seed only the general OPD fallback code
 No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine MEDI23 (printed page 108) and Paediatrics PAED31 (printed page 135), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Annex C verification pass — genitourinary and obstetric diagnosis review batch 8 (7 December 2026)
+
+This pass reviewed provisional urinary and obstetric diagnoses against the exact diagnosis entries in NHIA Tariffs Operation Manual v22, Annex C. The relevant adult/paediatric localised-infection tables explicitly list N39.0; the OBGY tables separately list specific obstetric diagnoses under OBGY09 and other codes as indications for procedure-led groups. Similar clinical wording is not sufficient to extend a listed code to a different ICD-10 code.
+
+### Genitourinary diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| N30.9 | Cystitis, unspecified | The reviewed MEDI31/PAED39 lists include N39.0, not N30.9. | Retain provisional OPD fallback only |
+| N39.9 | Disorder of urinary system, unspecified | The reviewed MEDI31/PAED39 lists include N39.0, not N39.9. | Retain provisional OPD fallback only |
+| N39.0 | Urinary tract infection, site not specified | Explicitly listed under adult MEDI31 and paediatric PAED39. | Preserve existing age-dependent MEDI31A/PAED39C mapping |
+
+Do not infer that the specific N39.0 entry automatically includes N30.9 or N39.9. A clinician-recorded N39.0 remains the supported code where it accurately reflects the documented diagnosis.
+
+### Obstetric diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| O20.9 | Early pregnancy haemorrhage, unspecified | OBGY09 lists O20.0 (threatened abortion), not O20.9. | Retain OPDC02A only |
+| O98.6 | Protozoal disease complicating pregnancy | No exact O98.6 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O46.9 | Antepartum haemorrhage, unspecified | No exact O46.9 entry identified in OBGY09. | Retain OPDC02A only |
+| O42.9 | Premature rupture of membranes, unspecified | No exact O42.9 entry identified in OBGY09. | Retain OPDC02A only |
+| O86.0 | Infection of obstetric surgical wound | OBGY09 explicitly lists O86.1, not O86.0. | Retain provisional OPD/ANC fallback only |
+| O99.0 | Anaemia complicating pregnancy, childbirth and puerperium | No exact O99.0 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+| O23.9 | Genitourinary infection in pregnancy, unspecified | No exact O23.9 entry identified in OBGY09. O86.1 is a distinct code and must not be substituted. | Retain provisional OPD/ANC fallback only |
+| O99.8 | Other specified diseases and conditions complicating pregnancy | No exact O99.8 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+| O11 | Pre-existing hypertension with pre-eclampsia | OBGY09 lists O13; OBGY32 includes O10/O15 among caesarean-section indications. Neither establishes O11 as an OBGY09 diagnosis mapping. | Retain provisional OPD/ANC fallback only |
+| O41.0 | Oligohydramnios | No exact O41.0 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O36.5 | Poor fetal growth | No exact O36.5 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O47.9 | False labour, unspecified | No exact O47.9 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O70.9 | Perineal laceration during delivery, unspecified | No exact O70.9 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O91.2 | Non-purulent mastitis associated with puerperium | OBGY09 lists O92.7 (breast/lactation disorder associated with delivery), not O91.2. | Retain provisional OPD/ANC fallback only |
+| O92.2 | Other and unspecified disorders of breast associated with childbirth | OBGY09 lists O92.7, not O92.2. | Retain provisional OPD/ANC fallback only |
+| O99.2 | Endocrine/nutritional/metabolic disease complicating pregnancy | No exact O99.2 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+| O99.4 | Circulatory disease complicating pregnancy | No exact O99.4 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+| O98.4 | Viral hepatitis complicating pregnancy | No exact O98.4 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+
+The listed OBGY09 diagnoses remain available for their exact documented ICD codes, including O21, O12, O13, O26.9, O20.0, O22.8, O86.1, O24.9, O25, O30.9, O74.9, O85, O88.8, O89 and O92.7. Procedure-led OBGY groups must continue to depend on the actual completed procedure and the applicable indication; a diagnosis-only match must not manufacture a surgical tariff.
+
+All candidates above remain provisional unless already explicitly identified as verified. This is a diagnosis-to-G-DRG mapping decision, not a determination that the underlying conditions or clinically necessary ANC/obstetric care are excluded from NHIS benefits. No diagnosis should be altered to fit a tariff entry.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, MEDI31/PAED39 localised-infection tables and OBGY01–OBGY14 tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- Official NHIA manual search extracts: OBGY09 diagnosis list and page 114: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf#page=114.
