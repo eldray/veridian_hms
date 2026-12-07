@@ -96,6 +96,11 @@ describe('CLAIM-it claim payload', () => {
     expect(buildClaimItClaim(claimFixture()).dateOfService).toEqual(['2026-03-02', '2026-03-04']);
   });
 
+  it('requires a principal G-DRG for outpatient and inpatient claims', () => {
+    const claim = buildClaimItClaim(claimFixture({ principalGDRG: '' }));
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('exactly one principal G-DRG'))).toBe(true);
+  });
+
   it('recognises three-digit INVE investigation G-DRGs under the DIA specialty', () => {
     const raw = claimFixture({
       typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '',
