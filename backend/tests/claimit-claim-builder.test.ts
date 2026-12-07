@@ -140,7 +140,7 @@ describe('CLAIM-it claim payload', () => {
 
   it('recognises diagnostic claims under INVE and validates their investigation-only payload', () => {
     const raw = claimFixture({
-      typeOfService: 'DIA', principalGDRG: '',
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '',
       Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { licenseNumber: 'DVA-ATT-0042' } },
       items: [{ itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
         serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE09D' } }],
@@ -148,6 +148,11 @@ describe('CLAIM-it claim payload', () => {
     const claim = buildClaimItClaim(raw);
     expect(claim.specialtyAttended).toEqual(['INVE']);
     expect(findClaimItBlockers(claim, [])).toEqual([]);
+  });
+
+  it('rejects specialty codes that are outside the NHIA allowed list', () => {
+    const claim = { ...buildClaimItClaim(claimFixture()), specialtyAttended: ['BOGUS'] };
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('not in the NHIA e-claims allowed list'))).toBe(true);
   });
 
   it('rejects a diagnostic claim that reports a non-INVE specialty', () => {
