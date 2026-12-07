@@ -1168,3 +1168,30 @@ Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI02–MEDI03 (
 - 128 explicitly verified mappings.
 - 315 legacy mappings remain without an explicit verification status.
 - No mapping keys were added or removed; 13 existing records were corrected or explicitly verified.
+
+## Legacy mapping verification — batch 18: thyroid diagnosis age bands (7 December 2026)
+
+This pass reconciles selected thyroid diagnoses against NHIA Tariffs Operation Manual v2022, Annex C, adult MEDI01 and paediatric PAED01 (printed pages 103 and 130).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| E01.8 | MEDI01A only, plus standard OPD fallbacks | Adult MEDI01 explicitly lists E01.8. PAED01 does not list E01.8. |
+| E02 | OPDC06A / OPDC06C only; provisional | E02 is not listed in the reviewed MEDI01, MEDI04, PAED01 or PAED04 entries. |
+| E03.9 | MEDI01A / PAED01C | Both adult MEDI01 and paediatric PAED01 explicitly list E03.9. |
+| E03.1 | PAED01C only, plus standard OPD fallbacks | Paediatric PAED01 explicitly lists E03.1 congenital hypothyroidism; adult MEDI01 lists E03.9, not E03.1. |
+| E05.9 | MEDI01A / PAED01C | Both adult MEDI01 and paediatric PAED01 explicitly list E05.9. |
+| E05.0 | MEDI01A only, plus standard OPD fallbacks | Adult MEDI01 lists the E05 thyrotoxicosis/hyperthyroidism family. PAED01 lists E05.9 specifically, not E05.0. |
+
+Unsupported paediatric links were removed from E01.8 and E05.0; the unsupported adult MEDI01A link was removed from E03.1. E02 was removed from MEDI04/PAED04 and now remains provisional with general OPD fallbacks only. The five supported records are explicitly marked verified with exact age-band links. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage checks exact mapping arrays, primary selections, verification status and fallback-only seeding for all six records.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI01/04 (printed page 103) and paediatric PAED01/04 (printed page 130), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 18
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 169 provisional mappings.
+- 133 explicitly verified mappings.
+- 309 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; six existing records were corrected or explicitly verified.
