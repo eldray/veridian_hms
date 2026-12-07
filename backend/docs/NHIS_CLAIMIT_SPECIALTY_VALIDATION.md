@@ -40,7 +40,7 @@ The August 2026 revised tariff schedule index (Version 7, dated 25 September 202
 
 NHIA announced the revised tariff rollout in August 2026. The publicly listed XML interface document remains v8.6 and its rule 271 table predates these two MDCs. Until NHIA publishes a newer XML interface specification, this implementation accepts ONNU and NSUR in the 2026 specialty registry and G-DRG enum while retaining the published v8.6 validation rules for DIA/INVE and OPD/IPD structure.
 
-Facility eligibility is separate from specialty recognition. The current Fuo private-primary tariff file has no ONNU or NSUR tariff rows, so no claim can be priced under those MDCs at this facility unless an applicable, effective facility-level tariff is supplied. No ONNU/NSUR tariff amounts or G-DRG rows have been fabricated.
+Facility eligibility is separate from specialty recognition. Veridian defaults to PRIMARY. ONNU is rejected for primary facilities. NSUR is rejected unless the exact submitted NSUR G-DRG is explicitly whitelisted after NHIA confirmation. The frontend must mirror backend settings with `VITE_NHIS_FACILITY_LEVEL` and `VITE_NHIS_PRIMARY_NSUR_GDRG_CODES`; the backend uses `NHIS_FACILITY_LEVEL` and `NHIS_PRIMARY_NSUR_GDRG_CODES`. The current Fuo private-primary tariff file has no ONNU or NSUR tariff rows, so no such claim can be priced here. No ONNU/NSUR tariff amounts or G-DRG rows have been fabricated.
 
 ### Facility-level eligibility implemented in Veridian
 
