@@ -857,3 +857,21 @@ The mapping arrays and primary selections are unchanged. The records now carry e
 Sources:
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI30 (printed pages 109–110), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED38 (printed pages 136–137), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Legacy mapping correction — batch 6: HIV disease versus status/unspecified codes (7 December 2026)
+
+A review of the legacy HIV-related diagnosis links found two codes that had inherited MEDI38/PAED45 disease-group links without an exact Annex C indication:
+
+| ICD-10 | Previous links | Updated links | Annex C finding |
+|---|---|---|---|
+| B24 | MEDI38A / PAED45C / OPD fallbacks | OPDC06A / OPDC06C only; provisional | Annex C lists B20 and its specified B20.0–B20.9 HIV-disease subcodes under MEDI38 and PAED45, but does not list B24. |
+| Z21 | MEDI38A / PAED45C / OPD fallbacks | OPDC06A / OPDC06C only; provisional | Z21 is asymptomatic HIV status, not one of the B20 disease codes listed in Annex C. |
+
+The exact B20.0 mapping remains unchanged and is retained under MEDI38A / PAED45C. This correction does not assert that B24 or Z21 is clinically ineligible for NHIS benefits; it prevents an unsupported diagnosis-only inpatient grouping until NHIA confirms the correct treatment. The two records now remain provisional and seed only general OPD links.
+
+A regression test protects this distinction. No tariff amounts, procedure mappings, resolver logic, detention fallbacks or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI38, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED45 (printed pages 138–139), same official PDF.
