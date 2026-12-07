@@ -1165,6 +1165,6 @@ Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI02–MEDI03 (
 
 - 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
 - 168 provisional mappings.
-- 125 explicitly verified mappings.
-- 318 legacy mappings remain without an explicit verification status.
+- 128 explicitly verified mappings.
+- 315 legacy mappings remain without an explicit verification status.
 - No mapping keys were added or removed; 13 existing records were corrected or explicitly verified.
