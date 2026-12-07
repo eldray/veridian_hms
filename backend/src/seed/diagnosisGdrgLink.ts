@@ -272,7 +272,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Congenital heart disease
   { icdCode: 'Q24.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C', notes: 'Verified: Annex C explicitly lists Q24.9 under adult MEDI07 and paediatric PAED15.', status: 'verified' },
   { icdCode: 'Q21.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Q21.0 is not listed in the reviewed adult MEDI07 or paediatric PAED15 congenital-heart-disease entries; only Q24.9 is listed. Retain general OPD fallback only.', status: 'provisional' },
-  { icdCode: 'Q21.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Q21.1 is not listed in the reviewed adult MEDI07 or paediatric PAED15 congenital-heart-disease entries; only Q24.9 is listed. Retain general OPD fallback only.', status: 'provisional' }
+  { icdCode: 'Q21.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Q21.1 is not listed in the reviewed adult MEDI07 or paediatric PAED15 congenital-heart-disease entries; only Q24.9 is listed. Retain general OPD fallback only.', status: 'provisional' },
 
   // Stroke → MEDI14A adult; PAED22C child
   { icdCode: 'I64', gdrgCodes: ['MEDI14A', 'PAED22C'], isPrimaryGdrg: 'MEDI14A' },
