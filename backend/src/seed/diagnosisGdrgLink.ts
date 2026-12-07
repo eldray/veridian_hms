@@ -244,7 +244,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'E02', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
   { icdCode: 'E50.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: E50.9 is not listed in the reviewed adult MEDI05 or paediatric PAED05/PAED04 entries; do not infer a vitamin-deficiency grouping from neighbouring codes.', status: 'provisional' },
   { icdCode: 'E55.9', gdrgCodes: ['MEDI05A', 'PAED05C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI05A', notes: 'Annex C lists E55.9 vitamin D deficiency under both adult MEDI05 and paediatric PAED05; correct the prior MEDI04/PAED04 assignment.', status: 'verified' },
-  { icdCode: 'E54', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
+  { icdCode: 'E54', gdrgCodes: ['PAED05C'], isPrimaryGdrg: 'PAED05C', notes: 'Annex C lists E54 (scurvy) under paediatric PAED05; adult MEDI05 lists E43 and E55.9 only.', status: 'verified' },
   { icdCode: 'E52', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: E52 is not listed in the reviewed adult MEDI05 or paediatric PAED05/PAED04 entries; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
 
   // Hypertension → MEDI32A adult; PAED40C child
