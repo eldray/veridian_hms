@@ -466,6 +466,40 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
   });
 
 
+  it('corrects typhoid, tetanus and amoebiasis mappings to exact Annex C coverage', () => {
+    const expected: Record<string, { codes: string[]; primary: string; status: string }> = {
+      'A01.0': { codes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI30A', status: 'verified' },
+      'A01.1': { codes: ['MEDI30A', 'PAED38C'], primary: 'MEDI30A', status: 'verified' },
+      'A01.2': { codes: ['MEDI30A', 'PAED38C'], primary: 'MEDI30A', status: 'verified' },
+      'A01.3': { codes: ['MEDI30A', 'PAED38C'], primary: 'MEDI30A', status: 'verified' },
+      'A35': { codes: ['MEDI30A'], primary: 'MEDI30A', status: 'verified' },
+      'A06.0': { codes: ['MEDI23A'], primary: 'MEDI23A', status: 'verified' },
+      'A06.4': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+    };
+    for (const [icdCode, expectedMapping] of Object.entries(expected)) {
+      const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.gdrgCodes).toEqual(expectedMapping.codes);
+      expect(mapping?.isPrimaryGdrg).toBe(expectedMapping.primary);
+      expect(mapping?.status).toBe(expectedMapping.status);
+    }
+  });
+
+  it('keeps unsupported legacy infectious-disease candidates provisional and OPD-only', () => {
+    const candidates = [
+      'A39.0', 'A39.4', 'A37.0', 'A37.9', 'A36.9', 'B05.9', 'A95.9',
+      'A15.0', 'A15.1', 'A15.2', 'A15.3', 'A15.6', 'A16.2', 'A19.9',
+      'A04.5', 'A06.1', 'A07.1', 'A07.2', 'A08.4',
+    ];
+    for (const icdCode of candidates) {
+      const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} is provisional`).toBe('provisional');
+      expect(getSeedableDiagnosisGdrgCodes(mapping!), `ICD ${icdCode} seeds OPD only`)
+        .toEqual(['OPDC06A', 'OPDC06C']);
+    }
+  });
+
   it('uses the exact Annex C groups for polio, TB meningitis and neonatal tetanus', () => {
     const expected: Record<string, { codes: string[]; primary: string }> = {
       'A80.9': { codes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI11A' },
