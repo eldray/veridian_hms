@@ -495,3 +495,28 @@ The codes remain marked `status: 'provisional'`; no inpatient mapping was promot
 No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation pass.
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine and Paediatrics tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+## Annex C verification pass — tuberculosis diagnosis review batch 6 (7 December 2026)
+
+This pass checked the remaining provisional tuberculosis diagnosis codes against the relevant adult MEDI and paediatric PAED diagnosis groupings in NHIA Tariffs Operation Manual v22, Annex C. The review distinguishes diagnosis-specific groupings from procedure indications and from the separately listed TB meningitis code.
+
+| ICD-10 | Diagnosis | Finding | Outcome |
+|---|---|---|---|
+| A15.0 | Pulmonary TB, microscopy confirmed | No exact A15.0 diagnosis entry was identified in the reviewed Annex C adult/paediatric medical groupings. | Retain provisional OPDC06A/OPDC06C only |
+| A15.1 | Pulmonary TB, culture confirmed | No exact A15.1 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A15.2 | Pulmonary TB, histologically confirmed | No exact A15.2 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A15.3 | Pulmonary TB, bacteriologically unconfirmed | No exact A15.3 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A15.6 | Tuberculous pleurisy | No exact A15.6 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A16.2 | Pulmonary TB, not confirmed bacteriologically | No exact A16.2 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A19.9 | Miliary TB, unspecified | No exact A19.9 entry identified in the reviewed systemic/severe infection groupings. | Retain provisional OPDC06A/OPDC06C only |
+| A17.0 | Tuberculous meningitis | Kept separate: Annex C explicitly lists A17.0 under adult MEDI10 Non-Traumatic Coma and paediatric PAED18 Non-Traumatic Coma. | Preserve verified MEDI10A/PAED18C mapping |
+
+Do not infer a general TB inpatient grouping from the existence of the A17.0 meningitis mapping. Likewise, any surgical or diagnostic procedure tariff must be selected from its applicable completed-procedure mapping, not inferred from the TB diagnosis alone.
+
+The seven provisional records remain marked `status: 'provisional'` and seed only the general OPD fallback codes. This does not determine clinical eligibility for NHIS-covered TB care; it only withholds automatic inpatient G-DRG assignment without an exact Annex C basis.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine and Paediatrics tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
