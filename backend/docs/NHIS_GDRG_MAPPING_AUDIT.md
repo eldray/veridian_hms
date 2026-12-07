@@ -450,3 +450,27 @@ The same exact-code check also removed unsupported inherited localised-infection
 | J02.9 | MEDI31A / PAED39C | Explicitly listed as pharyngitis |
 
 The regression test now checks these exact codes alongside the pneumonia subcodes and bronchiolitis. These provisional records remain eligible for general OPD billing and are not auto-promoted to inpatient groupings.
+
+## Current reconciliation snapshot — 7 December 2026
+
+A fresh static count against the current main branch after the respiratory correction PR:
+
+- Diagnosis catalogue: **611 unique ICD-10 codes**.
+- Diagnosis mapping records: **610 active records**, with R99 intentionally excluded as brought-in-dead.
+- Duplicate active mapping keys: **0**.
+- Provisional mapping records: **143**. These remain restricted to the general OPD fallbacks by the seed resolver and are not promoted to automatic inpatient grouping.
+- The remaining active records are not all independently re-verified against Annex C; absence of the provisional flag must not be read as proof of a complete current-manual audit.
+
+The earlier catalogue totals and provisional counts above in this document are historical snapshots from prior audit passes. Use this dated snapshot as the current structural count.
+
+### B50.8 morbidity-reporting classification — deliberately unresolved
+
+The diagnosis catalogue currently describes B50.8 as “Other severe and complicated malaria due to Plasmodium falciparum” but assigns the GHS morbidity group uncomplicated_malaria_suspected. This is inconsistent with the ICD-10 meaning of B50.8 and needs correction before relying on that diagnosis in morbidity reports.
+
+However, it must **not** be silently changed to either severe_malaria_lab_confirmed or severe_malaria_non_lab_confirmed based on the ICD code alone. WHO ICD-10 defines B50.8 as other severe/complicated falciparum malaria; Ghana Health Service malaria guidance states that severe malaria diagnosis requires parasitological confirmation by microscopy or RDT. The current diagnosis record does not itself prove which test was performed or preserve its result. The reporting classification should therefore be reconciled against the actual encounter laboratory result and the applicable DHIMS2/GHS reporting instructions before changing the morbidity group.
+
+Until that rule is confirmed, leave the existing morbidity group unchanged and flag B50.8 for manual reporting review. Do not use the diagnosis code alone to manufacture a laboratory-confirmed status.
+
+Sources:
+- WHO ICD-10 B50: https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=B50
+- Ghana Health Service, Guidelines for Case Management of Malaria in Ghana, sections 2.2, 3.3 and 4.2: https://ghs.gov.gh/api/media/file/GUIDELINES_FOR_CASE_MANAGEMENT_OF_MALARIA.pdf
