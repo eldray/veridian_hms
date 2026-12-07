@@ -29,13 +29,26 @@ export const EntryBlock: React.FC<{
   </section>
 );
 
-export const NarrativeText: React.FC<{ text: string }> = ({ text }) => (
-  <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--text-primary)]">{text.trim()}</p>
+const formatClinicalValue = (value: unknown): string => {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(formatClinicalValue).filter((item) => item !== '—').join(', ') || '—';
+  if (typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>)
+      .filter(([, nested]) => nested !== null && nested !== undefined && nested !== '')
+      .map(([key, nested]) => `${key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase())}: ${formatClinicalValue(nested)}`)
+      .join(' · ') || '—';
+  }
+  return String(value);
+};
+
+export const NarrativeText: React.FC<{ text: unknown }> = ({ text }) => (
+  <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--text-primary)]">{formatClinicalValue(text)}</p>
 );
 
 export const ComplaintList: React.FC<{ value: string }> = ({ value }) => (
   <ul className="flex flex-wrap gap-1.5">
-    {value.split(',').map((item) => item.trim()).filter(Boolean).map((item, index) => (
+    {formatClinicalValue(value).split(',').map((item) => item.trim()).filter(Boolean).map((item, index) => (
       <li key={`${item}-${index}`}
         className="rounded-md bg-[var(--icon-cyan-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--icon-cyan-text)]">
         {item}
@@ -85,11 +98,11 @@ export const OdqDetails: React.FC<{ value: string }> = ({ value }) => {
 export const systemKey = (system: string) => system.toLowerCase().replace(/[^a-z]+/g, '_');
 
 /** Recorded systems as a two-column table, in the same order as the entry form. */
-export const SystemFindings: React.FC<{ systems: string[]; values: Record<string, string> }> = ({ systems, values }) => {
+export const SystemFindings: React.FC<{ systems: string[]; values: Record<string, unknown> }> = ({ systems, values }) => {
   const order = systems.map(systemKey);
   const labels = new Map(systems.map((system) => [systemKey(system), system]));
   const rows = Object.entries(values)
-    .filter(([, value]) => String(value || '').trim())
+    .filter(([, value]) => formatClinicalValue(value) !== '—')
     .sort(([a], [b]) => (order.indexOf(a) + 1 || order.length + 1) - (order.indexOf(b) + 1 || order.length + 1));
   return (
     <dl className="divide-y divide-[var(--border-color)] overflow-hidden rounded-md border border-[var(--border-color)]">
@@ -98,7 +111,7 @@ export const SystemFindings: React.FC<{ systems: string[]; values: Record<string
           <dt className="bg-[var(--bg-main)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
             {labels.get(key) || key.replace(/_/g, ' ')}
           </dt>
-          <dd className="whitespace-pre-wrap break-words px-2.5 py-1.5 text-xs leading-relaxed text-[var(--text-primary)]">{value}</dd>
+          <dd className="whitespace-pre-wrap break-words px-2.5 py-1.5 text-xs leading-relaxed text-[var(--text-primary)]">{formatClinicalValue(value)}</dd>
         </div>
       ))}
     </dl>
