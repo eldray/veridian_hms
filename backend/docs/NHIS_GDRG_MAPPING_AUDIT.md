@@ -1222,3 +1222,29 @@ Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI06 (printed p
 - 133 explicitly verified mappings.
 - 309 legacy mappings remain without an explicit verification status.
 - No mapping keys were added or removed; two provisional records had unsupported inpatient links removed.
+
+## Legacy mapping correction — batch 20: renal diagnosis specificity and dialysis status (7 December 2026)
+
+This pass compares renal diagnosis links with NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI19–MEDI21 (printed pages 107–108) and paediatric PAED27–PAED29 (printed pages 133–134).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| N00.9 | MEDI19A / PAED27C | N00 acute nephritic syndrome is listed under both adult MEDI19 and paediatric PAED27. |
+| N04.9 | MEDI19A / PAED27C | N04 nephrotic syndrome is listed under both adult MEDI19 and paediatric PAED27. |
+| N10 | MEDI19A only | Adult MEDI19 explicitly lists N10 acute tubulo-interstitial nephritis; paediatric PAED27 lists N00 and N04, not N10. |
+| N18.1–N18.5 | OPDC06A / OPDC06C only; provisional | These CKD stage subcodes are not listed in the reviewed MEDI19/20/21 or PAED27/28/29 diagnosis entries. Stage 5 alone does not establish dialysis. |
+| N17.9 | OPDC06A / OPDC06C only; provisional | Adult MEDI20 is renal failure without dialysis and MEDI21 is with dialysis; paediatric PAED29 is with dialysis. N17.9 alone does not establish which care pathway occurred. |
+
+The unsupported MEDI19/20/21 and PAED27/28/29 links were removed from N18.1–N18.5; those CKD-stage records now remain provisional with general OPD fallbacks only. N17.9 also remains provisional until dialysis status is documented, rather than automatically selecting a dialysis or non-dialysis tariff. N10 was corrected from general localised-infection groups to adult MEDI19 only. N00.9 and N04.9 retain verified adult and paediatric MEDI19/PAED27 links. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage checks exact renal links and ensures CKD stage or an unspecified acute renal failure code alone does not trigger a dialysis tariff.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI19–MEDI21 (printed pages 107–108) and paediatric PAED27–PAED29 (printed pages 133–134), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 20
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 175 provisional mappings.
+- 136 explicitly verified mappings.
+- 300 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; nine existing records were corrected or explicitly verified.
