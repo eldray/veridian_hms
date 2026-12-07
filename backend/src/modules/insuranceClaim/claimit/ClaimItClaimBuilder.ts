@@ -349,7 +349,7 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   if (claim.typeOfService === 'OPD') {
     const mismatchedProcedures = claim.procedure.map((entry) => entry.gdrgCode).filter((code) => {
       const specialty = gdrgSpecialty(code);
-      return specialty && specialty !== 'OPDC';
+      return specialty && specialty !== 'OPDC' && specialty !== 'ZOOM';
     });
     if (mismatchedProcedures.length) add('procedure', `An outpatient claim reports OPDC only — remove ${mismatchedProcedures.join(', ')} or make the encounter an inpatient admission.`);
   }
