@@ -94,6 +94,27 @@ describe('NHIS claim XML itemization safeguards', () => {
     expect(xml).not.toContain('GHA-123456789-0');
   });
 
+  it('exports a diagnostic claim with INVE specialty and no principal G-DRG', () => {
+    const claim = exportableClaim({
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '', mdcCode: 'INVE',
+      items: [{ itemCategory: 'investigation', code: 'INVE30E', description: 'Ultrasound', quantity: 1,
+        serviceDate: new Date('2026-10-01T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE30E' } }],
+    });
+    const xml = builder.buildSingleClaimXml(claim, hospital);
+    expect(xml).toContain('<mdcCode>INVE</mdcCode>');
+    expect(xml).toContain('<typeOfService>DIA</typeOfService>');
+    expect(xml).toContain('<gdrgCode>INVE30E</gdrgCode>');
+    expect(xml).not.toContain('<diagnoses>');
+  });
+
+  it('rejects investigations on outpatient claims', () => {
+    const claim = exportableClaim({
+      items: [...exportableClaim().items, { itemCategory: 'investigation', code: 'INVE30E',
+        serviceDate: new Date('2026-10-01T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE30E' } }],
+    });
+    expect(() => builder.buildSingleClaimXml(claim, hospital)).toThrow(/outpatient and inpatient claims must not specify investigations/);
+  });
+
   it('blocks export when the NHIS number is invalid', () => {
     const claim = exportableClaim({ Patient: { ...exportableClaim().Patient, nhisNumber: '1234' } });
     expect(() => builder.buildSingleClaimXml(claim, hospital)).toThrow(/NHIS membership number must contain 8 or 10 digits/);
