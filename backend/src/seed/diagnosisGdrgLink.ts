@@ -458,9 +458,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Cerebral palsy (already above in mental health)
   // Liver diseases → MEDI24A; PAED32C
-  { icdCode: 'K74.6', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'K70.9', gdrgCodes: ['MEDI24A', 'PAED32C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'K70.3', gdrgCodes: ['MEDI24A', 'PAED32C'], isPrimaryGdrg: 'MEDI24A' },
+  { icdCode: 'K74.6', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified: Annex C lists K74 (fibrosis and cirrhosis of liver) under both adult MEDI24 and paediatric PAED32.', status: 'verified' },
+  { icdCode: 'K70.9', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified: Annex C lists K70 alcoholic liver disease under adult MEDI24; PAED32 does not list K70. Remove the unsupported paediatric link.', status: 'verified' },
+  { icdCode: 'K70.3', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified at the K70 alcoholic liver disease family level under adult MEDI24; PAED32 does not list K70. Remove the unsupported paediatric link.', status: 'verified' },
   { icdCode: 'K76.0', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'K76.9', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
 
