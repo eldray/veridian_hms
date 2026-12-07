@@ -335,6 +335,7 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   // DIA claims carry investigation G-DRGs only; other claims use diagnosis/procedure and bundled G-DRGs.
   const usedCodes = Array.from(new Set([...(isDiagnostic ? diagnosticGdrgCodes(claim) : lineCodes), ...bundledGdrgCodes]));
   const allCodes = Array.from(new Set([...(isDiagnostic ? [] : [claim.principalGDRG]), ...usedCodes].filter(Boolean)));
+  if (!isDiagnostic && !claim.principalGDRG) add('principalGDRG', 'An outpatient or inpatient claim must specify exactly one principal G-DRG.');
   if (allCodes.length === 0) add(isDiagnostic ? 'investigation' : 'principalGDRG', isDiagnostic
     ? 'A diagnostic claim needs at least one INVE investigation G-DRG.'
     : 'The claim has no GDRG code, so there is nothing for CLAIM-it to price.');
