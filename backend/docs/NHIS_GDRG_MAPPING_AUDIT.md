@@ -1248,3 +1248,31 @@ Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI19–MEDI21 (
 - 136 explicitly verified mappings.
 - 300 legacy mappings remain without an explicit verification status.
 - No mapping keys were added or removed; nine existing records were corrected or explicitly verified.
+
+## Legacy mapping correction — batch 21: digestive diagnosis specificity and age bands (7 December 2026)
+
+This pass reconciles selected digestive diagnoses against NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI25–MEDI26 (printed page 108) and paediatric PAED33–PAED34 (printed page 135), plus section 3.6 (printed page 10) for the added adult dyspepsia and chronic-pancreatitis diagnoses.
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| K27.9 | MEDI26A / PAED34C | K27 peptic ulcer is explicitly listed in adult MEDI26 and paediatric PAED34. |
+| K25.9, K26.9 | OPDC06A / OPDC06C only; provisional | The reviewed entries list K27, not K25 gastric ulcer or K26 duodenal ulcer. Do not broaden the K27 entry to adjacent ulcer codes. |
+| K50.9, K51.9, K58 | MEDI25A only | Crohn disease, ulcerative colitis and irritable bowel syndrome are explicitly listed under adult MEDI25. They are not listed in paediatric PAED33. |
+| K86.1 | MEDI26A only | Section 3.6 explicitly adds chronic pancreatitis to adult MEDI26; no paediatric addition is stated. |
+| K85.9 | ASUR18A candidate retained; OPD fallbacks; provisional | The manual's MEDI26 addition is chronic pancreatitis, not acute pancreatitis. ASUR18A remains procedure-dependent and cannot be selected from diagnosis alone. |
+| K21.0, K29.0, K29.5 | OPDC06A / OPDC06C only; provisional | The manual lists dyspepsia, not reflux oesophagitis or gastritis. K21.9's paediatric PSUR14 entry is a procedure indication, not a medical diagnosis mapping. |
+| K76.0, K76.8, K76.9 | OPDC06A / OPDC06C only; provisional | These K76 subcodes are not listed in the reviewed adult MEDI24 or paediatric PAED32 diagnosis entries. |
+
+The existing incorrect MEDI25/PAED33 links were removed from K25.9, K26.9 and K27.9; K27.9 now uses the exact MEDI26/PAED34 pair. K50.9, K51.9 and K58 were corrected from MEDI26/PAED34 to adult MEDI25 only. K86.1 was corrected to adult MEDI26 only. K85.9 no longer receives a medical or paediatric non-specific abdominal grouping; its ASUR18A candidate is guarded by the resolver's procedure-origin requirement. K21.0 and gastritis K29 codes remain provisional OPD-only. Unlisted K76 subcodes no longer inherit the broad liver disease groups. No diagnosis is auto-added and no tariff value or procedure tariff is changed.
+
+Regression coverage checks all 14 exact mappings, provisional fallback behavior, and that K85.9 cannot select ASUR18A from a diagnosis link alone.
+
+Sources: NHIA, *Tariffs Operation Manual v2022*, section 3.6 (printed page 10); Annex C adult MEDI25–MEDI26 (printed page 108); paediatric PAED33–PAED34 (printed page 135). Official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 21
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 180 provisional mappings.
+- 141 explicitly verified mappings.
+- 290 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; 14 existing records were corrected or explicitly verified.

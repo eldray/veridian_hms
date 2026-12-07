@@ -461,8 +461,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K74.6', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified: Annex C lists K74 (fibrosis and cirrhosis of liver) under both adult MEDI24 and paediatric PAED32.', status: 'verified' },
   { icdCode: 'K70.9', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified: Annex C lists K70 alcoholic liver disease under adult MEDI24; PAED32 does not list K70. Remove the unsupported paediatric link.', status: 'verified' },
   { icdCode: 'K70.3', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified at the K70 alcoholic liver disease family level under adult MEDI24; PAED32 does not list K70. Remove the unsupported paediatric link.', status: 'verified' },
-  { icdCode: 'K76.0', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K76.9', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
+  { icdCode: 'K76.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: K76.0 fatty liver is not listed in the reviewed adult MEDI24 or paediatric PAED32 diagnosis entries. Do not infer a general liver-disease G-DRG from an unlisted K76 subcode.' },
+  { icdCode: 'K76.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: K76.9 unspecified liver disease is not listed in the reviewed adult MEDI24 or paediatric PAED32 diagnosis entries. Do not infer a general liver-disease G-DRG from an unlisted K76 subcode.' },
 
   // UTI → MEDI31A (localised); PAED39C
   { icdCode: 'N39.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
@@ -694,14 +694,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K80.2', gdrgCodes: ['ASUR17A'], isPrimaryGdrg: 'ASUR17A' },
 
   // Pancreatitis → ASUR18A adult; PSUR surgical child; MEDI for medical Mx
-  { icdCode: 'K85.9', gdrgCodes: ['ASUR18A', 'MEDI26A', 'PAED34C'], isPrimaryGdrg: 'MEDI26A' },
-  { icdCode: 'K86.1', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K85.9', gdrgCodes: ['ASUR18A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: the manual section 3.6 adds chronic pancreatitis, not acute K85 pancreatitis, to MEDI26. Retain ASUR18A only as a procedure-dependent surgical candidate; diagnosis alone must not select a surgical tariff.' },
+  { icdCode: 'K86.1', gdrgCodes: ['MEDI26A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', status: 'verified', notes: 'Verified adult link only: NHIA Tariffs Operation Manual v2022 section 3.6 adds chronic pancreatitis to adult MEDI26. No paediatric chronic-pancreatitis addition is stated.' },
 
   // GI bleeding → MEDI25A; PAED33C
   // K64.9 is seeded as haemorrhoids in diagnoses.json; do not also map it as GI bleeding.
-  { icdCode: 'K25.9', gdrgCodes: ['MEDI25A', 'PAED33C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K26.9', gdrgCodes: ['MEDI25A', 'PAED33C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K27.9', gdrgCodes: ['MEDI25A', 'PAED33C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K25.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: K25 gastric ulcer is not listed in the reviewed adult MEDI25/MEDI26 or paediatric PAED33/PAED34 entries. Do not broaden the manual K27 peptic-ulcer entry to K25 without NHIA confirmation.' },
+  { icdCode: 'K26.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: K26 duodenal ulcer is not listed in the reviewed adult MEDI25/MEDI26 or paediatric PAED33/PAED34 entries. Do not broaden the manual K27 peptic-ulcer entry to K26 without NHIA confirmation.' },
+  { icdCode: 'K27.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', status: 'verified', notes: 'Verified: Annex C explicitly lists K27 peptic ulcer under adult MEDI26 and paediatric PAED34.' },
 
   // Non-specific abdominal → MEDI26A; PAED34C
   { icdCode: 'R10.1', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
@@ -802,9 +802,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K56.6', gdrgCodes: ['ASUR10A', 'PSUR11C'], isPrimaryGdrg: 'ASUR10A' },
 
   // IBD / IBS / colitis → MEDI26A
-  { icdCode: 'K51.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K50.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K58', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K51.9', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', status: 'verified', notes: 'Verified adult link only: Annex C explicitly lists K51 ulcerative colitis under adult MEDI25. PAED33 does not list K51; no paediatric link is inferred.' },
+  { icdCode: 'K50.9', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', status: 'verified', notes: 'Verified adult link only: Annex C explicitly lists K50 Crohn disease under adult MEDI25. PAED33 does not list K50; no paediatric link is inferred.' },
+  { icdCode: 'K58', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', status: 'verified', notes: 'Verified adult link only: Annex C explicitly lists K58 irritable bowel syndrome under adult MEDI25. PAED33 does not list K58; no paediatric link is inferred.' },
   // Non-infective gastroenteritis/colitis (K52) is listed under MEDI26; no paediatric K52 link is listed in Annex C.
   { icdCode: 'K52.9', gdrgCodes: ['MEDI26A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified adult link: Annex C lists K52 (other non-infective gastroenteritis and colitis) under MEDI26. K52 is not listed in PAED34, so no paediatric link is seeded.', status: 'verified' },
 
@@ -836,9 +836,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'J93.1', gdrgCodes: ['ASUR03A', 'PSUR34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ASUR03A', notes: 'Verified at the J93 pneumothorax group level: Annex C lists J93.9 under ASUR03 thoracostomy/chest tube and PSUR34 for children; these surgical tariffs require the completed procedure.', status: 'verified' },
   { icdCode: 'J96.9', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A', notes: 'Respiratory group provisional; severity/pleural procedures may change group. Validate Annex C.', status: 'provisional' },
   { icdCode: 'K21.9', gdrgCodes: ['PSUR14C'], isPrimaryGdrg: 'PSUR14C', notes: 'Verified against NHIA Tariffs Operation Manual v22 Annex C: K21.9 (gastro-oesophageal reflux) is listed under PSUR14 paediatric thoracotomy and oesophageal surgery. Resolver requires a completed procedure before selecting this surgical tariff; no adult link is listed.', status: 'verified' },
-  { icdCode: 'K21.0', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
-  { icdCode: 'K29.0', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
-  { icdCode: 'K29.5', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
+  { icdCode: 'K21.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: K21.0 reflux oesophagitis is not listed as a diagnosis under MEDI26/PAED34. K21.9 appears only as a procedure indication under paediatric PSUR14; it does not establish an adult medical or paediatric diagnosis-only link.', status: 'provisional' },
+  { icdCode: 'K29.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: K29 gastritis is not an exact diagnosis listed under adult MEDI26 or paediatric PAED34. Do not treat gastritis as interchangeable with the manual-listed dyspepsia diagnosis K30.', status: 'provisional' },
+  { icdCode: 'K29.5', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: K29 gastritis is not an exact diagnosis listed under adult MEDI26 or paediatric PAED34. Do not treat gastritis as interchangeable with the manual-listed dyspepsia diagnosis K30.', status: 'provisional' },
   { icdCode: 'Z86.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'A04.7', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI23A', notes: 'Verified: Annex C lists A04.7 under MEDI23 and PAED31 (diarrhoea/vomiting).', status: 'verified' },
   { icdCode: 'A05.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
@@ -867,7 +867,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K30', gdrgCodes: ['MEDI26A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified adult link: Annex C explicitly lists K30 (dyspepsia) under MEDI26. No paediatric K30 link added.', status: 'verified' },
   { icdCode: 'K62.5', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', notes: 'Verified adult link: Annex C includes K62 (other diseases of anus and rectum) under MEDI25 gastrointestinal tract bleeding.', status: 'verified' },
   { icdCode: 'K70.1', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified adult link: Annex C lists K70 (alcoholic liver disease) under MEDI24. K70 is not listed in PAED32.', status: 'verified' },
-  { icdCode: 'K76.8', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Liver disease family; validate Annex C.', status: 'provisional' },
+  { icdCode: 'K76.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: K76.8 other specified liver diseases is not listed in the reviewed adult MEDI24 or paediatric PAED32 diagnosis entries. Do not infer a general liver-disease G-DRG from an unlisted K76 subcode.', status: 'provisional' },
   { icdCode: 'L23.9', gdrgCodes: ['MEDI31A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C lists L23.9 under MEDI31 (adult localised infections) and PAED26 (paediatric skin/subcutaneous diseases).', status: 'verified' },
   { icdCode: 'L30.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI18A', notes: 'Verified: Annex C lists L30.9 under MEDI18 and PAED26 (skin/subcutaneous diseases).', status: 'verified' },
   { icdCode: 'M25.5', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38 severe/systemic infections; not ORTH24.', status: 'verified' },
