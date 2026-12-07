@@ -86,12 +86,15 @@ export function findFacilitySpecialtyMismatch(
 ): string | null {
   const reported = Array.from(specialties).map((value) => String(value ?? '').trim().toUpperCase()).filter(Boolean);
   const codes = Array.from(gdrgCodes).map((value) => String(value ?? '').trim().toUpperCase()).filter(Boolean);
-  if (facilityLevel === 'PRIMARY' && reported.includes('ONNU')) {
+  const carriesONNU = reported.includes('ONNU') || codes.some((code) => code.startsWith('ONNU'));
+  const carriesNSUR = reported.includes('NSUR') || codes.some((code) => code.startsWith('NSUR'));
+  if (facilityLevel === 'PRIMARY' && carriesONNU) {
     return 'ONNU (Oncology and Nuclear Medicine) is not enabled for primary facilities. Confirm the facility accreditation level before billing this specialty.';
   }
-  if (facilityLevel === 'PRIMARY' && reported.includes('NSUR')) {
-    const unapproved = codes.filter((code) => code.startsWith('NSUR') && !NHIS_PRIMARY_NSUR_GDRG_CODES.has(code));
-    if (!codes.some((code) => code.startsWith('NSUR')) || unapproved.length) {
+  if (facilityLevel === 'PRIMARY' && carriesNSUR) {
+    const nsurCodes = codes.filter((code) => code.startsWith('NSUR'));
+    const unapproved = nsurCodes.filter((code) => !NHIS_PRIMARY_NSUR_GDRG_CODES.has(code));
+    if (!nsurCodes.length || unapproved.length) {
       return 'This primary facility is not yet configured for the submitted NSUR G-DRG. Add only NHIA-confirmed primary-level NSUR codes to NHIS_PRIMARY_NSUR_GDRG_CODES after verification.';
     }
   }
