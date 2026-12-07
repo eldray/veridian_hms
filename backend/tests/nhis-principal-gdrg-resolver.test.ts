@@ -511,9 +511,22 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
-  it('does not infer pneumonia or bronchiolitis groups from the exact J18.9 Annex C entry', () => {
+  it('does not infer inpatient infection groups from unsupported helminthic and Buruli-ulcer codes', () => {
     const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
-    for (const icdCode of ['J18.1', 'J18.0', 'J13', 'J21.9']) {
+    const provisionalCodes = ['B65.9', 'B72', 'B73', 'B74.9', 'A31.1'];
+    for (const icdCode of provisionalCodes) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} remains provisional`).toBe('provisional');
+      expect(mapping?.gdrgCodes, `ICD ${icdCode} retains only general OPD fallbacks`)
+        .toEqual(['OPDC06A', 'OPDC06C']);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+  });
+
+  it('keeps pneumonia subcodes exact and maps paediatric bronchiolitis to PAED30', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['J18.1', 'J18.0', 'J13']) {
       const mapping = byIcd.get(icdCode);
       expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
       expect(mapping?.status).toBe('provisional');
@@ -523,6 +536,11 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     const j189 = byIcd.get('J18.9');
     expect(j189?.gdrgCodes).toContain('MEDI31A');
     expect(j189?.gdrgCodes).toContain('PAED39C');
+
+    const bronchiolitis = byIcd.get('J21.9');
+    expect(bronchiolitis?.status).toBe('verified');
+    expect(bronchiolitis?.gdrgCodes).toEqual(['PAED30C', 'OPDC06A', 'OPDC06C']);
+    expect(getSeedableDiagnosisGdrgCodes(bronchiolitis!)).toEqual(['PAED30C', 'OPDC06A', 'OPDC06C']);
   });
 
   it('uses the exact Annex C groups for polio, TB meningitis and neonatal tetanus', () => {
