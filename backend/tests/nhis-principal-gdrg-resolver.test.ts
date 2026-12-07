@@ -32,7 +32,6 @@ const tariff = (
   isSurgical: tariffDataByCode.get(gdrgCode)?.isSurgical ?? false,
   ...overrides,
 });
-
 const row = (code: string, isPrimary = false, origin: ResolverLink['origin'] = 'diagnosis'): ResolverLink => ({
   tariff: tariff(code),
   isPrimary,
@@ -908,6 +907,16 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
         : [...expectation.codes, 'OPDC06A', 'OPDC06C'];
       expect(seedable).toEqual(expectedSeedable);
     }
+  });
+
+
+  it('maps unspecified stroke to adult MEDI14 and paediatric PAED18', () => {
+    const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === 'I64');
+    expect(mapping).toBeDefined();
+    expect(mapping?.status).toBe('verified');
+    expect(mapping?.gdrgCodes).toEqual(['MEDI14A', 'PAED18C']);
+    expect(mapping?.isPrimaryGdrg).toBe('MEDI14A');
+    expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['MEDI14A', 'PAED18C', 'OPDC06A', 'OPDC06C']);
   });
 
 });
