@@ -3,9 +3,13 @@ import { BaseService } from '../../shared/base/BaseService';
 import { ProformaInvoiceRepository } from './ProformaInvoiceRepository';
 import { NotFoundError, ValidationError } from '../../utils/errors';
 import { computeLineTax, loadTaxConfiguration, mergeTaxBreakdowns } from '../../utils/tax';
+import { calculateNHISMedicineAllocation, isPayerCovered, resolveConfiguredNHISTariff, resolveUnitPrice } from '../../utils/pricing';
 
 // ✅ Helper to safely convert Prisma Decimal objects to JS numbers for math
 const toNumber = (val: any): number => val ? parseFloat(val.toString()) : 0;
+const money2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
+// Prescribing levels NHIA recognises; billing uses the same list to decide a medicine is covered.
+const NHIS_PRESCRIBING_LEVELS = ['A', 'M', 'B1', 'B2', 'C', 'D', 'SM'];
 
 export class ProformaInvoiceService extends BaseService {
   private repository: ProformaInvoiceRepository;
@@ -28,7 +32,12 @@ export class ProformaInvoiceService extends BaseService {
 
   // ✅ FIXED: Safely parse Decimals before math
   private calculateTotals(items: any[], discount: number = 0) {
-    const subtotal = items.reduce((sum, item) => sum + (toNumber(item.unitPrice) * item.quantity), 0);
+    // The estimate total is what the client pays: for NHIS the covered share of a line is
+    // settled by the scheme, so it is left out of the subtotal (and the tax, which was already
+    // worked out on the client's share only).
+    const subtotal = items.reduce((sum, item) => sum + (item.patientResponsibility !== undefined
+      ? toNumber(item.patientResponsibility)
+      : toNumber(item.unitPrice) * item.quantity), 0);
     // Line tax is already component-resolved (VAT + levies), so the invoice total
     // is the sum of the stored amounts rather than a fresh percentage calculation.
     const taxAmount = items.reduce((sum, item) => sum + toNumber(item.vatAmount), 0);
@@ -46,38 +55,80 @@ export class ProformaInvoiceService extends BaseService {
     return toNumber(row[byBasis[basis] || 'cashPrice']);
   }
 
-  async create(data: any, userId: string) {
-    this.logInfo('Creating proforma invoice', { patientId: data.patientId });
+  /**
+   * Prices every line of an estimate. For NHIS lines linked to the catalog, coverage is decided
+   * here with the same rules billing uses, so an estimate shows what NHIS covers and what the
+   * client actually pays instead of quoting the full tariff as the client's cost:
+   *  - a covered service is priced at the NHIS tariff, covered 100% by the scheme;
+   *  - a covered medicine follows its NHIS payer rule (coverage, prescribing level, tariff);
+   *  - anything not covered falls back to the cash price and is fully the client's to pay.
+   */
+  private async processItems(items: any[], taxConfig: any) {
+    const processedItems: any[] = [];
+    const lineTaxes: any[] = [];
+    const now = new Date();
+    let nhisProviderId: string | null | undefined;
 
-    // A quote can stand on its own for a walk-in client who is not registered yet,
-    // so the patient is only checked when one is attached.
-    if (data.patientId && !(await this.prisma.patient.findUnique({ where: { id: data.patientId } }))) throw new NotFoundError('Patient not found');
-    if (data.attendanceId && !(await this.prisma.attendance.findUnique({ where: { id: data.attendanceId } }))) throw new NotFoundError('Attendance not found');
-    if (data.admissionId && !(await this.prisma.admission.findUnique({ where: { id: data.admissionId } }))) throw new NotFoundError('Admission not found');
-    if (data.corporateAccountId && !(await this.prisma.corporateAccount.findUnique({ where: { id: data.corporateAccountId } }))) throw new NotFoundError('Corporate account not found');
-
-    const processedItems = [];
-    const taxConfig = await loadTaxConfiguration(this.prisma);
-    const lineTaxes = [];
-    for (const item of data.items) {
+    for (const item of items) {
       let pricing: any = null;
+      let nhisCoveredPerUnit: number | null = null; // set only when coverage was decided for this line
+
       if (item.serviceCatalogId) {
-        const service = await this.prisma.serviceCatalog.findUnique({
-          where: { id: item.serviceCatalogId },
-          include: { pricing: { where: { isActive: true }, take: 1, orderBy: { effectiveDate: 'desc' } } } // ✅ FIXED: 1-to-N pricing
-        });
+        const isNhisLine = item.pricingBasis === 'nhis';
+        if (isNhisLine && nhisProviderId === undefined) {
+          nhisProviderId = (await this.prisma.insuranceProvider.findFirst({ where: { type: 'nhis', isActive: true }, select: { id: true } }))?.id ?? null;
+        }
+        const pricingWhere: any = isNhisLine
+          ? { isActive: true, effectiveDate: { lte: now }, OR: [{ expiryDate: null }, { expiryDate: { gt: now } }] }
+          : { isActive: true };
+        const include: any = { pricing: { where: pricingWhere, take: 1, orderBy: { effectiveDate: 'desc' } } }; // 1-to-N pricing
+        if (isNhisLine) include.StockItem = { include: { payerRules: { where: { insuranceProviderId: nhisProviderId ?? '' }, take: 1 } } };
+
+        const service: any = await this.prisma.serviceCatalog.findUnique({ where: { id: item.serviceCatalogId }, include });
         if (!service) throw new NotFoundError(`Service catalog item not found: ${item.serviceCatalogId}`);
         pricing = Array.isArray(service.pricing) ? service.pricing[0] : service.pricing;
 
-        if (item.unitPrice === undefined || item.unitPrice === null || item.unitPrice === '') {
+        if (isNhisLine && pricing) {
+          if (service.stockItemId) {
+            const cashPrice = toNumber(pricing.cashPrice);
+            if (!(cashPrice > 0)) throw new ValidationError(`No valid active cash price is configured for medicine: ${service.name}`);
+            const rule = service.StockItem?.payerRules?.[0];
+            const tariff = resolveConfiguredNHISTariff(rule?.tariffPrice, pricing.nhisPrice);
+            const inWindow = !!rule && (!rule.effectiveFrom || rule.effectiveFrom <= now) && (!rule.effectiveTo || rule.effectiveTo >= now);
+            const covered = !!rule && rule.isCovered === true && inWindow && tariff !== null &&
+              NHIS_PRESCRIBING_LEVELS.includes(String(rule.prescribingLevel ?? '').trim().toUpperCase());
+            let allocation;
+            try {
+              allocation = calculateNHISMedicineAllocation({
+                cashPrice, nhisTariff: tariff ?? 0, covered,
+                copaymentMode: rule?.copaymentMode,
+                copaymentAmount: rule?.copaymentAmount == null ? null : Number(rule.copaymentAmount),
+                copaymentPercentage: rule?.copaymentPercentage ?? null,
+              });
+            } catch (e: any) {
+              throw new ValidationError(`${service.name}: ${e?.message || 'NHIS medicine coverage is not configured correctly'}`);
+            }
+            item.unitPrice = money2(allocation.nhisCoveredAmount + allocation.patientPayableAmount);
+            nhisCoveredPerUnit = allocation.nhisCoveredAmount;
+          } else {
+            const opts = { isNHISCovered: service.isNHISCovered };
+            item.unitPrice = resolveUnitPrice(pricing, 'nhis', opts);
+            nhisCoveredPerUnit = isPayerCovered(pricing, 'nhis', opts) ? item.unitPrice : 0;
+          }
+        } else if (item.unitPrice === undefined || item.unitPrice === null || item.unitPrice === '') {
           item.unitPrice = this.tierPrice(service.pricing, item.pricingBasis);
         }
       }
 
       const unitPrice = toNumber(item.unitPrice);
       const totalPrice = unitPrice * item.quantity;
-      const insuranceCoverage = toNumber(item.insuranceCoverage) || 0;
-      const patientResponsibility = item.isInsuranceCovered ? totalPrice - insuranceCoverage : totalPrice;
+      let isInsuranceCovered = !!item.isInsuranceCovered;
+      let insuranceCoverage = toNumber(item.insuranceCoverage) || 0;
+      if (nhisCoveredPerUnit !== null) {
+        insuranceCoverage = money2(Math.min(totalPrice, nhisCoveredPerUnit * item.quantity));
+        isInsuranceCovered = insuranceCoverage > 0;
+      }
+      const patientResponsibility = isInsuranceCovered ? money2(totalPrice - insuranceCoverage) : totalPrice;
 
       // Tax is derived from the catalog, never trusted from the browser. Custom lines
       // (no catalog link) stay exempt unless the caller supplies an explicit rate.
@@ -99,9 +150,26 @@ export class ProformaInvoiceService extends BaseService {
         vatAmount: lineTax.total,
         taxBreakdown: lineTax.total > 0 ? lineTax : undefined,
         totalPrice,
+        isInsuranceCovered,
+        insuranceCoverage,
         patientResponsibility,
       });
     }
+    return { processedItems, lineTaxes };
+  }
+
+  async create(data: any, userId: string) {
+    this.logInfo('Creating proforma invoice', { patientId: data.patientId });
+
+    // A quote can stand on its own for a walk-in client who is not registered yet,
+    // so the patient is only checked when one is attached.
+    if (data.patientId && !(await this.prisma.patient.findUnique({ where: { id: data.patientId } }))) throw new NotFoundError('Patient not found');
+    if (data.attendanceId && !(await this.prisma.attendance.findUnique({ where: { id: data.attendanceId } }))) throw new NotFoundError('Attendance not found');
+    if (data.admissionId && !(await this.prisma.admission.findUnique({ where: { id: data.admissionId } }))) throw new NotFoundError('Admission not found');
+    if (data.corporateAccountId && !(await this.prisma.corporateAccount.findUnique({ where: { id: data.corporateAccountId } }))) throw new NotFoundError('Corporate account not found');
+
+    const taxConfig = await loadTaxConfiguration(this.prisma);
+    const { processedItems, lineTaxes } = await this.processItems(data.items, taxConfig);
 
     const { subtotal, taxAmount, totalAmount } = this.calculateTotals(processedItems, data.discount || 0);
     const taxBreakdown = mergeTaxBreakdowns(lineTaxes, processedItems[0]?.pricingBasis || 'cash');
@@ -143,45 +211,7 @@ export class ProformaInvoiceService extends BaseService {
     if (Array.isArray(data.items)) {
       if (data.items.length === 0) throw new ValidationError('At least one proforma invoice item is required');
       const taxConfig = await loadTaxConfiguration(this.prisma);
-      const processedItems = [];
-      const lineTaxes = [];
-      for (const item of data.items) {
-        let pricing: any = null;
-        if (item.serviceCatalogId) {
-          const service = await this.prisma.serviceCatalog.findUnique({
-            where: { id: item.serviceCatalogId },
-            include: { pricing: { where: { isActive: true }, take: 1, orderBy: { effectiveDate: 'desc' } } }
-          });
-          if (!service) throw new NotFoundError(`Service catalog item not found: ${item.serviceCatalogId}`);
-          pricing = Array.isArray(service.pricing) ? service.pricing[0] : service.pricing;
-          if (item.unitPrice === undefined || item.unitPrice === null || item.unitPrice === '') {
-            item.unitPrice = this.tierPrice(service.pricing, item.pricingBasis);
-          }
-        }
-        const unitPrice = toNumber(item.unitPrice);
-        const totalPrice = unitPrice * item.quantity;
-        const insuranceCoverage = toNumber(item.insuranceCoverage) || 0;
-        const patientResponsibility = item.isInsuranceCovered ? totalPrice - insuranceCoverage : totalPrice;
-        const lineTax = computeLineTax(
-          patientResponsibility,
-          {
-            isTaxable: pricing ? pricing.isTaxable === true : item.isTaxable === true,
-            overrideRate: pricing ? pricing.vatRate ?? 0 : item.vatRate ?? 0,
-          },
-          taxConfig,
-          item.pricingBasis || 'cash',
-        );
-        if (lineTax.total > 0) lineTaxes.push(lineTax);
-        processedItems.push({
-          ...item,
-          unitPrice,
-          vatRate: lineTax.effectiveRate,
-          vatAmount: lineTax.total,
-          taxBreakdown: lineTax.total > 0 ? lineTax : undefined,
-          totalPrice,
-          patientResponsibility,
-        });
-      }
+      const { processedItems, lineTaxes } = await this.processItems(data.items, taxConfig);
       const { subtotal, taxAmount, totalAmount } = this.calculateTotals(processedItems, data.discount || existing.discount);
       const taxBreakdown = mergeTaxBreakdowns(lineTaxes, processedItems[0]?.pricingBasis || 'cash');
       updateData = { ...updateData, subtotal, taxAmount, taxBreakdown: taxBreakdown ?? Prisma.DbNull, totalAmount, items: processedItems };

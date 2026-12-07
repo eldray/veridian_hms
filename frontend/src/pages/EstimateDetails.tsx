@@ -20,7 +20,7 @@ import {
   Pencil, Trash2, MapPin, Phone, Mail, Building2, X,
 } from 'lucide-react';
 import {
-  Badge, Button, humanStatus, PageHeader, statusTone,
+  Badge, Button, humanStatus, PageHeader, Segmented, statusTone,
 } from '../components/ui';
 
 const estimateBadgeTone = (status: EstimateStatus) =>
@@ -39,12 +39,23 @@ export default function EstimateDetails() {
     sendEstimate, acceptEstimate, rejectEstimate, removeEstimate,
   } = useEstimatesStore();
   const [busy, setBusy] = useState(false);
+  const [itemFilter, setItemFilter] = useState<'all' | 'client' | 'covered'>('all');
 
   useEffect(() => {
     if (id) loadEstimate(id).catch((e: any) => toastError('Load failed', e?.response?.data?.message || e.message));
   }, [id]);
 
   const fmt = (n: any) => Number(n || 0).toFixed(2);
+  // NHIS lines the scheme fully covers cost the client nothing. They are listed apart so they are
+  // not read as money to pay; co-pay and cash lines stay in the client's table.
+  const allItems: any[] = est?.items || [];
+  const isFullyCovered = (it: any) => Boolean(it.isInsuranceCovered) && Number(it.insuranceCoverage || 0) > 0 && Number(it.patientResponsibility || 0) <= 0.01;
+  const coveredItems = allItems.filter(isFullyCovered);
+  const clientItems = allItems.filter((it) => !isFullyCovered(it));
+  const coveredTotal = allItems.reduce((sum, it) => sum + Number(it.insuranceCoverage || 0), 0);
+  const hasCoverage = coveredItems.length > 0;
+  const showClient = !hasCoverage || itemFilter !== 'covered';
+  const showCovered = hasCoverage && itemFilter !== 'client';
   const run = async (fn: () => Promise<any>, ok: string) => {
     setBusy(true);
     try { await fn(); success(ok); }
@@ -162,6 +173,13 @@ export default function EstimateDetails() {
             </div>
           </div>
 
+          {hasCoverage && (
+            <div className="mb-3 flex justify-end print:hidden">
+              <Segmented aria-label="Estimate lines" accent="cyan" value={itemFilter} onChange={setItemFilter}
+                options={[{ value: 'all', label: 'All' }, { value: 'client', label: 'Client pays' }, { value: 'covered', label: 'Covered by NHIS' }]} />
+            </div>
+          )}
+
           {/* Line items — tall rows, generous padding */}
           <div className="overflow-x-auto rounded-lg border border-[var(--border-color)]"><table className="w-full min-w-[760px] text-sm">
             <thead>
@@ -175,21 +193,50 @@ export default function EstimateDetails() {
               </tr>
             </thead>
             <tbody>
-              {(est.items || []).map((it) => (
+              {(showClient ? clientItems : []).map((it) => (
                 <tr key={it.id} className="border-b border-[var(--border-color)]">
                   <td className="px-3 py-3.5 font-mono text-[13px]">{it.serviceCatalog?.code || '—'}</td>
                   <td className="px-3 py-3.5 font-medium">{it.description}</td>
                   <td className="px-3 py-3.5 text-center">{it.quantity}</td>
                   <td className="px-3 py-3.5 text-right">GHS {fmt(it.unitPrice)}</td>
                   <td className="px-3 py-3.5 text-right">GHS {fmt(it.vatAmount)}</td>
-                  <td className="px-3 py-3.5 text-right font-semibold">GHS {fmt(it.totalPrice)}</td>
+                  <td className="px-3 py-3.5 text-right font-semibold">GHS {fmt(it.isInsuranceCovered ? it.patientResponsibility : it.totalPrice)}{it.isInsuranceCovered && Number(it.insuranceCoverage || 0) > 0 && (<span className="block text-[11px] font-normal text-[var(--text-tertiary)]">NHIS covers GHS {fmt(it.insuranceCoverage)}</span>)}</td>
                 </tr>
               ))}
-              {(!est.items || est.items.length === 0) && (
+              {allItems.length === 0 && (
                 <tr><td colSpan={6} className="px-3 py-8 text-center text-[var(--text-tertiary)]">No line items</td></tr>
+              )}
+              {allItems.length > 0 && showClient && clientItems.length === 0 && (
+                <tr><td colSpan={6} className="px-3 py-8 text-center text-[var(--text-tertiary)]">Nothing for the client to pay — every service is covered by NHIS</td></tr>
               )}
             </tbody>
           </table></div>
+
+          {showCovered && (
+            <div className="mt-6">
+              <p className="mb-2 text-sm font-semibold">Covered by NHIS <span className="font-normal text-[var(--text-secondary)]">— no charge to the client</span></p>
+              <div className="overflow-x-auto rounded-lg border border-[var(--border-color)]"><table className="w-full min-w-[640px] text-sm">
+                <thead><tr className="bg-[var(--bg-main)]">
+                  <th className="text-left font-semibold px-3 py-2.5 border-b-2 border-[var(--border-color)]">Code</th>
+                  <th className="text-left font-semibold px-3 py-2.5 border-b-2 border-[var(--border-color)]">Description</th>
+                  <th className="text-center font-semibold px-3 py-2.5 border-b-2 border-[var(--border-color)]">Qty</th>
+                  <th className="text-right font-semibold px-3 py-2.5 border-b-2 border-[var(--border-color)]">NHIS tariff (GHS)</th>
+                  <th className="text-right font-semibold px-3 py-2.5 border-b-2 border-[var(--border-color)]">Client pays</th>
+                </tr></thead>
+                <tbody>
+                  {coveredItems.map((it) => (
+                    <tr key={it.id} className="border-b border-[var(--border-color)] text-[var(--text-secondary)]">
+                      <td className="px-3 py-2.5 font-mono text-[13px]">{it.serviceCatalog?.code || '—'}</td>
+                      <td className="px-3 py-2.5">{it.description}</td>
+                      <td className="px-3 py-2.5 text-center">{it.quantity}</td>
+                      <td className="px-3 py-2.5 text-right">GHS {fmt(it.totalPrice)}</td>
+                      <td className="px-3 py-2.5 text-right font-semibold text-[var(--icon-green-text)]">GHS 0.00</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table></div>
+            </div>
+          )}
 
           {/* Totals + notes — pushed down the page like a real invoice */}
           <div className="flex flex-col sm:flex-row sm:justify-between gap-5 sm:gap-8 mt-8 flex-1">
@@ -200,7 +247,8 @@ export default function EstimateDetails() {
             </div>
             <table className="text-sm w-full sm:w-[340px] sm:shrink-0 h-fit">
               <tbody>
-                <tr><td className="py-1.5 text-right text-[var(--text-secondary)]">Subtotal</td><td className="py-1.5 text-right pl-4">GHS {fmt(est.subtotal)}</td></tr>
+                {hasCoverage && (<tr><td className="py-1.5 text-right text-[var(--text-tertiary)]">Covered by NHIS (not charged)</td><td className="py-1.5 text-right pl-4 text-[var(--text-tertiary)]">GHS {fmt(coveredTotal)}</td></tr>)}
+                <tr><td className="py-1.5 text-right text-[var(--text-secondary)]">{hasCoverage ? 'Subtotal (client pays)' : 'Subtotal'}</td><td className="py-1.5 text-right pl-4">GHS {fmt(est.subtotal)}</td></tr>
                 <tr><td className="py-1.5 text-right text-[var(--text-secondary)]">Discount</td><td className="py-1.5 text-right pl-4">- GHS {fmt(est.discount)}</td></tr>
                 <tr><td className="py-1.5 text-right text-[var(--text-secondary)]">VAT &amp; levies</td><td className="py-1.5 text-right pl-4">GHS {fmt(est.taxAmount)}</td></tr>
                 <tr><td className="py-2.5 text-right font-bold text-[17px] border-t-2 border-[var(--text-primary)]">Total (estimate)</td><td className="py-2.5 text-right pl-4 font-bold text-[17px] border-t-2 border-[var(--text-primary)]">GHS {fmt(est.totalAmount)}</td></tr>

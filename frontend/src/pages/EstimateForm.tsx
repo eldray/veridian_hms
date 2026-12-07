@@ -490,7 +490,7 @@ export default function EstimateForm() {
               <p className="text-sm text-[var(--text-secondary)] mt-1.5">{editing ? 'Editing a draft — changes are not sent until you save.' : 'Draft — not sent yet. Save it, then send it from the details page.'}</p>
             </div>
             <div className="text-right shrink-0">
-              <p className="text-[11px] tracking-[2px] text-[var(--text-tertiary)]">TOTAL (ESTIMATE)</p>
+              <p className="text-[11px] tracking-[2px] text-[var(--text-tertiary)]">{pricingBasis === 'nhis' ? 'FULL NHIS TARIFF' : 'TOTAL (ESTIMATE)'}</p>
               <p className="text-2xl font-bold mt-1">GHS {total.toFixed(2)}</p>
               <p className="text-xs text-[var(--text-secondary)] mt-0.5">{items.length} item{items.length === 1 ? '' : 's'}</p>
             </div>
@@ -598,7 +598,8 @@ export default function EstimateForm() {
               <div className="flex justify-between"><span className="text-[var(--text-secondary)]">Subtotal</span><span>GHS {subtotal.toFixed(2)}</span></div>
               <div className="flex justify-between"><span className="text-[var(--text-secondary)]">VAT &amp; levies</span><span>GHS {tax.toFixed(2)}</span></div>
               <div className="flex justify-between"><span className="text-[var(--text-secondary)]">Discount</span><span className={discount > 0 ? 'text-[var(--icon-red-text)]' : ''}>- GHS {discount.toFixed(2)}</span></div>
-              <div className="flex justify-between border-t-2 border-[var(--border-color)] pt-2.5 text-base font-bold"><span>Total (estimate)</span><span>GHS {total.toFixed(2)}</span></div>
+              <div className="flex justify-between border-t-2 border-[var(--border-color)] pt-2.5 text-base font-bold"><span>{pricingBasis === 'nhis' ? 'Full NHIS tariff' : 'Total (estimate)'}</span><span>GHS {total.toFixed(2)}</span></div>
+              {pricingBasis === 'nhis' && (<p className="text-xs text-[var(--text-secondary)] pt-1 leading-relaxed">Services NHIS covers are not charged to the client. Coverage is applied when you save, and the saved estimate shows what the client actually pays.</p>)}
               <p className="text-xs text-[var(--text-tertiary)] text-right pt-1">Valid for {validityDays} day{validityDays === 1 ? '' : 's'}</p>
             </div>
           </div>

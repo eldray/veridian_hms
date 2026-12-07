@@ -66,7 +66,7 @@ export class ProformaInvoiceRepository extends BaseRepository<any, any, any> {
             serviceType: item.serviceType, quantity: item.quantity, unitPrice: item.unitPrice, pricingBasis: item.pricingBasis,
             vatRate: item.vatRate || 0, vatAmount: item.vatAmount || 0, taxBreakdown: item.taxBreakdown ?? undefined, totalPrice: item.totalPrice,
             isInsuranceCovered: item.isInsuranceCovered || false, insuranceCoverage: item.insuranceCoverage || 0,
-            patientResponsibility: item.patientResponsibility || item.totalPrice
+            patientResponsibility: item.patientResponsibility ?? item.totalPrice
           }))
         });
       }
@@ -122,7 +122,7 @@ export class ProformaInvoiceRepository extends BaseRepository<any, any, any> {
             serviceType: item.serviceType, quantity: item.quantity, unitPrice: item.unitPrice, pricingBasis: item.pricingBasis,
             vatRate: item.vatRate || 0, vatAmount: item.vatAmount || 0, taxBreakdown: item.taxBreakdown ?? undefined, totalPrice: item.totalPrice,
             isInsuranceCovered: item.isInsuranceCovered || false, insuranceCoverage: item.insuranceCoverage || 0,
-            patientResponsibility: item.patientResponsibility || item.totalPrice
+            patientResponsibility: item.patientResponsibility ?? item.totalPrice
           }))
         });
         delete data.items;

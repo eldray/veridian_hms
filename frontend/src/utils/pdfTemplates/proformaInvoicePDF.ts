@@ -17,27 +17,45 @@ export const generateProformaInvoiceHTML = (est: any, hospital: any): string => 
   const refNo = e.referenceNumber || '';
   const issued = e.createdAt || new Date().toISOString();
 
-  const subtotal = n(e.subtotal) || items.reduce((s, i) => s + n(i.totalPrice) - n(i.vatAmount), 0);
+  // NHIS lines the scheme fully covers cost the client nothing, so they are listed apart and are
+  // left out of what the client pays. Co-pay and cash lines stay in the main table.
+  const isFullyCovered = (i: any) => Boolean(i.isInsuranceCovered) && n(i.insuranceCoverage) > 0 && n(i.patientResponsibility) <= 0.01;
+  const coveredItems = items.filter(isFullyCovered);
+  const clientItems = items.filter((i) => !isFullyCovered(i));
+  const clientAmount = (i: any) => (i.isInsuranceCovered ? n(i.patientResponsibility) : n(i.totalPrice));
+  const hasCoverage = coveredItems.length > 0;
+
+  // A stored 0 is a real value (everything covered), so only a missing figure falls back to a sum.
+  const subtotal = e.subtotal != null ? n(e.subtotal) : clientItems.reduce((s, i) => s + clientAmount(i) , 0);
   const discount = n(e.discount);
   const tax = n(e.taxAmount);
-  const total = n(e.totalAmount ?? e.total) || subtotal - discount + tax;
+  const total = (e.totalAmount ?? e.total) != null ? n(e.totalAmount ?? e.total) : subtotal - discount + tax;
 
   const expires = e.expiresAt || (e.validityDays ? new Date(new Date(issued).getTime() + n(e.validityDays) * 86_400_000).toISOString() : null);
   const corporate = e.corporateAccount?.companyName || e.CorporateAccount?.companyName || '';
   const preparer = e.createdBy?.fullName || e.User_createdBy?.fullName || '';
   const status = String(e.status || '').replace(/_/g, ' ');
 
-  const rows = items.map((it, i) => [
+  const rows = clientItems.map((it, i) => [
     String(i + 1),
     orDash(it.serviceCatalog?.code),
-    `<b>${esc(it.description || 'Item')}</b>`,
+    `<b>${esc(it.description || 'Item')}</b>${it.isInsuranceCovered && n(it.insuranceCoverage) > 0 ? `<br><span class="muted">NHIS covers ${esc(amt(it.insuranceCoverage))}</span>` : ''}`,
     String(n(it.quantity) || 1),
     esc(amt(it.unitPrice)),
     esc(amt(it.vatAmount)),
-    esc(amt(it.totalPrice)),
+    esc(amt(clientAmount(it))),
   ]);
 
-  const foot: string[][] = [['', '', '', '', '', 'Subtotal', esc(amt(subtotal))]];
+  const coveredRows = coveredItems.map((it, i) => [
+    String(i + 1),
+    orDash(it.serviceCatalog?.code),
+    esc(it.description || 'Item'),
+    String(n(it.quantity) || 1),
+    esc(amt(it.totalPrice)),
+    '0.00',
+  ]);
+
+  const foot: string[][] = [['', '', '', '', '', hasCoverage ? 'Subtotal (client pays)' : 'Subtotal', esc(amt(subtotal))]];
   if (discount > 0) foot.push(['', '', '', '', '', 'Discount', `− ${esc(amt(discount))}`]);
   if (tax > 0) foot.push(['', '', '', '', '', 'VAT / levies', esc(amt(tax))]);
   foot.push(['', '', '', '', '', 'Total', esc(amt(total))]);
@@ -73,8 +91,16 @@ export const generateProformaInvoiceHTML = (est: any, hospital: any): string => 
       align: ['c', undefined, undefined, 'c', 'r', 'r', 'r'],
       rows,
       foot,
-      empty: 'No line items',
+      empty: hasCoverage ? 'Nothing for the client to pay — every service is covered by NHIS' : 'No line items',
     }))}
+
+    ${hasCoverage ? section('Covered by NHIS — no charge to the client', table({
+      head: ['#', 'Code', 'Description', 'Qty', 'NHIS tariff', 'Client pays'],
+      widths: ['5%', '12%', '45%', '8%', '15%', '15%'],
+      align: ['c', undefined, undefined, 'c', 'r', 'r'],
+      rows: coveredRows,
+      empty: '',
+    })) : ''}
 
     <div class="text-block" style="margin:4px 0 8px;text-align:right"><span class="muted">Estimated total in words:</span> <b>${esc(amountInWords(total))}</b></div>
 
