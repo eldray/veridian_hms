@@ -953,3 +953,32 @@ A fresh count of `diagnosisGdrgLink.ts` after PRs #964–#969 confirms 610 activ
 - No duplicate mapping keys were introduced.
 
 The detention fallback remains independent of diagnosis-link verification: observation/detention cases continue to resolve through the case-type-filtered ZOOM02 fallback. The audit PRs did not add ZOOM codes to diagnosis mappings.
+
+
+## Legacy mapping verification — batch 10: sinusitis, pharyngitis and pneumonia (7 December 2026)
+
+This pass marked four existing respiratory diagnosis mappings as explicitly verified against the adult MEDI31 and paediatric PAED39 entries in NHIA Tariffs Operation Manual v2022, Annex C.
+
+| ICD-10 | Retained mapping | Annex C evidence |
+|---|---|---|
+| J01.9 | MEDI31A / PAED39C plus OPD fallbacks | Annex C lists J01 acute sinusitis in both adult MEDI31 and paediatric PAED39; J01.9 belongs to that listed ICD-10 category. |
+| J32.9 | MEDI31A / PAED39C plus OPD fallbacks | J32.9 is explicitly listed in both MEDI31 and PAED39. |
+| J02.9 | MEDI31A / PAED39C plus OPD fallbacks | J02.9 is explicitly listed in both MEDI31 and PAED39. |
+| J18.9 | MEDI31A / PAED39C plus OPD fallbacks | J18.9 is explicitly listed in both MEDI31 and PAED39. |
+
+The existing G-DRG arrays and primary selections were retained. The four records now carry explicit `status: 'verified'` and evidence notes, with regression coverage confirming that the seeder continues to retain the complete adult, paediatric and OPD links.
+
+This pass does not promote neighbouring respiratory subcodes. J18.0, J18.1 and J13 remain provisional; J20.9 and J03.9 were not included in this verification batch because their exact specialty/group evidence requires a separate review. No tariff amounts, procedure mappings, resolver logic, detention fallback, diagnosis catalogue records or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI31 Localised Infections (printed page 108), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED39 Localised Infections (printed page 137), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+## Reconciliation snapshot after legacy mapping verification batch 10 — 7 December 2026
+
+A fresh count after this batch records 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 152 provisional records: only general OPD fallback links are seeded.
+- 93 records explicitly marked verified.
+- 365 legacy records remain without an explicit verification status and are still in the Annex C review queue.
+- No mapping keys or G-DRG arrays were added or removed in this batch.
