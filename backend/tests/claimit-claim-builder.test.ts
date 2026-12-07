@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findSpecialtyServiceMismatch } from '../src/utils/nhisAttendanceMapping';
+import { findFacilitySpecialtyMismatch, findSpecialtyServiceMismatch } from '../src/utils/nhisAttendanceMapping';
 import {
   buildClaimItClaim,
   claimGdrgCodes,
@@ -59,6 +59,23 @@ const claimFixture = (overrides: Record<string, any> = {}) => ({
     },
   ],
   ...overrides,
+});
+
+describe('facility-level NHIS specialty eligibility', () => {
+  it('keeps ONNU in the national registry but blocks it for a primary facility', () => {
+    expect(findFacilitySpecialtyMismatch(['ONNU'], ['ONNU01A'], 'PRIMARY')).toMatch(/not enabled for primary facilities/i);
+    expect(findFacilitySpecialtyMismatch(['ONNU'], ['ONNU01A'], 'SECONDARY')).toBeNull();
+    expect(findFacilitySpecialtyMismatch(['ONNU'], ['ONNU01A'], 'TERTIARY')).toBeNull();
+  });
+
+  it('keeps NSUR extensible but blocks unverified primary-level codes by default', () => {
+    expect(findFacilitySpecialtyMismatch(['NSUR'], ['NSUR01A'], 'PRIMARY')).toMatch(/not yet configured/i);
+    expect(findFacilitySpecialtyMismatch(['NSUR'], ['NSUR01A'], 'SECONDARY')).toBeNull();
+  });
+
+  it('applies facility eligibility through the shared claim specialty validator', () => {
+    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], ['ONNU01A'])).toMatch(/not enabled for primary facilities/i);
+  });
 });
 
 describe('CLAIM-it claim payload', () => {
