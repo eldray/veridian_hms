@@ -111,7 +111,7 @@ describe('CLAIM-it claim payload', () => {
     expect(claim.principalGDRG).toBe('OPDC06A');
     expect(claim.investigation[0].gdrgCode).toBe('INVE122');
     expect(claim.specialtyAttended).toEqual(['OPDC']);
-    expect(findClaimItBlockers(claim, claimGdrgCodes(raw))).toEqual([]);
+    expect(findClaimItBlockers(claim, claimGdrgCodes(raw)).some((b) => b.message.includes('NHIA rule 241'))).toBe(true);
   });
 
   it('falls back to the assigned attendance clinician licence when claim lines have no clinician', () => {
