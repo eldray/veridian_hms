@@ -833,10 +833,31 @@ ${claimsXml}
       typeOfService: claim.typeOfService,
       datesOfService: claim.datesOfService,
     });
-    if (!claim.principalGDRG) {
-      throw new ValidationError('An NHIS claim must name a principal G-DRG before it can be finalized.');
+    const isDiagnostic = claim.typeOfService === 'DIA';
+    const diagnoses = claim.items.filter((item) => item.itemCategory === 'diagnosis');
+    const investigations = claim.items.filter((item) => item.itemCategory === 'investigation');
+    const procedures = claim.items.filter((item) => item.itemCategory === 'procedure');
+    const medicines = claim.items.filter((item) => item.itemCategory === 'medicine');
+    if (isDiagnostic) {
+      if (!investigations.length) throw new ValidationError('A diagnostic (DIA) claim must contain at least one investigation.');
+      if (diagnoses.length || procedures.length || medicines.length) {
+        throw new ValidationError('A diagnostic (DIA) claim must not contain diagnosis, procedure or medicine lines.');
+      }
+      if (claim.principalGDRG || claim.items.some((item) => item.itemCategory === 'gdrg')) {
+        throw new ValidationError('A diagnostic (DIA) claim must not carry a principal or outpatient/inpatient G-DRG.');
+      }
+    } else {
+      if (!claim.principalGDRG) {
+        throw new ValidationError('An NHIS claim must name a principal G-DRG before it can be finalized.');
+      }
+      if (['OPD', 'IPD'].includes(String(claim.typeOfService)) && investigations.length) {
+        throw new ValidationError('NHIA rule 241: outpatient and inpatient claims must not contain investigation lines.');
+      }
+      if ((claim.mdcCode === 'MEDI' || claim.mdcCode === 'INVE') && procedures.length) {
+        throw new ValidationError('NHIA rule 270: claims attended under INVE or MEDI must not contain procedures.');
+      }
     }
-    if (carried.size && !carried.has(claim.principalGDRG)) {
+    if (!isDiagnostic && carried.size && !carried.has(claim.principalGDRG)) {
       throw new ValidationError(
         `The principal G-DRG "${claim.principalGDRG}" is not one of the G-DRG codes this claim carries (${Array.from(carried).join(', ')}).`,
       );
