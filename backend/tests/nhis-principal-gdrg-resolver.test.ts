@@ -877,4 +877,37 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+
+  it('uses the exact Annex C age-band links for general heart disease diagnoses', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected: Record<string, { codes: string[]; primary: string; status: 'verified' | 'provisional' }> = {
+      'I50.9': { codes: ['MEDI07A', 'PAED15C'], primary: 'MEDI07A', status: 'verified' },
+      'I50.1': { codes: ['MEDI07A'], primary: 'MEDI07A', status: 'verified' },
+      'I48.9': { codes: ['MEDI07A'], primary: 'MEDI07A', status: 'verified' },
+      'I48.0': { codes: ['MEDI07A'], primary: 'MEDI07A', status: 'verified' },
+      'I48.2': { codes: ['MEDI07A'], primary: 'MEDI07A', status: 'verified' },
+      'I42.9': { codes: ['MEDI07A', 'PAED15C'], primary: 'MEDI07A', status: 'verified' },
+      'I09.9': { codes: ['MEDI07A'], primary: 'MEDI07A', status: 'verified' },
+      'Q24.9': { codes: ['MEDI07A', 'PAED15C'], primary: 'PAED15C', status: 'verified' },
+      'I46.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'I47.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'I95.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'R07': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'Q21.0': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'Q21.1': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+    };
+    for (const [icdCode, expectation] of Object.entries(expected)) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status).toBe(expectation.status);
+      expect(mapping?.gdrgCodes).toEqual(expectation.codes);
+      expect(mapping?.isPrimaryGdrg).toBe(expectation.primary);
+      const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
+      const expectedSeedable = expectation.status === 'provisional'
+        ? ['OPDC06A', 'OPDC06C']
+        : [...expectation.codes, 'OPDC06A', 'OPDC06C'];
+      expect(seedable).toEqual(expectedSeedable);
+    }
+  });
+
 });
