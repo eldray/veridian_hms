@@ -857,4 +857,24 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('marks the exact Annex C hypertension mappings as verified for both age bands', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected: Record<string, string[]> = {
+      'I10': ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'],
+      'I11.9': ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'],
+      'I12.9': ['MEDI32A', 'PAED40C'],
+    };
+    for (const [icdCode, codes] of Object.entries(expected)) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} is Annex C verified`).toBe('verified');
+      expect(mapping?.gdrgCodes).toEqual(codes);
+      expect(mapping?.isPrimaryGdrg).toBe('MEDI32A');
+      const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
+      expect(seedable).toEqual(expect.arrayContaining(codes));
+      expect(seedable).toContain('OPDC06A');
+      expect(seedable).toContain('OPDC06C');
+    }
+  });
+
 });
