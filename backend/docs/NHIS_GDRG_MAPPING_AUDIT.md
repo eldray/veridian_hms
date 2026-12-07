@@ -875,3 +875,24 @@ A regression test protects this distinction. No tariff amounts, procedure mappin
 Sources:
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI38, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED45 (printed pages 138–139), same official PDF.
+
+
+## Legacy mapping correction — batch 7: viral hepatitis age bands and carrier status (7 December 2026)
+
+This pass reconciled five legacy liver-disease links against the exact adult MEDI24 and paediatric PAED32 Annex C entries.
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| B15.9 | MEDI24A only | Adult MEDI24 lists B15 acute hepatitis A. PAED32 does not list B15, so the previous paediatric link is removed. |
+| B16.9 | MEDI24A only | Adult MEDI24 lists B16 acute hepatitis B. PAED32 does not list B16, so the previous paediatric link is removed. |
+| B18.1 | MEDI24A / PAED32C | Both age-band tables list B18 chronic viral hepatitis. |
+| B18.2 | MEDI24A / PAED32C | Both age-band tables list B18 chronic viral hepatitis. |
+| Z22 | OPDC06A / OPDC06C only; provisional | Z22 is a carrier/status code and is not listed as a liver-disease indication in MEDI24 or PAED32. |
+
+B15.9, B16.9, B18.1 and B18.2 now have explicit verified status and evidence notes. Z22 remains provisional and is restricted to general OPD fallback seeding; it is not converted into an active hepatitis diagnosis. No tariff amounts, procedure mappings, resolver logic, detention fallbacks or live database records were changed.
+
+Regression coverage protects the adult-only versus dual-age-band distinctions and the Z22 safeguard.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI24 (printed page 108), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED32 (printed page 135), same official PDF.
