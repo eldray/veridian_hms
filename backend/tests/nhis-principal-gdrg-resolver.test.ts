@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAPPINGS as diagnosisGdrgMappings } from '../src/seed/diagnosisGdrgLink';
+import { MAPPINGS as diagnosisGdrgMappings, getSeedableDiagnosisGdrgCodes } from '../src/seed/diagnosisGdrgLink';
 import { MAPPINGS as procedureGdrgMappings } from '../src/seed/procedureGdrgMappings';
 import { resolveUniqueProcedureCatalogLinks } from '../src/seed/procedureGdrgLink';
 import tariffData from '../src/data/gdrgTariffs.json';
 import diagnosesCatalogue from '../src/data/diagnoses.json';
+import proceduresCatalogue from '../src/data/procedures.json';
 import {
   facilityLevelFromType,
   gdrgBillsCase,
@@ -367,10 +368,31 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(obsolete, 'Mappings for diagnosis codes absent from catalogue').toEqual([]);
   });
 
-  it('keeps provisional diagnosis links out of automatic tariff seeding until Annex C verification', () => {
-    const provisional = diagnosisGdrgMappings.filter((mapping) => mapping.status === 'provisional');
-    expect(provisional.length).toBeGreaterThan(0);
-    expect(provisional.every((mapping) => Boolean(mapping.notes))).toBe(true);
+  it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
+    const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const diagnosis of diagnosesCatalogue) {
+      const mapping = mappingsByCode.get(diagnosis.icdCode);
+      expect(mapping, `Diagnosis ${diagnosis.icdCode} has a seed mapping`).toBeDefined();
+      const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
+      expect(seedable, `Diagnosis ${diagnosis.icdCode} has adult OPD fallback`).toContain('OPDC06A');
+      expect(seedable, `Diagnosis ${diagnosis.icdCode} has child OPD fallback`).toContain('OPDC06C');
+      for (const code of seedable) {
+        expect(tariffCodes.has(code), `Diagnosis ${diagnosis.icdCode} links existing tariff ${code}`).toBe(true);
+      }
+      if (mapping?.status === 'provisional') {
+        expect(seedable.every((code) => code.startsWith('OPDC')),
+          `Provisional diagnosis ${diagnosis.icdCode} must not seed unverified inpatient families`).toBe(true);
+      }
+    }
+  });
+
+  it('covers every procedure template with a G-DRG mapping', () => {
+    const mappedProcedureCodes = new Set(procedureGdrgMappings.map((mapping) => mapping.procedureCode));
+    const catalogueProcedureCodes = new Set(proceduresCatalogue.map((procedure) => procedure.procedureCode));
+    const missing = [...catalogueProcedureCodes].filter((code) => !mappedProcedureCodes.has(code));
+    const obsolete = [...mappedProcedureCodes].filter((code) => !catalogueProcedureCodes.has(code));
+    expect(missing, 'Procedure templates missing G-DRG mappings').toEqual([]);
+    expect(obsolete, 'G-DRG mappings for missing procedure templates').toEqual([]);
   });
 
   it('keeps a tariff-review queue without treating catalogue gaps as absent NHIA G-DRGs', () => {
