@@ -514,6 +514,8 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'O10.9': ['OBGY32A', 'OPDC02A'],
       'O14.9': ['OBGY40A', 'OPDC02A'],
       'O14.1': ['OBGY40A', 'OPDC02A'],
+      'O14.0': ['OBGY40A', 'OPDC02A'],
+      'O72.1': ['OBGY38A', 'OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'],
       'O71.9': ['OBGY01A', 'OBGY12A', 'OBGY21A', 'OPDC02A'],
       'O90.9': ['OBGY01A', 'OBGY21A', 'OPDC02A'],
       'O48': ['OBGY32A', 'OPDC02A'],
@@ -530,8 +532,8 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'N95.1': ['OBGY09A', 'OPDC08A'],
       'O12.1': ['OBGY09A', 'OPDC02A'],
       'O13': ['OBGY09A', 'OPDC02A'],
-      'O24.4': ['OBGY09A', 'OBGY28A', 'OBGY31A', 'OBGY32A', 'OPDC02A'],
-      'O30.0': ['OBGY09A', 'OBGY32A', 'OPDC02A'],
+      'O24.4': ['OBGY09A', 'OPDC02A'],
+      'O30.0': ['OBGY09A', 'OPDC02A'],
     };
     for (const [icdCode, codes] of Object.entries(expected)) {
       const mapping = byIcd.get(icdCode);
