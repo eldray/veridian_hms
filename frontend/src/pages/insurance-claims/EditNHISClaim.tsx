@@ -2007,12 +2007,12 @@ export default function EditNHISClaim() {
           count={investigations.length}
           open={tablesOpen}
           emptyText={investigations.length === 0 ? 'No investigations added...' : undefined}
-          action={canEditClaim ? (
+          action={canEditClaim ? (serviceFlags.diagnostic ? (
             <span className="flex gap-2 normal-case">
               <button type="button" onClick={() => setActiveModal('lab')} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 flex items-center gap-1"><Plus className="w-3 h-3" /> Lab</button>
               <button type="button" onClick={() => setActiveModal('scan')} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 flex items-center gap-1"><Plus className="w-3 h-3" /> Scan</button>
             </span>
-          ) : undefined}
+          ) : <Hint>OPD/IPD investigations are bundled into the G-DRG and cannot be submitted as separate investigation lines.</Hint>) : undefined}
         >
           <table className="w-full text-sm">
             <thead><tr><TH>#</TH><TH>GDRG</TH><TH>Description</TH><TH>Date</TH><TH className="text-right">Amount</TH>{canEditClaim && <TH className="text-center">&nbsp;</TH>}</tr></thead>
