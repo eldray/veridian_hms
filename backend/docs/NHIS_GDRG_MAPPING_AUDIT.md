@@ -523,6 +523,28 @@ Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine and Paed
 
 
 
+## Annex C verification pass — gastrointestinal and intestinal infection review batch 7 (7 December 2026)
+
+This pass checked the remaining provisional intestinal-infection candidates against the specific diarrhoea/vomiting diagnosis lists in NHIA Tariffs Operation Manual v22, Annex C: adult MEDI23 and paediatric PAED31. The manual's listed examples include A00, A03 (adult), A03.9 (paediatric), A04.7, A06.0 and A09; the presence of those entries is not a blanket inclusion of every infectious gastroenteritis or amoebiasis subcode.
+
+| ICD-10 | Diagnosis | Finding | Outcome |
+|---|---|---|---|
+| A04.5 | Campylobacter enteritis | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+| A04.8 | Other specified bacterial intestinal infections | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+| A06.1 | Chronic intestinal amoebiasis | Annex C identifies A06.0, not this distinct A06.1 subcode, in adult MEDI23. | Retain provisional OPDC06A/OPDC06C only |
+| A07.1 | Giardiasis | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+| A07.2 | Cryptosporidiosis | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+| A08.4 | Other viral intestinal infection | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+
+Preserve the already supported mappings for A06.0 (adult MEDI23A) and A09 (MEDI23A/PAED31C). Do not expand these entries to clinically related but separately coded diagnoses without an exact Annex C entry or written NHIA clarification.
+
+These six records remain provisional and seed only the general OPD fallback codes. This finding concerns automatic diagnosis-to-G-DRG assignment; it does not declare that the conditions or their necessary treatment are excluded from NHIS benefits.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine MEDI23 (printed page 108) and Paediatrics PAED31 (printed page 135), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
 ## Annex C verification pass — genitourinary and obstetric diagnosis review batch 8 (7 December 2026)
 
 This pass reviewed provisional urinary and obstetric diagnoses against the exact diagnosis entries in NHIA Tariffs Operation Manual v22, Annex C. The relevant adult/paediatric localised-infection tables explicitly list N39.0; the OBGY tables separately list specific obstetric diagnoses under OBGY09 and other codes as indications for procedure-led groups. Similar clinical wording is not sufficient to extend a listed code to a different ICD-10 code.
