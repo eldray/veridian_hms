@@ -55,7 +55,9 @@ export function normalizeNHISAttendanceCode(code: string | null | undefined): NH
 /** The specialties the claim form accepts in <specialtiesAttended>. */
 // NHIA e-claims XML v8.6, validation rules 271–295. INVE is diagnostic-only;
 // ZOOM is accepted for outpatient/inpatient service claims.
-export const NHIS_SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'INVE', 'MEDI', 'OBGY', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR', 'ZOOM'] as const;
+// Rule 271: OPD/IPD specialties. INVE is a separate DIA-only value under rule 272.
+export const NHIS_SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR', 'ZOOM'] as const;
+export const NHIS_DIAGNOSTIC_SPECIALTY = 'INVE' as const;
 
 /** OPDC is the outpatient scheme a visit is billed under, not a specialty an admission attends. */
 export const OPD_SCHEME_SPECIALTY = 'OPDC';
@@ -83,9 +85,9 @@ export function nhisSpecialtiesFor(
   const service = typeOfService || 'OPD';
   if (service === 'OPD') return [OPD_SCHEME_SPECIALTY];
   const codes = Array.from(gdrgCodes).map(gdrgSpecialty);
-  if (service === 'DIA') return codes.includes('INVE') ? ['INVE'] : [];
-  // NHIA rule 294 requires exactly one specialty; use the principal G-DRG first.
-  const primary = codes.find((specialty) => specialty && specialty !== OPD_SCHEME_SPECIALTY && specialty !== 'INVE');
+  if (service === 'DIA') return codes.includes('INVE') ? [NHIS_DIAGNOSTIC_SPECIALTY] : [];
+  // Use the principal G-DRG family; NHIA requires one specialty for each claim.
+  const primary = codes.find((specialty) => specialty && specialty !== OPD_SCHEME_SPECIALTY);
   return primary ? [primary] : [];
 }
 
@@ -101,7 +103,8 @@ export function findSpecialtyServiceMismatch(
   const reported = Array.from(new Set(
     Array.from(specialties).map((s) => String(s ?? '').trim().toUpperCase()).filter(Boolean)
   ));
-  const unsupported = reported.filter((s) => !(NHIS_SPECIALTIES as readonly string[]).includes(s));
+  const allowed = service === 'DIA' ? [NHIS_DIAGNOSTIC_SPECIALTY] : NHIS_SPECIALTIES;
+  const unsupported = reported.filter((s) => !(allowed as readonly string[]).includes(s));
   if (unsupported.length) return `Specialty code ${unsupported.join(', ')} is not in the NHIA e-claims allowed list.`;
   if (service === 'DIA') {
     if (reported.length !== 1 || reported[0] !== 'INVE') return 'A diagnostic claim must report exactly one specialty: INVE.';
@@ -117,7 +120,7 @@ export function findSpecialtyServiceMismatch(
     }
     return reported.length === 1 ? null : 'An outpatient claim must report exactly one specialty: OPDC.';
   }
-  if (reported.includes('INVE')) return 'INVE is reserved for diagnostic (DIA) claims; an inpatient claim must report its clinical specialty.';
+  if (reported.includes(NHIS_DIAGNOSTIC_SPECIALTY)) return 'INVE is reserved for diagnostic (DIA) claims; an inpatient claim must report its clinical specialty.';
   if (reported.length !== 1) return 'An inpatient claim must report exactly one clinical specialty.';
   if (reported.includes(OPD_SCHEME_SPECIALTY)) {
     return 'OPDC is the outpatient scheme. An inpatient claim must report the clinical specialty that attended it (ASUR, MEDI, OBGY, PAED, ...).';
