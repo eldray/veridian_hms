@@ -1293,12 +1293,14 @@ export default function Reports() {
           </>) : (!canExport ? <span className="text-[11px] text-[var(--text-tertiary)]">Reading only — exporting a report is limited to admin, accounts and records.</span> : null)}
           <button onClick={loadReportNow} disabled={isLoading_} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-all text-xs font-medium disabled:opacity-50"><RefreshCw className={`w-3.5 h-3.5 ${isLoading_ ? 'animate-spin' : ''}`} /> Refresh</button>
         </>) : undefined} />
-      <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-1 overflow-x-auto">
+      <div role="tablist" aria-label="Report categories" className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-1 flex gap-1 overflow-x-auto">
         {CATEGORIES.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
+            role="tab"
+            aria-selected={activeCategory === id}
             onClick={() => { userPickedCategory.current = true; setActiveCategory(id); }}
-            className={`flex-none min-w-max flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-lg text-xs font-semibold transition-all ${activeCategory === id ? 'bg-[var(--icon-cyan-text)] text-white shadow' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-main)]'}`}
+            className={`flex-1 min-w-max flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-lg text-xs font-semibold transition-all ${activeCategory === id ? 'bg-[var(--icon-cyan-text)] text-white shadow' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-main)]'}`}
           >
             <Icon className="w-3.5 h-3.5" />{label}
           </button>
