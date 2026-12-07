@@ -190,6 +190,17 @@ describe('CLAIM-it claim payload', () => {
     }
   });
 
+  it.each(['ONNU01A', 'NSUR01A'])('recognises the new %s specialty from its principal G-DRG', (code) => {
+    const claim = buildClaimItClaim(claimFixture({
+      typeOfService: 'IPD', principalGDRG: code,
+      items: claimFixture().items.map((item: any) => item.itemCategory === 'gdrg'
+        ? { ...item, code, gdrgTariff: { gdrgCode: code } }
+        : item),
+    }));
+    expect(claim.specialtyAttended).toEqual([code.slice(0, 4)]);
+    expect(findClaimItBlockers(claim, [])).toEqual([]);
+  });
+
   it('recognises ZOOM as a valid inpatient specialty when the principal G-DRG is ZOOM', () => {
     const zoom = buildClaimItClaim(claimFixture({ typeOfService: 'IPD', principalGDRG: 'ZOOM07A',
       items: claimFixture().items.map((item: any) => item.itemCategory === 'gdrg' ? { ...item, code: 'ZOOM07A', gdrgTariff: { gdrgCode: 'ZOOM07A' } } : item) }));
