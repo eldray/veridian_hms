@@ -840,7 +840,7 @@ ${claimsXml}
     if (claimType === 'OPD') {
       const mismatchedProcedures = procedureLineCodes.filter((code) => {
         const specialty = gdrgSpecialty(code);
-        return specialty && specialty !== 'OPDC';
+        return specialty && specialty !== 'OPDC' && specialty !== 'ZOOM';
       });
       if (mismatchedProcedures.length) {
         throw new ValidationError(`An outpatient claim reports OPDC only — remove ${mismatchedProcedures.join(', ')} or make the encounter an inpatient admission.`);
