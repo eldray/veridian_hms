@@ -235,9 +235,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'E66.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: obesity E66.0 is not listed under adult MEDI04 or paediatric PAED04 in Annex C; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
 
   // Anaemia → MEDI06A adult; PAED06C child
-  { icdCode: 'D50.9', gdrgCodes: ['MEDI06A', 'PAED06C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI06A' },
-  { icdCode: 'D51.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A' },
-  { icdCode: 'D52.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A' },
+  { icdCode: 'D50.9', gdrgCodes: ['MEDI06A', 'PAED06C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Annex C explicitly lists D50.9 under adult MEDI06 and paediatric PAED06.', status: 'verified' },
+  { icdCode: 'D51.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Annex C lists D51.9 under both adult MEDI06 and paediatric PAED06.', status: 'verified' },
+  { icdCode: 'D52.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Annex C lists D52 folate-deficiency anaemia under both adult MEDI06 and paediatric PAED06.', status: 'verified' },
 
   // Other nutritional diseases → MEDI04A (other endocrine/nutritional); PAED04C
   { icdCode: 'E01.8', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A' },
@@ -302,7 +302,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'M10.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Sickle cell disease → MEDI16A adult; PAED24C child
-  { icdCode: 'D57.3', gdrgCodes: ['MEDI16A', 'PAED24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI16A' },
+  { icdCode: 'D57.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists D57.0 haemoglobinopathy with crisis under MEDI16/PAED24, but does not list D57.3 sickle-cell trait. Do not infer a crisis tariff from trait status; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
 
   // Asthma → MEDI22A (obstructive airway) adult; PAED30C child
   { icdCode: 'J45.9', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A' },
