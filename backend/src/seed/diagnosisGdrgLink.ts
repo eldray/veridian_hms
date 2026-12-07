@@ -71,7 +71,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // AFP / Polio → MEDI12A (seizure/paralytic) adult; PAED20C child
   // OPD → OPDC06A/C
-  { icdCode: 'A80.9', gdrgCodes: ['MEDI12A', 'PAED20C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI12A' },
+  { icdCode: 'A80.9', gdrgCodes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI11A', notes: 'Annex C: Polio is listed under MEDI11 Paralytic Conditions (adult) and PAED19 Paralytic Conditions (child).' },
 
   // Meningitis → MEDI30A (systemic infections) adult; PAED38C child
   { icdCode: 'A39.0', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A' },
@@ -82,10 +82,10 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'G00.3', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
   { icdCode: 'G03.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
   { icdCode: 'A87.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
-  { icdCode: 'A17.0', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
+  { icdCode: 'A17.0', gdrgCodes: ['MEDI10A', 'PAED18C'], isPrimaryGdrg: 'MEDI10A', notes: 'Annex C: TB meningitis is listed under MEDI10 Non-Traumatic Coma (adult) and PAED18 Non-Traumatic Coma (child).' },
 
   // Neonatal tetanus → PAED07C (other neonatal diseases)
-  { icdCode: 'A33', gdrgCodes: ['PAED07C'], isPrimaryGdrg: 'PAED07C' },
+  { icdCode: 'A33', gdrgCodes: ['PAED14C'], isPrimaryGdrg: 'PAED14C', notes: 'Annex C: Neonatal tetanus is listed under PAED14 Neonatal Septicaemia / Severe neonatal infections.' },
 
   // Pertussis → MEDI31A (localised infections) adult; PAED39C child
   { icdCode: 'A37.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
