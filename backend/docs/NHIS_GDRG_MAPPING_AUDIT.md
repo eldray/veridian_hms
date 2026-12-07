@@ -1275,7 +1275,7 @@ Sources: NHIA, *Tariffs Operation Manual v2022*, section 3.6 (printed page 10); 
 - 180 provisional mappings.
 - 141 explicitly verified mappings.
 - 290 legacy mappings remain without an explicit verification status.
-- No mapping keys were added or removed; 14 existing records were corrected or explicitly verified.
+- No mapping keys were added or removed; 24 existing records were corrected or explicitly verified.
 
 
 ## Legacy mapping correction — batch 22: skin conditions and localised infections (7 December 2026)
@@ -1284,7 +1284,7 @@ This pass reconciles selected skin and localised-infection diagnoses against NHI
 
 | ICD-10 | Updated mapping | Annex C finding |
 |---|---|---|
-| L01.0 | PAED39C only for age <12; provisional-free verified paediatric link | PAED39 explicitly lists L01 impetigo; adult MEDI31 does not list L01. |
+| L01.0 | PAED39C only for age <12; verified paediatric-only link | PAED39 explicitly lists L01 impetigo; adult MEDI31 does not list L01. |
 | L02.9 | OPDC06A / OPDC06C only; provisional | Skin abscess L02.9 is not explicitly listed in the reviewed groups. |
 | L03.1, L03.2, L03.9 | MEDI31A / PAED39C | L03 cellulitis is explicitly listed in adult MEDI31 and paediatric PAED39. |
 | B00.9, B02.9 | MEDI31A / PAED39C | B00 herpes simplex and B02 herpes zoster are explicitly listed in adult MEDI31 and paediatric PAED39. |
