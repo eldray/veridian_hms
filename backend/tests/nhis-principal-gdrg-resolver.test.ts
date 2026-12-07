@@ -1143,4 +1143,32 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+
+  it('uses exact Annex C herpesvirus links and keeps unlisted skin infections provisional', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected: Record<string, { codes: string[]; primary: string; status: 'verified' | 'provisional' }> = {
+      'B00.9': { codes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI31A', status: 'verified' },
+      'B02.9': { codes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI31A', status: 'verified' },
+      'B35.4': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'B35.0': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'B35.3': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'B36.0': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'B86': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'B85.2': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'B37.9': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'B37.3': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+    };
+    for (const [icdCode, expectation] of Object.entries(expected)) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status).toBe(expectation.status);
+      expect(mapping?.gdrgCodes).toEqual(expectation.codes);
+      expect(mapping?.isPrimaryGdrg).toBe(expectation.primary);
+      const expectedSeedable = expectation.status === 'provisional'
+        ? ['OPDC06A', 'OPDC06C']
+        : [...expectation.codes, ...['OPDC06A', 'OPDC06C'].filter((code) => !expectation.codes.includes(code))];
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(expectedSeedable);
+    }
+  });
+
 });
