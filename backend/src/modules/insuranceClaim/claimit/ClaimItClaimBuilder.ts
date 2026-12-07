@@ -321,8 +321,8 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   else if (!TYPE_OF_SERVICE.has(claim.typeOfService)) {
     add('typeOfService', `Type of service "${claim.typeOfService}" must be OPD, IPD, DIA or PHC.`);
   }
-  if (!claim.typeOfAttendance) add('typeOfAttendance', 'The type of attendance is not set on this claim.');
-  else if (!TYPE_OF_ATTENDANCE.has(claim.typeOfAttendance)) {
+  if (['OPD', 'IPD'].includes(claim.typeOfService) && !claim.typeOfAttendance) add('typeOfAttendance', 'The type of attendance is not set on this claim.');
+  else if (claim.typeOfAttendance && !TYPE_OF_ATTENDANCE.has(claim.typeOfAttendance)) {
     add('typeOfAttendance', `Type of attendance "${claim.typeOfAttendance}" must be EAE, CFU, ANC or PNC.`);
   }
   if (!SERVICE_OUTCOMES.has(claim.serviceOutcome)) {
