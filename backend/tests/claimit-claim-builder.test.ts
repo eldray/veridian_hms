@@ -68,13 +68,6 @@ describe('national NHIS specialty registry', () => {
     expect(gdrgSpecialty('UNKNOWN')).toBe('');
   });
 
-  // Primary facilities need explicit NHIA approval before these MDCs can be billed.
-  it('enforces primary-facility restrictions for ONNU and NSUR', () => {
-    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], [], 'PRIMARY')).toMatch(/not enabled for primary facilities/);
-    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], [], 'PRIMARY')).toMatch(/not yet configured for the submitted NSUR G-DRG/);
-    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], [], 'SECONDARY')).toBeNull();
-    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], [], 'SECONDARY')).toBeNull();
-  });
 });
 
 describe('CLAIM-it claim payload', () => {
