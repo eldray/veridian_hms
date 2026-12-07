@@ -528,7 +528,7 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'D25.9': ['OBGY03A', 'OBGY14A', 'OBGY36A', 'OPDC08A'],
       'D26.0': ['OBGY05A', 'OPDC08A'],
       'N73.9': ['OBGY01A', 'OBGY02A', 'OBGY04A', 'OBGY09A', 'MEDI31A', 'OPDC08A'],
-      'N72': ['OBGY09A', 'OPDC08A'],
+      'N72': ['OBGY05A', 'OBGY09A', 'OPDC08A'],
       'N95.1': ['OBGY09A', 'OPDC08A'],
       'O12.1': ['OBGY09A', 'OPDC02A'],
       'O13': ['OBGY09A', 'OPDC02A'],
