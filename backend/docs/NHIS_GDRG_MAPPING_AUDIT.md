@@ -982,3 +982,35 @@ A fresh count after this batch records 610 active diagnosis mappings across 611 
 - 93 records explicitly marked verified.
 - 365 legacy records remain without an explicit verification status and are still in the Annex C review queue.
 - No mapping keys or G-DRG arrays were added or removed in this batch.
+
+
+## Legacy mapping verification — batch 11: ischaemic heart disease (7 December 2026)
+
+This pass corrects six existing adult/paediatric links that were assigned to the general cardiac group MEDI07/PAED15 despite Annex C placing the ischaemic-heart-disease families in MEDI33/PAED41. It also explicitly verifies the existing I25.9 links.
+
+| ICD-10 | Corrected/retained mapping | Annex C evidence |
+|---|---|---|
+| I20.9 | MEDI33A / PAED41C plus existing OPD fallbacks | I20 angina pectoris is listed under adult MEDI33 and paediatric PAED41. |
+| I20.8 | MEDI33A / PAED41C | I20 family is listed under MEDI33 and PAED41. |
+| I20.0 | MEDI33A / PAED41C | I20.0 unstable angina is explicitly listed under both groups. |
+| I21.9 | MEDI33A / PAED41C | I21 acute myocardial infarction is listed under both groups. |
+| I21.0 | MEDI33A / PAED41C | I21 family is listed under both groups. |
+| I21.4 | MEDI33A / PAED41C | I21 family is listed under both groups. |
+| I25.9 | MEDI33A / PAED41C plus existing OPD fallbacks | I25 chronic ischaemic heart disease is listed under both groups. |
+
+All seven records now carry explicit `status: 'verified'` and evidence notes. The six incorrect MEDI07A/PAED15C clinical links were corrected to MEDI33A/PAED41C. Existing OPD fallback links and primary selection structure were preserved; no new mapping keys were added. The regression test checks the exact G-DRG arrays and seeder output.
+
+This evidence supports only the I20, I21 and I25 family members listed above. It does not justify reclassifying other cardiac diagnoses (for example I50 heart failure, I48 arrhythmias, I46 cardiac arrest, or I42 cardiomyopathy) into MEDI33/PAED41. Those remain separate review candidates. No tariff amounts, procedure mappings, resolver logic, detention fallback, diagnosis catalogue records or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI33 Ischaemic Heart Disease (printed page 111), official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED41 Ischaemic Heart Disease (printed page 138), official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+## Reconciliation snapshot after legacy mapping verification batch 11 — 7 December 2026
+
+A fresh count after this batch records 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 152 provisional records: only general OPD fallback links are seeded.
+- 100 records explicitly marked verified.
+- 358 legacy records remain without an explicit verification status and are still in the Annex C review queue.
+- No mapping keys were added or removed; six existing incorrect clinical G-DRG assignments were corrected.
