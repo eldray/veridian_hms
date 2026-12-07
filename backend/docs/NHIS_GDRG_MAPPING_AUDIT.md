@@ -357,3 +357,26 @@ The adult MEDI23 diarrhoea/vomiting Annex C row lists the A03 Shigellosis family
 This correction does not infer that unlisted paediatric subcodes inherit a family-level code. No tariff amounts, procedure mappings or resolver rules were changed. Regression coverage asserts adult-only links for the five subcodes and preserves the explicit A03.9 paediatric link.
 
 Source: NHIA, Tariffs Operation Manual v2022, Annex C, Adult Medicine MEDI23 and Paediatrics PAED31, official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf (adult MEDI23, printed page 108; paediatric PAED31, printed page 135).
+
+
+## Legacy mapping correction — malaria ICD specificity (7 December 2026)
+
+The malaria mappings were reconciled against the exact ICD-10 subcodes and NHIA Tariffs Operation Manual v22 Annex C. The previous legacy links incorrectly treated B50.8, B51.9 and B52.9 as if they were the B54 malaria indication. They now remain provisional with general OPD fallbacks only; no inpatient malaria group is seeded automatically for these codes until NHIA confirms the applicable grouping.
+
+### Exact mapping outcomes
+
+| ICD-10 | Corrected mapping | Reason |
+|---|---|---|
+| B54 — Unspecified malaria | MEDI28A / PAED36C plus OPD fallbacks | Annex C explicitly lists B54 under adult MEDI28 Malaria and paediatric PAED36 Malaria. |
+| B50.0 — Cerebral falciparum malaria | MEDI41A / PAED46C | Annex C explicitly lists B50.0 under the separate adult and paediatric Cerebral Malaria groups. |
+| B50.8 — Other severe/complicated falciparum malaria | OPD fallbacks only; provisional | WHO ICD-10 defines B50.8 as other severe/complicated falciparum malaria. It is not cerebral malaria; MEDI29/PAED37 are specifically Black Water Fever and the manual restricts that grouping to inpatient management of Black Water Fever only. Do not substitute MEDI28/PAED36 or blackwater fever automatically. |
+| B51.9 — Vivax malaria without complication | OPD fallbacks only; provisional | The reviewed Annex C malaria entry lists B54, not B51.9. |
+| B52.9 — Malariae malaria without complication | OPD fallbacks only; provisional | The reviewed Annex C malaria entry lists B54, not B52.9. |
+
+The diagnosis catalogue label for B50.8 was also corrected: it previously called this code uncomplicated falciparum malaria, contrary to the WHO ICD-10 descriptor. Its diagnosis name and description now identify it as other severe/complicated falciparum malaria. The B50.0 cerebral-malaria mapping remains unchanged and verified.
+
+Regression tests assert the exact B54 and B50.0 groupings, provisional OPD-only seeding for B50.8/B51.9/B52.9, and the corrected B50.8 catalogue description. No tariff amounts, procedure mappings or resolver rules were changed.
+
+Sources:
+- NHIA, Tariffs Operation Manual v2022, introduction section 3.3 (MEDI28/PAED36 malaria, MEDI29/PAED37 blackwater fever and cerebral malaria MEDI41/PAED46) and Annex C, adult medicine and paediatrics: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- WHO ICD-10, B50–B54: B50.0 cerebral complications; B50.8 other severe/complicated falciparum malaria; B51.9 vivax malaria without complication; B52.9 malariae malaria without complication; B54 unspecified malaria: https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=B50.
