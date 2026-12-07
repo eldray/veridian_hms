@@ -388,6 +388,39 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('resolves provisional diagnoses to general OPD and verified OBGY diagnoses to their inpatient group', () => {
+    const provisional = diagnosisGdrgMappings.find((mapping) => mapping.icdCode === 'A20.9');
+    const provisionalLinks = getSeedableDiagnosisGdrgCodes(provisional!).map((code) => row(code, true));
+    const outpatient = resolvePrincipalGdrg({
+      caseType: 'opd',
+      age: 34,
+      facilityLevel: 3,
+      links: provisionalLinks,
+      fallbacks: OPDC06,
+    });
+    expect(outpatient.tariff.gdrgCode).toBe('OPDC06A');
+
+    const obstetric = diagnosisGdrgMappings.find((mapping) => mapping.icdCode === 'N72');
+    const obstetricLinks = getSeedableDiagnosisGdrgCodes(obstetric!).map((code) => row(code, true));
+    const gynaecologyOutpatient = resolvePrincipalGdrg({
+      caseType: 'opd',
+      age: 34,
+      facilityLevel: 3,
+      links: obstetricLinks,
+      fallbacks: OPDC06,
+    });
+    expect(gynaecologyOutpatient.tariff.gdrgCode).toBe('OPDC06A');
+
+    const gynaecologyInpatient = resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 34,
+      facilityLevel: 3,
+      links: obstetricLinks,
+      fallbacks: [],
+    });
+    expect(gynaecologyInpatient.tariff.gdrgCode).toBe('OBGY09A');
+  });
+
   it('covers every procedure template with a G-DRG mapping', () => {
     const mappedProcedureCodes = new Set(procedureGdrgMappings.map((mapping) => mapping.procedureCode));
     const catalogueProcedureCodes = new Set(proceduresCatalogue.map((procedure) => procedure.procedureCode));
