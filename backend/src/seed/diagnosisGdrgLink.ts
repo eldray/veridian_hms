@@ -312,7 +312,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Breast → MEDI39A (chemo) or ASUR23A (mastectomy); OPD OPDC06A
   { icdCode: 'C50.9', gdrgCodes: ['ASUR23A', 'MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   // Cervical → MEDI39A / MEDI40A; OBGY39A (Wertheim's)
-  { icdCode: 'C53.9', gdrgCodes: ['OBGY39A', 'MEDI39A', 'MEDI40A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C53.9', gdrgCodes: ['MEDI39A', 'MEDI40A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A', notes: 'Invasive cervical cancer retains its medical oncology groups. OBGY39 is linked from the completed Wertheim procedure rather than inferred from C53.9 alone.' },
   // Lymphoma → MEDI39A; PAED47C/PAED51C
   { icdCode: 'C81.9', gdrgCodes: ['MEDI39A', 'PAED51C', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C85.9', gdrgCodes: ['MEDI39A', 'PAED47C', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
@@ -333,7 +333,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'C25.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C32.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C34.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
-  { icdCode: 'C56', gdrgCodes: ['MEDI39A', 'OBGY20A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
+  { icdCode: 'C56', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A', notes: 'Ovarian malignancy retains the medical oncology group; OBGY20 is procedure-driven and must come from a completed abdominal hysterectomy.' },
   { icdCode: 'C67.9', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C64', gdrgCodes: ['MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI39A' },
   { icdCode: 'C43.9', gdrgCodes: ['MEDI18A', 'MEDI39A', 'OPDC06A'], isPrimaryGdrg: 'MEDI18A' },
@@ -509,14 +509,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // ══════════════════════════════════════════════════════════════
 
   // Gynaecological conditions → OPDC08A / OBGY procedures
-  { icdCode: 'N94.9', gdrgCodes: ['OBGY09A', 'OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A' },
-  { icdCode: 'N83.2', gdrgCodes: ['OBGY01A', 'OPDC08A'], isPrimaryGdrg: 'OBGY01A' },
-  { icdCode: 'N92.0', gdrgCodes: ['OBGY09A', 'OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A' },
-  { icdCode: 'N94.6', gdrgCodes: ['OBGY09A', 'OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A' },
-  { icdCode: 'N80.9', gdrgCodes: ['OBGY01A', 'OPDC08A'], isPrimaryGdrg: 'OBGY01A' },
-  { icdCode: 'D25.9', gdrgCodes: ['OBGY36A', 'OPDC08A'], isPrimaryGdrg: 'OBGY36A' },
-  { icdCode: 'D26.0', gdrgCodes: ['OBGY36A', 'OPDC08A'], isPrimaryGdrg: 'OBGY36A' },
-  { icdCode: 'N73.9', gdrgCodes: ['OBGY09A', 'MEDI31A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'N94.9', gdrgCodes: ['OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A', notes: 'Gynaecology outpatient diagnosis; no exact Annex C inpatient OBGY grouping confirmed.', status: 'provisional' },
+  { icdCode: 'N83.2', gdrgCodes: ['OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A', notes: 'Ovarian cyst: retain outpatient mapping; no exact Annex C inpatient OBGY grouping confirmed.', status: 'provisional' },
+  { icdCode: 'N92.0', gdrgCodes: ['OBGY26A', 'OPDC08A'], isPrimaryGdrg: 'OBGY26A', notes: 'Verified: Annex C lists N92.0 under OBGY26 hysteroscopy; this tariff requires the corresponding completed procedure.', status: 'verified' },
+  { icdCode: 'N94.6', gdrgCodes: ['OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A', notes: 'Dysmenorrhoea: retain outpatient mapping; no exact Annex C inpatient OBGY grouping confirmed.', status: 'provisional' },
+  { icdCode: 'N80.9', gdrgCodes: ['OBGY01A', 'OBGY02A', 'OBGY03A', 'OBGY05A', 'OBGY11A', 'OBGY14A', 'OBGY20A', 'OPDC08A'], isPrimaryGdrg: 'OBGY01A', notes: 'Verified: Annex C lists the N80 endometriosis group under OBGY01, OBGY02, OBGY03, OBGY05, OBGY11, OBGY14 and OBGY20; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
+  { icdCode: 'D25.9', gdrgCodes: ['OBGY03A', 'OBGY14A', 'OBGY36A', 'OPDC08A'], isPrimaryGdrg: 'OBGY36A', notes: 'Verified: Annex C lists D25.9 under OBGY03, OBGY14 and OBGY36; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
+  { icdCode: 'D26.0', gdrgCodes: ['OBGY05A', 'OPDC08A'], isPrimaryGdrg: 'OBGY05A', notes: 'Verified: Annex C lists D26.0 benign cervical lesions under OBGY05 cauterization.', status: 'verified' },
+  { icdCode: 'N73.9', gdrgCodes: ['OBGY01A', 'OBGY02A', 'OBGY04A', 'OBGY09A', 'MEDI31A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists N73.9 under OBGY01, OBGY02, OBGY04 and OBGY09; OBGY01/02/04 require the corresponding procedure.', status: 'verified' },
   { icdCode: 'N97.9', gdrgCodes: ['OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A' },
   { icdCode: 'N87.0', gdrgCodes: ['OBGY23A', 'OPDC08A'], isPrimaryGdrg: 'OBGY23A' },
   { icdCode: 'N87.1', gdrgCodes: ['OBGY23A', 'OPDC08A'], isPrimaryGdrg: 'OBGY23A' },
@@ -524,37 +524,37 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Pregnancy complications
   { icdCode: 'O00.9', gdrgCodes: ['OBGY01A'], isPrimaryGdrg: 'OBGY01A' },
-  { icdCode: 'O20.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O20.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Early-pregnancy bleeding; Annex C specifically lists O20.0 under OBGY09, not this unspecified code. Keep outpatient antenatal mapping until confirmed.', status: 'provisional' },
   { icdCode: 'O20.0', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O03.4', gdrgCodes: ['OBGY06A', 'OBGY07A'], isPrimaryGdrg: 'OBGY06A' },
+  { icdCode: 'O03.4', gdrgCodes: ['OBGY06A'], isPrimaryGdrg: 'OBGY06A', notes: 'Verified: Annex C lists O03 spontaneous abortion under OBGY06 MVA/EOU. OBGY07 is reserved for molar pregnancy (O02.0).', status: 'verified' },
   { icdCode: 'O21.1', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O98.6', gdrgCodes: ['OBGY09A', 'MEDI28A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O14.9', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O14.0', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O14.1', gdrgCodes: ['OBGY09A', 'OBGY40A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O98.6', gdrgCodes: ['MEDI28A', 'OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Infectious/parasitic disease complicating pregnancy; exact Annex C OBGY grouping not confirmed. Retain only the applicable OPD/ANC link until reviewed.', status: 'provisional' },
+  { icdCode: 'O14.9', gdrgCodes: ['OBGY40A', 'OPDC02A'], isPrimaryGdrg: 'OBGY40A', notes: 'Verified: Annex C lists O14.9 pre-eclampsia under OBGY40.', status: 'verified' },
+  { icdCode: 'O14.0', gdrgCodes: ['OBGY40A', 'OPDC02A'], isPrimaryGdrg: 'OBGY40A', notes: 'Pre-eclampsia mapped to the Annex C OBGY40 pre-eclampsia/eclampsia group.', status: 'verified' },
+  { icdCode: 'O14.1', gdrgCodes: ['OBGY40A', 'OPDC02A'], isPrimaryGdrg: 'OBGY40A', notes: 'Pre-eclampsia is linked to the Annex C OBGY40 eclampsia/pre-eclampsia group; procedure-independent obstetric management.', status: 'verified' },
   { icdCode: 'O15.9', gdrgCodes: ['OBGY40A'], isPrimaryGdrg: 'OBGY40A' },
-  { icdCode: 'O46.9', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O44.0', gdrgCodes: ['OBGY32A', 'OBGY09A'], isPrimaryGdrg: 'OBGY32A' },
-  { icdCode: 'O45.9', gdrgCodes: ['OBGY09A', 'OBGY32A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O42.9', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O48', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O66.9', gdrgCodes: ['OBGY32A', 'OBGY29A'], isPrimaryGdrg: 'OBGY32A' },
-  { icdCode: 'O68', gdrgCodes: ['OBGY09A', 'OBGY32A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O46.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Antepartum haemorrhage; no exact Annex C OBGY09 mapping confirmed. Keep outpatient antenatal mapping pending review.', status: 'provisional' },
+  { icdCode: 'O44.0', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists placenta previa under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
+  { icdCode: 'O45.9', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists placental abruption under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
+  { icdCode: 'O42.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Premature rupture of membranes; no exact Annex C medical-management mapping confirmed. Keep outpatient antenatal mapping pending review.', status: 'provisional' },
+  { icdCode: 'O48', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists prolonged pregnancy (O48) under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
+  { icdCode: 'O66.9', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists other obstructed labour (O66/O66.9) under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
+  { icdCode: 'O68', gdrgCodes: ['OBGY29A', 'OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists fetal distress (O68) under OBGY29 and OBGY32; the delivery tariff must match the procedure actually performed.', status: 'verified' },
   { icdCode: 'O80', gdrgCodes: ['OBGY34A'], isPrimaryGdrg: 'OBGY34A' },
   { icdCode: 'O82', gdrgCodes: ['OBGY32A'], isPrimaryGdrg: 'OBGY32A' },
   { icdCode: 'O81.0', gdrgCodes: ['OBGY29A'], isPrimaryGdrg: 'OBGY29A' },
   { icdCode: 'O81.4', gdrgCodes: ['OBGY29A'], isPrimaryGdrg: 'OBGY29A' },
-  { icdCode: 'O72.1', gdrgCodes: ['OBGY38A'], isPrimaryGdrg: 'OBGY38A' },
-  { icdCode: 'O73.0', gdrgCodes: ['OBGY08A'], isPrimaryGdrg: 'OBGY08A' },
-  { icdCode: 'O86.0', gdrgCodes: ['MEDI31A', 'OBGY09A'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'O72.1', gdrgCodes: ['OBGY38A', 'OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'], isPrimaryGdrg: 'OBGY38A', notes: 'Post-partum haemorrhage: OBGY38 is the tariff named Post-Partum Haemorrhage in Annex B; Annex C also lists O72.1 under OBGY01, OBGY08 and OBGY21 for the corresponding procedures.', status: 'verified' },
+  { icdCode: 'O73.0', gdrgCodes: ['OBGY06A', 'OPDC02A'], isPrimaryGdrg: 'OBGY06A', notes: 'Verified: Annex C lists retained placenta without haemorrhage (O73) under OBGY06 MVA/EOU.', status: 'verified' },
+  { icdCode: 'O86.0', gdrgCodes: ['MEDI31A', 'OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Obstetric surgical wound infection; Annex C lists O86.1 under OBGY09, not O86.0. Keep OBGY inpatient link out pending review.', status: 'provisional' },
   
   { icdCode: 'Z39.0', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A' },
 
   // Anaemia in pregnancy
-  { icdCode: 'O99.0', gdrgCodes: ['OBGY09A', 'MEDI06A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O99.0', gdrgCodes: ['MEDI06A', 'OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Anaemia complicating pregnancy; exact Annex C OBGY grouping is not listed. Retain outpatient/ANC mapping pending review.', status: 'provisional' },
 
   // Postpartum depression (also in mental health)
-  { icdCode: 'F53.0', gdrgCodes: ['OBGY09A', 'MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'F53.0', gdrgCodes: ['MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'MEDI30A', notes: 'Puerperal mental/behavioural disorder remains in the medical mental-health group; do not assign the general OBGY09 obstetric medical-management tariff.' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 7: REPRODUCTIVE TRACT
@@ -569,8 +569,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B37.3', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N34.2', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R36', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N89.8', gdrgCodes: ['OBGY09A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'A64', gdrgCodes: ['OBGY11A', 'OPDC06A'], isPrimaryGdrg: 'OBGY11A' },
+  { icdCode: 'N89.8', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A', notes: 'Other noninflammatory vaginal disorder; no exact Annex C inpatient OBGY mapping confirmed.', status: 'provisional' },
+  { icdCode: 'A64', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A', notes: 'Unspecified sexually transmitted infection; no exact Annex C OBGY11 genital-lesion excision mapping confirmed.', status: 'provisional' },
   { icdCode: 'N40', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N41.9', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N48.4', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
@@ -822,10 +822,10 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B27.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'A66.9', gdrgCodes: ['PAED43C'], isPrimaryGdrg: 'PAED43C', notes: 'Verified paediatric link: Annex C lists A66 (yaws) under PAED43 (ulcer of skin). No adult A66 link added because the adult row does not list it.', status: 'verified' },
   { icdCode: 'H33.2', gdrgCodes: ['OPHT12A', 'OPHT12C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPHT12A', notes: 'Eye specialty grouping provisional; procedure/pathology may alter group.', status: 'provisional' },
-  { icdCode: 'H00.1', gdrgCodes: ['OPHT12A', 'OPHT12C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPHT12A', notes: 'Eye specialty grouping provisional; procedure/pathology may alter group.', status: 'provisional' },
+  { icdCode: 'H00.1', gdrgCodes: ['OPHT12A', 'OPHT12C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A', notes: 'Verified at the H00.1 chalazion group level: Annex C lists H00.19 under OPHT12 incision and curettage; OPHT12 requires the completed procedure. Eye OPD links remain available when no procedure is performed.', status: 'verified' },
   { icdCode: 'J30', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Respiratory/allergy umbrella provisional; validate Annex C.', status: 'provisional' },
   { icdCode: 'J91', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A', notes: 'Respiratory group provisional; severity/pleural procedures may change group. Validate Annex C.', status: 'provisional' },
-  { icdCode: 'J93.1', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A', notes: 'Respiratory group provisional; severity/pleural procedures may change group. Validate Annex C.', status: 'provisional' },
+  { icdCode: 'J93.1', gdrgCodes: ['ASUR03A', 'PSUR34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ASUR03A', notes: 'Verified at the J93 pneumothorax group level: Annex C lists J93.9 under ASUR03 thoracostomy/chest tube and PSUR34 for children; these surgical tariffs require the completed procedure.', status: 'verified' },
   { icdCode: 'J96.9', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A', notes: 'Respiratory group provisional; severity/pleural procedures may change group. Validate Annex C.', status: 'provisional' },
   { icdCode: 'K21.9', gdrgCodes: ['PSUR14C'], isPrimaryGdrg: 'PSUR14C', notes: 'Verified against NHIA Tariffs Operation Manual v22 Annex C: K21.9 (gastro-oesophageal reflux) is listed under PSUR14 paediatric thoracotomy and oesophageal surgery. Resolver requires a completed procedure before selecting this surgical tariff; no adult link is listed.', status: 'verified' },
   { icdCode: 'K21.0', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
@@ -867,14 +867,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'M25.4', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38; not ORTH24.', status: 'verified' },
   { icdCode: 'M54.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Musculoskeletal provisional; injuries/procedures may require specific ORTH/ASUR/PSUR group.', status: 'provisional' },
   { icdCode: 'M79.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Musculoskeletal provisional; injuries/procedures may require specific ORTH/ASUR/PSUR group.', status: 'provisional' },
-  { icdCode: 'N93.9', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'N93.9', gdrgCodes: ['OBGY23A', 'OBGY26A', 'OPDC08A'], isPrimaryGdrg: 'OBGY23A', notes: 'Verified: Annex C lists N93.9 under OBGY23 and OBGY26; these surgical tariffs require the corresponding completed procedure.', status: 'verified' },
   { icdCode: 'O23.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O99.8', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'P28.9', gdrgCodes: ['PAED07C'], isPrimaryGdrg: 'PAED07C', notes: 'Neonatal grouping provisional; exact diagnosis may select another PAED tariff.', status: 'provisional' },
   { icdCode: 'P70.4', gdrgCodes: ['PAED07C'], isPrimaryGdrg: 'PAED07C', notes: 'Neonatal grouping provisional; exact diagnosis may select another PAED tariff.', status: 'provisional' },
   { icdCode: 'R09.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'R10', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified: Annex C includes R10.4 abdominal pain under MEDI26 and R10.8 abdominal pain under PAED34; R10.84 is an R10.8 code.', status: 'verified' },
-  { icdCode: 'R19.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
+  { icdCode: 'R19.8', gdrgCodes: ['PSUR23C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PSUR23C', notes: 'Verified: Annex C lists R19.8 ruptured solid abdominal viscus under PSUR23 laparotomy for haemoperitoneum; the tariff requires the completed procedure and is paediatric-only.', status: 'verified' },
   { icdCode: 'R23.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'R25', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'R32', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
@@ -883,7 +883,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'S00.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Verified: Annex C lists S00 superficial injury of head under ORTH24 conservative management of head and spinal injuries; ORTH24 is available for adult and child age bands.', status: 'verified' },
   { icdCode: 'S13.4', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
   { icdCode: 'S16', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
-  { icdCode: 'S43.4', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
+  { icdCode: 'S43.4', gdrgCodes: ['ORTH04A', 'ORTH04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH04A', notes: 'Verified at the S43 shoulder-girdle injury group level: Annex C lists S43 under ORTH04 closed reduction; the surgical tariff requires the corresponding completed procedure.', status: 'verified' },
   { icdCode: 'T14.9', gdrgCodes: ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ORTH24A', notes: 'Injury provisional; region/severity/procedure determines final ORTH/ASUR/PSUR group.', status: 'provisional' },
   { icdCode: 'R03.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Symptom/sign mapped to OPD fallback; not automatically a principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'E78.0', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A', notes: 'Provisional metabolic umbrella; validate Annex C.', status: 'provisional' },
@@ -892,39 +892,39 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'R73.0', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A', notes: 'Provisional metabolic umbrella; validate Annex C.', status: 'provisional' },
   { icdCode: 'N76.0', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'N76.1', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N72', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists N72 under OBGY09 expectant management/medical treatment.', status: 'verified' },
-  { icdCode: 'N75.1', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N81.4', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N81.1', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N81.6', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'N72', gdrgCodes: ['OBGY05A', 'OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists N72 under OBGY05 cauterization and OBGY09 expectant management; OBGY05 requires the completed procedure.', status: 'verified' },
+  { icdCode: 'N75.1', gdrgCodes: ['OBGY10A', 'OBGY11A', 'OBGY12A', 'OPDC08A'], isPrimaryGdrg: 'OBGY12A', notes: 'Verified at the N75 Bartholin-gland disease group level: Annex C lists N75.9 under OBGY10, OBGY11 and OBGY12; these tariffs require the corresponding completed procedure.', status: 'verified' },
+  { icdCode: 'N81.4', gdrgCodes: ['OBGY13A', 'OBGY14A', 'OPDC08A'], isPrimaryGdrg: 'OBGY13A', notes: 'Verified: Annex C lists the N81 female genital prolapse group under OBGY13 and OBGY14; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
+  { icdCode: 'N81.1', gdrgCodes: ['OBGY13A', 'OBGY14A', 'OBGY22A', 'OPDC08A'], isPrimaryGdrg: 'OBGY13A', notes: 'Verified: Annex C lists N81.1 under OBGY13, OBGY14 and OBGY22; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
+  { icdCode: 'N81.6', gdrgCodes: ['OBGY13A', 'OBGY22A', 'OPDC08A'], isPrimaryGdrg: 'OBGY13A', notes: 'Verified: Annex C lists N81.6 under OBGY13 and OBGY22; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
   { icdCode: 'N91.2', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N92.6', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'N92.6', gdrgCodes: ['OBGY03A', 'OBGY14A', 'OPDC08A'], isPrimaryGdrg: 'OBGY03A', notes: 'Verified: Annex C lists the N92 excessive/frequent/irregular menstruation group under OBGY03 and OBGY14; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
   { icdCode: 'N95.0', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'N95.1', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists N95.1 menopausal disorders under OBGY09.', status: 'verified' },
   { icdCode: 'N95.2', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N84', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N93.0', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'N84', gdrgCodes: ['OBGY03A', 'OBGY14A', 'OBGY23A', 'OBGY24A', 'OBGY25A', 'OPDC08A'], isPrimaryGdrg: 'OBGY25A', notes: 'Verified: Annex C lists N84 under OBGY03, OBGY14, OBGY23, OBGY24 and OBGY25; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
+  { icdCode: 'N93.0', gdrgCodes: ['OBGY23A', 'OBGY26A', 'OPDC08A'], isPrimaryGdrg: 'OBGY23A', notes: 'Verified at the N93 abnormal uterine/vaginal bleeding group level: Annex C lists N93.9 under OBGY23 and OBGY26; these tariffs require the corresponding completed procedure.', status: 'verified' },
   { icdCode: 'N94.3', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'N83.5', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N80.0', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'N90.9', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'N80.0', gdrgCodes: ['OBGY01A', 'OBGY02A', 'OBGY03A', 'OBGY05A', 'OBGY11A', 'OBGY14A', 'OBGY20A', 'OPDC08A'], isPrimaryGdrg: 'OBGY01A', notes: 'Verified: Annex C lists the N80 endometriosis group under OBGY01, OBGY02, OBGY03, OBGY05, OBGY11, OBGY14 and OBGY20; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
+  { icdCode: 'N90.9', gdrgCodes: ['OBGY12A', 'OPDC08A'], isPrimaryGdrg: 'OBGY12A', notes: 'Verified: Annex C lists N90.9 under OBGY12 incision and drainage; the tariff requires the corresponding completed procedure.', status: 'verified' },
   { icdCode: 'Z30.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'Z30.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'Z32.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'N96', gdrgCodes: ['OBGY09A', 'OPDC08A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional gynaecology grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O10.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O10.9', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists O10 pre-existing hypertension complicating pregnancy among OBGY32 Caesarean-section indications; OBGY32 is selectable only when the procedure is performed.', status: 'verified' },
   { icdCode: 'O13', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O13 gestational hypertension without significant proteinuria under OBGY09.', status: 'verified' },
   { icdCode: 'O11', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O12.1', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O12 gestational oedema/proteinuria under OBGY09.', status: 'verified' },
-  { icdCode: 'O24.4', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O24.9 diabetes in pregnancy under OBGY09; this code is within O24.', status: 'verified' },
-  { icdCode: 'O30.0', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O30.9 multiple gestation under OBGY09; this code is within O30.', status: 'verified' },
-  { icdCode: 'O32.1', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O24.4', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified at the O24 diabetes-in-pregnancy group level in Annex C (O24.9); inpatient OBGY09 is the medical-management group. A performed operation is mapped from its procedure, not inferred from this diagnosis.', status: 'verified' },
+  { icdCode: 'O30.0', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified at the O30 multiple-gestation group level in Annex C (O30.9); inpatient OBGY09 is the medical-management group. A performed operation is mapped from its procedure.', status: 'verified' },
+  { icdCode: 'O32.1', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified at the O32 malpresentation group level: Annex C lists O32.9 among OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
   { icdCode: 'O41.0', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O36.5', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O47.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O70.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O71.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
-  { icdCode: 'O90.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
+  { icdCode: 'O71.9', gdrgCodes: ['OBGY01A', 'OBGY12A', 'OBGY21A', 'OPDC02A'], isPrimaryGdrg: 'OBGY21A', notes: 'Verified: Annex C lists O71.9 under OBGY01, OBGY12 and OBGY21; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
+  { icdCode: 'O90.9', gdrgCodes: ['OBGY01A', 'OBGY21A', 'OPDC02A'], isPrimaryGdrg: 'OBGY21A', notes: 'Verified: Annex C lists O90.9 under OBGY01 and OBGY21; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
   { icdCode: 'O91.2', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O92.2', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O99.2', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
@@ -942,12 +942,31 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B81.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Catalogue-only placeholder for search/test completeness; no NHIA Annex C diagnosis-to-G-DRG mapping verified. Not seeded into automatic claim resolution; validate the correct principal G-DRG before NHIS billing.', status: 'provisional' },
   { icdCode: 'B82.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Catalogue-only placeholder for search/test completeness; no NHIA Annex C diagnosis-to-G-DRG mapping verified. Not seeded into automatic claim resolution; validate the correct principal G-DRG before NHIS billing.', status: 'provisional' },
   { icdCode: 'B82.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Catalogue-only placeholder for search/test completeness; no NHIA Annex C diagnosis-to-G-DRG mapping verified. Not seeded into automatic claim resolution; validate the correct principal G-DRG before NHIS billing.', status: 'provisional' },
-  { icdCode: 'B83.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Catalogue-only placeholder for search/test completeness; no NHIA Annex C diagnosis-to-G-DRG mapping verified. Not seeded into automatic claim resolution; validate the correct principal G-DRG before NHIS billing.', status: 'provisional' },
+  { icdCode: 'B83.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified: Annex C lists B83.9 helminthiasis under MEDI26 (adult) and PAED34 (child); age split selects the applicable group.', status: 'verified' },
   { icdCode: 'K29.6', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Catalogue-only placeholder for search/test completeness; no NHIA Annex C diagnosis-to-G-DRG mapping verified. Not seeded into automatic claim resolution; validate the correct principal G-DRG before NHIS billing.', status: 'provisional' },
   { icdCode: 'B98.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Catalogue-only placeholder for search/test completeness; no NHIA Annex C diagnosis-to-G-DRG mapping verified. Not seeded into automatic claim resolution; validate the correct principal G-DRG before NHIS billing.', status: 'provisional' },
 
 ];
 
+
+
+// Every diagnosis must be billable in an ordinary OPD attendance. Verified mappings keep
+// their clinical/inpatient links; provisional mappings seed ONLY their outpatient links
+// until the exact Annex C clinical grouping is confirmed. OPDC06 is the general OPD
+// fallback used by primary care hospitals. The resolver still chooses ANC, specialty OPD,
+// day-case, or inpatient families from the actual attendance and completed procedures.
+export function getSeedableDiagnosisGdrgCodes(mapping: DiagnosisGDRGMapping): string[] {
+  const outpatientLinks = mapping.gdrgCodes.filter((code) => code.startsWith('OPDC'));
+  const verifiedClinicalLinks = mapping.status === 'provisional'
+    ? []
+    : mapping.gdrgCodes.filter((code) => !code.startsWith('OPDC'));
+  return Array.from(new Set([
+    ...verifiedClinicalLinks,
+    ...outpatientLinks,
+    'OPDC06A',
+    'OPDC06C',
+  ]));
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SEED RUNNER
@@ -957,7 +976,6 @@ async function seedDiagnosisGDRGLinks() {
   console.log('🔗 Starting Diagnosis ↔ GDRG link seeding...\n');
 
   let created = 0;
-  let skipped = 0;
   let diagnosisNotFound = 0;
   let gdrgNotFound = 0;
   const errors: string[] = [];
@@ -975,10 +993,24 @@ async function seedDiagnosisGDRGLinks() {
 
   console.log(`📋 Found ${allDiagnoses.length} diagnoses and ${allTariffs.length} GDRG tariffs in DB\n`);
 
+  // Diagnosis rows added outside the curated catalogue still need a safe OPD route.
+  // They receive the general age-split OPD tariffs below, while R99 remains non-claimable.
+  const mappedIcdCodes = new Set(MAPPINGS.map((mapping) => mapping.icdCode));
+  const unmappedCatalogueDiagnoses = allDiagnoses.filter(
+    (diagnosis) => diagnosis.icdCode !== 'R99' && !mappedIcdCodes.has(diagnosis.icdCode)
+  );
+
+  // Remove any stale tariff links left by an earlier seed for the explicitly
+  // non-claimable brought-in-dead diagnosis.
+  const broughtInDead = diagnosisMap.get('R99');
+  if (broughtInDead) {
+    await prisma.gDRGTariffDiagnosis.deleteMany({ where: { diagnosisId: broughtInDead.id } });
+  }
+
   for (const mapping of MAPPINGS) {
-    // Provisional candidate links are documented for completeness, but must not
-    // enter automatic claim resolution until verified against the exact Annex C row.
-    if (mapping.status === 'provisional') continue;
+    // Every diagnosis receives its general OPD fallback. Provisional entries contribute
+    // only OPDC links; their unverified inpatient candidates are deliberately excluded.
+    const seedableGdrgCodes = getSeedableDiagnosisGdrgCodes(mapping);
     const diagnosis = diagnosisMap.get(mapping.icdCode);
     if (!diagnosis) {
       diagnosisNotFound++;
@@ -986,14 +1018,14 @@ async function seedDiagnosisGDRGLinks() {
       continue;
     }
 
-    const missingTariffs = mapping.gdrgCodes.filter((code) => !tariffMap.has(code));
+    const missingTariffs = seedableGdrgCodes.filter((code) => !tariffMap.has(code));
     if (missingTariffs.length) {
       gdrgNotFound += missingTariffs.length;
       missingTariffs.forEach((code) => errors.push(`⚠️  GDRG not found: ${code} (for ICD ${mapping.icdCode})`));
       continue; // Never delete existing links when the replacement mapping is incomplete.
     }
 
-    const desiredTariffIds = mapping.gdrgCodes
+    const desiredTariffIds = seedableGdrgCodes
       .map((code) => tariffMap.get(code)!.id);
 
     // The mapping table is the source of truth for each diagnosis. Remove obsolete
@@ -1005,7 +1037,7 @@ async function seedDiagnosisGDRGLinks() {
       },
     });
 
-    for (const gdrgCode of mapping.gdrgCodes) {
+    for (const gdrgCode of seedableGdrgCodes) {
       const tariff = tariffMap.get(gdrgCode);
       if (!tariff) {
         gdrgNotFound++;
@@ -1013,7 +1045,12 @@ async function seedDiagnosisGDRGLinks() {
         continue;
       }
 
-      const isPrimary = gdrgCode === mapping.isPrimaryGdrg;
+      // A provisional diagnosis can drive OPD only until its clinical family mapping is
+      // verified. Mark both age variants of the general OPD fallback as eligible; the resolver
+      // selects the correct one for the patient's age. Specialty/ANC OPDC links retain their
+      // own mapping rank when present.
+      const isPrimary = gdrgCode === mapping.isPrimaryGdrg ||
+        (mapping.status === 'provisional' && gdrgCode.startsWith('OPDC'));
 
       try {
         await prisma.gDRGTariffDiagnosis.upsert({
@@ -1041,11 +1078,48 @@ async function seedDiagnosisGDRGLinks() {
     }
   }
 
+  // Any user-selected WHO/custom diagnosis outside the curated mapping table receives
+  // the general adult/child OPD fallback. Preserve manually configured clinical links and
+  // do not guess an inpatient family; the curated JSON coverage is enforced by unit tests.
+  const fallbackCodes = ['OPDC06A', 'OPDC06C'];
+  for (const diagnosis of unmappedCatalogueDiagnoses) {
+    for (const gdrgCode of fallbackCodes) {
+      const tariff = tariffMap.get(gdrgCode);
+      if (!tariff) {
+        gdrgNotFound++;
+        errors.push(`⚠️  OPD fallback tariff not found: ${gdrgCode} (for ICD ${diagnosis.icdCode})`);
+        continue;
+      }
+      try {
+        await prisma.gDRGTariffDiagnosis.upsert({
+          where: {
+            gdrgTariffId_diagnosisId: {
+              gdrgTariffId: tariff.id,
+              diagnosisId: diagnosis.id,
+            }
+          },
+          // Preserve any existing admin-selected ranking on a pre-existing link.
+          update: { mappedIcdCode: diagnosis.icdCode },
+          create: {
+            gdrgTariffId: tariff.id,
+            diagnosisId: diagnosis.id,
+            isPrimary: false,
+            mappedIcdCode: diagnosis.icdCode,
+          }
+        });
+        created++;
+      } catch (err: any) {
+        errors.push(`❌ DB error for custom ICD ${diagnosis.icdCode} → ${gdrgCode}: ${err.message}`);
+      }
+    }
+  }
+
   // ── Summary ──────────────────────────────────────────────────
   console.log('\n════════════════════════════════════════════');
   console.log('✅  SEED COMPLETE');
   console.log(`    Links created/updated : ${created}`);
   console.log(`    Diagnoses not found   : ${diagnosisNotFound}`);
+  console.log(`    Additional diagnoses with OPD fallback: ${unmappedCatalogueDiagnoses.length}`);
   console.log(`    GDRGs not found       : ${gdrgNotFound}`);
   console.log(`    Mappings processed    : ${MAPPINGS.length}`);
   console.log('════════════════════════════════════════════\n');
@@ -1056,6 +1130,10 @@ async function seedDiagnosisGDRGLinks() {
   }
 
   await prisma.$disconnect();
+  if (errors.length > 0 || diagnosisNotFound > 0 || gdrgNotFound > 0) {
+    throw new Error(`Diagnosis G-DRG seeding incomplete: ${errors.length} error(s), ${diagnosisNotFound} diagnoses missing, ${gdrgNotFound} tariffs missing.`);
+  }
+  return { success: true, diagnoses: allDiagnoses.length, mappings: MAPPINGS.length, links: created };
 }
 
 // ✅ Export the function

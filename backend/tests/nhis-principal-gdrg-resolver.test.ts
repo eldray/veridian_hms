@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAPPINGS as diagnosisGdrgMappings } from '../src/seed/diagnosisGdrgLink';
+import { MAPPINGS as diagnosisGdrgMappings, getSeedableDiagnosisGdrgCodes } from '../src/seed/diagnosisGdrgLink';
 import { MAPPINGS as procedureGdrgMappings } from '../src/seed/procedureGdrgMappings';
 import { resolveUniqueProcedureCatalogLinks } from '../src/seed/procedureGdrgLink';
 import tariffData from '../src/data/gdrgTariffs.json';
 import diagnosesCatalogue from '../src/data/diagnoses.json';
+import proceduresCatalogue from '../src/data/procedures.json';
 import {
   facilityLevelFromType,
   gdrgBillsCase,
@@ -356,9 +357,9 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
 
   it('covers every diagnosis catalogue code with a G-DRG mapping and has no obsolete mapping keys', () => {
     const mappedCodes = new Set(diagnosisGdrgMappings.map((mapping) => mapping.icdCode));
-    // R99 and newly added catalogue entries without verified Annex C mapping are excluded
-    // from automatic claim-driving G-DRG resolution until reviewed.
-    const nonClaimDiagnosisCodes = new Set(['R99', 'A04.8', 'B68.9', 'B69.9', 'B78.9', 'B80', 'B81.4', 'B81.8', 'B82.0', 'B82.9', 'B83.9', 'K29.6', 'B98.0']);
+    // R99 (brought in dead) is excluded entirely. Other provisional catalogue diagnoses
+    // receive OPD fallback links, but their unverified inpatient family links are not seeded.
+    const nonClaimDiagnosisCodes = new Set(['R99']);
     const catalogueCodes = new Set(diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode));
     const unmapped = diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode)
       .filter((code) => !mappedCodes.has(code) && !nonClaimDiagnosisCodes.has(code));
@@ -367,10 +368,75 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(obsolete, 'Mappings for diagnosis codes absent from catalogue').toEqual([]);
   });
 
-  it('keeps provisional diagnosis links out of automatic tariff seeding until Annex C verification', () => {
-    const provisional = diagnosisGdrgMappings.filter((mapping) => mapping.status === 'provisional');
-    expect(provisional.length).toBeGreaterThan(0);
-    expect(provisional.every((mapping) => Boolean(mapping.notes))).toBe(true);
+  it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
+    const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    // R99 (brought in dead) is intentionally not claimable and must never receive an OPD tariff.
+    expect(mappingsByCode.has('R99')).toBe(false);
+    for (const diagnosis of diagnosesCatalogue.filter((item) => item.icdCode !== 'R99')) {
+      const mapping = mappingsByCode.get(diagnosis.icdCode);
+      expect(mapping, `Diagnosis ${diagnosis.icdCode} has a seed mapping`).toBeDefined();
+      const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
+      expect(seedable, `Diagnosis ${diagnosis.icdCode} has adult OPD fallback`).toContain('OPDC06A');
+      expect(seedable, `Diagnosis ${diagnosis.icdCode} has child OPD fallback`).toContain('OPDC06C');
+      for (const code of seedable) {
+        expect(tariffCodes.has(code), `Diagnosis ${diagnosis.icdCode} links existing tariff ${code}`).toBe(true);
+      }
+      if (mapping?.status === 'provisional') {
+        expect(seedable.every((code) => code.startsWith('OPDC')),
+          `Provisional diagnosis ${diagnosis.icdCode} must not seed unverified inpatient families`).toBe(true);
+      }
+    }
+  });
+
+  it('resolves provisional diagnoses to general OPD and verified OBGY diagnoses to their inpatient group', () => {
+    const provisional = diagnosisGdrgMappings.find((mapping) => mapping.icdCode === 'A20.9');
+    const provisionalLinks = getSeedableDiagnosisGdrgCodes(provisional!).map((code) => row(code, true));
+    const outpatient = resolvePrincipalGdrg({
+      caseType: 'opd',
+      age: 34,
+      facilityLevel: 3,
+      links: provisionalLinks,
+      fallbacks: OPDC06,
+    });
+    expect(outpatient.tariff.gdrgCode).toBe('OPDC06A');
+
+    const obstetric = diagnosisGdrgMappings.find((mapping) => mapping.icdCode === 'N72');
+    const obstetricLinks = getSeedableDiagnosisGdrgCodes(obstetric!).map((code) => row(code, true));
+    const gynaecologyOutpatient = resolvePrincipalGdrg({
+      caseType: 'opd',
+      age: 34,
+      facilityLevel: 3,
+      links: obstetricLinks,
+      fallbacks: OPDC06,
+    });
+    expect(gynaecologyOutpatient.tariff.gdrgCode).toBe('OPDC08A');
+
+    const gynaecologyInpatient = resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 34,
+      facilityLevel: 3,
+      links: obstetricLinks,
+      fallbacks: [],
+    });
+    expect(gynaecologyInpatient.tariff.gdrgCode).toBe('OBGY09A');
+  });
+
+  it('has a completed-procedure mapping for every surgical G-DRG linked to a diagnosis', () => {
+    const procedureTariffs = new Set(procedureGdrgMappings.flatMap((mapping) => mapping.gdrgCodes));
+    const diagnosisSurgicalTariffs = new Set(diagnosisGdrgMappings.flatMap((mapping) =>
+      mapping.gdrgCodes.filter((code) => tariffDataByCode.get(code)?.isSurgical)
+    ));
+    const missing = [...diagnosisSurgicalTariffs].filter((code) => !procedureTariffs.has(code));
+    expect(missing, 'Surgical diagnosis G-DRGs without a procedure mapping').toEqual([]);
+  });
+
+  it('covers every procedure template with a G-DRG mapping', () => {
+    const mappedProcedureCodes = new Set(procedureGdrgMappings.map((mapping) => mapping.procedureCode));
+    const catalogueProcedureCodes = new Set(proceduresCatalogue.map((procedure) => procedure.procedureCode));
+    const missing = [...catalogueProcedureCodes].filter((code) => !mappedProcedureCodes.has(code));
+    const obsolete = [...mappedProcedureCodes].filter((code) => !catalogueProcedureCodes.has(code));
+    expect(missing, 'Procedure templates missing G-DRG mappings').toEqual([]);
+    expect(obsolete, 'G-DRG mappings for missing procedure templates').toEqual([]);
   });
 
   it('keeps a tariff-review queue without treating catalogue gaps as absent NHIA G-DRGs', () => {
@@ -481,7 +547,43 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'S00.9': ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'],
       'D57.0': ['MEDI16A', 'PAED24C'],
       'D57.0': ['MEDI16A', 'PAED24C'],
-      'N72': ['OBGY09A', 'OPDC08A'],
+      'N93.9': ['OBGY23A', 'OBGY26A', 'OPDC08A'],
+      'N93.0': ['OBGY23A', 'OBGY26A', 'OPDC08A'],
+      'N75.1': ['OBGY10A', 'OBGY11A', 'OBGY12A', 'OPDC08A'],
+      'B83.9': ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'],
+      'J93.1': ['ASUR03A', 'PSUR34C', 'OPDC06A', 'OPDC06C'],
+      'H00.1': ['OPHT12A', 'OPHT12C', 'OPDC05A', 'OPDC05C'],
+      'R19.8': ['PSUR23C', 'OPDC06A', 'OPDC06C'],
+      'S43.4': ['ORTH04A', 'ORTH04C', 'OPDC06A', 'OPDC06C'],
+      'O32.1': ['OBGY32A', 'OPDC02A'],
+      'N81.4': ['OBGY13A', 'OBGY14A', 'OPDC08A'],
+      'N81.1': ['OBGY13A', 'OBGY14A', 'OBGY22A', 'OPDC08A'],
+      'N81.6': ['OBGY13A', 'OBGY22A', 'OPDC08A'],
+      'N92.6': ['OBGY03A', 'OBGY14A', 'OPDC08A'],
+      'N84': ['OBGY03A', 'OBGY14A', 'OBGY23A', 'OBGY24A', 'OBGY25A', 'OPDC08A'],
+      'N80.0': ['OBGY01A', 'OBGY02A', 'OBGY03A', 'OBGY05A', 'OBGY11A', 'OBGY14A', 'OBGY20A', 'OPDC08A'],
+      'N90.9': ['OBGY12A', 'OPDC08A'],
+      'O10.9': ['OBGY32A', 'OPDC02A'],
+      'O14.9': ['OBGY40A', 'OPDC02A'],
+      'O14.1': ['OBGY40A', 'OPDC02A'],
+      'O14.0': ['OBGY40A', 'OPDC02A'],
+      'O72.1': ['OBGY38A', 'OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'],
+      'O71.9': ['OBGY01A', 'OBGY12A', 'OBGY21A', 'OPDC02A'],
+      'O90.9': ['OBGY01A', 'OBGY21A', 'OPDC02A'],
+      'O48': ['OBGY32A', 'OPDC02A'],
+      'O44.0': ['OBGY32A', 'OPDC02A'],
+      'O45.9': ['OBGY32A', 'OPDC02A'],
+      'O03.4': ['OBGY06A'],
+      'O66.9': ['OBGY32A', 'OPDC02A'],
+      'O68': ['OBGY29A', 'OBGY32A', 'OPDC02A'],
+      'O72.1': ['OBGY38A', 'OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'],
+      'O73.0': ['OBGY06A', 'OPDC02A'],
+      'N92.0': ['OBGY26A', 'OPDC08A'],
+      'N80.9': ['OBGY01A', 'OBGY02A', 'OBGY03A', 'OBGY05A', 'OBGY11A', 'OBGY14A', 'OBGY20A', 'OPDC08A'],
+      'D25.9': ['OBGY03A', 'OBGY14A', 'OBGY36A', 'OPDC08A'],
+      'D26.0': ['OBGY05A', 'OPDC08A'],
+      'N73.9': ['OBGY01A', 'OBGY02A', 'OBGY04A', 'OBGY09A', 'MEDI31A', 'OPDC08A'],
+      'N72': ['OBGY05A', 'OBGY09A', 'OPDC08A'],
       'N95.1': ['OBGY09A', 'OPDC08A'],
       'O12.1': ['OBGY09A', 'OPDC02A'],
       'O13': ['OBGY09A', 'OPDC02A'],
