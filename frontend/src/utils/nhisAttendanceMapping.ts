@@ -63,7 +63,7 @@ export function normalizeNHISAttendanceCode(code: string | null | undefined): NH
 // NHIA e-claims XML v8.6, validation rules 271–295. INVE is diagnostic-only;
 // ZOOM is accepted for outpatient/inpatient service claims.
 // Rule 271: OPD/IPD specialties. INVE is a separate DIA-only value under rule 272.
-export const NHIS_SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR', 'ZOOM'] as const;
+export const NHIS_SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'ONNU', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR', 'NSUR', 'ZOOM'] as const;
 export const NHIS_DIAGNOSTIC_SPECIALTY = 'INVE' as const;
 
 /** OPDC is the outpatient scheme a visit is billed under, not a specialty an admission attends. */
