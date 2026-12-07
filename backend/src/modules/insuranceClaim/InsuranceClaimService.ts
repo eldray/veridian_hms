@@ -1064,13 +1064,11 @@ ${claimsXml}
       }
       const pd = att.AttendanceDiagnosis[0];
       const diagnosisCount = pd ? 1 : await tx.attendanceDiagnosis.count({ where: { attendanceId: att.id } });
-      const hasConsultation = att.ServiceRendered.some((row: any) =>
-        String(row.ServiceCatalog?.serviceType ?? '').toLowerCase() === 'consultation'
-      );
       const hasDiagnosticWork = att.LabTest.length + att.Scan.length > 0;
+      const hasOtherRenderedServices = att.ServiceRendered.length > 0;
       const isDiagnostic = !pd && diagnosisCount === 0 && hasDiagnosticWork &&
         att.Medication.length === 0 && att.Procedure.length === 0 &&
-        !(att.familyPlanningServices?.length) && !hasConsultation;
+        !(att.familyPlanningServices?.length) && !hasOtherRenderedServices;
       if (!pd && !isDiagnostic) {
         throw new ValidationError(`Attendance ${att.attendanceNumber} has no primary diagnosis. Record a primary diagnosis before creating an OPD/IPD NHIS claim; a diagnosis-free claim is allowed only for a standalone investigation attendance.`);
       }
