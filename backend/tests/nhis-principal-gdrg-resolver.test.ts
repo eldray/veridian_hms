@@ -587,6 +587,25 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(byIcd.get('A03.9')?.gdrgCodes).toContain('PAED31C');
   });
 
+  it('uses exact NHIA malaria groupings and keeps unsupported malaria subcodes provisional', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    expect(byIcd.get('B54')?.gdrgCodes).toEqual(['MEDI28A', 'PAED36C', 'OPDC06A', 'OPDC06C']);
+    expect(byIcd.get('B54')?.status).toBe('verified');
+    expect(byIcd.get('B50.0')?.gdrgCodes).toEqual(['MEDI41A', 'PAED46C']);
+    expect(byIcd.get('B50.0')?.status).toBe('verified');
+
+    for (const code of ['B50.8', 'B51.9', 'B52.9']) {
+      expect(byIcd.get(code)?.gdrgCodes, `${code} must not inherit an unsupported malaria inpatient group`)
+        .toEqual(['OPDC06A', 'OPDC06C']);
+      expect(byIcd.get(code)?.status).toBe('provisional');
+      expect(getSeedableDiagnosisGdrgCodes(byIcd.get(code)!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+
+    const falciparumOtherSevere = diagnosesCatalogue.find((diagnosis) => diagnosis.icdCode === 'B50.8');
+    expect(falciparumOtherSevere?.name).toContain('Other severe and complicated');
+    expect(falciparumOtherSevere?.description).toContain('severe or complicated');
+  });
+
   it('keeps the Annex C-confirmed diagnosis mappings exact and marked verified', () => {
     const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     const expected: Record<string, string[]> = {
