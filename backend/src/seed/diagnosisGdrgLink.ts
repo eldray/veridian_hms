@@ -976,7 +976,6 @@ async function seedDiagnosisGDRGLinks() {
   console.log('🔗 Starting Diagnosis ↔ GDRG link seeding...\n');
 
   let created = 0;
-  let skipped = 0;
   let diagnosisNotFound = 0;
   let gdrgNotFound = 0;
   const errors: string[] = [];
