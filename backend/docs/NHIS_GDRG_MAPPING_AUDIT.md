@@ -400,19 +400,40 @@ Regression tests assert that all five records remain provisional and seed only t
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, especially Adult Medicine MEDI26 (B83.9 and B89) and MEDI31, and the Paediatrics tables. Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 
-## Legacy mapping correction — batch 5: pneumonia subcodes and bronchiolitis (7 December 2026)
+## Legacy mapping correction — batch 3: helminthic and Buruli-ulcer diagnoses (7 December 2026)
 
-The exact Annex C rows for adult MEDI31 and paediatric PAED39 list J18.9 (pneumonia, unspecified organism) but do not list J18.1, J18.0, J13 or J21.9. The previous seed had generalized the J18.9 mapping to those distinct codes. The four unsupported records now remain provisional with general OPD fallbacks only:
+A further exact-code reconciliation identified five legacy diagnosis mappings that had inherited broad localised-infection or ulcer groupings without an exact Annex C diagnosis indication. They now retain general OPD fallbacks only and are marked provisional:
 
-| ICD-10 | Diagnosis | Previous links | Updated links | Finding |
-|---|---|---|---|---|
-| J18.1 | Lobar pneumonia, unspecified organism | MEDI31A / PAED39C | OPDC06A / OPDC06C | Annex C lists J18.9, not J18.1. |
-| J18.0 | Bronchopneumonia, unspecified organism | MEDI31A / PAED39C | OPDC06A / OPDC06C | Annex C lists J18.9, not J18.0. |
-| J13 | Pneumonia due to Streptococcus pneumoniae | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact J13 indication in the reviewed MEDI31/PAED39 rows. |
-| J21.9 | Acute bronchiolitis, unspecified | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact J21.9 indication in the reviewed MEDI31/PAED39 rows. |
+| ICD-10 | Previous links | Updated links | Finding |
+|---|---|---|---|
+| B65.9 — Schistosomiasis | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | Annex C mentions B65.9 only as an indication for ASUR28 genitourinary surgery. That is a procedure indication, not a diagnosis-only MEDI31/PAED39 mapping. |
+| B72 — Dracunculiasis | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact B72 diagnosis mapping identified in Annex C. |
+| B73 — Onchocerciasis | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | No exact B73 diagnosis mapping identified in Annex C. |
+| B74.9 — Filariasis, unspecified | MEDI31A / PAED39C | OPDC06A / OPDC06C | B74 appears in specific surgical indication rows; this does not establish a diagnosis-only MEDI31/PAED39 link. |
+| A31.1 — Cutaneous mycobacterial infection (Buruli ulcer) | MEDI35A / PAED43C / OPD fallbacks | OPDC06A / OPDC06C | No exact A31.1 diagnosis mapping identified in Annex C. |
 
-The explicit J18.9 links are preserved. This is an exact-code safeguard, not a statement that these diagnoses are not clinically treatable or reimbursable under any other supported claim route. The claim resolver can still use an eligible completed procedure or another verified primary diagnosis when applicable.
+The B65.9 reference to ASUR28 is not discarded as a possible procedure claim: the relevant G-DRG must be selected from a mapped, completed procedure, not auto-selected merely because the diagnosis is present. No procedure mapping or tariff amount was changed.
 
-Regression coverage asserts provisional OPD-only seeding for the four codes and preserves both adult and paediatric J18.9 mappings. No tariff amounts, procedure mappings, diagnosis catalogue labels or resolver rules were changed.
+Regression coverage asserts that all five codes remain provisional and seed only the general OPD fallback links. No other mappings, resolver rules or live data were changed.
 
-Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine MEDI31 (printed page 110) and Paediatrics PAED39 (printed page 137). Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+Sources:
+- NHIA Tariffs Operation Manual v22, Annex C, ASUR28 Genitourinary surgery, printed page 95: B65.9 Schistosoma Granuloma appears as a procedure indication. Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA Tariffs Operation Manual v22, Annex C, MEDI31/PAED39 localised-infection rows and MEDI35/PAED43 ulcer rows: no exact B65.9, B72, B73, B74.9 or A31.1 diagnosis link identified in the reviewed rows.
+
+## Respiratory mapping correction — pneumonia subcodes and bronchiolitis (7 December 2026)
+
+A code-level review of Annex C corrected the respiratory candidates as follows:
+
+| ICD-10 | Updated diagnosis mapping | Evidence |
+|---|---|---|
+| J18.9 | MEDI31A / PAED39C | Explicitly listed under adult MEDI31 and paediatric PAED39 |
+| J18.1 | OPDC06A / OPDC06C only; provisional | Annex C lists J18.9, not this distinct subcode |
+| J18.0 | OPDC06A / OPDC06C only; provisional | Annex C lists J18.9, not this distinct subcode |
+| J13 | OPDC06A / OPDC06C only; provisional | No exact J13 entry in the reviewed MEDI31/PAED39 rows |
+| J21.9 | PAED30C plus OPD fallbacks; verified | Annex C lists J21 and J21.9 under PAED30 Obstructive Airway Disease <12 years; it is not a MEDI31/PAED39 code |
+
+The previous broad assignment of J21.9 to MEDI31A/PAED39C was incorrect. It is now assigned to PAED30C for paediatric claims only; no adult inpatient link is inferred. The J18.9 grouping is preserved. The provisional pneumonia subcodes remain available through general OPD fallbacks and are not auto-promoted to inpatient groups.
+
+Regression tests cover the three provisional pneumonia subcodes, preserve J18.9, and assert the PAED30C bronchiolitis mapping. No tariff amounts, procedure mappings or resolver rules were changed, and no live database seed was run.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C: Adult Medicine MEDI31 (printed page 110), Paediatrics PAED30 (printed pages 134–135), and PAED39 (printed page 137). Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
