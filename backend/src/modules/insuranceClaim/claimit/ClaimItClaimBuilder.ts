@@ -353,6 +353,9 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
     if (!GDRG_CODE.test(code)) add('principalGDRG', `GDRG code "${code}" is not in the expected form, for example MEDI28A.`);
   }
 
+  if ((claim.specialtyAttended.includes('INVE') || claim.specialtyAttended.includes('MEDI')) && claim.procedure.length) {
+    add('procedure', 'NHIA rule 270: a claim attended under INVE or MEDI must not contain procedure lines.');
+  }
   if (isDiagnostic) {
     if (!claim.investigation.length) add('investigation', 'A diagnostic (DIA) claim must contain at least one investigation.');
     if (claim.diagnosis.length) add('diagnosis', 'A diagnostic (DIA) claim must not contain diagnosis lines.');
