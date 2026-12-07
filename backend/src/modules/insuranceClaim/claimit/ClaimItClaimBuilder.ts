@@ -37,7 +37,8 @@ const TYPE_OF_SERVICE = new Set(['OPD', 'IPD', 'DIA', 'PHC']);
 const TYPE_OF_ATTENDANCE = new Set(['EAE', 'CFU', 'ANC', 'PNC']);
 
 /** GDRG codes in the spec samples (INVE09D, DENT01A, MEDI28A): four letters, digits, one letter. */
-const GDRG_CODE = /^[A-Z]{4}\d{1,2}[A-Z]$/;
+const GDRG_CODE = /^(?:[A-Z]{4}\d{1,2}[A-Z]|INVE\d{3})$/;
+const INVESTIGATION_GDRG_CODE = /^INVE(?:\d{1,2}[A-Z]|\d{3})$/;
 
 /** §2.3 - member number is the 8-digit NHIS number or the 10-digit HIN accepted in v2.0. */
 const MEMBER_NUMBER = /^\d{8}$|^\d{10}$/;
@@ -382,7 +383,7 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   }
   for (const [index, entry] of claim.investigation.entries()) {
     if (!entry.gdrgCode) add(`investigation[${index}]`, `Investigation line ${index + 1} has no GDRG code.`);
-    else if (!/^INVE\d+[A-Z]$/.test(entry.gdrgCode)) add(`investigation[${index}]`, `Investigation line ${index + 1} must use an INVE G-DRG code.`);
+    else if (!INVESTIGATION_GDRG_CODE.test(entry.gdrgCode)) add(`investigation[${index}]`, `Investigation line ${index + 1} must use an INVE G-DRG code.`);
     if (!entry.serviceDate) add(`investigation[${index}]`, `Investigation line ${index + 1} has no date of service.`);
   }
   for (const [index, entry] of claim.medicine.entries()) {
