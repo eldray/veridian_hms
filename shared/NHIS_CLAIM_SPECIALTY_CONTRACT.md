@@ -1,6 +1,6 @@
 # NHIS claim specialty contract
 
-This shared contract is validated alongside both frontend and backend code.
+This shared contract is validated alongside both frontend and backend code. Changes here trigger the full cross-stack validation suite.
 
 This is the cross-layer contract mirrored by the frontend claim editor, backend claim finalizer, CLAIM-it pre-flight validator and XML builder.
 
