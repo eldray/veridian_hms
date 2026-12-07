@@ -29,7 +29,7 @@ import {
 } from '../../api';
 import { Download, Printer, XCircle, Plus, Search, Trash2, Edit, ChevronDown, Send } from 'lucide-react';
 import {
-  findSpecialtyServiceMismatch, gdrgSpecialty, isNHISClaimUnbundled, mapAttendanceToNHIS,
+  findFacilitySpecialtyMismatch, findSpecialtyServiceMismatch, gdrgSpecialty, isNHISClaimUnbundled, mapAttendanceToNHIS,
   NHIS_SERVICE_OUTCOME_LABELS, NHIS_SERVICE_OUTCOMES, normalizeNHISAttendanceCode,
   normalizeNHISOutcomeCode, nhisSpecialtiesFor, OPD_SCHEME_SPECIALTY,
 } from '../../utils/nhisAttendanceMapping';
@@ -1623,7 +1623,7 @@ export default function EditNHISClaim() {
       }
     }
     // The server refuses these on finalize; catching them here saves the desk a rejected claim.
-    const mismatch = findSpecialtyServiceMismatch(effectiveServiceType, serviceFlags.diagnostic ? ['INVE'] : specialties);
+    const mismatch = findSpecialtyServiceMismatch(effectiveServiceType, serviceFlags.diagnostic ? ['INVE'] : specialties, carriedGDRGCodes);
     if (mismatch) errs.push(mismatch);
     if (!(NHIS_SERVICE_OUTCOMES as readonly string[]).includes(serviceOutcome)) {
       errs.push(`The payer does not accept the outcome ${serviceOutcome}`);
@@ -1804,9 +1804,10 @@ export default function EditNHISClaim() {
     ? ATTENDANCE_OPTIONS
     : [...ATTENDANCE_OPTIONS, { code: typeOfAttendance, label: `Other (${typeOfAttendance})` }];
   const toggleSpecialty = (code: string) => setSpecialties([code]);
-  const visibleSpecialties = effectiveServiceType === 'OPD'
+  const visibleSpecialties = (effectiveServiceType === 'OPD'
     ? ['OPDC']
-    : SPECIALTIES.filter(code => code !== 'INVE' && code !== 'OPDC');
+    : SPECIALTIES.filter(code => code !== 'INVE' && code !== 'OPDC'))
+    .filter(code => !findFacilitySpecialtyMismatch([code], carriedGDRGCodes));
   const locked = !canEditClaim;
 
   return (
