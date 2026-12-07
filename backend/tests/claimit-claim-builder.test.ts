@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gdrgSpecialty } from '../src/utils/nhisAttendanceMapping';
 import {
   buildClaimItClaim,
   claimGdrgCodes,
@@ -35,6 +36,7 @@ const claimFixture = (overrides: Record<string, any> = {}) => ({
     nhisCCC: '74374',
     dateTime: new Date('2026-03-02T08:00:00Z'),
     Admission: { admissionDate: new Date('2026-03-02T00:00:00Z'), dischargeDate: new Date('2026-03-04T00:00:00Z') },
+    User_Attendance_providerIdToUser: { licenseNumber: 'DVA-ATT-0042' },
   },
   items: [
     { itemNumber: 1, itemCategory: 'gdrg', code: 'MEDI30A', description: 'Malaria', quantity: 1, gdrgTariff: { gdrgCode: 'MEDI30A' } },
@@ -49,7 +51,7 @@ const claimFixture = (overrides: Record<string, any> = {}) => ({
     },
     {
       itemNumber: 4, itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
-      serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE09D' },
+      serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE52D' },
     },
     {
       itemNumber: 5, itemCategory: 'medicine', code: 'ARTESUIN3', description: 'Artesunate', quantity: 3,
@@ -57,6 +59,15 @@ const claimFixture = (overrides: Record<string, any> = {}) => ({
     },
   ],
   ...overrides,
+});
+
+describe('national NHIS specialty registry', () => {
+  it('recognises the ONNU and NSUR specialty prefixes without inventing tariff codes', () => {
+    expect(gdrgSpecialty('ONNU')).toBe('ONNU');
+    expect(gdrgSpecialty('NSUR')).toBe('NSUR');
+    expect(gdrgSpecialty('UNKNOWN')).toBe('');
+  });
+
 });
 
 describe('CLAIM-it claim payload', () => {
@@ -96,21 +107,21 @@ describe('CLAIM-it claim payload', () => {
     expect(buildClaimItClaim(claimFixture()).dateOfService).toEqual(['2026-03-02', '2026-03-04']);
   });
 
-  it('does not treat INVE investigation codes as G-DRGs or specialties', () => {
+  it('requires a principal G-DRG for outpatient and inpatient claims', () => {
+    const claim = buildClaimItClaim(claimFixture({ principalGDRG: '' }));
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('exactly one principal G-DRG'))).toBe(true);
+  });
+
+  it('recognises three-digit INVE investigation G-DRGs under the DIA specialty', () => {
     const raw = claimFixture({
-      typeOfService: 'OPD',
-      principalGDRG: 'OPDC06A',
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '',
       Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { fullName: 'Attending Clinician', licenseNumber: 'DVA-ATT-0042' } },
-      items: [
-        { itemCategory: 'gdrg', code: 'OPDC06A', gdrgTariff: { gdrgCode: 'OPDC06A' } },
-        { itemCategory: 'diagnosis', code: 'B54', gdrgTariff: { gdrgCode: 'OPDC06A' }, diagnosis: { icdCode: 'B54', name: 'Malaria' } },
-        { itemCategory: 'investigation', code: 'INVE122', description: 'Malaria rapid test', serviceDate: new Date('2026-03-02T11:00:00Z') },
-      ],
+      items: [{ itemCategory: 'investigation', code: 'INVE122', description: 'Malaria rapid test', serviceDate: new Date('2026-03-02T11:00:00Z') }],
     });
     const claim = buildClaimItClaim(raw);
-    expect(claim.principalGDRG).toBe('OPDC06A');
+    expect(claim.principalGDRG).toBe('');
     expect(claim.investigation[0].gdrgCode).toBe('INVE122');
-    expect(claim.specialtyAttended).toEqual(['OPDC']);
+    expect(claim.specialtyAttended).toEqual(['INVE']);
     expect(findClaimItBlockers(claim, claimGdrgCodes(raw))).toEqual([]);
   });
 
@@ -133,15 +144,72 @@ describe('CLAIM-it claim payload', () => {
     expect(claim.physicianID).toBe('DVA-CLIN-009');
   });
 
-  it('reads the specialties off the GDRG codes on the claim', () => {
-    // MEDI30A/MEDI28A are Adult Medicine and ASUR01A is Adult Surgery; INVE09D is not a specialty.
-    expect(buildClaimItClaim(claimFixture()).specialtyAttended).toEqual(['MEDI', 'ASUR']);
+  it('reports exactly one specialty from the principal clinical G-DRG', () => {
+    // MEDI30A is the principal G-DRG; the ASUR procedure does not create a second specialty.
+    expect(buildClaimItClaim(claimFixture()).specialtyAttended).toEqual(['MEDI']);
+  });
+
+  it('recognises diagnostic claims under INVE and validates their investigation-only payload', () => {
+    const raw = claimFixture({
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '',
+      Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { licenseNumber: 'DVA-ATT-0042' } },
+      items: [{ itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
+        serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE52D' } }],
+    });
+    const claim = buildClaimItClaim(raw);
+    expect(claim.specialtyAttended).toEqual(['INVE']);
+    expect(findClaimItBlockers(claim, [])).toEqual([]);
+  });
+
+  it('rejects specialty codes that are outside the NHIA allowed list', () => {
+    const claim = { ...buildClaimItClaim(claimFixture()), specialtyAttended: ['BOGUS'] };
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('not in the NHIA e-claims allowed list'))).toBe(true);
+  });
+
+  it('rejects a diagnostic claim that reports a non-INVE specialty', () => {
+    const raw = claimFixture({
+      typeOfService: 'DIA', principalGDRG: '',
+      items: [{ itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
+        serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE52D' } }],
+    });
+    const claim = { ...buildClaimItClaim(raw), specialtyAttended: ['MEDI'] };
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('exactly one specialty: INVE'))).toBe(true);
   });
 
   it('reports an outpatient visit under the OPD scheme, whatever family its codes are in', () => {
     const outpatient = buildClaimItClaim(claimFixture({ typeOfService: 'OPD', datesOfService: ['2026-03-02'] }));
     expect(outpatient.specialtyAttended).toEqual(['OPDC']);
     expect(outpatient.dateOfService).toEqual(['2026-03-02']);
+  });
+
+  it('rejects investigations on OPD and IPD claims (NHIA rule 241)', () => {
+    const claim = buildClaimItClaim(claimFixture({ typeOfService: 'IPD' }));
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('NHIA rule 241'))).toBe(true);
+  });
+
+  it('rejects an inpatient MEDI claim that also contains a procedure (NHIA rule 270)', () => {
+    const claim = buildClaimItClaim(claimFixture({ typeOfService: 'IPD', principalGDRG: 'MEDI30A' }));
+    expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('NHIA rule 270'))).toBe(true);
+  });
+
+  it('accepts both letter-suffixed and three-digit full INVE G-DRG codes', () => {
+    for (const code of ['INVE52D', 'INVE125', 'INVE149']) {
+      const raw = claimFixture({
+        typeOfService: 'DIA', principalGDRG: '',
+        Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { licenseNumber: 'DVA-ATT-0042' } },
+        items: [{ itemCategory: 'investigation', code, description: 'NHIS investigation', quantity: 1,
+          serviceDate: new Date('2026-03-02T11:00:00Z') }],
+      });
+      const claim = buildClaimItClaim(raw);
+      expect(claim.specialtyAttended).toEqual(['INVE']);
+      expect(findClaimItBlockers(claim, [])).toEqual([]);
+    }
+  });
+
+  it('recognises ZOOM as a valid inpatient specialty when the principal G-DRG is ZOOM', () => {
+    const zoom = buildClaimItClaim(claimFixture({ typeOfService: 'IPD', principalGDRG: 'ZOOM07A',
+      items: claimFixture().items.map((item: any) => item.itemCategory === 'gdrg' ? { ...item, code: 'ZOOM07A', gdrgTariff: { gdrgCode: 'ZOOM07A' } } : item) }));
+    expect(zoom.specialtyAttended).toEqual(['ZOOM']);
   });
 
   it('bills a day case as an outpatient visit even though it held a bed', () => {
@@ -154,7 +222,7 @@ describe('CLAIM-it claim payload', () => {
     expect(claim.procedure).toEqual([
       { serviceDate: '2026-03-03', gdrgCode: 'ASUR01A', icd10: 'K35.8', diagnosis: 'Acute appendicitis' },
     ]);
-    expect(claim.investigation[0]).toEqual({ serviceDate: '2026-03-02', gdrgCode: 'INVE09D' });
+    expect(claim.investigation[0]).toEqual({ serviceDate: '2026-03-02', gdrgCode: 'INVE52D' });
     expect(claim.medicine[0]).toEqual({
       medicineCode: 'ARTESUIN3', dispensedQty: 3, serviceDate: '2026-03-02', prescription: { unparsed: '86mg 0,bd,4days' },
     });
@@ -258,7 +326,10 @@ describe('CLAIM-it XML document', () => {
 describe('CLAIM-it pre-flight check', () => {
   /** The same two inputs the submission service hands over: the payload and the claim's bundled GDRGs. */
   const blockersFor = (overrides: Record<string, any> = {}) => {
-    const raw = claimFixture(overrides);
+    const raw = claimFixture({
+      items: claimFixture().items.filter((item: any) => !['procedure', 'investigation'].includes(item.itemCategory)),
+      ...overrides,
+    });
     return findClaimItBlockers(buildClaimItClaim(raw), claimGdrgCodes(raw));
   };
 
@@ -269,7 +340,7 @@ describe('CLAIM-it pre-flight check', () => {
   const cases: Array<[string, Record<string, any>, string]> = [
     ['a patient with no NHIS number', { Patient: { ...claimFixture().Patient, nhisNumber: '' } }, 'no NHIS number'],
     ['an NHIS number that is neither 8 nor 10 digits', { Patient: { ...claimFixture().Patient, nhisNumber: '123456' } }, 'is not an 8-digit number'],
-    ['no clinician identifier', { items: claimFixture().items.map((i: any) => ({ ...i, clinician: '', prescriberNo: '' })) }, 'No clinician or prescriber number is recorded'],
+    ['no clinician identifier', { Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { licenseNumber: '' } }, items: claimFixture().items.map((i: any) => ({ ...i, clinician: '', prescriberNo: '' })) }, 'No clinician or prescriber number is recorded'],
     ['no claim check code', { claimCheckCode: '', Attendance: { ...claimFixture().Attendance, nhisCCC: null } }, 'no Claim Check Code'],
     ['a 4-digit claim check code', { claimCheckCode: '7437' }, 'not the 5 digits'],
     ['a claim with no diagnosis line', { items: claimFixture().items.filter((i: any) => i.itemCategory !== 'diagnosis') }, 'no diagnosis line'],

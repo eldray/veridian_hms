@@ -15,6 +15,8 @@
 
 import type { HttpFieldDetail } from '../../../utils/httpError';
 import {
+  findSpecialtyServiceMismatch,
+  gdrgSpecialty,
   isNHISClaimUnbundled,
   nhisDatesOfService,
   nhisSpecialtiesFor,
@@ -35,8 +37,9 @@ const SERVICE_OUTCOME_ALIASES: Record<string, string> = { DTH: 'DIED', REF: 'TFO
 const TYPE_OF_SERVICE = new Set(['OPD', 'IPD', 'DIA', 'PHC']);
 const TYPE_OF_ATTENDANCE = new Set(['EAE', 'CFU', 'ANC', 'PNC']);
 
-/** GDRG codes in the spec samples (INVE09D, DENT01A, MEDI28A): four letters, digits, one letter. */
-const GDRG_CODE = /^[A-Z]{4}\d{1,2}[A-Z]$/;
+/** Standard GDRGs use a trailing letter; the INVE investigation tariff also has three-digit forms. */
+const GDRG_CODE = /^(?:[A-Z]{4}\d{1,2}[A-Z]|INVE\d{3})$/;
+const INVESTIGATION_GDRG_CODE = /^INVE(?:\d{1,2}[A-Z]|\d{3})$/;
 
 /** §2.3 - member number is the 8-digit NHIS number or the 10-digit HIN accepted in v2.0. */
 const MEMBER_NUMBER = /^\d{8}$|^\d{10}$/;
@@ -230,6 +233,7 @@ export function buildClaimItClaim(claim: any): ClaimItClaim {
       String(claim?.principalGDRG ?? ''),
       ...diagnoses.map((d) => d.gdrgCode),
       ...procedures.map((p) => p.gdrgCode),
+      ...investigations.map((i) => i.gdrgCode),
     ], typeOfService),
     investigation: investigations,
     procedure: procedures,
@@ -254,12 +258,16 @@ function firstPhysician(items: any[]): string {
   return '';
 }
 
-/** The GDRG codes carried by diagnosis/procedure lines; INVE investigation codes are not G-DRGs. */
+/** G-DRG codes on diagnosis/procedure lines; INVE investigation G-DRGs are handled separately. */
 const lineGdrgCodes = (claim: ClaimItClaim): string[] =>
   Array.from(new Set([
     ...claim.diagnosis.map((d) => d.gdrgCode),
     ...claim.procedure.map((p) => p.gdrgCode),
   ].filter(Boolean)));
+
+/** Diagnostic claims carry INVE investigation G-DRGs instead of a principal clinical G-DRG. */
+const diagnosticGdrgCodes = (claim: ClaimItClaim): string[] =>
+  Array.from(new Set(claim.investigation.map((entry) => entry.gdrgCode).filter(Boolean)));
 
 /**
  * The GDRG codes held on the claim record but not sent as their own element.
@@ -315,22 +323,44 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   else if (!TYPE_OF_SERVICE.has(claim.typeOfService)) {
     add('typeOfService', `Type of service "${claim.typeOfService}" must be OPD, IPD, DIA or PHC.`);
   }
-  if (!claim.typeOfAttendance) add('typeOfAttendance', 'The type of attendance is not set on this claim.');
-  else if (!TYPE_OF_ATTENDANCE.has(claim.typeOfAttendance)) {
+  if (['OPD', 'IPD'].includes(claim.typeOfService) && !claim.typeOfAttendance) add('typeOfAttendance', 'The type of attendance is not set on this claim.');
+  else if (claim.typeOfAttendance && !TYPE_OF_ATTENDANCE.has(claim.typeOfAttendance)) {
     add('typeOfAttendance', `Type of attendance "${claim.typeOfAttendance}" must be EAE, CFU, ANC or PNC.`);
   }
   if (!SERVICE_OUTCOMES.has(claim.serviceOutcome)) {
     add('serviceOutcome', `Service outcome "${claim.serviceOutcome || '(blank)'}" must be DISC, DIED, TFOT or ABSC. An admission still open cannot be claimed.`);
   }
 
+  const isDiagnostic = claim.typeOfService === 'DIA';
   const lineCodes = lineGdrgCodes(claim);
-  // The GDRGs "used in the claim", as CLAIM-it means it: every code the claim carries, whether or
-  // not it becomes its own element.
-  const usedCodes = Array.from(new Set([...lineCodes, ...bundledGdrgCodes]));
-  const allCodes = Array.from(new Set([claim.principalGDRG, ...usedCodes].filter(Boolean)));
-  if (allCodes.length === 0) add('principalGDRG', 'The claim has no GDRG code, so there is nothing for CLAIM-it to price.');
+  // DIA claims carry investigation G-DRGs only; other claims use diagnosis/procedure and bundled G-DRGs.
+  const usedCodes = Array.from(new Set([...(isDiagnostic ? diagnosticGdrgCodes(claim) : lineCodes), ...bundledGdrgCodes]));
+  const allCodes = Array.from(new Set([...(isDiagnostic ? [] : [claim.principalGDRG]), ...usedCodes].filter(Boolean)));
+  if (!isDiagnostic && !claim.principalGDRG) add('principalGDRG', 'An outpatient or inpatient claim must specify exactly one principal G-DRG.');
+  if (allCodes.length === 0) add(isDiagnostic ? 'investigation' : 'principalGDRG', isDiagnostic
+    ? 'A diagnostic claim needs at least one INVE investigation G-DRG.'
+    : 'The claim has no GDRG code, so there is nothing for CLAIM-it to price.');
+  const specialtyMismatch = findSpecialtyServiceMismatch(claim.typeOfService, claim.specialtyAttended, allCodes);
+  if (specialtyMismatch) add('specialtyAttended', specialtyMismatch);
   if (!claim.specialtyAttended.length && allCodes.length) {
     add('specialtyAttended', `None of the GDRG codes on this claim (${allCodes.join(', ')}) start with a recognised specialty.`);
+  }
+  const principalSpecialty = claim.specialtyAttended[0] ?? '';
+  if (claim.typeOfService === 'OPD') {
+    const mismatchedProcedures = claim.procedure.map((entry) => entry.gdrgCode).filter((code) => {
+      const specialty = gdrgSpecialty(code);
+      return specialty && specialty !== 'OPDC' && specialty !== 'ZOOM';
+    });
+    if (mismatchedProcedures.length) add('procedure', `An outpatient claim reports OPDC only — remove ${mismatchedProcedures.join(', ')} or make the encounter an inpatient admission.`);
+  }
+  if (claim.typeOfService === 'IPD') {
+    const outpatientLines = [...claim.diagnosis, ...claim.procedure].map((entry) => entry.gdrgCode).filter((code) => gdrgSpecialty(code) === 'OPDC');
+    if (outpatientLines.length) add('diagnosis', `OPDC is the outpatient scheme. An inpatient claim must report the clinical specialty that attended it (ASUR, MEDI, OBGY, PAED, ...); remove ${outpatientLines.join(', ')} from the inpatient lines.`);
+    const mismatchedProcedures = claim.procedure.map((entry) => entry.gdrgCode).filter((code) => {
+      const specialty = gdrgSpecialty(code);
+      return specialty && specialty !== principalSpecialty;
+    });
+    if (mismatchedProcedures.length) add('procedure', `An inpatient procedure G-DRG must match the claim's reported clinical specialty ${principalSpecialty}; correct ${mismatchedProcedures.join(', ')}.`);
   }
   if (claim.typeOfService === 'IPD' && !claim.principalGDRG) {
     add('principalGDRG', 'An inpatient claim needs the principal GDRG that the visit is billed under.');
@@ -343,7 +373,21 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
     if (!GDRG_CODE.test(code)) add('principalGDRG', `GDRG code "${code}" is not in the expected form, for example MEDI28A.`);
   }
 
-  if (!claim.diagnosis.length) add('diagnosis', 'The claim has no diagnosis line; every claim needs at least one ICD-10 diagnosis.');
+  if ((claim.specialtyAttended.includes('INVE') || claim.specialtyAttended.includes('MEDI')) && claim.procedure.length) {
+    add('procedure', 'NHIA rule 270: a claim attended under INVE or MEDI must not contain procedure lines.');
+  }
+  if (['OPD', 'IPD'].includes(claim.typeOfService) && claim.investigation.length) {
+    add('investigation', 'NHIA rule 241: outpatient and inpatient claims must not contain investigation lines.');
+  }
+  if (isDiagnostic) {
+    if (!claim.investigation.length) add('investigation', 'A diagnostic (DIA) claim must contain at least one investigation.');
+    if (claim.diagnosis.length) add('diagnosis', 'A diagnostic (DIA) claim must not contain diagnosis lines.');
+    if (claim.procedure.length) add('procedure', 'A diagnostic (DIA) claim must not contain procedures.');
+    if (claim.medicine.length) add('medicine', 'A diagnostic (DIA) claim must not contain medicines.');
+    if (claim.principalGDRG || bundledGdrgCodes.length) add('principalGDRG', 'A diagnostic (DIA) claim must not carry a principal or outpatient/inpatient G-DRG line.');
+  } else if (!claim.diagnosis.length) {
+    add('diagnosis', 'The claim has no diagnosis line; every outpatient or inpatient claim needs at least one ICD-10 diagnosis.');
+  }
   for (const [index, entry] of claim.diagnosis.entries()) {
     if (!entry.icd10) add(`diagnosis[${index}]`, `Diagnosis line ${index + 1} ("${entry.diagnosis || entry.gdrgCode}") has no ICD-10 code.`);
     if (!entry.gdrgCode) add(`diagnosis[${index}]`, `Diagnosis line ${index + 1} ("${entry.diagnosis}") has no GDRG code.`);
@@ -358,6 +402,7 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   }
   for (const [index, entry] of claim.investigation.entries()) {
     if (!entry.gdrgCode) add(`investigation[${index}]`, `Investigation line ${index + 1} has no GDRG code.`);
+    else if (!INVESTIGATION_GDRG_CODE.test(entry.gdrgCode)) add(`investigation[${index}]`, `Investigation line ${index + 1} must use an INVE G-DRG code.`);
     if (!entry.serviceDate) add(`investigation[${index}]`, `Investigation line ${index + 1} has no date of service.`);
   }
   for (const [index, entry] of claim.medicine.entries()) {

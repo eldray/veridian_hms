@@ -260,7 +260,7 @@ export type MorbidityGroup =
 // GDRG TYPES (From backend schema)
 // ======================
 
-export type GDRGMDC = 'ASUR' | 'DENT' | 'ENTH' | 'INVE' | 'MEDI' | 'OBGY' | 'OPDC' | 'OPHT' | 'ORTH' | 'PAED' | 'PSUR' | 'RSUR' | 'ZOOM';
+export type GDRGMDC = 'ASUR' | 'DENT' | 'ENTH' | 'INVE' | 'MEDI' | 'OBGY' | 'ONNU' | 'OPDC' | 'OPHT' | 'ORTH' | 'NSUR' | 'PAED' | 'PSUR' | 'RSUR' | 'ZOOM';
 
 export interface GDRGTariff {
   id: string;

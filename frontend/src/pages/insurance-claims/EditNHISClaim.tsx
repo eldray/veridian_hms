@@ -1221,14 +1221,15 @@ export default function EditNHISClaim() {
     const isZoomAttendance = attendanceTypeCodeForClaim.includes('zoom');
     const mapped = mapAttendanceToNHIS(attendance?.attendanceType, !!admissionRaw || currentClaim.typeOfService === 'IPD');
     const reResolved = currentClaim.status === 'draft' && !!attendance?.attendanceType;
+    const storedDiagnostic = currentClaim.typeOfService === 'DIA' || (currentClaim.metadata as any)?.serviceFlags?.diagnostic === true;
     // ZOOM is billed as an outpatient encounter and must carry the OPDC scheme.
     const serviceType: 'OPD' | 'IPD' = isZoomAttendance
       ? 'OPD'
       : (reResolved ? mapped.typeOfService : (currentClaim.typeOfService === 'IPD' ? 'IPD' : 'OPD'));
     setPrimaryServiceType(serviceType);
-    setTypeOfAttendance(reResolved
+    setTypeOfAttendance(storedDiagnostic ? '' : (reResolved
       ? mapped.typeOfAttendance
-      : (normalizeNHISAttendanceCode(currentClaim.typeOfAttendance) || mapped.typeOfAttendance));
+      : (normalizeNHISAttendanceCode(currentClaim.typeOfAttendance) || mapped.typeOfAttendance)));
     const referralRecord = attendance?.referral ?? attendance?.ReferralRecord ?? null;
     const attendanceWasReferred = attendance?.status === 'referred' || referralRecord?.referralType === 'outgoing';
     // A referred encounter is a transferred-out claim; keep this derived for editable drafts.
@@ -1406,6 +1407,8 @@ export default function EditNHISClaim() {
 
     const unbundled = isNHISClaimUnbundled(currentClaim) || meta.serviceFlags?.unbundled === true;
     const attendanceLabs: any[] = attendance?.labTest ?? attendance?.LabTest ?? [];
+    const attendanceScans: any[] = attendance?.scan ?? attendance?.Scan ?? [];
+    const attendanceProcedures: any[] = attendance?.procedure ?? attendance?.Procedure ?? [];
     const attendanceMedicines: any[] = attendance?.medication ?? attendance?.Medication ?? [];
     const attendanceTypeCode = String(attendance?.attendanceType ?? '').toLowerCase();
     const attendanceServices: any[] = attendance?.services ?? attendance?.Service ?? attendance?.serviceItems ?? attendance?.ServiceItem ?? [];
@@ -1418,11 +1421,19 @@ export default function EditNHISClaim() {
         String(service?.serviceType ?? service?.category ?? service?.serviceCategory ?? '').toLowerCase().includes('consultation')
       ));
     const hasMedication = attendanceMedicines.length > 0 || medFromServer.length > 0;
-    const isStandaloneDiagnostics = attendanceLabs.length > 0 && !hasConsultation && !hasMedication;
-    setDiagnosticEligible(isStandaloneDiagnostics);
+    const attendanceDiagnoses: any[] = attendance?.attendanceDiagnosis ?? attendance?.AttendanceDiagnosis ?? [];
+    const hasDiagnosis = diagFromServer.length > 0 || (Array.isArray(meta.diagnoses) && meta.diagnoses.length > 0) || attendanceDiagnoses.length > 0;
+    const hasProcedure = procFromServer.length > 0 || attendanceProcedures.length > 0 || (Array.isArray(meta.procedures) && meta.procedures.length > 0);
+    const renderedServices: any[] = attendance?.ServiceRendered ?? attendance?.serviceRendered ?? [];
+    const familyPlanningServices: any[] = attendance?.familyPlanningServices ?? attendance?.FamilyPlanningServices ?? [];
+    const hasOtherRenderedServices = renderedServices.length > 0;
+    const hasFamilyPlanning = familyPlanningServices.length > 0;
+    const isStandaloneDiagnostics = (attendanceLabs.length + attendanceScans.length) > 0 && !hasConsultation && !hasMedication && !hasDiagnosis && !hasProcedure && !hasOtherRenderedServices && !hasFamilyPlanning;
+    const diagnosticEnabled = storedDiagnostic || isStandaloneDiagnostics;
+    setDiagnosticEligible(isStandaloneDiagnostics || currentClaim.typeOfService === 'DIA');
     setServiceFlags({
-      // Diagnostic is only for a laboratory-only attendance: labs, but no consultation or medicines.
-      diagnostic: isStandaloneDiagnostics,
+      // DIA is reserved for a laboratory-only claim: investigations, without diagnoses, procedures or medicines.
+      diagnostic: diagnosticEnabled,
       pharmacy: meta.serviceFlags?.pharmacy ?? attendanceMedicines.length > 0,
       unbundled,
       allInclusive: meta.serviceFlags?.allInclusive ?? !unbundled,
@@ -1433,11 +1444,16 @@ export default function EditNHISClaim() {
       ...diagFromServer.map((d: any) => d.gdrgTariff?.gdrgCode || d.gdrgCode || ''),
       ...(Array.isArray(meta.diagnoses) ? meta.diagnoses.map((d: any) => d.gdrgCode || '') : []),
     ];
-    const derivedSpecialties = nhisSpecialtiesFor(serviceType, [currentClaim.principalGDRG, ...diagnosisGDRGs]);
-    const savedSpecialties: string[] = Array.isArray(meta.specialties)
-      ? meta.specialties
-      : (currentClaim.mdcCode ? [String(currentClaim.mdcCode)] : []);
-    setSpecialties(Array.from(new Set([...savedSpecialties, ...derivedSpecialties])));
+    const investigationGDRGs = [
+      ...invFromServer.map((i: any) => i.gdrgTariff?.gdrgCode || i.code || ''),
+      ...(Array.isArray(meta.investigations) ? meta.investigations.map((i: any) => i.gdrgCode || '') : []),
+    ];
+    const derivedSpecialties = nhisSpecialtiesFor(diagnosticEnabled ? 'DIA' : serviceType, [currentClaim.principalGDRG, ...diagnosisGDRGs, ...investigationGDRGs]);
+    const savedSpecialties: string[] = diagnosticEnabled ? ['INVE'] : (Array.isArray(meta.specialties)
+      ? meta.specialties.filter((code: string) => code !== 'INVE')
+      : (currentClaim.mdcCode && String(currentClaim.mdcCode) !== 'INVE' ? [String(currentClaim.mdcCode)] : []));
+    const selectedSpecialty = diagnosticEnabled ? 'INVE' : (derivedSpecialties[0] || savedSpecialties[0] || '');
+    setSpecialties(selectedSpecialty ? [selectedSpecialty] : []);
     setReferringFacility(
       referralRecord?.referredToFacility ??
       meta.referringFacility ??
@@ -1492,7 +1508,7 @@ export default function EditNHISClaim() {
     .reduce((sum: number, line: any) => sum + toNum(line.lineTotal), 0);
   // Recalculate from the visible claim lines so older drafts with zero-valued
   // investigation rows still include the active NHIS tariffs shown in the table.
-  const claimTotal = gdrgAmount + investigationsAmount + medicinesAmount + otherClaimAmount;
+  const claimTotal = (serviceFlags.diagnostic ? 0 : gdrgAmount) + investigationsAmount + medicinesAmount + otherClaimAmount;
   const money = (value: number) => `GHS ${value.toFixed(2)}`;
 
   // A line the payer quote does not carry is one the save will refuse, so the desk can see which
@@ -1556,6 +1572,8 @@ export default function EditNHISClaim() {
   /** Switching between a visit and an admission keeps the desk's ticks and moves the scheme. */
   const handleServiceTypeChange = (next: 'OPD' | 'IPD') => {
     if (next === primaryServiceType) return;
+    setServiceFlags((prev) => ({ ...prev, diagnostic: false }));
+    setTypeOfAttendance((current) => current || 'CFU');
     setPrimaryServiceType(next);
     setSpecialties((prev) => {
       if (next === 'OPD') return Array.from(new Set([...prev, OPD_SCHEME_SPECIALTY]));
@@ -1567,27 +1585,37 @@ export default function EditNHISClaim() {
   };
 
   /** <mdcCode>: the scheme a visit is billed under, or the family an admission was attended by. */
-  const primarySpecialty = primaryServiceType === 'OPD'
+  const effectiveServiceType = serviceFlags.diagnostic ? 'DIA' : primaryServiceType;
+  const primarySpecialty = serviceFlags.diagnostic ? 'INVE' : primaryServiceType === 'OPD'
     ? OPD_SCHEME_SPECIALTY
     : (specialties.find((s) => s !== OPD_SCHEME_SPECIALTY) || gdrgSpecialty(principalGDRG));
 
   /** The dates the claim sends: the stay's endpoints for an admission, each recorded visit otherwise. */
   const datesOfServiceForSave = (): string[] => {
-    const days = primaryServiceType === 'IPD' ? [admissionDate, dischargeDate] : visitDates;
+    const days = serviceFlags.diagnostic ? [visitDates.find(Boolean) || ''] : primaryServiceType === 'IPD' ? [admissionDate, dischargeDate] : visitDates;
     return Array.from(new Set(days.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))));
   };
 
   const validateNHISClaim = () => {
     const errs: string[] = [];
-    if (!cccCode && !patientNhisNumber) errs.push('NHIS CCC number is required');
-    if (diagnoses.length === 0) errs.push('At least one diagnosis is required');
-    if (diagnoses.length > 0 && !diagnoses.some(d => d.diagnosisType === 'primary')) {
-      errs.push('A primary diagnosis must be selected');
+    if (!/^\d{5}$/.test(cccCode)) errs.push('A five-digit Claim Check Code is required');
+    if (serviceFlags.diagnostic) {
+      if (!investigations.length) errs.push('A diagnostic claim needs at least one investigation');
+      if (diagnoses.length) errs.push('A diagnostic claim must not contain diagnosis lines');
+      if (procedures.length) errs.push('A diagnostic claim must not contain procedure lines');
+      if (medicines.length) errs.push('A diagnostic claim must not contain medicine lines');
+      if (visitDates.filter(Boolean).length !== 1) errs.push('A diagnostic claim must have exactly one visit date');
+    } else {
+      if (diagnoses.length === 0) errs.push('At least one diagnosis is required');
+      if (diagnoses.length > 0 && !diagnoses.some(d => d.diagnosisType === 'primary')) {
+        errs.push('A primary diagnosis must be selected');
+      }
+      if (!principalGDRG) errs.push('Principal GDRG is required');
+      if (principalGDRGAgeInvalid) errs.push(`Principal G-DRG ${principalGDRG} is not eligible for this patient’s age (${encounterAgeYears} years) on the service date. Select an age-appropriate tariff.`);
+      if (investigations.length) errs.push('NHIA rules do not allow investigation lines on OPD/IPD claims; use Diagnostic for standalone investigations');
     }
-    if (!principalGDRG) errs.push('Principal GDRG is required');
-    if (principalGDRGAgeInvalid) errs.push(`Principal G-DRG ${principalGDRG} is not eligible for this patient’s age (${encounterAgeYears} years) on the service date. Select an age-appropriate tariff.`);
-    if (primaryServiceType === 'OPD' && !visitDates.some(d => d)) errs.push('At least one visit date is required');
-    if (primaryServiceType === 'IPD') {
+    if (primaryServiceType === 'OPD' && !serviceFlags.diagnostic && !visitDates.some(d => d)) errs.push('At least one visit date is required');
+    if (primaryServiceType === 'IPD' && !serviceFlags.diagnostic) {
       if (!admissionDate) errs.push('Admission date is required');
       if (!dischargeDate) errs.push('Discharge date is required');
       if (admissionDate && dischargeDate && dischargeDate < admissionDate) {
@@ -1595,7 +1623,7 @@ export default function EditNHISClaim() {
       }
     }
     // The server refuses these on finalize; catching them here saves the desk a rejected claim.
-    const mismatch = findSpecialtyServiceMismatch(primaryServiceType, specialties);
+    const mismatch = findSpecialtyServiceMismatch(effectiveServiceType, serviceFlags.diagnostic ? ['INVE'] : specialties, carriedGDRGCodes);
     if (mismatch) errs.push(mismatch);
     if (!(NHIS_SERVICE_OUTCOMES as readonly string[]).includes(serviceOutcome)) {
       errs.push(`The payer does not accept the outcome ${serviceOutcome}`);
@@ -1620,11 +1648,11 @@ export default function EditNHISClaim() {
       }
       await updateClaimDraft(id!, {
         claimCheckCode: memberFormData.cccCode.trim(),
-        principalGDRG,
+        principalGDRG: serviceFlags.diagnostic ? '' : principalGDRG,
         preAuthNumber,
         notes,
-        typeOfService: primaryServiceType,
-        typeOfAttendance,
+        typeOfService: effectiveServiceType,
+        typeOfAttendance: serviceFlags.diagnostic ? '' : typeOfAttendance,
         serviceOutcome,
         datesOfService: datesOfServiceForSave(),
         mdcCode: primarySpecialty,
@@ -1651,7 +1679,7 @@ export default function EditNHISClaim() {
         },
       });
 
-      const items = buildItemPayload({ diagnoses, investigations, medicines, procedures, principalGDRG });
+      const items = buildItemPayload({ diagnoses, investigations, medicines, procedures, principalGDRG: serviceFlags.diagnostic ? '' : principalGDRG });
       if (items.length > 0) await replaceClaimItems(id!, items);
 
       success('Saved', 'NHIS claim updated successfully');
@@ -1775,8 +1803,10 @@ export default function EditNHISClaim() {
   const attendanceChoices = ATTENDANCE_OPTIONS.some(o => o.code === typeOfAttendance)
     ? ATTENDANCE_OPTIONS
     : [...ATTENDANCE_OPTIONS, { code: typeOfAttendance, label: `Other (${typeOfAttendance})` }];
-  const toggleSpecialty = (code: string, on: boolean) =>
-    setSpecialties(prev => on ? Array.from(new Set([...prev, code])) : prev.filter(c => c !== code));
+  const toggleSpecialty = (code: string) => setSpecialties([code]);
+  const visibleSpecialties = effectiveServiceType === 'OPD'
+    ? ['OPDC']
+    : SPECIALTIES.filter(code => code !== 'INVE' && code !== 'OPDC');
   const locked = !canEditClaim;
 
   return (
@@ -1822,10 +1852,15 @@ export default function EditNHISClaim() {
             <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
               <ClaimCard title="Type of Service(s)" className="md:col-span-3">
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                  <CheckItem label="Outpatient" checked={primaryServiceType === 'OPD'} onChange={() => handleServiceTypeChange('OPD')} disabled={locked} />
+                  <CheckItem label="Outpatient" checked={!serviceFlags.diagnostic && primaryServiceType === 'OPD'} onChange={() => handleServiceTypeChange('OPD')} disabled={locked || serviceFlags.diagnostic} />
                   <CheckItem label="Pharmacy" checked={serviceFlags.pharmacy} onChange={v => setServiceFlags({ ...serviceFlags, pharmacy: v })} disabled={locked} />
-                  <CheckItem label="Inpatient" checked={primaryServiceType === 'IPD'} onChange={() => handleServiceTypeChange('IPD')} disabled={locked} />
-                  <CheckItem label="Diagnostic" checked={serviceFlags.diagnostic} onChange={v => setServiceFlags({ ...serviceFlags, diagnostic: v })} disabled={locked || !diagnosticEligible} />
+                  <CheckItem label="Inpatient" checked={!serviceFlags.diagnostic && primaryServiceType === 'IPD'} onChange={() => handleServiceTypeChange('IPD')} disabled={locked || serviceFlags.diagnostic} />
+                  <CheckItem label="Diagnostic" checked={serviceFlags.diagnostic} onChange={v => {
+                    setServiceFlags({ ...serviceFlags, diagnostic: v });
+                    setSpecialties(v ? ['INVE'] : nhisSpecialtiesFor(primaryServiceType, carriedGDRGCodes));
+                    if (v) setTypeOfAttendance('');
+                    else setTypeOfAttendance((current) => current || 'CFU');
+                  }} disabled={locked || !diagnosticEligible} />
                   <CheckItem label="UnBundled" checked={serviceFlags.unbundled} onChange={v => setServiceFlags({ ...serviceFlags, unbundled: v, allInclusive: v ? false : serviceFlags.allInclusive })} disabled={locked} />
                   <CheckItem label="All-Inclusive" checked={serviceFlags.allInclusive} onChange={v => setServiceFlags({ ...serviceFlags, allInclusive: v, unbundled: v ? false : serviceFlags.unbundled })} disabled={locked} />
                 </div>
@@ -1840,11 +1875,13 @@ export default function EditNHISClaim() {
             </div>
 
             <ClaimCard title="Type of Attendance">
-              <div className="flex flex-wrap gap-x-6 gap-y-3">
-                {attendanceChoices.map(o => (
-                  <CheckItem key={o.code} label={o.label} checked={typeOfAttendance === o.code} onChange={() => setTypeOfAttendance(o.code)} disabled={locked} />
-                ))}
-              </div>
+              {serviceFlags.diagnostic ? <Hint>Not applicable to a Diagnostic (DIA) claim.</Hint> : (
+                <div className="flex flex-wrap gap-x-6 gap-y-3">
+                  {attendanceChoices.map(o => (
+                    <CheckItem key={o.code} label={o.label} checked={typeOfAttendance === o.code} onChange={() => setTypeOfAttendance(o.code)} disabled={locked} />
+                  ))}
+                </div>
+              )}
             </ClaimCard>
 
             <ClaimCard title="Referral Info">
@@ -1857,7 +1894,9 @@ export default function EditNHISClaim() {
 
           <div className="space-y-5">
             <ClaimCard title="Dates Of Service">
-              {primaryServiceType === 'OPD' ? (
+              {serviceFlags.diagnostic ? (
+                <UField label="Visit Date" type="date" value={visitDates[0] || ''} onChange={v => updateVisitDate(0, v)} disabled={locked} />
+              ) : primaryServiceType === 'OPD' ? (
                 <div className="space-y-3">
                   {['1st Visit', '2nd Visit', '3rd Visit', '4th Visit'].map((label, idx) => (
                     <UField key={idx} label={idx === 0 ? label : ''} placeholder={label} type="date" value={visitDates[idx] || ''} onChange={v => updateVisitDate(idx, v)} disabled={locked} />
@@ -1874,16 +1913,25 @@ export default function EditNHISClaim() {
 
             <ClaimCard title="Specialties Attended">
               <div className="space-y-3">
-                <div className="grid grid-cols-3 gap-x-2 gap-y-3 text-[14px]">
-                  {SPECIALTIES.map(code => (
-                    <CheckItem key={code} label={code} checked={specialties.includes(code)} onChange={v => toggleSpecialty(code, v)} disabled={locked} />
-                  ))}
-                </div>
-                <Hint>
-                  {primaryServiceType === 'OPD'
-                    ? `An outpatient visit is billed under the ${OPD_SCHEME_SPECIALTY} outpatient scheme. Tick the clinical families too and the save refuses them — they belong to an admission.`
-                    : `An admission reports the clinical specialties that attended it, for example the family of its principal G-DRG. ${OPD_SCHEME_SPECIALTY} is the outpatient scheme, so the save refuses it here.`}
-                </Hint>
+                {serviceFlags.diagnostic ? (
+                  <Hint>INVE is assigned automatically to Diagnostic (DIA) claims. It is not selectable for OPD/IPD claims.</Hint>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-3 gap-x-2 gap-y-3 text-[14px]">
+                      {visibleSpecialties.map(code => (
+                        <label key={code} className="inline-flex items-center gap-2 rounded border border-[var(--border-color)] px-2 py-1 text-xs cursor-pointer">
+                          <input type="radio" name="nhis-specialty" checked={specialties.includes(code)} onChange={() => toggleSpecialty(code)} disabled={locked} />
+                          <span>{code}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <Hint>
+                      {primaryServiceType === 'OPD'
+                        ? `NHIA requires exactly one specialty. OPD claims use ${OPD_SCHEME_SPECIALTY}.`
+                        : 'NHIA requires exactly one clinical specialty for an inpatient claim.'}
+                    </Hint>
+                  </>
+                )}
               </div>
             </ClaimCard>
           </div>
@@ -1895,7 +1943,7 @@ export default function EditNHISClaim() {
           emptyText={procedures.length === 0 ? 'No procedures added...' : undefined}
           open={tablesOpen}
           action={canEditClaim ? (
-            <button type="button" onClick={() => setActiveModal('procedure')} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 normal-case flex items-center gap-1">
+            <button type="button" onClick={() => setActiveModal('procedure')} disabled={serviceFlags.diagnostic} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 normal-case flex items-center gap-1 disabled:opacity-40">
               <Plus className="w-3 h-3" /> Add
             </button>
           ) : undefined}
@@ -1930,7 +1978,7 @@ export default function EditNHISClaim() {
           open={tablesOpen}
           emptyText={diagnoses.length === 0 ? 'No diagnoses added...' : undefined}
           action={canEditClaim ? (
-            <button type="button" onClick={() => setActiveModal('diagnosis')} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 normal-case flex items-center gap-1">
+            <button type="button" onClick={() => setActiveModal('diagnosis')} disabled={serviceFlags.diagnostic} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 normal-case flex items-center gap-1 disabled:opacity-40">
               <Plus className="w-3 h-3" /> Add
             </button>
           ) : undefined}
@@ -1967,12 +2015,12 @@ export default function EditNHISClaim() {
           count={investigations.length}
           open={tablesOpen}
           emptyText={investigations.length === 0 ? 'No investigations added...' : undefined}
-          action={canEditClaim ? (
+          action={canEditClaim ? (serviceFlags.diagnostic ? (
             <span className="flex gap-2 normal-case">
               <button type="button" onClick={() => setActiveModal('lab')} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 flex items-center gap-1"><Plus className="w-3 h-3" /> Lab</button>
               <button type="button" onClick={() => setActiveModal('scan')} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 flex items-center gap-1"><Plus className="w-3 h-3" /> Scan</button>
             </span>
-          ) : undefined}
+          ) : <Hint>OPD/IPD investigations are bundled into the G-DRG and cannot be submitted as separate investigation lines.</Hint>) : undefined}
         >
           <table className="w-full text-sm">
             <thead><tr><TH>#</TH><TH>GDRG</TH><TH>Description</TH><TH>Date</TH><TH className="text-right">Amount</TH>{canEditClaim && <TH className="text-center">&nbsp;</TH>}</tr></thead>
@@ -2002,7 +2050,7 @@ export default function EditNHISClaim() {
           open={tablesOpen}
           emptyText={medicines.length === 0 ? 'No medicines added...' : undefined}
           action={canEditClaim ? (
-            <button type="button" onClick={() => setActiveModal('medicine')} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 normal-case flex items-center gap-1">
+            <button type="button" onClick={() => setActiveModal('medicine')} disabled={serviceFlags.diagnostic} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 normal-case flex items-center gap-1 disabled:opacity-40">
               <Plus className="w-3 h-3" /> Add
             </button>
           ) : undefined}
@@ -2069,7 +2117,7 @@ export default function EditNHISClaim() {
             <Hint>If you are not certain of the Principal GDRG, leave this section blank and the system will automatically identify the most appropriate Principal GDRG for the claim.</Hint>
             <div>
               <label className="block text-[11px] text-[var(--text-tertiary)] mb-0.5">Select Principal GDRG</label>
-              <SearchableGDRGSelect value={principalGDRG} onChange={handlePrincipalGDRGChange} options={availableGDRGs} disabled={locked} placeholder="Search GDRG by code or description..." />
+              {serviceFlags.diagnostic ? <Hint>Diagnostic claims do not carry a principal G-DRG; the investigation G-DRG is reported under INVE.</Hint> : <SearchableGDRGSelect value={principalGDRG} onChange={handlePrincipalGDRGChange} options={availableGDRGs} disabled={locked} placeholder="Search GDRG by code or description..." />}
               {encounterAgeYears == null ? (
                 <p className="text-xs text-[var(--icon-yellow-text)] mt-1">Enter the patient’s date of birth and service date to filter G-DRGs by age.</p>
               ) : (
@@ -2079,7 +2127,7 @@ export default function EditNHISClaim() {
                 <p className="text-xs text-[var(--icon-red-text)] mt-1">The saved principal G-DRG is outside this patient’s age range. Choose an eligible tariff before saving.</p>
               )}
               <p className="text-[15px] text-[var(--text-primary)] mt-3">{principalGDRGDescription}</p>
-              {principalGDRG ? (
+              {principalGDRG && !serviceFlags.diagnostic ? (
                 <p className="mt-2 text-sm text-[var(--text-primary)]">
                   G-DRG amount <span className="font-semibold">{money(gdrgAmount)}</span>
                   {!gdrgLine && principalGDRG ? <span className="text-xs text-[var(--text-tertiary)] ml-1">· current tariff, saved with the claim</span> : null}
@@ -2092,8 +2140,8 @@ export default function EditNHISClaim() {
         <ClaimCard title="Claim amounts">
           <div className="space-y-2 text-sm">
             <div className="flex justify-between border-b border-[var(--border-color)] pb-1">
-              <span className="text-[var(--text-secondary)]">G-DRG {principalGDRG ? `(${principalGDRG})` : ''}</span>
-              <span className="font-medium text-[var(--text-primary)]">{principalGDRG ? money(gdrgAmount) : '—'}</span>
+              <span className="text-[var(--text-secondary)]">G-DRG {!serviceFlags.diagnostic && principalGDRG ? `(${principalGDRG})` : ''}</span>
+              <span className="font-medium text-[var(--text-primary)]">{!serviceFlags.diagnostic && principalGDRG ? money(gdrgAmount) : '—'}</span>
             </div>
             <div className="flex justify-between border-b border-[var(--border-color)] pb-1">
               <span className="text-[var(--text-secondary)]">Medicines ({medicines.length})</span>
@@ -2106,8 +2154,9 @@ export default function EditNHISClaim() {
               <span className="font-bold text-[var(--text-primary)]">{money(claimTotal)}</span>
             </div>
             <Hint>
-              NHIS pays the G-DRG pack plus covered medicines. The investigations and procedures listed above are
-              part of that pack, so their amounts are shown for reference and are not claimed on top of the G-DRG.
+              {serviceFlags.diagnostic
+                ? 'A diagnostic claim is billed under INVE by investigation and does not carry a principal G-DRG.'
+                : 'NHIS pays the G-DRG pack plus covered medicines. The investigations and procedures listed above are part of that pack, so their amounts are shown for reference and are not claimed on top of the G-DRG.'}
             </Hint>
           </div>
         </ClaimCard>
