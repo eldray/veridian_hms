@@ -896,3 +896,31 @@ Regression coverage protects the adult-only versus dual-age-band distinctions an
 Sources:
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI24 (printed page 108), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED32 (printed page 135), same official PDF.
+
+
+## Legacy mapping correction — batch 8: malnutrition, vitamin deficiencies and obesity (7 December 2026)
+
+This pass reconciled eleven legacy nutrition-related records against the adult MEDI04/MEDI05 and paediatric PAED04/PAED05 Annex C tables.
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| E43 | MEDI05A / PAED05C | Listed under both adult MEDI05 and paediatric PAED05. |
+| E44.0 | PAED05C only | E44 is listed under paediatric PAED05; adult MEDI05 does not list E44. |
+| E44.1 | PAED05C only | E44 is listed under paediatric PAED05; adult MEDI05 does not list E44. |
+| E46 | PAED05C only | Listed under paediatric PAED05; adult MEDI05 lists E43 and E55.9 only. |
+| E64.0 | PAED05C only | E64 is listed under paediatric PAED05; not listed under adult MEDI05. |
+| E54 | PAED05C only | E54 (scurvy) is listed under paediatric PAED05; not listed under adult MEDI05. |
+| E55.9 | MEDI05A / PAED05C | Explicitly listed under both MEDI05 and PAED05; corrected from the previous MEDI04/PAED04 assignment. |
+| E50.9 | OPDC06A / OPDC06C only; provisional | Not listed in the reviewed MEDI05/PAED05 or MEDI04/PAED04 tables. |
+| E52 | OPDC06A / OPDC06C only; provisional | Not listed in the reviewed MEDI05/PAED05 or MEDI04/PAED04 tables. |
+| E66.9 | OPDC06A / OPDC06C only; provisional | Obesity code not listed under MEDI04 or PAED04. |
+| E66 | OPDC06A / OPDC06C only; provisional | Obesity code not listed under MEDI04 or PAED04. |
+| E66.0 | OPDC06A / OPDC06C only; provisional | Obesity code not listed under MEDI04 or PAED04. |
+
+The verified records now carry explicit status and evidence notes. The five unconfirmed codes remain provisional and are excluded from automatic clinical-family seeding. This prevents a neighbouring endocrine/nutritional grouping from being treated as proof of a tariff match. No tariff amounts, procedure mappings, resolver logic, detention fallbacks or live database records were changed.
+
+Regression coverage protects the exact age-band differences and provisional safeguards.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI04/MEDI05 (printed pages 103–104), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED04/PAED05 (printed page 131), same official PDF.

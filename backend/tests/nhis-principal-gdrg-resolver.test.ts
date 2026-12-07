@@ -422,6 +422,27 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(getSeedableDiagnosisGdrgCodes(carrier)).toEqual(['OPDC06A', 'OPDC06C']);
   });
 
+  it('uses the exact adult and paediatric Annex C malnutrition groups and withholds unsupported nutrition/obesity links', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    expect(reviewed.get('E43')?.gdrgCodes).toContain('MEDI05A');
+    expect(reviewed.get('E43')?.gdrgCodes).toContain('PAED05C');
+    for (const icdCode of ['E44.0', 'E44.1', 'E46', 'E64.0', 'E54']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('verified');
+      expect(mapping.gdrgCodes).toContain('PAED05C');
+      expect(mapping.gdrgCodes).not.toContain('MEDI05A');
+    }
+    const vitaminD = reviewed.get('E55.9')!;
+    expect(vitaminD.status).toBe('verified');
+    expect(vitaminD.gdrgCodes).toContain('MEDI05A');
+    expect(vitaminD.gdrgCodes).toContain('PAED05C');
+    for (const icdCode of ['E50.9', 'E52', 'E66.9', 'E66', 'E66.0']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('provisional');
+      expect(getSeedableDiagnosisGdrgCodes(mapping)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+  });
+
   it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
     const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     // R99 (brought in dead) is intentionally not claimable and must never receive an OPD tariff.

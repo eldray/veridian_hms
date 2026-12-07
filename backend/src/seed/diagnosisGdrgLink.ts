@@ -223,16 +223,16 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // ══════════════════════════════════════════════════════════════
 
   // Malnutrition → MEDI05A adult; PAED05C child
-  { icdCode: 'E43', gdrgCodes: ['MEDI05A', 'PAED05C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI05A' },
-  { icdCode: 'E44.0', gdrgCodes: ['MEDI05A', 'PAED05C'], isPrimaryGdrg: 'MEDI05A' },
-  { icdCode: 'E44.1', gdrgCodes: ['MEDI05A', 'PAED05C'], isPrimaryGdrg: 'MEDI05A' },
-  { icdCode: 'E46', gdrgCodes: ['MEDI05A', 'PAED05C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI05A' },
-  { icdCode: 'E64.0', gdrgCodes: ['MEDI05A', 'PAED05C'], isPrimaryGdrg: 'MEDI05A' },
+  { icdCode: 'E43', gdrgCodes: ['MEDI05A', 'PAED05C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI05A', notes: 'Annex C lists E43 under adult MEDI05 and paediatric PAED05; retain both age-band links.', status: 'verified' },
+  { icdCode: 'E44.0', gdrgCodes: ['PAED05C'], isPrimaryGdrg: 'PAED05C', notes: 'Annex C lists E44 under paediatric PAED05 but does not list E44 under adult MEDI05; retain paediatric link only.', status: 'verified' },
+  { icdCode: 'E44.1', gdrgCodes: ['PAED05C'], isPrimaryGdrg: 'PAED05C', notes: 'Annex C lists E44 under paediatric PAED05 but does not list E44 under adult MEDI05; retain paediatric link only.', status: 'verified' },
+  { icdCode: 'E46', gdrgCodes: ['PAED05C'], isPrimaryGdrg: 'PAED05C', notes: 'Annex C lists E46 under paediatric PAED05; adult MEDI05 lists E43 and E55.9 only.', status: 'verified' },
+  { icdCode: 'E64.0', gdrgCodes: ['PAED05C'], isPrimaryGdrg: 'PAED05C', notes: 'Annex C lists E64 under paediatric PAED05; adult MEDI05 does not list E64.', status: 'verified' },
 
   // Obesity → MEDI04A (other endocrine); PAED04C
-  { icdCode: 'E66.9', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A' },
-  { icdCode: 'E66', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A' },
-  { icdCode: 'E66.0', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
+  { icdCode: 'E66.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: obesity E66.9 is not listed under adult MEDI04 or paediatric PAED04 in Annex C; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
+  { icdCode: 'E66', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: obesity E66 is not listed under adult MEDI04 or paediatric PAED04 in Annex C; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
+  { icdCode: 'E66.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: obesity E66.0 is not listed under adult MEDI04 or paediatric PAED04 in Annex C; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
 
   // Anaemia → MEDI06A adult; PAED06C child
   { icdCode: 'D50.9', gdrgCodes: ['MEDI06A', 'PAED06C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI06A' },
@@ -242,10 +242,10 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // Other nutritional diseases → MEDI04A (other endocrine/nutritional); PAED04C
   { icdCode: 'E01.8', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A' },
   { icdCode: 'E02', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
-  { icdCode: 'E50.9', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
-  { icdCode: 'E55.9', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
-  { icdCode: 'E54', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
-  { icdCode: 'E52', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
+  { icdCode: 'E50.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: E50.9 is not listed in the reviewed adult MEDI05 or paediatric PAED05/PAED04 entries; do not infer a vitamin-deficiency grouping from neighbouring codes.', status: 'provisional' },
+  { icdCode: 'E55.9', gdrgCodes: ['MEDI05A', 'PAED05C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI05A', notes: 'Annex C lists E55.9 vitamin D deficiency under both adult MEDI05 and paediatric PAED05; correct the prior MEDI04/PAED04 assignment.', status: 'verified' },
+  { icdCode: 'E54', gdrgCodes: ['PAED05C'], isPrimaryGdrg: 'PAED05C', notes: 'Annex C lists E54 (scurvy) under paediatric PAED05; adult MEDI05 lists E43 and E55.9 only.', status: 'verified' },
+  { icdCode: 'E52', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: E52 is not listed in the reviewed adult MEDI05 or paediatric PAED05/PAED04 entries; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
 
   // Hypertension → MEDI32A adult; PAED40C child
   { icdCode: 'I10', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A' },
