@@ -696,3 +696,48 @@ No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis
 Sources:
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, PAED neonatal tables, printed pages 131–132; OPHT tables, printed page 119; ORTH24, printed page 126; PSUR22, printed page 129: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA, *Tariffs Operation Manual v2022*, sections 3.2 and 7.4–7.5: outpatient wound dressing/change-of-dressing G-DRGs and rule that a performed procedure determines the core G-DRG: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — respiratory and gastrointestinal review batch 12 (7 December 2026)
+
+This pass reviewed remaining provisional respiratory and gastrointestinal diagnoses against the exact ICD-10 entries in NHIA Tariffs Operation Manual v22, Annex C. The adult MEDI22 table lists J45, J40, J41, J42, J43 and J44; the MEDI23/24/25/26 tables list their own specific diagnosis codes. Similar organ-system or symptom descriptions do not establish an automatic mapping.
+
+### Respiratory diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| J11.1 | Influenza with other respiratory manifestations | No exact J11.1 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+| J22 | Unspecified acute lower respiratory infection | No exact J22 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+| J30 | Vasomotor and allergic rhinitis | No exact J30 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+| J30.4 | Allergic rhinitis, unspecified | No exact J30.4 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+| J91 | Pleural effusion in conditions classified elsewhere | No exact J91 entry identified in the reviewed MEDI22/PAED30/PAED39 tables. A separate procedure indication for pleural drainage/chest tube must not be inferred from this code alone. | Retain provisional OPD fallback only; procedure tariff only from completed applicable procedure |
+| J96.9 | Respiratory failure, unspecified | No exact J96.9 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+
+The adult MEDI22 table specifically lists obstructive airway disease codes J45, J40, J41, J42, J43 and J44. The manual's PAED30/PAED39 tables similarly list specific respiratory diagnoses, including J21/J21.9, J40/J41, J01, J32, J18.9 and J12 where applicable. These exact entries do not establish J11.1, J22, J30/J30.4, J91 or J96.9.
+
+### Gastrointestinal and hepatobiliary diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| K21.0 | Gastro-oesophageal reflux disease with oesophagitis | K21.9 appears in a paediatric surgery procedure indication; it is not an exact K21.0 adult MEDI26 diagnosis mapping. | Retain provisional OPD fallback only |
+| K29.0 | Acute gastritis | Not listed in the reviewed MEDI26 table. MEDI26 lists K27, A06, K52, B83.9, B89, R10.4, K30 and K86.1. | Retain provisional OPD fallback only |
+| K29.5 | Chronic gastritis, unspecified | Not listed in the reviewed MEDI26 table. | Retain provisional OPD fallback only |
+| K76.8 | Other specified diseases of liver | Not listed in the reviewed MEDI24 liver-disease table, which lists specified hepatitis, liver failure, alcoholic/toxic liver disease, fibrosis/cirrhosis and inflammatory liver diseases. | Retain provisional OPD fallback only |
+| K11.7 | Disturbances of salivary secretion | No exact K11.7 entry identified in the reviewed adult/paediatric medicine tables. | Retain provisional OPD fallback only |
+| K12.1 | Other forms of stomatitis | No exact K12.1 entry identified in the reviewed adult/paediatric medicine tables. | Retain provisional OPD fallback only |
+
+Do not generalise from K21.9 to K21.0 or from K30 (dyspepsia) to gastritis codes K29.0/K29.5. Likewise, MEDI24 liver disease entries do not automatically include every K76 subcode.
+
+### Seeding safeguard
+
+All candidates remain marked provisional in `diagnosisGdrgLink.ts`. The current `getSeedableDiagnosisGdrgCodes()` omits non-OPDC links for provisional entries and retains safe OPD fallbacks. No unsupported inpatient or specialty link is activated by this review.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI22–MEDI26 tables (printed pages 107–109): https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, PAED30/PAED39 tables (printed pages 133–134): https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, section 3.6, MEDI26 additions for dyspepsia and chronic pancreatitis: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
