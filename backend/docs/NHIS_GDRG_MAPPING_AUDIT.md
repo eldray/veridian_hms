@@ -741,3 +741,43 @@ Sources:
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI22–MEDI26 tables (printed pages 107–109): https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, PAED30/PAED39 tables (printed pages 133–134): https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA, *Tariffs Operation Manual v2022*, section 3.6, MEDI26 additions for dyspepsia and chronic pancreatitis: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — additional infectious-disease review batch 13 (7 December 2026)
+
+This pass checked the remaining provisional communicable/infectious diagnoses against the adult MEDI30 systemic-infection table and related MEDI23/MEDI31 and PAED38/PAED39 entries in NHIA Tariffs Operation Manual v22, Annex C.
+
+| ICD-10 | Diagnosis group | Exact-code finding | Outcome |
+|---|---|---|---|
+| A20.9 | Plague, unspecified | No exact A20.9 entry identified. A20.3 appears in the adult MEDI30 continuation, but that does not validate A20.9. | Retain provisional OPD fallback only |
+| A21.9 | Tularemia, unspecified | No exact A21.9 entry identified. | Retain provisional OPD fallback only |
+| A22.9 | Anthrax, unspecified | No exact A22.9 entry identified. | Retain provisional OPD fallback only |
+| A23.9 | Brucellosis, unspecified | No exact A23.9 entry identified. | Retain provisional OPD fallback only |
+| A38 | Scarlet fever | No exact A38 entry identified. | Retain provisional OPD fallback only |
+| B06.9 | Rubella without complication | No exact B06.9 entry identified in the reviewed systemic/localised infection tables. | Retain provisional OPD fallback only |
+| B27.9 | Infectious mononucleosis, unspecified | No exact B27.9 entry identified. | Retain provisional OPD fallback only |
+| A05.9 | Bacterial foodborne intoxication, unspecified | MEDI23 lists A00, A03, A04.7, A06.0, A09/A09.0 and T62.9; A05.9 is not listed. | Retain provisional OPD fallback only |
+| A16.9 | Respiratory tuberculosis, unspecified | No exact A16.9 entry identified in the reviewed MEDI30/PAED38 tables. | Retain provisional OPD fallback only |
+| A17.9 | Tuberculosis of nervous system, unspecified | No exact A17.9 entry identified. Preserve the separately verified A17.0 mapping; do not generalise it to A17.9. | Retain provisional OPD fallback only |
+| A49.9 | Bacterial infection, unspecified | No exact A49.9 entry identified. Do not substitute the specific septicaemia entries A40/A41 or A41.9. | Retain provisional OPD fallback only |
+| B34.9 | Viral infection, unspecified | No exact B34.9 entry identified. | Retain provisional OPD fallback only |
+| B55.9 | Leishmaniasis, unspecified | No exact B55.9 entry identified. | Retain provisional OPD fallback only |
+| B57 | Chagas disease | No exact B57 entry identified. | Retain provisional OPD fallback only |
+| B59 | Pneumocystosis | No exact B59 entry identified. | Retain provisional OPD fallback only |
+| B60 | Other protozoal diseases | No exact B60 entry identified. | Retain provisional OPD fallback only |
+
+### Exact entries preserved
+
+- Adult MEDI30 explicitly includes A20.3 in its continuation, A35, A01/A01.0, A40/A41/A41.9 and other named diagnoses. This does not authorise broad mapping of all codes in the same ICD chapter.
+- Adult MEDI23 includes its specified diarrhoea/vomiting and food-poisoning codes; A05.9 is not among the listed entries.
+- A17.0 remains a separately verified adult MEDI10A / paediatric PAED18C diagnosis. Do not generalise this to A17.9.
+- Previously reviewed provisional TB codes remain provisional until exact code support is identified.
+
+All candidates remain provisional. The current seeding helper excludes non-OPDC candidate links for provisional mappings, so this documentation pass does not activate unsupported inpatient G-DRGs.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI23/MEDI30 and paediatric PAED38/PAED39 tables (printed pages 108–110 and 132–134), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
