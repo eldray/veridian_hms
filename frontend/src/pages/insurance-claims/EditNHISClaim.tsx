@@ -1915,7 +1915,7 @@ export default function EditNHISClaim() {
                 ) : (
                   <>
                     <div className="grid grid-cols-3 gap-x-2 gap-y-3 text-[14px]">
-                      {SPECIALTIES.map(code => (
+                      {SPECIALTIES.filter(code => code !== 'INVE').map(code => (
                         <CheckItem key={code} label={code} checked={specialties.includes(code)} onChange={v => toggleSpecialty(code, v)} disabled={locked} />
                       ))}
                     </div>
