@@ -217,3 +217,14 @@ These are materially different formats. The public v8.6 document is dated 2018, 
 Sources:
 - NHIA, *Standardized e-claims interface for health providers' Hospital Information Systems, XML Methodology v8.6*, document history and file structure (2018-08-25): https://nhis.gov.gh/files/NHIA%20Standardized%20e-claims%20interface%28XML%29%20v8.6.pdf.
 - Facility sample: `all(2).xml` in the project Library.
+
+
+## Annex C verification pass — 7 December 2026
+
+The current seed contained 101 provisional diagnosis records. One was checked against the official NHIA Tariffs Operation Manual v22, Annex C, Adult Medicine:
+
+- **A64 — Unspecified sexually transmitted disease → MEDI31A (Localised Infections, adult medicine).** Annex C explicitly includes A64 in the MEDI31 group. The corresponding paediatric PAED39 list does not include A64, so no paediatric inpatient mapping was added. The record is now marked verified; the standard OPD fallback links remain in place.
+
+This reduces the provisional queue from **101 to 100**. No other provisional mapping was promoted in this pass without an exact Annex C diagnosis/indication match. In particular, a nearby or clinically related code is not treated as proof for an unspecified or different ICD-10 code.
+
+Source: NHIA, *Tariffs Operation Manual 2022*, Annex C, Adult Medicine, page 111 (printed page; PDF text lines 5506–5541), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.

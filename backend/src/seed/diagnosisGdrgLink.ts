@@ -570,7 +570,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'N34.2', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R36', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N89.8', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A', notes: 'Other noninflammatory vaginal disorder; no exact Annex C inpatient OBGY mapping confirmed.', status: 'provisional' },
-  { icdCode: 'A64', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A', notes: 'Unspecified sexually transmitted infection; no exact Annex C OBGY11 genital-lesion excision mapping confirmed.', status: 'provisional' },
+  { icdCode: 'A64', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C lists A64 (unspecified sexually transmitted disease) under MEDI31 Localised Infections for adult medicine; no paediatric MEDI31-family link is listed.', status: 'verified' },
   { icdCode: 'N40', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N41.9', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N48.4', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
