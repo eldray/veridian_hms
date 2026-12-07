@@ -329,3 +329,22 @@ This pass checked the 15 provisional diagnosis records not yet explicitly discus
 - The remaining provisional queue is **100 unique ICD-10 entries**. The next major verification task is the separate reconciliation of the 496 legacy mapping records that predate the provisional queue; their existing seed eligibility must not be mistaken for completed Annex C validation.
 
 Source: NHIA, *Tariffs Operation Manual 2022*, Annex C, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Legacy mapping correction — batch 1 (7 December 2026)
+
+A first exact-code reconciliation of existing non-provisional mappings identified three legacy links that did not match the NHIA Tariffs Operation Manual v22, Annex C. The seed mappings have been corrected and regression tests added:
+
+| ICD-10 | Previous mapping | Correct Annex C mapping | Basis |
+|---|---|---|---|
+| A80.9 — Polio | MEDI12A / PAED20C | MEDI11A / PAED19C | Adult and paediatric Annex C rows list A80.9 under Paralytic Conditions |
+| A17.0 — TB meningitis | MEDI30A / PAED38C | MEDI10A / PAED18C | Adult and paediatric Annex C rows list A17.0 under Non-Traumatic Coma |
+| A33 — Neonatal tetanus | PAED07C | PAED14C | Annex C lists A33 under PAED14 Neonatal Septicaemia / Severe neonatal infections |
+
+The existing OPD fallbacks on A80.9 are retained. No adult mapping was added for A33: the exact Annex C indication is neonatal tetanus under the paediatric neonatal infection group. The corrections change diagnosis-to-G-DRG links only; tariff amounts, procedure mappings and resolver behaviour are unchanged.
+
+Regression tests assert the exact G-DRG arrays, primary G-DRG and presence of each linked code in the facility tariff dataset.
+
+Sources:
+- NHIA Tariffs Operation Manual v22, Annex C, Adult Medicine, printed pages 105–106: MEDI10 and MEDI11, including A17.0 and A80.9 (official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf).
+- NHIA Tariffs Operation Manual v22, Annex C, Paediatrics, printed page 133: PAED14, PAED18 and PAED19, including A33, A17.0 and A80.9 (same official PDF).

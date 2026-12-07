@@ -465,6 +465,25 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(new Set(procedureCodes).size).toBe(procedureCodes.length);
   });
 
+
+  it('uses the exact Annex C groups for polio, TB meningitis and neonatal tetanus', () => {
+    const expected: Record<string, { codes: string[]; primary: string }> = {
+      'A80.9': { codes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI11A' },
+      'A17.0': { codes: ['MEDI10A', 'PAED18C'], primary: 'MEDI10A' },
+      'A33': { codes: ['PAED14C'], primary: 'PAED14C' },
+    };
+
+    for (const [icdCode, expectation] of Object.entries(expected)) {
+      const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.gdrgCodes).toEqual(expectation.codes);
+      expect(mapping?.isPrimaryGdrg).toBe(expectation.primary);
+      for (const code of expectation.codes) {
+        expect(tariffCodes.has(code), `ICD ${icdCode} has tariff ${code}`).toBe(true);
+      }
+    }
+  });
+
   it('maps J90 to the Annex C thoracostomy groups and requires the completed procedure', () => {
     const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === 'J90');
     expect(mapping?.status).toBe('verified');
