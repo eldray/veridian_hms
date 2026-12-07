@@ -251,8 +251,8 @@ describe('NHIS claim generation follows the case the encounter is', () => {
       procedures: [],
       labTests: [{
         id: 'lab-dia', status: 'completed', name: 'Random Blood Glucose', completedAt: serviceDate,
-        LabTestTemplate: { investigationCode: 'INVE46D', name: 'Random Blood Glucose' },
-        ServiceCatalog: { id: 'lab-dia-service', name: 'Random Blood Glucose', nhisServiceCode: 'INVE46D', serviceType: 'lab_test', isNHISCovered: true, pricing: [{ nhisPrice: 12.5 }] },
+        LabTestTemplate: { investigationCode: 'INVE52D', name: 'Random Blood Glucose' },
+        ServiceCatalog: { id: 'lab-dia-service', name: 'Random Blood Glucose', nhisServiceCode: 'INVE52D', serviceType: 'lab_test', isNHISCovered: true, pricing: [{ nhisPrice: 12.5 }] },
       }],
       scans: [{
         id: 'scan-dia', status: 'completed', name: 'Abdominal Ultrasound', completedAt: serviceDate,
@@ -266,7 +266,7 @@ describe('NHIS claim generation follows the case the encounter is', () => {
     expect(claim.principalGDRG).toBe('');
     expect(claim.diagnosisCodes).toEqual([]);
     expect(claim.gdrgCodes).toEqual([]);
-    expect(lines(claim).map((item: any) => item.code)).toEqual(['INVE46D', 'INVE30E']);
+    expect(lines(claim).map((item: any) => item.code)).toEqual(['INVE52D', 'INVE30E']);
     expect(claim.totalClaimAmount).toBe(51.07);
   });
 
