@@ -42,6 +42,18 @@ NHIA announced the revised tariff rollout in August 2026. The publicly listed XM
 
 Facility eligibility is separate from specialty recognition. The current Fuo private-primary tariff file has no ONNU or NSUR tariff rows, so no claim can be priced under those MDCs at this facility unless an applicable, effective facility-level tariff is supplied. No ONNU/NSUR tariff amounts or G-DRG rows have been fabricated.
 
+### Facility-level eligibility implemented in Veridian
+
+The application retains ONNU and NSUR in the national specialty/G-DRG registry so the catalogue can be expanded without a schema redesign. Claim eligibility is separate and defaults to Fuo's PRIMARY facility level:
+
+- PRIMARY: ONNU is blocked. NSUR is blocked unless the exact G-DRG code is explicitly allowlisted after NHIA confirmation. No primary NSUR codes are allowlisted yet because the exact four codes have not been verified against an official NHIA schedule.
+- SECONDARY and TERTIARY: ONNU and NSUR are recognised by the specialty validator. Pricing still requires the facility's applicable tariff rows.
+- Backend configuration: `NHIS_FACILITY_LEVEL=PRIMARY|SECONDARY|TERTIARY`; optional `NHIS_PRIMARY_NSUR_GDRG_CODES=NSURxxA,NSURxxB` (only exact NHIA-confirmed codes).
+- Frontend picker configuration must match: `VITE_NHIS_FACILITY_LEVEL` and, if applicable, `VITE_NHIS_PRIMARY_NSUR_GDRG_CODES`. The picker hides ONNU at primary level and only shows NSUR when a primary-level code has been configured.
+- The backend independently enforces facility eligibility during claim finalization, CLAIM-it preflight and manual XML validation. Frontend visibility is not treated as a security or billing control.
+
+When NHIA confirms the exact primary-level NSUR G-DRGs or Fuo's accreditation changes, update the allowlist/facility level and add the corresponding tariff rows. Do not infer eligibility from the existence of a specialty prefix alone.
+
 Sources:
 - NHIA announcement of revised tariff implementation: https://www.nhis.gov.gh/News/nhia-starts-partial-implementation-of-revised-service-tariffs-6434
 - 2026 schedule index showing the 15 MDCs and Version 7 date: https://www.digitrusthms.com/resources/g-drg-codes-explained/
