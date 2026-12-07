@@ -509,10 +509,10 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // ══════════════════════════════════════════════════════════════
 
   // Gynaecological conditions → OPDC08A / OBGY procedures
-  { icdCode: 'N94.9', gdrgCodes: ['OBGY09A', 'OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A' },
-  { icdCode: 'N83.2', gdrgCodes: ['OBGY01A', 'OPDC08A'], isPrimaryGdrg: 'OBGY01A' },
+  { icdCode: 'N94.9', gdrgCodes: ['OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A', notes: 'Gynaecology outpatient diagnosis; no exact Annex C inpatient OBGY grouping confirmed.', status: 'provisional' },
+  { icdCode: 'N83.2', gdrgCodes: ['OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A', notes: 'Ovarian cyst: retain outpatient mapping; no exact Annex C inpatient OBGY grouping confirmed.', status: 'provisional' },
   { icdCode: 'N92.0', gdrgCodes: ['OBGY26A', 'OPDC08A'], isPrimaryGdrg: 'OBGY26A', notes: 'Verified: Annex C lists N92.0 under OBGY26 hysteroscopy; this tariff requires the corresponding completed procedure.', status: 'verified' },
-  { icdCode: 'N94.6', gdrgCodes: ['OBGY09A', 'OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A' },
+  { icdCode: 'N94.6', gdrgCodes: ['OPDC08A', 'OPDC06A'], isPrimaryGdrg: 'OPDC08A', notes: 'Dysmenorrhoea: retain outpatient mapping; no exact Annex C inpatient OBGY grouping confirmed.', status: 'provisional' },
   { icdCode: 'N80.9', gdrgCodes: ['OBGY01A', 'OBGY02A', 'OBGY03A', 'OBGY05A', 'OBGY11A', 'OBGY14A', 'OBGY20A', 'OPDC08A'], isPrimaryGdrg: 'OBGY01A', notes: 'Verified: Annex C lists the N80 endometriosis group under OBGY01, OBGY02, OBGY03, OBGY05, OBGY11, OBGY14 and OBGY20; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
   { icdCode: 'D25.9', gdrgCodes: ['OBGY03A', 'OBGY14A', 'OBGY36A', 'OPDC08A'], isPrimaryGdrg: 'OBGY36A', notes: 'Verified: Annex C lists D25.9 under OBGY03, OBGY14 and OBGY36; surgical tariffs require the corresponding completed procedure.', status: 'verified' },
   { icdCode: 'D26.0', gdrgCodes: ['OBGY05A', 'OPDC08A'], isPrimaryGdrg: 'OBGY05A', notes: 'Verified: Annex C lists D26.0 benign cervical lesions under OBGY05 cauterization.', status: 'verified' },
@@ -524,19 +524,19 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Pregnancy complications
   { icdCode: 'O00.9', gdrgCodes: ['OBGY01A'], isPrimaryGdrg: 'OBGY01A' },
-  { icdCode: 'O20.9', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O20.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Early-pregnancy bleeding; Annex C specifically lists O20.0 under OBGY09, not this unspecified code. Keep outpatient antenatal mapping until confirmed.', status: 'provisional' },
   { icdCode: 'O20.0', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
   { icdCode: 'O03.4', gdrgCodes: ['OBGY06A', 'OBGY07A'], isPrimaryGdrg: 'OBGY06A' },
   { icdCode: 'O21.1', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O98.6', gdrgCodes: ['OBGY09A', 'MEDI28A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O98.6', gdrgCodes: ['MEDI28A', 'OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Infectious/parasitic disease complicating pregnancy; exact Annex C OBGY grouping not confirmed. Retain only the applicable OPD/ANC link until reviewed.', status: 'provisional' },
   { icdCode: 'O14.9', gdrgCodes: ['OBGY40A', 'OPDC02A'], isPrimaryGdrg: 'OBGY40A', notes: 'Verified: Annex C lists O14.9 pre-eclampsia under OBGY40.', status: 'verified' },
-  { icdCode: 'O14.0', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O14.0', gdrgCodes: ['OBGY40A', 'OPDC02A'], isPrimaryGdrg: 'OBGY40A', notes: 'Pre-eclampsia mapped to the Annex C OBGY40 pre-eclampsia/eclampsia group.', status: 'verified' },
   { icdCode: 'O14.1', gdrgCodes: ['OBGY40A', 'OPDC02A'], isPrimaryGdrg: 'OBGY40A', notes: 'Pre-eclampsia is linked to the Annex C OBGY40 eclampsia/pre-eclampsia group; procedure-independent obstetric management.', status: 'verified' },
   { icdCode: 'O15.9', gdrgCodes: ['OBGY40A'], isPrimaryGdrg: 'OBGY40A' },
-  { icdCode: 'O46.9', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O46.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Antepartum haemorrhage; no exact Annex C OBGY09 mapping confirmed. Keep outpatient antenatal mapping pending review.', status: 'provisional' },
   { icdCode: 'O44.0', gdrgCodes: ['OBGY32A', 'OBGY09A'], isPrimaryGdrg: 'OBGY32A' },
   { icdCode: 'O45.9', gdrgCodes: ['OBGY09A', 'OBGY32A'], isPrimaryGdrg: 'OBGY09A' },
-  { icdCode: 'O42.9', gdrgCodes: ['OBGY09A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O42.9', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Premature rupture of membranes; no exact Annex C medical-management mapping confirmed. Keep outpatient antenatal mapping pending review.', status: 'provisional' },
   { icdCode: 'O48', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists prolonged pregnancy (O48) under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
   { icdCode: 'O66.9', gdrgCodes: ['OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists other obstructed labour (O66/O66.9) under OBGY32 Caesarean-section indications; OBGY32 requires the completed procedure.', status: 'verified' },
   { icdCode: 'O68', gdrgCodes: ['OBGY29A', 'OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY32A', notes: 'Verified: Annex C lists fetal distress (O68) under OBGY29 and OBGY32; the delivery tariff must match the procedure actually performed.', status: 'verified' },
@@ -544,14 +544,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'O82', gdrgCodes: ['OBGY32A'], isPrimaryGdrg: 'OBGY32A' },
   { icdCode: 'O81.0', gdrgCodes: ['OBGY29A'], isPrimaryGdrg: 'OBGY29A' },
   { icdCode: 'O81.4', gdrgCodes: ['OBGY29A'], isPrimaryGdrg: 'OBGY29A' },
-  { icdCode: 'O72.1', gdrgCodes: ['OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'], isPrimaryGdrg: 'OBGY08A', notes: 'Verified: Annex C lists O72.1 under OBGY01, OBGY08 and OBGY21; the selected surgical tariff must match the completed procedure.', status: 'verified' },
+  { icdCode: 'O72.1', gdrgCodes: ['OBGY38A', 'OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'], isPrimaryGdrg: 'OBGY38A', notes: 'Post-partum haemorrhage: OBGY38 is the tariff named Post-Partum Haemorrhage in Annex B; Annex C also lists O72.1 under OBGY01, OBGY08 and OBGY21 for the corresponding procedures.', status: 'verified' },
   { icdCode: 'O73.0', gdrgCodes: ['OBGY06A', 'OPDC02A'], isPrimaryGdrg: 'OBGY06A', notes: 'Verified: Annex C lists retained placenta without haemorrhage (O73) under OBGY06 MVA/EOU.', status: 'verified' },
-  { icdCode: 'O86.0', gdrgCodes: ['MEDI31A', 'OBGY09A'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'O86.0', gdrgCodes: ['MEDI31A', 'OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Obstetric surgical wound infection; Annex C lists O86.1 under OBGY09, not O86.0. Keep OBGY inpatient link out pending review.', status: 'provisional' },
   
   { icdCode: 'Z39.0', gdrgCodes: ['OPDC02A'], isPrimaryGdrg: 'OPDC02A' },
 
   // Anaemia in pregnancy
-  { icdCode: 'O99.0', gdrgCodes: ['OBGY09A', 'MEDI06A'], isPrimaryGdrg: 'OBGY09A' },
+  { icdCode: 'O99.0', gdrgCodes: ['MEDI06A', 'OPDC02A'], isPrimaryGdrg: 'OPDC02A', notes: 'Anaemia complicating pregnancy; exact Annex C OBGY grouping is not listed. Retain outpatient/ANC mapping pending review.', status: 'provisional' },
 
   // Postpartum depression (also in mental health)
   { icdCode: 'F53.0', gdrgCodes: ['OBGY09A', 'MEDI30A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
@@ -916,8 +916,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'O13', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O13 gestational hypertension without significant proteinuria under OBGY09.', status: 'verified' },
   { icdCode: 'O11', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O12.1', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified: Annex C lists O12 gestational oedema/proteinuria under OBGY09.', status: 'verified' },
-  { icdCode: 'O24.4', gdrgCodes: ['OBGY09A', 'OBGY28A', 'OBGY31A', 'OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified at the O24 diabetes-in-pregnancy group level in Annex C (O24.9); OBGY28/31/32 remain procedure-driven.', status: 'verified' },
-  { icdCode: 'O30.0', gdrgCodes: ['OBGY09A', 'OBGY32A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified at the O30 multiple-gestation group level in Annex C (O30.9); OBGY32 remains procedure-driven.', status: 'verified' },
+  { icdCode: 'O24.4', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified at the O24 diabetes-in-pregnancy group level in Annex C (O24.9); inpatient OBGY09 is the medical-management group. A performed operation is mapped from its procedure, not inferred from this diagnosis.', status: 'verified' },
+  { icdCode: 'O30.0', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Verified at the O30 multiple-gestation group level in Annex C (O30.9); inpatient OBGY09 is the medical-management group. A performed operation is mapped from its procedure.', status: 'verified' },
   { icdCode: 'O32.1', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O41.0', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
   { icdCode: 'O36.5', gdrgCodes: ['OBGY09A', 'OPDC02A'], isPrimaryGdrg: 'OBGY09A', notes: 'Provisional OBGY grouping; exact Annex C validation needed.', status: 'provisional' },
