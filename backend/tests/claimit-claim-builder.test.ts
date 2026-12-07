@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { findSpecialtyServiceMismatch } from '../src/utils/nhisAttendanceMapping';
 import {
   buildClaimItClaim,
   claimGdrgCodes,
@@ -94,6 +95,11 @@ describe('CLAIM-it claim payload', () => {
   it('sends the admission endpoints, the way this facility actually submitted', () => {
     // The August 2026 batch has 2,437 dates over 2,097 claims: one per visit, two per admission.
     expect(buildClaimItClaim(claimFixture()).dateOfService).toEqual(['2026-03-02', '2026-03-04']);
+  });
+
+  it('accepts ONNU and NSUR as current NHIS inpatient specialty codes', () => {
+    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'])).toBeNull();
+    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'])).toBeNull();
   });
 
   it('requires a principal G-DRG for outpatient and inpatient claims', () => {
