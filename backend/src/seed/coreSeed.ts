@@ -656,21 +656,40 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
 
     // ── STEP 2: Hospital ──────────────────────────────────────
     if (isProdProfile) {
-      // A neutral, clearly-unconfigured record (the same 'PENDING' code SettingsService uses) that the
-      // administrator completes in Settings. No invented address, bank account or NHIS accreditation.
-      if (!(await prisma.hospital.findFirst())) {
-        await prisma.hospital.create({
-          data: {
-            name: 'Hospital name not set',
-            address: '',
-            phone: '',
-            email: '',
-            nhisFacilityCode: 'PENDING',
-            isActive: true,
-          },
+      // Claims pricing requires an active facility row to resolve the NHIS facility level.
+      // Older databases can contain only an inactive hospital (including an inactive PENDING
+      // placeholder); checking for any row left the claims resolver with facilityLevel=null.
+      // Re-enable the neutral PENDING placeholder when present, or create one without inventing
+      // facility details. Never reactivate an inactive, configured facility automatically.
+      const activeHospital = await prisma.hospital.findFirst({
+        where: { isActive: true },
+        select: { id: true },
+      });
+      if (!activeHospital) {
+        const pendingHospital = await prisma.hospital.findUnique({
+          where: { nhisFacilityCode: 'PENDING' },
+          select: { id: true },
         });
+        if (pendingHospital) {
+          await prisma.hospital.update({
+            where: { id: pendingHospital.id },
+            data: { isActive: true, nhisFacilityType: 'Primary' },
+          });
+        } else {
+          await prisma.hospital.create({
+            data: {
+              name: 'Hospital name not set',
+              address: '',
+              phone: '',
+              email: '',
+              nhisFacilityCode: 'PENDING',
+              nhisFacilityType: 'Primary',
+              isActive: true,
+            },
+          });
+        }
       }
-      console.log('✅ Hospital placeholder created (complete it in Settings)');
+      console.log('✅ Active hospital configuration available for NHIS facility-level pricing (complete details in Settings)');
     } else {
       await prisma.hospital.upsert({
         where: { nhisFacilityCode: 'GH001' },
