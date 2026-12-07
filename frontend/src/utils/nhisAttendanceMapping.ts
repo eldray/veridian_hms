@@ -77,7 +77,7 @@ export const NHIS_PRIMARY_NSUR_GDRG_CODES = new Set(
   String(nhisFrontendEnv.VITE_NHIS_PRIMARY_NSUR_GDRG_CODES ?? '')
     .split(',')
     .map((code: string) => code.trim().toUpperCase())
-    .filter((code: string) => /^NSUR\\d{1,2}[A-Z]$/.test(code)),
+    .filter((code: string) => /^NSUR\d{1,2}[A-Z]$/.test(code)),
 );
 
 export function findFacilitySpecialtyMismatch(
