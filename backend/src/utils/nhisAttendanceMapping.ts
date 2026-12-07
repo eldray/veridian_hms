@@ -108,13 +108,12 @@ export function findSpecialtyServiceMismatch(
   const reported = Array.from(new Set(
     Array.from(specialties).map((s) => String(s ?? '').trim().toUpperCase()).filter(Boolean)
   ));
-  const allowed = service === 'DIA' ? [NHIS_DIAGNOSTIC_SPECIALTY] : NHIS_SPECIALTIES;
-  const unsupported = reported.filter((s) => !(allowed as readonly string[]).includes(s));
-  if (unsupported.length) return `Specialty code ${unsupported.join(', ')} is not in the NHIA e-claims allowed list.`;
   if (service === 'DIA') {
     if (reported.length !== 1 || reported[0] !== 'INVE') return 'A diagnostic claim must report exactly one specialty: INVE.';
     return null;
   }
+  const unsupported = reported.filter((s) => !(NHIS_SPECIALTIES as readonly string[]).includes(s));
+  if (unsupported.length) return `Specialty code ${unsupported.join(', ')} is not in the NHIA e-claims allowed list.`;
   if (service === 'OPD') {
     const clinical = reported.filter((s) => s !== OPD_SCHEME_SPECIALTY);
     if (!reported.includes(OPD_SCHEME_SPECIALTY)) {
