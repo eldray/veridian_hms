@@ -474,3 +474,24 @@ Until that rule is confirmed, leave the existing morbidity group unchanged and f
 Sources:
 - WHO ICD-10 B50: https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=B50
 - Ghana Health Service, Guidelines for Case Management of Malaria in Ghana, sections 2.2, 3.3 and 4.2: https://ghs.gov.gh/api/media/file/GUIDELINES_FOR_CASE_MANAGEMENT_OF_MALARIA.pdf
+
+
+
+## Annex C verification pass — provisional infectious-disease review batch 5 (7 December 2026)
+
+This pass rechecked the exact ICD-10 codes for the remaining immunisable/epidemic infectious-disease candidates against NHIA Tariffs Operation Manual v22, Annex C, including the adult MEDI30/MEDI31 and paediatric PAED38/PAED39 systemic/severe/localised infection groupings.
+
+| ICD-10 | Diagnosis | Finding | Outcome |
+|---|---|---|---|
+| A39.0 | Meningococcal meningitis | No exact A39.0 entry was identified in the reviewed Annex C tables. The manual's systemic/severe infection groupings include selected meningitis codes (for example G00/G03), but that does not establish this distinct A39.0 code as an automatic match. | Retain provisional OPDC06A/OPDC06C only |
+| A39.4 | Meningococcaemia | No exact A39.4 entry was identified. Do not infer a septicaemia mapping solely from the clinical relationship to other A40/A41 codes. | Retain provisional OPDC06A/OPDC06C only |
+| A37.0 / A37.9 | Pertussis | No exact A37 code was identified in the reviewed systemic, severe or localised infection groupings. | Retain provisional OPDC06A/OPDC06C only |
+| A36.9 | Diphtheria | No exact A36 code was identified in the reviewed groupings. | Retain provisional OPDC06A/OPDC06C only |
+| B05.9 | Measles | No exact B05 code was identified in the reviewed groupings. Do not inherit a localised-infection grouping simply because other viral exanthems or infections are listed. | Retain provisional OPDC06A/OPDC06C only |
+| A95.9 | Yellow fever | No exact A95 code was identified in the reviewed groupings. The presence of selected mosquito-borne viral fever and viral haemorrhagic fever codes does not establish A95.9 as an included code. | Retain provisional OPDC06A/OPDC06C only |
+
+The codes remain marked `status: 'provisional'`; no inpatient mapping was promoted. This is a diagnosis-to-G-DRG mapping decision, not a determination that the underlying conditions or clinically necessary services are excluded from the NHIS benefits package. Where a claim has a different supported primary diagnosis or a qualifying completed procedure, it must be assessed under that applicable rule.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine and Paediatrics tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
