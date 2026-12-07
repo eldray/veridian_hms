@@ -195,14 +195,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
 
   // URTI → MEDI31A (localised infections, per manual pneumonia/URTI rule); PAED39C
-  { icdCode: 'J06.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'OPD is primary for simple URTI' },
-  { icdCode: 'J00', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'J06.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J06.9 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
+  { icdCode: 'J00', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J00 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
   { icdCode: 'J01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'J32.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'J02.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'J02.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'J02.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J02.9 pharyngitis, not J02.0; do not infer the grouping across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J03.9', gdrgCodes: ['ENTH08A', 'ENTH08C', 'OPDC04A', 'OPDC04C'], isPrimaryGdrg: 'OPDC04A' },
-  { icdCode: 'J04.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'J04.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J04.0 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
   { icdCode: 'J20.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Pneumonia → MEDI31A (per manual: pneumonia billed under localised infection); PAED39C
