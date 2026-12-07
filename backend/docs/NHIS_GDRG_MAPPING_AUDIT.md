@@ -1042,3 +1042,39 @@ A fresh count after batches 11–12 records 610 active diagnosis mappings across
 - 103 records explicitly marked verified.
 - 355 legacy records remain without an explicit verification status and are still in the Annex C review queue.
 - No mapping keys were added or removed in this batch; three existing records received explicit verification status and evidence notes.
+
+
+## Legacy mapping correction — batch 13: general heart disease age bands (7 December 2026)
+
+This pass reconciles the remaining general heart-disease links against the exact adult MEDI07 and paediatric PAED15 entries in NHIA Tariffs Operation Manual v2022, Annex C. Age-specific links are retained only where the corresponding diagnosis is listed for that age band.
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| I50.9 | MEDI07A / PAED15C | I50.9 is listed under both adult MEDI07 and paediatric PAED15. |
+| I50.1 | MEDI07A only | I50.1 appears in the adult MEDI07 continuation; it is not listed in paediatric PAED15. |
+| I48.9, I48.0, I48.2 | MEDI07A only | The I48 family appears in adult MEDI07; it is not listed in paediatric PAED15. |
+| I42.9 | MEDI07A / PAED15C | I42 is listed in both adult MEDI07 and paediatric PAED15. |
+| I09.9 | MEDI07A only | The I09 family appears in adult MEDI07; it is not listed in paediatric PAED15. |
+| Q24.9 | MEDI07A / PAED15C | Q24.9 is explicitly listed in both adult MEDI07 and paediatric PAED15. |
+| I46.9 | OPDC06A / OPDC06C only; provisional | I46.9 is not listed in the reviewed MEDI07 or PAED15 heart-disease entries. |
+| I47.9 | OPDC06A / OPDC06C only; provisional | I47.9 is not listed in the reviewed MEDI07 or PAED15 heart-disease entries. |
+| I95.9 | OPDC06A / OPDC06C only; provisional | I95.9 is not listed in the reviewed MEDI07 or PAED15 heart-disease entries. |
+| R07 | OPDC06A / OPDC06C only; provisional | Chest-pain symptom code R07 is not listed as a heart-disease diagnosis in the reviewed MEDI07 or PAED15 entries. |
+| Q21.0, Q21.1 | OPDC06A / OPDC06C only; provisional | The reviewed congenital-heart-disease rows list Q24.9, not Q21.0 or Q21.1. |
+
+The verified records now carry explicit status and evidence notes. I46.9, I47.9, I95.9, R07, Q21.0 and Q21.1 remain provisional and seed only general OPD fallbacks; do not infer a diagnosis-only inpatient grouping for cardiac arrest, chest pain or unlisted congenital-heart-disease subcodes. This does not prevent a clinician from recording the actual diagnosis or a separately documented procedure from receiving its applicable procedure-based G-DRG.
+
+Regression coverage protects the exact age-band links and verifies that provisional records seed only OPD fallbacks. The ischaemic-heart-disease mappings under MEDI33/PAED41 and the hypertension mappings under MEDI32/PAED40 are unchanged. No tariff amounts, procedure mappings, resolver logic, detention fallback, diagnosis catalogue records or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI07 Heart Disease (printed pages 104–105), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED15 Heart Disease (printed page 133), same official PDF.
+
+## Reconciliation snapshot after legacy mapping correction batch 13 — 7 December 2026
+
+A fresh count after batches 11–13 records 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 156 provisional records: only general OPD fallback links are seeded.
+- 111 records explicitly marked verified.
+- 343 legacy records remain without an explicit verification status and are still in the Annex C review queue.
+- No mapping keys were added or removed; existing age-inappropriate or unsupported diagnosis links were corrected.
