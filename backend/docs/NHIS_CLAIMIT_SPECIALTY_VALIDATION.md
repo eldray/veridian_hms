@@ -32,6 +32,21 @@ Implementation notes:
 - Diagnostic claims carry one full INVE investigation G-DRG per investigation, no principal outpatient/inpatient G-DRG, and no diagnosis/procedure/medicine lines. The NHIA Diagnostic Centre tariff includes both letter-suffixed codes (for example INVE52D and INVE30E) and three-digit codes (for example INVE125 and INVE149); both forms are valid investigation G-DRGs. Official tariff: https://nhis.gov.gh/files/Tariff%20for%20Diagnostic%20Centre.pdf
 - The XML builder, CLAIM-it pre-flight validator, claim finalization service, claim editor and claim PDF must apply the same distinction.
 
+## 2026 tariff MDC additions: ONNU and NSUR
+
+The August 2026 revised tariff schedule index (Version 7, dated 25 September 2026) lists 15 MDCs, including:
+- ONNU — Oncology and Nuclear Medicine
+- NSUR — Neurosurgery
+
+NHIA announced the revised tariff rollout in August 2026. The publicly listed XML interface document remains v8.6 and its rule 271 table predates these two MDCs. Until NHIA publishes a newer XML interface specification, this implementation accepts ONNU and NSUR in the 2026 specialty registry and G-DRG enum while retaining the published v8.6 validation rules for DIA/INVE and OPD/IPD structure.
+
+Facility eligibility is separate from specialty recognition. The current Fuo private-primary tariff file has no ONNU or NSUR tariff rows, so no claim can be priced under those MDCs at this facility unless an applicable, effective facility-level tariff is supplied. No ONNU/NSUR tariff amounts or G-DRG rows have been fabricated.
+
+Sources:
+- NHIA announcement of revised tariff implementation: https://www.nhis.gov.gh/News/nhia-starts-partial-implementation-of-revised-service-tariffs-6434
+- 2026 schedule index showing the 15 MDCs and Version 7 date: https://www.digitrusthms.com/resources/g-drg-codes-explained/
+- Public NHIA downloads page (still listing XML v8.6): https://nhis.gov.gh/downloads
+
 ## Free Primary Healthcare (FPHC) is not a specialty
 
 NHIA's CLAIM-it Android release notes published for the 9 November 2026 app update mention “Updates for Free Primary Healthcare (FPHC) attendance”. This is an attendance/programme workflow update, not evidence of a new clinical specialty code.
