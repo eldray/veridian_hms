@@ -1450,8 +1450,8 @@ export default function EditNHISClaim() {
     ];
     const derivedSpecialties = nhisSpecialtiesFor(diagnosticEnabled ? 'DIA' : serviceType, [currentClaim.principalGDRG, ...diagnosisGDRGs, ...investigationGDRGs]);
     const savedSpecialties: string[] = diagnosticEnabled ? ['INVE'] : (Array.isArray(meta.specialties)
-      ? meta.specialties
-      : (currentClaim.mdcCode ? [String(currentClaim.mdcCode)] : []));
+      ? meta.specialties.filter((code: string) => code !== 'INVE')
+      : (currentClaim.mdcCode && String(currentClaim.mdcCode) !== 'INVE' ? [String(currentClaim.mdcCode)] : []));
     setSpecialties(Array.from(new Set([...savedSpecialties, ...derivedSpecialties])));
     setReferringFacility(
       referralRecord?.referredToFacility ??
