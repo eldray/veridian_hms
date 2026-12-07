@@ -49,7 +49,7 @@ const claimFixture = (overrides: Record<string, any> = {}) => ({
     },
     {
       itemNumber: 4, itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
-      serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE09D' },
+      serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE52D' },
     },
     {
       itemNumber: 5, itemCategory: 'medicine', code: 'ARTESUIN3', description: 'Artesunate', quantity: 3,
@@ -138,7 +138,7 @@ describe('CLAIM-it claim payload', () => {
       typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '',
       Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { licenseNumber: 'DVA-ATT-0042' } },
       items: [{ itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
-        serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE09D' } }],
+        serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE52D' } }],
     });
     const claim = buildClaimItClaim(raw);
     expect(claim.specialtyAttended).toEqual(['INVE']);
@@ -154,7 +154,7 @@ describe('CLAIM-it claim payload', () => {
     const raw = claimFixture({
       typeOfService: 'DIA', principalGDRG: '',
       items: [{ itemCategory: 'investigation', code: 'FBC', description: 'Full blood count', quantity: 1,
-        serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE09D' } }],
+        serviceDate: new Date('2026-03-02T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE52D' } }],
     });
     const claim = { ...buildClaimItClaim(raw), specialtyAttended: ['MEDI'] };
     expect(findClaimItBlockers(claim, []).some((b) => b.message.includes('exactly one specialty: INVE'))).toBe(true);
@@ -177,7 +177,7 @@ describe('CLAIM-it claim payload', () => {
   });
 
   it('accepts both letter-suffixed and three-digit full INVE G-DRG codes', () => {
-    for (const code of ['INVE09D', 'INVE125', 'INVE149']) {
+    for (const code of ['INVE52D', 'INVE125', 'INVE149']) {
       const raw = claimFixture({
         typeOfService: 'DIA', principalGDRG: '',
         Attendance: { ...claimFixture().Attendance, User_Attendance_providerIdToUser: { licenseNumber: 'DVA-ATT-0042' } },
@@ -217,7 +217,7 @@ describe('CLAIM-it claim payload', () => {
     expect(claim.procedure).toEqual([
       { serviceDate: '2026-03-03', gdrgCode: 'ASUR01A', icd10: 'K35.8', diagnosis: 'Acute appendicitis' },
     ]);
-    expect(claim.investigation[0]).toEqual({ serviceDate: '2026-03-02', gdrgCode: 'INVE09D' });
+    expect(claim.investigation[0]).toEqual({ serviceDate: '2026-03-02', gdrgCode: 'INVE52D' });
     expect(claim.medicine[0]).toEqual({
       medicineCode: 'ARTESUIN3', dispensedQty: 3, serviceDate: '2026-03-02', prescription: { unparsed: '86mg 0,bd,4days' },
     });
