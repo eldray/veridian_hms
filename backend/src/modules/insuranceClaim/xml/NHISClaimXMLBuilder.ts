@@ -136,7 +136,7 @@ export class NHISClaimXMLBuilder {
       .filter((item) => item?.itemCategory === 'investigation')
       .map((item) => item?.gdrgTariff?.gdrgCode ?? item?.code ?? '')
       .find((code) => String(code).toUpperCase().startsWith('INVE'));
-    const mdcCode = this.esc(claim.mdcCode ?? this.deriveMdcFromGdrg(
+    const mdcCode = this.esc(claim.mdcCode || this.deriveMdcFromGdrg(
       claim.typeOfService === 'DIA' ? diagnosticGdrg : claim.principalGDRG,
       claim.typeOfService,
     ));
@@ -291,7 +291,7 @@ export class NHISClaimXMLBuilder {
       .filter((item) => item?.itemCategory === 'investigation')
       .map((item) => item?.gdrgTariff?.gdrgCode ?? item?.code ?? '')
       .find((code) => String(code).toUpperCase().startsWith('INVE'));
-    const mdc = String(claim?.mdcCode ?? this.deriveMdcFromGdrg(isDiagnostic ? diagnosticGdrg : claim?.principalGDRG, typeOfService)).trim().toUpperCase();
+    const mdc = String(claim?.mdcCode || this.deriveMdcFromGdrg(isDiagnostic ? diagnosticGdrg : claim?.principalGDRG, typeOfService)).trim().toUpperCase();
     const specialtyMismatch = findSpecialtyServiceMismatch(typeOfService, [mdc]);
     if (specialtyMismatch) fail(specialtyMismatch);
     const gdrgLines = items.filter((item) => item?.itemCategory === 'gdrg');
