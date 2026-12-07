@@ -832,4 +832,24 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('uses the Annex C ischaemic heart disease group for I20, I21 and I25 diagnoses', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected: Record<string, string[]> = {
+      'I20.9': ['MEDI33A', 'PAED41C', 'OPDC06A', 'OPDC06C'],
+      'I20.8': ['MEDI33A', 'PAED41C'],
+      'I20.0': ['MEDI33A', 'PAED41C'],
+      'I21.9': ['MEDI33A', 'PAED41C'],
+      'I21.0': ['MEDI33A', 'PAED41C'],
+      'I21.4': ['MEDI33A', 'PAED41C'],
+      'I25.9': ['MEDI33A', 'PAED41C', 'OPDC06A', 'OPDC06C'],
+    };
+    for (const [icdCode, codes] of Object.entries(expected)) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} is Annex C verified`).toBe('verified');
+      expect(mapping?.gdrgCodes).toEqual(codes);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(codes);
+    }
+  });
+
 });
