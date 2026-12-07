@@ -901,11 +901,10 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       expect(mapping?.gdrgCodes).toEqual(expectation.codes);
       expect(mapping?.isPrimaryGdrg).toBe(expectation.primary);
       const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
-      if (expectation.status === 'provisional') {
-        expect(seedable).toEqual(['OPDC06A', 'OPDC06C']);
-      } else {
-        expect(seedable).toEqual(expect.arrayContaining(expectation.codes));
-      }
+      const expectedSeedable = expectation.status === 'provisional'
+        ? ['OPDC06A', 'OPDC06C']
+        : [...expectation.codes, 'OPDC06A', 'OPDC06C'];
+      expect(seedable).toEqual(expectedSeedable);
     }
   });
 
