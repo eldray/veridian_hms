@@ -781,3 +781,40 @@ All candidates remain provisional. The current seeding helper excludes non-OPDC 
 No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI23/MEDI30 and paediatric PAED38/PAED39 tables (printed pages 108–110 and 132–134), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — symptoms, history/status and family-planning review batch 14 (7 December 2026)
+
+This pass reviewed provisional symptom/sign and history/status codes, plus selected family-planning/encounter codes, against NHIA Tariffs Operation Manual v22, Annex C and the 2022 family-planning G-DRG additions.
+
+| ICD-10 | Description | Annex C finding | Outcome |
+|---|---|---|---|
+| R09.8 | Other specified symptoms/signs involving circulatory and respiratory systems | No exact R09.8 entry identified in the reviewed tables. | Retain OPDC06A/OPDC06C fallback only |
+| R23.8 | Other skin changes | No exact R23.8 entry identified. Do not generalise from R21, which is listed in the MEDI30 continuation. | Retain OPD fallback only |
+| R25 | Abnormal involuntary movements | No exact R25 entry identified. | Retain OPD fallback only |
+| R32 | Unspecified urinary incontinence | No exact R32 entry identified. | Retain OPD fallback only |
+| R63.4 | Abnormal weight loss | No exact R63.4 entry identified. | Retain OPD fallback only |
+| R63.5 | Abnormal weight gain | No exact R63.5 entry identified. | Retain OPD fallback only |
+| R03.0 | Elevated blood-pressure reading without diagnosis of hypertension | No exact R03.0 entry identified. Do not substitute the hypertension diagnosis codes. | Retain OPD fallback only |
+| R12 | Heartburn | No exact R12 entry identified. MEDI26 includes R10.4 (other/unspecified abdominal pain) and K30 (dyspepsia), not R12. | Retain OPD fallback only |
+| Z86.1 | Personal history of infectious/parasitic disease | No exact Z86.1 entry identified; a history code must not automatically be treated as an active inpatient condition. | Retain OPD fallback only |
+| Z30.0 | General contraceptive counselling/advice | No exact Z30.0 diagnosis entry identified in Annex C. The manual introduced specific family-planning service G-DRGs (ZOOM10–ZOOM13) for IUD, implant and injectable services. | Keep OPD fallback; use the relevant family-planning service/procedure G-DRG only when that service was actually delivered and documented |
+| Z30.4 | Surveillance of contraceptive drugs | No exact Z30.4 diagnosis entry identified. The ZOOM family-planning service codes are not blanket diagnosis mappings. | Keep OPD fallback; select service G-DRG from actual service delivered |
+| Z32.0 | Pregnancy, not confirmed | No exact Z32.0 entry identified. Do not treat a pregnancy test/confirmation encounter as ANC or as a confirmed pregnancy diagnosis solely from this code. | Retain OPD fallback only |
+
+### Important family-planning distinction
+
+The 2022 manual added six family-planning service G-DRGs: tubal ligation (ZOOM08), vasectomy (ZOOM09), IUD (ZOOM10), implant (ZOOM11), three-month injectable (ZOOM12) and one-month injectable (ZOOM13). These are service-based groupings. A Z30 diagnosis or counselling code alone does not prove that one of those procedures/services was performed. Select the corresponding service code only from the documented service actually delivered.
+
+### Symptom-code safeguards
+
+A symptom/sign may be clinically appropriate as the primary diagnosis when the clinician has not established a more specific condition. This audit does not require clinicians to invent a disease diagnosis or replace a symptom with an unsupported diagnosis. The finding is only that these exact codes have no separate inpatient grouping identified in the reviewed Annex C tables; the safe OPD fallback remains available.
+
+All entries remain provisional. The current seed helper excludes non-OPDC candidate links for provisional mappings. No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI tables and family-planning service additions, sections 5.1 and Annex B, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, pages 19–20 and 24–25, primary diagnosis and procedure-based G-DRG determination: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
