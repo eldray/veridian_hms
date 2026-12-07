@@ -76,12 +76,12 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // General meningitis/systemic infection mappings; TB meningitis is separately grouped under MEDI10/PAED18.
   { icdCode: 'A39.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A39.0 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
   { icdCode: 'A39.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A39.4 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
-  { icdCode: 'G00.9', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A' },
-  { icdCode: 'G00.1', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
-  { icdCode: 'G00.2', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
-  { icdCode: 'G00.3', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
-  { icdCode: 'G03.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
-  { icdCode: 'A87.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
+  { icdCode: 'G00.9', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C: MEDI30 lists G00 bacterial meningitis; PAED38 lists G00. Retain adult and paediatric links.', status: 'verified' },
+  { icdCode: 'G00.1', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C: MEDI30 lists G00 bacterial meningitis; PAED38 lists G00. Retain adult and paediatric links.', status: 'verified' },
+  { icdCode: 'G00.2', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C: MEDI30 lists G00 bacterial meningitis; PAED38 lists G00. Retain adult and paediatric links.', status: 'verified' },
+  { icdCode: 'G00.3', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C: MEDI30 lists G00 bacterial meningitis; PAED38 lists G00. Retain adult and paediatric links.', status: 'verified' },
+  { icdCode: 'G03.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C explicitly lists G03.9 under MEDI30 and PAED38 meningitis groupings.', status: 'verified' },
+  { icdCode: 'A87.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists A87 viral meningitis under MEDI30 and PAED38; this subcode is within the listed A87 category.', status: 'verified' },
   { icdCode: 'A17.0', gdrgCodes: ['MEDI10A', 'PAED18C'], isPrimaryGdrg: 'MEDI10A', notes: 'Annex C: TB meningitis is listed under MEDI10 Non-Traumatic Coma (adult) and PAED18 Non-Traumatic Coma (child).' },
 
   // Neonatal tetanus → PAED14C (neonatal septicaemia / severe neonatal infections)
@@ -214,9 +214,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'J21.9', gdrgCodes: ['PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED30C', notes: 'Verified: Annex C lists J21 acute bronchiolitis and J21.9 under PAED30 Obstructive Airway Disease <12 years. No adult J21 entry is listed in MEDI22.', status: 'verified' },
 
   // Septicaemia → MEDI30A (systemic infections); PAED38C
-  { icdCode: 'A40.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
-  { icdCode: 'A41.0', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
-  { icdCode: 'A41.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
+  { icdCode: 'A40.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists A40 streptococcal septicaemia under MEDI30 and PAED38; this subcode is within the listed A40 category.', status: 'verified' },
+  { icdCode: 'A41.0', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists A41 other septicaemia under MEDI30 and PAED38; this subcode is within the listed A41 category.', status: 'verified' },
+  { icdCode: 'A41.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C explicitly lists A41.9 under MEDI30 and PAED38; retain both age-band links.', status: 'verified' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 3: NON-COMMUNICABLE
