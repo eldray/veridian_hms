@@ -1272,7 +1272,7 @@ Sources: NHIA, *Tariffs Operation Manual v2022*, section 3.6 (printed page 10); 
 ### Reconciliation snapshot after batch 21
 
 - 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
-- 184 provisional mappings.
+- 180 provisional mappings.
 - 141 explicitly verified mappings.
-- 286 legacy mappings remain without an explicit verification status.
+- 290 legacy mappings remain without an explicit verification status.
 - No mapping keys were added or removed; 14 existing records were corrected or explicitly verified.
