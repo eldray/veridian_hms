@@ -146,7 +146,7 @@ export const ClaimFooter: React.FC<{ onCancel: () => void; onSave?: () => void; 
   </div>
 );
 
-export const SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR'] as const;
+export const SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'INVE', 'MEDI', 'OBGY', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR', 'ZOOM'] as const;
 
 export const ATTENDANCE_OPTIONS: { code: string; label: string }[] = [
   { code: 'CFU', label: 'Chronic Follow-up' },
