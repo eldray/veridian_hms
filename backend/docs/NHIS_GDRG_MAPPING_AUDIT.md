@@ -818,3 +818,19 @@ All entries remain provisional. The current seed helper excludes non-OPDC candid
 Sources:
 - NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI tables and family-planning service additions, sections 5.1 and Annex B, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
 - NHIA, *Tariffs Operation Manual v2022*, pages 19–20 and 24–25, primary diagnosis and procedure-based G-DRG determination: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — abnormal glucose code review batch 15 (7 December 2026)
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| R73.0 | Abnormal glucose tolerance test | No exact R73.0 entry identified in the reviewed adult MEDI02/MEDI04 or paediatric PAED02/PAED04 tables. These tables list specified diabetes and other endocrine diagnoses; an abnormal glucose test result is not itself a diabetes diagnosis. | Retain provisional OPD fallback only; do not seed MEDI04A/PAED04C from R73.0 |
+
+Do not automatically convert R73.0 to diabetes mellitus or another endocrine diagnosis. The clinician must record the diagnosis supported by the assessment and investigation results. The code remains provisional, and the current seed helper excludes its candidate non-OPDC links.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI02/MEDI04 and paediatric PAED02/PAED04 tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
