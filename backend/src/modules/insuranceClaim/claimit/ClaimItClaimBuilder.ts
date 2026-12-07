@@ -376,7 +376,7 @@ export function findClaimItBlockers(claim: ClaimItClaim, bundledGdrgCodes: strin
   }
   for (const [index, entry] of claim.investigation.entries()) {
     if (!entry.gdrgCode) add(`investigation[${index}]`, `Investigation line ${index + 1} has no GDRG code.`);
-    else if (!/^INVE\\d+[A-Z]$/.test(entry.gdrgCode)) add(`investigation[${index}]`, `Investigation line ${index + 1} must use an INVE G-DRG code.`);
+    else if (!/^INVE\d+[A-Z]$/.test(entry.gdrgCode)) add(`investigation[${index}]`, `Investigation line ${index + 1} must use an INVE G-DRG code.`);
     if (!entry.serviceDate) add(`investigation[${index}]`, `Investigation line ${index + 1} has no date of service.`);
   }
   for (const [index, entry] of claim.medicine.entries()) {
