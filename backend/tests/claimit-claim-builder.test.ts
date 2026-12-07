@@ -61,20 +61,22 @@ const claimFixture = (overrides: Record<string, any> = {}) => ({
   ...overrides,
 });
 
-describe('facilidescribe('national NHIS specialty registry', () => {
-  it('recognises ONNU and NSUR prefixes without creating diagnosis mappings', () => {
-    expect(gdrgSpecialty('ONNU01A')).toBe('ONNU');
-    expect(gdrgSpecialty('NSUR01A')).toBe('NSUR');
-    expect(gdrgSpecialty('UNKNOWN01A')).toBe('');
+describe('national NHIS specialty registry', () => {
+  it('recognises the ONNU and NSUR specialty prefixes without inventing tariff codes', () => {
+    expect(gdrgSpecialty('ONNU')).toBe('ONNU');
+    expect(gdrgSpecialty('NSUR')).toBe('NSUR');
+    expect(gdrgSpecialty('UNKNOWN')).toBe('');
   });
 
-  it('accepts registered ONNU and NSUR specialties for inpatient claims', () => {
-    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], ['ONNU01A'])).toBeNull();
-    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], ['NSUR01A'])).toBeNull();
+  it('enforces primary-facility restrictions for ONNU and NSUR', () => {
+    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], [], 'PRIMARY')).toMatch(/not enabled for primary facilities/);
+    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], [], 'PRIMARY')).toMatch(/not yet configured for the submitted NSUR G-DRG/);
+    expect(findSpecialtyServiceMismatch('IPD', ['ONNU'], [], 'SECONDARY')).toBeNull();
+    expect(findSpecialtyServiceMismatch('IPD', ['NSUR'], [], 'SECONDARY')).toBeNull();
   });
 });
 
-it claim payload', () => {
+describe('CLAIM-it claim payload', () => {
   it('sends the header in the flat shape and code values the spec lists', () => {
     const claim = buildClaimItClaim(claimFixture());
 
