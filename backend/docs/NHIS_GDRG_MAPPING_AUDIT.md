@@ -1119,3 +1119,26 @@ The seed now marks the exact mappings above as verified, preserves the standard 
 Regression coverage checks exact codes, age-band links, primary selection, verification status and provisional fallback-only seeding.
 
 Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult medicine MEDI11–MEDI14 (printed pages 105–106) and paediatrics PAED19–PAED22 (printed pages 132–133), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Legacy mapping verification — batch 16: liver diseases (7 December 2026)
+
+This pass reconciles existing viral-hepatitis, cirrhosis and alcoholic-liver mappings against Annex C adult MEDI24 and paediatric PAED32.
+
+- B15.9 and B16.9 remain adult MEDI24A only; the paediatric PAED32 list does not include B15 or B16.
+- B18.1 and B18.2 retain MEDI24A and PAED32C because Annex C lists B18 under both age bands.
+- K74.6 retains MEDI24A and PAED32C because Annex C lists K74 under both age bands; it is now explicitly marked verified.
+- K70.9 and K70.3 are corrected to adult MEDI24A only. Annex C lists K70 under adult MEDI24 but not paediatric PAED32. Unsupported PAED32C links are removed.
+- K70.1 remains adult MEDI24A only and explicitly verified.
+
+Regression coverage asserts the exact age-band links, primary group and verified status for these liver diagnoses. The source lists diagnoses at the family-code level; no unsupported subcode or paediatric mapping is inferred beyond those entries. No tariff amounts, procedure mappings, diagnosis catalogue records, resolver logic or live database records are changed.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI24 (printed page 108) and paediatrics PAED32 (printed page 135), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 16
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 157 provisional mappings.
+- 126 explicitly verified mappings (123 before this batch; three additional mappings verified).
+- 328 legacy mappings remain without explicit verification status.
+- No duplicate active ICD-10 mapping keys.
