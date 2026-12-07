@@ -500,6 +500,20 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     }
   });
 
+  it('does not infer pneumonia or bronchiolitis groups from the exact J18.9 Annex C entry', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['J18.1', 'J18.0', 'J13', 'J21.9']) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status).toBe('provisional');
+      expect(mapping?.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+    const j189 = byIcd.get('J18.9');
+    expect(j189?.gdrgCodes).toContain('MEDI31A');
+    expect(j189?.gdrgCodes).toContain('PAED39C');
+  });
+
   it('uses the exact Annex C groups for polio, TB meningitis and neonatal tetanus', () => {
     const expected: Record<string, { codes: string[]; primary: string }> = {
       'A80.9': { codes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI11A' },
