@@ -791,7 +791,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   
   // Multiple sclerosis / GBS / Myasthenia
   { icdCode: 'G35', gdrgCodes: ['MEDI11A', 'OPDC06A'], isPrimaryGdrg: 'MEDI11A' },
-  { icdCode: 'G61.0', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
+  { icdCode: 'G61.0', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified: Annex C lists G61.0 Guillain-Barre syndrome under adult MEDI11 and paediatric PAED19.', status: 'verified' },
   { icdCode: 'G70.0', gdrgCodes: ['MEDI11A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'G51.0', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'G50.0', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
