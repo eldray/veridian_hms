@@ -1503,7 +1503,7 @@ export default function EditNHISClaim() {
     .reduce((sum: number, line: any) => sum + toNum(line.lineTotal), 0);
   // Recalculate from the visible claim lines so older drafts with zero-valued
   // investigation rows still include the active NHIS tariffs shown in the table.
-  const claimTotal = gdrgAmount + investigationsAmount + medicinesAmount + otherClaimAmount;
+  const claimTotal = (serviceFlags.diagnostic ? 0 : gdrgAmount) + investigationsAmount + medicinesAmount + otherClaimAmount;
   const money = (value: number) => `GHS ${value.toFixed(2)}`;
 
   // A line the payer quote does not carry is one the save will refuse, so the desk can see which
@@ -2117,7 +2117,7 @@ export default function EditNHISClaim() {
                 <p className="text-xs text-[var(--icon-red-text)] mt-1">The saved principal G-DRG is outside this patient’s age range. Choose an eligible tariff before saving.</p>
               )}
               <p className="text-[15px] text-[var(--text-primary)] mt-3">{principalGDRGDescription}</p>
-              {principalGDRG ? (
+              {principalGDRG && !serviceFlags.diagnostic ? (
                 <p className="mt-2 text-sm text-[var(--text-primary)]">
                   G-DRG amount <span className="font-semibold">{money(gdrgAmount)}</span>
                   {!gdrgLine && principalGDRG ? <span className="text-xs text-[var(--text-tertiary)] ml-1">· current tariff, saved with the claim</span> : null}
@@ -2130,8 +2130,8 @@ export default function EditNHISClaim() {
         <ClaimCard title="Claim amounts">
           <div className="space-y-2 text-sm">
             <div className="flex justify-between border-b border-[var(--border-color)] pb-1">
-              <span className="text-[var(--text-secondary)]">G-DRG {principalGDRG ? `(${principalGDRG})` : ''}</span>
-              <span className="font-medium text-[var(--text-primary)]">{principalGDRG ? money(gdrgAmount) : '—'}</span>
+              <span className="text-[var(--text-secondary)]">G-DRG {!serviceFlags.diagnostic && principalGDRG ? `(${principalGDRG})` : ''}</span>
+              <span className="font-medium text-[var(--text-primary)]">{!serviceFlags.diagnostic && principalGDRG ? money(gdrgAmount) : '—'}</span>
             </div>
             <div className="flex justify-between border-b border-[var(--border-color)] pb-1">
               <span className="text-[var(--text-secondary)]">Medicines ({medicines.length})</span>
@@ -2144,8 +2144,9 @@ export default function EditNHISClaim() {
               <span className="font-bold text-[var(--text-primary)]">{money(claimTotal)}</span>
             </div>
             <Hint>
-              NHIS pays the G-DRG pack plus covered medicines. The investigations and procedures listed above are
-              part of that pack, so their amounts are shown for reference and are not claimed on top of the G-DRG.
+              {serviceFlags.diagnostic
+                ? 'A diagnostic claim is billed under INVE by investigation and does not carry a principal G-DRG.'
+                : 'NHIS pays the G-DRG pack plus covered medicines. The investigations and procedures listed above are part of that pack, so their amounts are shown for reference and are not claimed on top of the G-DRG.'}
             </Hint>
           </div>
         </ClaimCard>
