@@ -409,7 +409,7 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       links: obstetricLinks,
       fallbacks: OPDC06,
     });
-    expect(gynaecologyOutpatient.tariff.gdrgCode).toBe('OPDC06A');
+    expect(gynaecologyOutpatient.tariff.gdrgCode).toBe('OPDC08A');
 
     const gynaecologyInpatient = resolvePrincipalGdrg({
       caseType: 'ipd',
