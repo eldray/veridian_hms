@@ -45,7 +45,9 @@ export const generateInsuranceClaimHTML = (claim: any, patient: any, hospital: a
 
   const mapped = mapAttendanceToNHIS(att.attendanceType, !!att.Admission);
   const serviceCode = claim?.typeOfService || mapped.typeOfService;
-  const mdc = nhisSpecialtiesFor(serviceCode, [claim?.mdcCode, principalGDRG])[0] || OPD_SCHEME_SPECIALTY;
+  const investigationGdrgs = (claim?.items ?? []).filter((item: any) => item?.itemCategory === 'investigation')
+    .map((item: any) => item?.gdrgTariff?.gdrgCode || item?.code || '');
+  const mdc = nhisSpecialtiesFor(serviceCode, [claim?.mdcCode, principalGDRG, ...investigationGdrgs])[0] || OPD_SCHEME_SPECIALTY;
   const dob = patient?.dateOfBirth ? new Date(patient.dateOfBirth) : null;
   const ref = attendedAt ? new Date(attendedAt) : new Date();
   const ageYears = dob && !isNaN(dob.getTime())
@@ -53,9 +55,9 @@ export const generateInsuranceClaimHTML = (claim: any, patient: any, hospital: a
     : null;
   const ageSplit = ageYears === null ? '' : ageYears >= 12 ? 'A' : 'C';
   const provider = claim?.InsuranceProvider?.name || claim?.insuranceProvider?.name || '';
-  const typeOfService = serviceCode === 'IPD' ? 'In-patient' : 'Out-patient';
+  const typeOfService = serviceCode === 'IPD' ? 'In-patient' : serviceCode === 'DIA' ? 'Diagnostic' : serviceCode === 'PHC' ? 'Primary healthcare' : 'Out-patient';
   const outcome = NHIS_SERVICE_OUTCOME_LABELS[normalizeNHISOutcomeCode(claim?.serviceOutcome)] ?? 'Discharged';
-  const attendanceType =
+  const attendanceType = serviceCode === 'DIA' ? 'Not applicable (diagnostic)' :
     NHIS_ATTENDANCE_OPTIONS.find((o) => o.value === (normalizeNHISAttendanceCode(claim?.typeOfAttendance) || mapped.typeOfAttendance))?.label ||
     'Emergency / acute episode';
 
