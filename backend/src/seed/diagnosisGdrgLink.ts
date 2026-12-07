@@ -178,9 +178,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A30.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A30.9 diagnosis-to-G-DRG mapping not identified in Annex C; retain general OPD fallbacks only.', status: 'provisional' },
 
   // HIV/AIDS → MEDI38A (retroviral / immunosuppression) adult; PAED45C child
-  { icdCode: 'B24', gdrgCodes: ['MEDI38A', 'PAED45C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI38A' },
+  { icdCode: 'B24', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists B20 and its B20.0–B20.9 disease subcodes under MEDI38/PAED45, but does not list B24. Do not infer HIV disease grouping from this distinct code; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
   { icdCode: 'B20.0', gdrgCodes: ['MEDI38A', 'PAED45C'], isPrimaryGdrg: 'MEDI38A' },
-  { icdCode: 'Z21', gdrgCodes: ['MEDI38A', 'PAED45C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI38A' },
+  { icdCode: 'Z21', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists B20 and its B20.0–B20.9 disease subcodes under MEDI38/PAED45, but does not list Z21. Do not infer HIV disease grouping from this distinct code; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
 
   // Mumps: do not infer a localised-infection grouping from the broad viral-infection family.
   { icdCode: 'B26.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B26.9 diagnosis-to-G-DRG mapping not identified in Annex C; retain general OPD fallbacks only.', status: 'provisional' },
