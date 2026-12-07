@@ -949,6 +949,25 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 ];
 
 
+
+// Every diagnosis must be billable in an ordinary OPD attendance. Verified mappings keep
+// their clinical/inpatient links; provisional mappings seed ONLY their outpatient links
+// until the exact Annex C clinical grouping is confirmed. OPDC06 is the general OPD
+// fallback used by primary care hospitals. The resolver still chooses ANC, specialty OPD,
+// day-case, or inpatient families from the actual attendance and completed procedures.
+export function getSeedableDiagnosisGdrgCodes(mapping: DiagnosisGDRGMapping): string[] {
+  const outpatientLinks = mapping.gdrgCodes.filter((code) => code.startsWith('OPDC'));
+  const verifiedClinicalLinks = mapping.status === 'provisional'
+    ? []
+    : mapping.gdrgCodes.filter((code) => !code.startsWith('OPDC'));
+  return Array.from(new Set([
+    ...verifiedClinicalLinks,
+    ...outpatientLinks,
+    'OPDC06A',
+    'OPDC06C',
+  ]));
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // SEED RUNNER
 // ─────────────────────────────────────────────────────────────────────────────
@@ -986,14 +1005,14 @@ async function seedDiagnosisGDRGLinks() {
       continue;
     }
 
-    const missingTariffs = mapping.gdrgCodes.filter((code) => !tariffMap.has(code));
+    const missingTariffs = seedableGdrgCodes.filter((code) => !tariffMap.has(code));
     if (missingTariffs.length) {
       gdrgNotFound += missingTariffs.length;
       missingTariffs.forEach((code) => errors.push(`⚠️  GDRG not found: ${code} (for ICD ${mapping.icdCode})`));
       continue; // Never delete existing links when the replacement mapping is incomplete.
     }
 
-    const desiredTariffIds = mapping.gdrgCodes
+    const desiredTariffIds = seedableGdrgCodes
       .map((code) => tariffMap.get(code)!.id);
 
     // The mapping table is the source of truth for each diagnosis. Remove obsolete
@@ -1005,7 +1024,7 @@ async function seedDiagnosisGDRGLinks() {
       },
     });
 
-    for (const gdrgCode of mapping.gdrgCodes) {
+    for (const gdrgCode of seedableGdrgCodes) {
       const tariff = tariffMap.get(gdrgCode);
       if (!tariff) {
         gdrgNotFound++;
@@ -1013,7 +1032,12 @@ async function seedDiagnosisGDRGLinks() {
         continue;
       }
 
-      const isPrimary = gdrgCode === mapping.isPrimaryGdrg;
+      // A provisional diagnosis can drive OPD only until its clinical family mapping is
+      // verified. Mark both age variants of the general OPD fallback as eligible; the resolver
+      // selects the correct one for the patient's age. Specialty/ANC OPDC links retain their
+      // own mapping rank when present.
+      const isPrimary = gdrgCode === mapping.isPrimaryGdrg ||
+        (mapping.status === 'provisional' && (gdrgCode === 'OPDC06A' || gdrgCode === 'OPDC06C'));
 
       try {
         await prisma.gDRGTariffDiagnosis.upsert({
@@ -1056,6 +1080,10 @@ async function seedDiagnosisGDRGLinks() {
   }
 
   await prisma.$disconnect();
+  if (errors.length > 0 || diagnosisNotFound > 0 || gdrgNotFound > 0) {
+    throw new Error(`Diagnosis G-DRG seeding incomplete: ${errors.length} error(s), ${diagnosisNotFound} diagnoses missing, ${gdrgNotFound} tariffs missing.`);
+  }
+  return { success: true, diagnoses: allDiagnoses.length, mappings: MAPPINGS.length, links: created };
 }
 
 // ✅ Export the function
