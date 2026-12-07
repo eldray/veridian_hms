@@ -40,20 +40,11 @@ The August 2026 revised tariff schedule index (Version 7, dated 25 September 202
 
 NHIA announced the revised tariff rollout in August 2026. The publicly listed XML interface document remains v8.6 and its rule 271 table predates these two MDCs. Until NHIA publishes a newer XML interface specification, this implementation accepts ONNU and NSUR in the 2026 specialty registry and G-DRG enum while retaining the published v8.6 validation rules for DIA/INVE and OPD/IPD structure.
 
-Facility eligibility is separate from specialty recognition. Veridian defaults to PRIMARY. ONNU is rejected for primary facilities. NSUR is rejected unless the exact submitted NSUR G-DRG is explicitly whitelisted after NHIA confirmation. The frontend must mirror backend settings with `VITE_NHIS_FACILITY_LEVEL` and `VITE_NHIS_PRIMARY_NSUR_GDRG_CODES`; the backend uses `NHIS_FACILITY_LEVEL` and `NHIS_PRIMARY_NSUR_GDRG_CODES`. The current Fuo private-primary tariff file has no ONNU or NSUR tariff rows, so no such claim can be priced here. No ONNU/NSUR tariff amounts or G-DRG rows have been fabricated.
+The application recognises ONNU and NSUR as national specialty prefixes in the existing specialty registry and claim picker. This is deliberately a simple registry addition: no separate facility-level environment variables, frontend allowlists or special NSUR code lists are required.
 
-### Facility-level eligibility implemented in Veridian
+Diagnosis-to-G-DRG mapping remains evidence-led. A diagnosis is associated with ONNU or NSUR only when an applicable NHIA tariff/mapping confirms that relationship. If no verified diagnosis mapping exists, leave it unmapped and retain the existing fallback behaviour; do not invent a diagnosis or G-DRG mapping.
 
-The application retains ONNU and NSUR in the national specialty/G-DRG registry so the catalogue can be expanded without a schema redesign. Claim eligibility is separate and defaults to Fuo's PRIMARY facility level:
-
-- PRIMARY: ONNU is blocked. NSUR is blocked unless the exact G-DRG code is explicitly allowlisted after NHIA confirmation. No primary NSUR codes are allowlisted yet because the exact four codes have not been verified against an official NHIA schedule.
-- SECONDARY and TERTIARY: ONNU and NSUR are recognised by the specialty validator. Pricing still requires the facility's applicable tariff rows.
-- Backend configuration: `NHIS_FACILITY_LEVEL=PRIMARY|SECONDARY|TERTIARY`; optional `NHIS_PRIMARY_NSUR_GDRG_CODES=NSURxxA,NSURxxB` (only exact NHIA-confirmed codes).
-- Frontend picker configuration must match: `VITE_NHIS_FACILITY_LEVEL` and, if applicable, `VITE_NHIS_PRIMARY_NSUR_GDRG_CODES`. The picker hides ONNU at primary level and only shows NSUR when a primary-level code has been configured.
-- The backend independently enforces facility eligibility during claim finalization, CLAIM-it preflight and manual XML validation. Frontend visibility is not treated as a security or billing control.
-
-When NHIA confirms the exact primary-level NSUR G-DRGs or Fuo's accreditation changes, update the allowlist/facility level and add the corresponding tariff rows. Do not infer eligibility from the existence of a specialty prefix alone.
-
+A recognised specialty prefix does not create a tariff. Claims can only be priced when the relevant G-DRG exists in the facility's tariff catalogue. No ONNU/NSUR tariff amounts or diagnosis mappings have been fabricated.
 Sources:
 - NHIA announcement of revised tariff implementation: https://www.nhis.gov.gh/News/nhia-starts-partial-implementation-of-revised-service-tariffs-6434
 - 2026 schedule index showing the 15 MDCs and Version 7 date: https://www.digitrusthms.com/resources/g-drg-codes-explained/
