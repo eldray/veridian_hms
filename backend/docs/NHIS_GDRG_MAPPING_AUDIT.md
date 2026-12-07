@@ -348,3 +348,12 @@ Regression tests assert the exact G-DRG arrays, primary G-DRG and presence of ea
 Sources:
 - NHIA Tariffs Operation Manual v22, Annex C, Adult Medicine, printed pages 105–106: MEDI10 and MEDI11, including A17.0 and A80.9 (official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf).
 - NHIA Tariffs Operation Manual v22, Annex C, Paediatrics, printed page 133: PAED14, PAED18 and PAED19, including A33, A17.0 and A80.9 (same official PDF).
+
+
+## Legacy mapping correction — batch 2: Shigellosis age-specific grouping (7 December 2026)
+
+The adult MEDI23 diarrhoea/vomiting Annex C row lists the A03 Shigellosis family. The paediatric PAED31 row lists A03.9 specifically, rather than the entire A03 family. The legacy mappings for A03.0, A03.1, A03.2, A03.3 and A03.8 incorrectly inherited PAED31C. Those five records now retain adult MEDI23A only; A03.9 remains linked to MEDI23A and PAED31C. OPD fallback behaviour is unchanged.
+
+This correction does not infer that unlisted paediatric subcodes inherit a family-level code. No tariff amounts, procedure mappings or resolver rules were changed. Regression coverage asserts adult-only links for the five subcodes and preserves the explicit A03.9 paediatric link.
+
+Source: NHIA, Tariffs Operation Manual v2022, Annex C, Adult Medicine MEDI23 and Paediatrics PAED31, official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf (adult MEDI23, printed page 108; paediatric PAED31, printed page 135).
