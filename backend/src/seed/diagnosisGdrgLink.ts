@@ -74,8 +74,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A80.9', gdrgCodes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI11A', notes: 'Annex C: Polio is listed under MEDI11 Paralytic Conditions (adult) and PAED19 Paralytic Conditions (child).' },
 
   // General meningitis/systemic infection mappings; TB meningitis is separately grouped under MEDI10/PAED18.
-  { icdCode: 'A39.0', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A' },
-  { icdCode: 'A39.4', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
+  { icdCode: 'A39.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A39.0 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A39.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A39.4 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
   { icdCode: 'G00.9', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A' },
   { icdCode: 'G00.1', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
   { icdCode: 'G00.2', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
@@ -88,29 +88,29 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A33', gdrgCodes: ['PAED14C'], isPrimaryGdrg: 'PAED14C', notes: 'Annex C: Neonatal tetanus is listed under PAED14 Neonatal Septicaemia / Severe neonatal infections.' },
 
   // Pertussis → MEDI31A (localised infections) adult; PAED39C child
-  { icdCode: 'A37.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A37.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'A37.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A37.0 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A37.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A37.9 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
 
   // Diphtheria → MEDI31A adult; PAED39C child
-  { icdCode: 'A36.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'A36.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A36.9 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
 
   // Measles → MEDI31A adult; PAED39C child
-  { icdCode: 'B05.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'B05.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact B05.9 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
 
   // Yellow fever → MEDI30A adult; PAED38C child
-  { icdCode: 'A95.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
+  { icdCode: 'A95.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A95.9 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
 
   // Tetanus → MEDI30A (systemic infections, as per manual section 4.1)
-  { icdCode: 'A35', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
+  { icdCode: 'A35', gdrgCodes: ['MEDI30A'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists A35 under adult MEDI30 Systemic Infections; it is not listed in paediatric PAED38.' , status: 'verified' },
 
   // Tuberculosis → MEDI31A adult; PAED39C child (per manual: pneumonia/TB = localised infection)
-  { icdCode: 'A15.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A15.1', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A15.2', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A15.3', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A15.6', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A16.2', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A19.9', gdrgCodes: ['MEDI30A', 'PAED38C'], isPrimaryGdrg: 'MEDI30A' },
+  { icdCode: 'A15.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A15.0 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A15.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A15.1 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A15.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A15.2 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A15.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A15.3 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A15.6', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A15.6 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A16.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A16.2 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A19.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A19.9 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 2: COMMUNICABLE — NON-IMMUNIZABLE
@@ -126,10 +126,10 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B50.0', gdrgCodes: ['MEDI41A', 'PAED46C'], isPrimaryGdrg: 'MEDI41A' },
 
   // Typhoid / Paratyphoid → MEDI31A adult; PAED39C child
-  { icdCode: 'A01.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A01.1', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A01.2', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'A01.3', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'A01.0', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists A01.0 under adult MEDI30 Systemic Infections and paediatric PAED38 Severe Infections; procedure tariffs remain linked only through completed procedures.', status: 'verified' },
+  { icdCode: 'A01.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: this subcode is not explicitly identified in the reviewed Annex C entries; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A01.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: this subcode is not explicitly identified in the reviewed Annex C entries; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A01.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: this subcode is not explicitly identified in the reviewed Annex C entries; retain general OPD fallback only.', status: 'provisional' },
 
   // Cholera → MEDI23A (diarrhoea/vomiting) adult; PAED31C child
   { icdCode: 'A00.9', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI23A' },
@@ -141,13 +141,13 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A03.3', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
   { icdCode: 'A03.8', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
   { icdCode: 'A03.9', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A04.5', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A06.0', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A06.1', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A06.4', gdrgCodes: ['MEDI24A', 'PAED32C'], isPrimaryGdrg: 'MEDI24A', notes: 'Liver abscess → liver diseases' },
-  { icdCode: 'A07.1', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A07.2', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
-  { icdCode: 'A08.4', gdrgCodes: ['MEDI23A', 'PAED31C'], isPrimaryGdrg: 'MEDI23A' },
+  { icdCode: 'A04.5', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A04.5 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A06.0', gdrgCodes: ['MEDI23A'], isPrimaryGdrg: 'MEDI23A', notes: 'Annex C lists A06.0 under adult MEDI23; no exact paediatric PAED31 entry was identified.', status: 'verified' },
+  { icdCode: 'A06.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A06.1 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A06.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional diagnosis-only mapping: Annex C references A06.4 in specific ASUR procedure groups; surgical tariffs must come from the completed procedure mapping, not a medical diagnosis link.', status: 'provisional' },
+  { icdCode: 'A07.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A07.1 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A07.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A07.2 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'A08.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact A08.4 mapping not confirmed in Annex C; retain general OPD fallback only.', status: 'provisional' },
   { icdCode: 'A09', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI23A' },
 
   // Viral hepatitis → MEDI24A (liver diseases) adult; PAED32C child
