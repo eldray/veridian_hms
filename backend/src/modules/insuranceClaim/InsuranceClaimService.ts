@@ -822,22 +822,49 @@ ${claimsXml}
       .filter(Boolean));
     // Every G-DRG the claim carries, not only the header's specialty: a draft repaired by hand can
     // still hide a surgical code on an outpatient claim, and the payer reads the lines.
+    const claimType = claim.typeOfService || 'OPD';
+    const isDiagnostic = claimType === 'DIA';
     const derivedSpecialty = nhisSpecialtiesFor(
-      claim.typeOfService || 'OPD',
-      claim.typeOfService === 'DIA'
+      claimType,
+      isDiagnostic
         ? claim.items.filter((item) => item.itemCategory === 'investigation').map((item) => item.gdrgTariff?.gdrgCode ?? item.code ?? '')
         : [claim.principalGDRG],
     )[0] ?? '';
     const reported = [String(claim.mdcCode || derivedSpecialty).trim()].filter(Boolean);
-    const mismatch = findSpecialtyServiceMismatch(claim.typeOfService || 'OPD', reported);
+    const mismatch = findSpecialtyServiceMismatch(claimType, reported);
     if (mismatch) throw new ValidationError(mismatch);
+
+    const lineCode = (item: any): string => String(item.gdrgTariff?.gdrgCode ?? (item.itemCategory === 'gdrg' ? item.code : '') ?? '').trim().toUpperCase();
+    const diagnosisLineCodes = claim.items.filter((item) => item.itemCategory === 'diagnosis').map(lineCode).filter(Boolean);
+    const procedureLineCodes = claim.items.filter((item) => item.itemCategory === 'procedure').map(lineCode).filter(Boolean);
+    if (claimType === 'OPD') {
+      const mismatchedProcedures = procedureLineCodes.filter((code) => {
+        const specialty = gdrgSpecialty(code);
+        return specialty && specialty !== 'OPDC';
+      });
+      if (mismatchedProcedures.length) {
+        throw new ValidationError(`An outpatient claim reports OPDC only — remove ${mismatchedProcedures.join(', ')} or make the encounter an inpatient admission.`);
+      }
+    }
+    if (claimType === 'IPD') {
+      const outpatientLines = [...diagnosisLineCodes, ...procedureLineCodes].filter((code) => gdrgSpecialty(code) === 'OPDC');
+      if (outpatientLines.length) {
+        throw new ValidationError(`OPDC is the outpatient scheme. An inpatient claim must report the clinical specialty that attended it (ASUR, MEDI, OBGY, PAED, ...); remove ${outpatientLines.join(', ')} from the inpatient lines.`);
+      }
+      const mismatchedProcedures = procedureLineCodes.filter((code) => {
+        const specialty = gdrgSpecialty(code);
+        return specialty && specialty !== reported[0];
+      });
+      if (mismatchedProcedures.length) {
+        throw new ValidationError(`An inpatient procedure G-DRG must match the claim's reported clinical specialty ${reported[0]}; correct ${mismatchedProcedures.join(', ')}.`);
+      }
+    }
     await this.assertOpdNotDatedInsideAnAdmission(this.prisma, {
       patientId: claim.patientId,
       attendanceId: claim.attendanceId,
       typeOfService: claim.typeOfService,
       datesOfService: claim.datesOfService,
     });
-    const isDiagnostic = claim.typeOfService === 'DIA';
     const diagnoses = claim.items.filter((item) => item.itemCategory === 'diagnosis');
     const investigations = claim.items.filter((item) => item.itemCategory === 'investigation');
     const procedures = claim.items.filter((item) => item.itemCategory === 'procedure');
