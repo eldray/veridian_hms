@@ -857,7 +857,7 @@ ${claimsXml}
       if (['OPD', 'IPD'].includes(String(claim.typeOfService)) && investigations.length) {
         throw new ValidationError('NHIA rule 241: outpatient and inpatient claims must not contain investigation lines.');
       }
-      if ((claim.mdcCode === 'MEDI' || claim.mdcCode === 'INVE') && procedures.length) {
+      if ((reported[0] === 'MEDI' || reported[0] === 'INVE') && procedures.length) {
         throw new ValidationError('NHIA rule 270: claims attended under INVE or MEDI must not contain procedures.');
       }
     }
