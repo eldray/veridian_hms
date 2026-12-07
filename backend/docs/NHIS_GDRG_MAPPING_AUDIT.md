@@ -1062,7 +1062,7 @@ This pass reconciles the remaining general heart-disease links against the exact
 | R07 | OPDC06A / OPDC06C only; provisional | Chest-pain symptom code R07 is not listed as a heart-disease diagnosis in the reviewed MEDI07 or PAED15 entries. |
 | Q21.0, Q21.1 | OPDC06A / OPDC06C only; provisional | The reviewed congenital-heart-disease rows list Q24.9, not Q21.0 or Q21.1. |
 
-The verified records now carry explicit status and evidence notes. I46.9, R07, Q21.0 and Q21.1 remain provisional and seed only general OPD fallbacks; do not infer a diagnosis-only inpatient grouping for cardiac arrest, chest pain or unlisted congenital-heart-disease subcodes. This does not prevent a clinician from recording the actual diagnosis or a separately documented procedure from receiving its applicable procedure-based G-DRG.
+The verified records now carry explicit status and evidence notes. I46.9, I47.9, I95.9, R07, Q21.0 and Q21.1 remain provisional and seed only general OPD fallbacks; do not infer a diagnosis-only inpatient grouping for cardiac arrest, chest pain or unlisted congenital-heart-disease subcodes. This does not prevent a clinician from recording the actual diagnosis or a separately documented procedure from receiving its applicable procedure-based G-DRG.
 
 Regression coverage protects the exact age-band links and verifies that provisional records seed only OPD fallbacks. The ischaemic-heart-disease mappings under MEDI33/PAED41 and the hypertension mappings under MEDI32/PAED40 are unchanged. No tariff amounts, procedure mappings, resolver logic, detention fallback, diagnosis catalogue records or live database records were changed.
 
