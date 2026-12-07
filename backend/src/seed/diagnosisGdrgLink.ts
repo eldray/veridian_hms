@@ -116,14 +116,16 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // SECTION 2: COMMUNICABLE — NON-IMMUNIZABLE
   // ══════════════════════════════════════════════════════════════
 
-  // Malaria: per manual section 7.9 — MEDI28A adult, PAED36C child, OPDC06 OPD
-  { icdCode: 'B50.8', gdrgCodes: ['MEDI28A', 'PAED36C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI28A' },
-  { icdCode: 'B51.9', gdrgCodes: ['MEDI28A', 'PAED36C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI28A' },
-  { icdCode: 'B52.9', gdrgCodes: ['MEDI28A', 'PAED36C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI28A' },
-  { icdCode: 'B54', gdrgCodes: ['MEDI28A', 'PAED36C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI28A' },
+  // NHIA Annex C lists B54 under malaria (MEDI28/PAED36), B50 under blackwater
+  // fever (MEDI29/PAED37), and B50.0 separately under cerebral malaria
+  // (MEDI41/PAED46). Do not extend the B54 grouping to B50.8, B51.9 or B52.9.
+  { icdCode: 'B50.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: ICD-10 defines B50.8 as other severe/complicated falciparum malaria; Annex C does not list this exact subcode under MEDI28 or PAED36, and MEDI29/PAED37 are restricted to blackwater fever. Retain OPD fallback only pending NHIA clarification.', status: 'provisional' },
+  { icdCode: 'B51.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists B54 under malaria but does not list B51.9; do not infer an inpatient family link from the broad malaria category.', status: 'provisional' },
+  { icdCode: 'B52.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists B54 under malaria but does not list B52.9; do not infer an inpatient family link from the broad malaria category.', status: 'provisional' },
+  { icdCode: 'B54', gdrgCodes: ['MEDI28A', 'PAED36C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI28A', notes: 'Annex C explicitly lists B54 under adult MEDI28 Malaria and paediatric PAED36 Malaria.', status: 'verified' },
 
-  // Severe / cerebral malaria → MEDI41A adult; PAED46C child
-  { icdCode: 'B50.0', gdrgCodes: ['MEDI41A', 'PAED46C'], isPrimaryGdrg: 'MEDI41A' },
+  // Cerebral malaria has its own exact adult and paediatric groupings.
+  { icdCode: 'B50.0', gdrgCodes: ['MEDI41A', 'PAED46C'], isPrimaryGdrg: 'MEDI41A', notes: 'Annex C explicitly lists B50.0 under MEDI41 and PAED46 Cerebral Malaria.', status: 'verified' },
 
   // Typhoid / Paratyphoid → MEDI31A adult; PAED39C child
   { icdCode: 'A01.0', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Annex C lists A01.0 under adult MEDI30 Systemic Infections and paediatric PAED38 Severe Infections; procedure tariffs remain linked only through completed procedures.', status: 'verified' },
