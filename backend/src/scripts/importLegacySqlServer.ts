@@ -112,8 +112,9 @@ async function readPage(
     .input('offset', sql.Int, offset)
     .input('pageSize', sql.Int, pageSize)
     .query<{ jsonRows: string }>(query);
-  const json = result.recordset[0]?.jsonRows;
-  return json ? JSON.parse(json) as SourceRow[] : [];
+  const firstRow = result.recordset[0] as Record<string, unknown> | undefined;
+  const json = firstRow ? (firstRow.jsonRows ?? Object.values(firstRow)[0]) : undefined;
+  return typeof json === 'string' && json.length ? JSON.parse(json) as SourceRow[] : [];
 }
 
 function primaryKeyValue(row: SourceRow, keys: string[]): string {
