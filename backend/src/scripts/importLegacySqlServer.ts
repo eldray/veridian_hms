@@ -104,8 +104,9 @@ async function readPage(
   const outerSelectList = columns
     .map(column => `[paged].${quoteIdentifier(column)} AS ${quoteIdentifier(column)}`)
     .join(', ');
-  // ROW_NUMBER paging works with older SQL Server database compatibility
-  // levels that do not support OFFSET ... FETCH NEXT.
+
+  // SQL Server 2008 R2 has ROW_NUMBER but does not support FOR JSON.
+  // Return ordinary rows through the driver and normalize values here.
   const query = `
     SELECT ${outerSelectList}
     FROM (
@@ -115,15 +116,21 @@ async function readPage(
     ) AS [paged]
     WHERE [paged].[__legacy_row_number] > @offset
       AND [paged].[__legacy_row_number] <= (@offset + @pageSize)
-    FOR JSON PATH, INCLUDE_NULL_VALUES;
+    ORDER BY [paged].[__legacy_row_number];
   `;
   const result = await pool.request()
     .input('offset', sql.Int, offset)
     .input('pageSize', sql.Int, pageSize)
-    .query<{ jsonRows: string }>(query);
-  const firstRow = result.recordset[0] as Record<string, unknown> | undefined;
-  const json = firstRow ? (firstRow.jsonRows ?? Object.values(firstRow)[0]) : undefined;
-  return typeof json === 'string' && json.length ? JSON.parse(json) as SourceRow[] : [];
+    .query<Record<string, unknown>>(query);
+
+  return result.recordset.map(row => {
+    const normalized: SourceRow = {};
+    for (const column of columns) {
+      const value = row[column];
+      normalized[column] = value === null || value === undefined ? null : String(value);
+    }
+    return normalized;
+  });
 }
 
 function primaryKeyValue(row: SourceRow, keys: string[]): string {
