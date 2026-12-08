@@ -33,7 +33,8 @@
     "bundle": "node scripts/bundle.mjs dist-bundle",
     "postinstall": "prisma generate --schema=prisma/schema.prisma",
     "prebuild": "prisma generate --schema=prisma/schema.prisma",
-    "seed:core": "tsx src/seed/coreOnly.ts"
+    "seed:core": "tsx src/seed/coreOnly.ts",
+    "migrate:legacy-services": "tsx src/scripts/importLegacySqlServer.ts"
   },
   "keywords": [
     "hospital",
@@ -71,7 +72,8 @@
     "qrcode": "^1.5.4",
     "winston": "^3.19.0",
     "xmlbuilder2": "^4.0.3",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "mssql": "^11.0.1"
   },
   "devDependencies": {
     "@types/bcryptjs": "^3.0.0",
