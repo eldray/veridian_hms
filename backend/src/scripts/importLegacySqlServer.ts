@@ -101,11 +101,20 @@ async function readPage(
     .map(column => `CONVERT(nvarchar(max), ${quoteIdentifier(column)}) AS ${quoteIdentifier(column)}`)
     .join(', ');
   const orderBy = primaryKey.map(quoteIdentifier).join(', ');
+  const outerSelectList = columns
+    .map(column => `[paged].${quoteIdentifier(column)} AS ${quoteIdentifier(column)}`)
+    .join(', ');
+  // ROW_NUMBER paging works with older SQL Server database compatibility
+  // levels that do not support OFFSET ... FETCH NEXT.
   const query = `
-    SELECT ${selectList}
-    FROM ${quoteIdentifier(schemaName)}.${quoteIdentifier(tableName)}
-    ORDER BY ${orderBy}
-    OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
+    SELECT ${outerSelectList}
+    FROM (
+      SELECT ${selectList},
+        ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS [__legacy_row_number]
+      FROM ${quoteIdentifier(schemaName)}.${quoteIdentifier(tableName)}
+    ) AS [paged]
+    WHERE [paged].[__legacy_row_number] > @offset
+      AND [paged].[__legacy_row_number] <= (@offset + @pageSize)
     FOR JSON PATH, INCLUDE_NULL_VALUES;
   `;
   const result = await pool.request()
