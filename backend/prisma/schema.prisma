@@ -4628,6 +4628,7 @@ model LegacyImportRecord {
   id               String   @id @default(cuid())
   batchId          String
   sourceSystem     String
+  sourceDatabase   String
   sourceSchema     String
   sourceTable      String
   sourcePrimaryKey String
@@ -4637,7 +4638,7 @@ model LegacyImportRecord {
   createdAt        DateTime @default(now())
   batch            LegacyImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
 
-  @@unique([sourceSystem, sourceSchema, sourceTable, sourcePrimaryKey])
+  @@unique([sourceSystem, sourceDatabase, sourceSchema, sourceTable, sourcePrimaryKey])
   @@index([batchId])
   @@index([sourceTable, sourcePrimaryKey])
   @@index([recordHash])
