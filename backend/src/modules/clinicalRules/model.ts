@@ -15,7 +15,7 @@ export const isFluid = (code: string) => dCls(code) === 'ivfluid';
 export const isIV = (code: string) => form(code) === 'IN' || isFluid(code);
 
 export const TOPICAL_FORMS = ['GE', 'CR', 'OI', 'LO', 'SP', 'EO', 'ID', 'ED', 'SH', 'PA'];
-const GASTRO_RISK_STEMS = ['DICLOF', 'CELECO', 'IBUPRO', 'NAPROX', 'INDOME', 'PIROXI', 'MELOXI', 'KETORO', 'ETORIC', 'ASPIRI', 'PREDNI', 'DEXAME', 'HYDROC', 'BETAME'];
+const GASTRO_RISK_STEMS = ['DICLOF', 'CELECO', 'IBUPRO', 'NAPROX', 'INDOME', 'PIROXI', 'MELOXI', 'KETORO', 'ETORIC', 'MEFACI', 'ASPIRI', 'PREDNI', 'DEXAME', 'HYDROC', 'BETAME'];
 export const ERAD_STEMS = ['AMOXIC', 'COAMOX', 'CLARIT', 'METRON'];
 
 export const ageInYears = (dob?: string, on?: string): number | null => {
