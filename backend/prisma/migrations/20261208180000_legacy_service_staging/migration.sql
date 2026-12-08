@@ -23,6 +23,7 @@ CREATE TABLE "legacy_import_records" (
     "id" TEXT NOT NULL,
     "batchId" TEXT NOT NULL,
     "sourceSystem" TEXT NOT NULL,
+    "sourceDatabase" TEXT NOT NULL,
     "sourceSchema" TEXT NOT NULL,
     "sourceTable" TEXT NOT NULL,
     "sourcePrimaryKey" TEXT NOT NULL,
@@ -57,8 +58,8 @@ ON "legacy_import_batches"("status", "createdAt");
 CREATE INDEX "legacy_import_batches_sourceTable_createdAt_idx"
 ON "legacy_import_batches"("sourceTable", "createdAt");
 
-CREATE UNIQUE INDEX "legacy_import_records_sourceSystem_sourceSchema_sourceTable_sourcePrimaryKey_key"
-ON "legacy_import_records"("sourceSystem", "sourceSchema", "sourceTable", "sourcePrimaryKey");
+CREATE UNIQUE INDEX "legacy_import_records_sourceSystem_sourceDatabase_sourceSchema_sourceTable_sourcePrimaryKey_key"
+ON "legacy_import_records"("sourceSystem", "sourceDatabase", "sourceSchema", "sourceTable", "sourcePrimaryKey");
 CREATE INDEX "legacy_import_records_batchId_idx"
 ON "legacy_import_records"("batchId");
 CREATE INDEX "legacy_import_records_sourceTable_sourcePrimaryKey_idx"
