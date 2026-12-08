@@ -63,6 +63,16 @@ interface DiagnosisGDRGMapping {
 //   [adult GDRG, child GDRG, optional OPD code]
 //   OPDC06A/OPDC06C = General OPD (always applicable as fallback)
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Any diagnosis can end in a detention for observation and treatment, which NHIS bills as ZOOM02
+ * (adult / child) whatever the diagnosis. Every seeded diagnosis therefore also links both, never as
+ * the primary G-DRG. The principal-G-DRG resolver only picks them for a detention stay and the age band
+ * chooses between them.
+ */
+export const DETENTION_GDRG_CODES = ['ZOOM02A', 'ZOOM02C'] as const;
+export const withDetentionGdrgs = (codes: readonly string[]): string[] =>
+  Array.from(new Set([...codes, ...DETENTION_GDRG_CODES]));
+
 export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // ══════════════════════════════════════════════════════════════
@@ -471,27 +481,27 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'R30.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Skin diseases → MEDI18A adult; PAED26C child
-  { icdCode: 'L01.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L02.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L03.1', gdrgCodes: ['MEDI31A', 'PAED39C', 'MEDI18A', 'PAED26C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'L03.2', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'L03.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'L20.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L25.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L40.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L70.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L50.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L29.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B35.4', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B35.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B35.3', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B36.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B86', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B85.2', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B37.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B02.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'L01.0', gdrgCodes: ['PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED39C', notes: 'Verified: Annex C lists L01 impetigo under paediatric PAED39; no adult MEDI31 listing.', status: 'verified' },
+  { icdCode: 'L02.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: skin abscess L02.9 is not explicitly listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'L03.1', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: L03 cellulitis is explicitly listed under adult MEDI31 and paediatric PAED39.', status: 'verified' },
+  { icdCode: 'L03.2', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: L03 cellulitis is explicitly listed under adult MEDI31 and paediatric PAED39.', status: 'verified' },
+  { icdCode: 'L03.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: L03 cellulitis is explicitly listed under adult MEDI31 and paediatric PAED39.', status: 'verified' },
+  { icdCode: 'L20.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: atopic dermatitis L20.9 is not the exact severe eczema code L30.9 listed under MEDI18/PAED26.', status: 'provisional' },
+  { icdCode: 'L25.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: unspecified contact dermatitis L25.9 is not the exact allergic skin condition L23.9 listed under PAED26.', status: 'provisional' },
+  { icdCode: 'L40.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: psoriasis L40.9 is not listed in the reviewed skin or localised-infection groups.', status: 'provisional' },
+  { icdCode: 'L70.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: acne L70.0 is not listed in the reviewed skin or localised-infection groups.', status: 'provisional' },
+  { icdCode: 'L50.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: urticaria L50.9 is not listed in the reviewed skin or localised-infection groups.', status: 'provisional' },
+  { icdCode: 'L29.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: pruritus L29.9 has no explicit link in the reviewed skin or localised-infection groups.', status: 'provisional' },
+  { icdCode: 'B35.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: dermatophytosis B35.4 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B35.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: tinea capitis B35.0 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B35.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: tinea pedis B35.3 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B36.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: pityriasis versicolor B36.0 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B86', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: scabies B86 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B85.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: pediculosis B85.2 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B37.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: unspecified candidiasis B37.9 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B02.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C lists B02 herpes zoster under adult MEDI31 and paediatric PAED39.', status: 'verified' },
   { icdCode: 'B02.3', gdrgCodes: ['OPHT06A', 'OPHT06C', 'MEDI18A', 'PAED26C'], isPrimaryGdrg: 'OPHT06A' },
-  { icdCode: 'B00.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'B00.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C lists B00 herpes simplex infections under adult MEDI31 and paediatric PAED39.', status: 'verified' },
   { icdCode: 'B07', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'B08.1', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'A46', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
@@ -499,8 +509,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'E70.3', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
 
   // Ulcer → MEDI35A adult; PAED43C child
-  { icdCode: 'L89.9', gdrgCodes: ['MEDI35A', 'PAED43C'], isPrimaryGdrg: 'MEDI35A' },
-  { icdCode: 'L97', gdrgCodes: ['MEDI35A', 'PAED43C', 'OPDC06A'], isPrimaryGdrg: 'MEDI35A' },
+  { icdCode: 'L89.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: pressure ulcer L89.9 is not the chronic skin ulcer code L98.4 listed under MEDI35.', status: 'provisional' },
+  { icdCode: 'L97', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: lower-limb ulcer L97 is not the exact L98.4 chronic skin ulcer code listed under MEDI35.', status: 'provisional' },
 
   // Kidney diseases → MEDI19A (without RF) or MEDI20A (with RF); PAED27C/28C
   { icdCode: 'N00.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified: Annex C lists N00 acute nephritic syndrome under adult MEDI19 and paediatric PAED27.' },
@@ -574,7 +584,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A60.9', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'A56.0', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'A59.0', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B37.3', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'B37.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: vulvovaginal candidiasis B37.3 is not explicitly identified in the reviewed Annex C localised-infection entries; do not infer STD grouping.', status: 'provisional' },
   { icdCode: 'N34.2', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R36', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N89.8', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A', notes: 'Other noninflammatory vaginal disorder; no exact Annex C inpatient OBGY mapping confirmed.', status: 'provisional' },
@@ -868,7 +878,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K62.5', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', notes: 'Verified adult link: Annex C includes K62 (other diseases of anus and rectum) under MEDI25 gastrointestinal tract bleeding.', status: 'verified' },
   { icdCode: 'K70.1', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified adult link: Annex C lists K70 (alcoholic liver disease) under MEDI24. K70 is not listed in PAED32.', status: 'verified' },
   { icdCode: 'K76.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: K76.8 other specified liver diseases is not listed in the reviewed adult MEDI24 or paediatric PAED32 diagnosis entries. Do not infer a general liver-disease G-DRG from an unlisted K76 subcode.', status: 'provisional' },
-  { icdCode: 'L23.9', gdrgCodes: ['MEDI31A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C lists L23.9 under MEDI31 (adult localised infections) and PAED26 (paediatric skin/subcutaneous diseases).', status: 'verified' },
+  { icdCode: 'L23.9', gdrgCodes: ['PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED26C', notes: 'Verified: Annex C lists L23.9 under paediatric PAED26; the adult MEDI31 entry does not list L23.9.', status: 'verified' },
   { icdCode: 'L30.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI18A', notes: 'Verified: Annex C lists L30.9 under MEDI18 and PAED26 (skin/subcutaneous diseases).', status: 'verified' },
   { icdCode: 'M25.5', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38 severe/systemic infections; not ORTH24.', status: 'verified' },
   { icdCode: 'M25.6', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38; not ORTH24.', status: 'verified' },
@@ -1016,9 +1026,9 @@ async function seedDiagnosisGDRGLinks() {
   }
 
   for (const mapping of MAPPINGS) {
-    // Every diagnosis receives its general OPD fallback. Provisional entries contribute
-    // only OPDC links; their unverified inpatient candidates are deliberately excluded.
-    const seedableGdrgCodes = getSeedableDiagnosisGdrgCodes(mapping);
+    // Every diagnosis receives its general OPD fallback plus detention (ZOOM02). Provisional
+    // entries contribute only OPDC links; their unverified inpatient candidates are excluded.
+    const linkCodes = withDetentionGdrgs(getSeedableDiagnosisGdrgCodes(mapping));
     const diagnosis = diagnosisMap.get(mapping.icdCode);
     if (!diagnosis) {
       diagnosisNotFound++;
@@ -1026,14 +1036,14 @@ async function seedDiagnosisGDRGLinks() {
       continue;
     }
 
-    const missingTariffs = seedableGdrgCodes.filter((code) => !tariffMap.has(code));
+    const missingTariffs = linkCodes.filter((code) => !tariffMap.has(code));
     if (missingTariffs.length) {
       gdrgNotFound += missingTariffs.length;
       missingTariffs.forEach((code) => errors.push(`⚠️  GDRG not found: ${code} (for ICD ${mapping.icdCode})`));
       continue; // Never delete existing links when the replacement mapping is incomplete.
     }
 
-    const desiredTariffIds = seedableGdrgCodes
+    const desiredTariffIds = linkCodes
       .map((code) => tariffMap.get(code)!.id);
 
     // The mapping table is the source of truth for each diagnosis. Remove obsolete
@@ -1045,7 +1055,7 @@ async function seedDiagnosisGDRGLinks() {
       },
     });
 
-    for (const gdrgCode of seedableGdrgCodes) {
+    for (const gdrgCode of linkCodes) {
       const tariff = tariffMap.get(gdrgCode);
       if (!tariff) {
         gdrgNotFound++;
