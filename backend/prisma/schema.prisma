@@ -3280,9 +3280,11 @@ enum GDRGMDC {
   INVE
   MEDI
   OBGY
+  ONNU
   OPDC
   OPHT
   ORTH
+  NSUR
   PAED
   PSUR
   RSUR

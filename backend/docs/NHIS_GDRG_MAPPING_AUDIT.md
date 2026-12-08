@@ -953,3 +953,357 @@ A fresh count of `diagnosisGdrgLink.ts` after PRs #964–#969 confirms 610 activ
 - No duplicate mapping keys were introduced.
 
 The detention fallback remains independent of diagnosis-link verification: observation/detention cases continue to resolve through the case-type-filtered ZOOM02 fallback. The audit PRs did not add ZOOM codes to diagnosis mappings.
+
+
+## Legacy mapping verification — batch 10: sinusitis, pharyngitis and pneumonia (7 December 2026)
+
+This pass marked four existing respiratory diagnosis mappings as explicitly verified against the adult MEDI31 and paediatric PAED39 entries in NHIA Tariffs Operation Manual v2022, Annex C.
+
+| ICD-10 | Retained mapping | Annex C evidence |
+|---|---|---|
+| J01.9 | MEDI31A / PAED39C plus OPD fallbacks | Annex C lists J01 acute sinusitis in both adult MEDI31 and paediatric PAED39; J01.9 belongs to that listed ICD-10 category. |
+| J32.9 | MEDI31A / PAED39C plus OPD fallbacks | J32.9 is explicitly listed in both MEDI31 and PAED39. |
+| J02.9 | MEDI31A / PAED39C plus OPD fallbacks | J02.9 is explicitly listed in both MEDI31 and PAED39. |
+| J18.9 | MEDI31A / PAED39C plus OPD fallbacks | J18.9 is explicitly listed in both MEDI31 and PAED39. |
+
+The existing G-DRG arrays and primary selections were retained. The four records now carry explicit `status: 'verified'` and evidence notes, with regression coverage confirming that the seeder continues to retain the complete adult, paediatric and OPD links.
+
+This pass does not promote neighbouring respiratory subcodes. J18.0, J18.1 and J13 remain provisional; J20.9 and J03.9 were not included in this verification batch because their exact specialty/group evidence requires a separate review. No tariff amounts, procedure mappings, resolver logic, detention fallback, diagnosis catalogue records or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI31 Localised Infections (printed page 108), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED39 Localised Infections (printed page 137), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+## Reconciliation snapshot after legacy mapping verification batch 10 — 7 December 2026
+
+A fresh count after this batch records 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 152 provisional records: only general OPD fallback links are seeded.
+- 93 records explicitly marked verified.
+- 365 legacy records remain without an explicit verification status and are still in the Annex C review queue.
+- No mapping keys or G-DRG arrays were added or removed in this batch.
+
+
+## Legacy mapping verification — batch 11: ischaemic heart disease (7 December 2026)
+
+This pass corrects six existing adult/paediatric links that were assigned to the general cardiac group MEDI07/PAED15 despite Annex C placing the ischaemic-heart-disease families in MEDI33/PAED41. It also explicitly verifies the existing I25.9 links.
+
+| ICD-10 | Corrected/retained mapping | Annex C evidence |
+|---|---|---|
+| I20.9 | MEDI33A / PAED41C plus existing OPD fallbacks | I20 angina pectoris is listed under adult MEDI33 and paediatric PAED41. |
+| I20.8 | MEDI33A / PAED41C | I20 family is listed under MEDI33 and PAED41. |
+| I20.0 | MEDI33A / PAED41C | I20.0 unstable angina is explicitly listed under both groups. |
+| I21.9 | MEDI33A / PAED41C | I21 acute myocardial infarction is listed under both groups. |
+| I21.0 | MEDI33A / PAED41C | I21 family is listed under both groups. |
+| I21.4 | MEDI33A / PAED41C | I21 family is listed under both groups. |
+| I25.9 | MEDI33A / PAED41C plus existing OPD fallbacks | I25 chronic ischaemic heart disease is listed under both groups. |
+
+All seven records now carry explicit `status: 'verified'` and evidence notes. The six incorrect MEDI07A/PAED15C clinical links were corrected to MEDI33A/PAED41C. Existing OPD fallback links and primary selection structure were preserved; no new mapping keys were added. The regression test checks the exact G-DRG arrays and seeder output.
+
+This evidence supports only the I20, I21 and I25 family members listed above. It does not justify reclassifying other cardiac diagnoses (for example I50 heart failure, I48 arrhythmias, I46 cardiac arrest, or I42 cardiomyopathy) into MEDI33/PAED41. Those remain separate review candidates. No tariff amounts, procedure mappings, resolver logic, detention fallback, diagnosis catalogue records or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI33 Ischaemic Heart Disease (printed page 111), official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED41 Ischaemic Heart Disease (printed page 138), official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+## Reconciliation snapshot after legacy mapping verification batch 11 — 7 December 2026
+
+A fresh count after this batch records 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 152 provisional records: only general OPD fallback links are seeded.
+- 100 records explicitly marked verified.
+- 358 legacy records remain without an explicit verification status and are still in the Annex C review queue.
+- No mapping keys were added or removed; six existing incorrect clinical G-DRG assignments were corrected.
+
+
+## Legacy mapping verification — batch 12: hypertension (7 December 2026)
+
+This pass explicitly verifies three existing hypertension mappings against the adult MEDI32 and paediatric PAED40 entries in NHIA Tariffs Operation Manual v2022, Annex C.
+
+| ICD-10 | Retained mapping | Annex C evidence |
+|---|---|---|
+| I10 | MEDI32A / PAED40C plus existing OPD fallbacks | I10 essential (primary) hypertension is included in adult MEDI32 and paediatric PAED40. |
+| I11.9 | MEDI32A / PAED40C plus existing OPD fallbacks | I11 hypertensive heart disease is included in adult MEDI32 and paediatric PAED40. |
+| I12.9 | MEDI32A / PAED40C | I12 hypertensive renal disease is included in adult MEDI32 and paediatric PAED40. |
+
+The three existing records now carry explicit `status: 'verified'` and evidence notes. Their G-DRG arrays, primary selection (MEDI32A), and existing OPD fallback structure are retained. Regression coverage checks the exact arrays, verification status and seeder output.
+
+This verification is limited to the I10, I11 and I12 families shown above. It does not infer mappings for I13 or other cardiovascular diagnoses. No tariff amounts, procedure mappings, resolver logic, detention fallback, diagnosis catalogue records or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI32 Hypertension, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED40 Hypertension, same official PDF.
+
+## Reconciliation snapshot after legacy mapping verification batch 12 — 7 December 2026
+
+A fresh count after batches 11–12 records 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 152 provisional records: only general OPD fallback links are seeded.
+- 103 records explicitly marked verified.
+- 355 legacy records remain without an explicit verification status and are still in the Annex C review queue.
+- No mapping keys were added or removed in this batch; three existing records received explicit verification status and evidence notes.
+
+
+## Legacy mapping correction — batch 13: general heart disease age bands (7 December 2026)
+
+This pass reconciles the remaining general heart-disease links against the exact adult MEDI07 and paediatric PAED15 entries in NHIA Tariffs Operation Manual v2022, Annex C. Age-specific links are retained only where the corresponding diagnosis is listed for that age band.
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| I50.9 | MEDI07A / PAED15C | I50.9 is listed under both adult MEDI07 and paediatric PAED15. |
+| I50.1 | MEDI07A only | I50.1 appears in the adult MEDI07 continuation; it is not listed in paediatric PAED15. |
+| I48.9, I48.0, I48.2 | MEDI07A only | The I48 family appears in adult MEDI07; it is not listed in paediatric PAED15. |
+| I42.9 | MEDI07A / PAED15C | I42 is listed in both adult MEDI07 and paediatric PAED15. |
+| I09.9 | MEDI07A only | The I09 family appears in adult MEDI07; it is not listed in paediatric PAED15. |
+| Q24.9 | MEDI07A / PAED15C | Q24.9 is explicitly listed in both adult MEDI07 and paediatric PAED15. |
+| I46.9 | OPDC06A / OPDC06C only; provisional | I46.9 is not listed in the reviewed MEDI07 or PAED15 heart-disease entries. |
+| I47.9 | OPDC06A / OPDC06C only; provisional | I47.9 is not listed in the reviewed MEDI07 or PAED15 heart-disease entries. |
+| I95.9 | OPDC06A / OPDC06C only; provisional | I95.9 is not listed in the reviewed MEDI07 or PAED15 heart-disease entries. |
+| R07 | OPDC06A / OPDC06C only; provisional | Chest-pain symptom code R07 is not listed as a heart-disease diagnosis in the reviewed MEDI07 or PAED15 entries. |
+| Q21.0, Q21.1 | OPDC06A / OPDC06C only; provisional | The reviewed congenital-heart-disease rows list Q24.9, not Q21.0 or Q21.1. |
+
+The verified records now carry explicit status and evidence notes. I46.9, I47.9, I95.9, R07, Q21.0 and Q21.1 remain provisional and seed only general OPD fallbacks; do not infer a diagnosis-only inpatient grouping for cardiac arrest, chest pain or unlisted congenital-heart-disease subcodes. This does not prevent a clinician from recording the actual diagnosis or a separately documented procedure from receiving its applicable procedure-based G-DRG.
+
+Regression coverage protects the exact age-band links and verifies that provisional records seed only OPD fallbacks. The ischaemic-heart-disease mappings under MEDI33/PAED41 and the hypertension mappings under MEDI32/PAED40 are unchanged. No tariff amounts, procedure mappings, resolver logic, detention fallback, diagnosis catalogue records or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI07 Heart Disease (printed pages 104–105), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED15 Heart Disease (printed page 133), same official PDF.
+
+## Reconciliation snapshot after legacy mapping correction batch 13 — 7 December 2026
+
+A fresh count after batches 11–13 records 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 156 provisional records: only general OPD fallback links are seeded.
+- 111 records explicitly marked verified.
+- 343 legacy records remain without an explicit verification status and are still in the Annex C review queue.
+- No mapping keys were added or removed; existing age-inappropriate or unsupported diagnosis links were corrected.
+
+
+## Legacy mapping correction — batch 14: unspecified stroke age bands (7 December 2026)
+
+- Corrected I64 from the unsupported paediatric PAED22C link to PAED18C; adult MEDI14A remains.
+- I64 is now explicitly marked verified, with MEDI14A as the primary G-DRG.
+- The seed resolver continues to add the standard OPDC06A and OPDC06C fallbacks.
+- Official NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI14 lists I64 under stroke; paediatric PAED18 lists I64 under Non-Traumatic Coma. PAED22 does not list I64.
+- No other diagnosis mapping, tariff amount, procedure mapping, resolver logic, or live database record changed.
+
+Official manual: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf (adult MEDI14, printed page 106; paediatric PAED18, printed page 133).
+
+### Reconciliation snapshot after batch 14
+
+- 610 active diagnosis mappings across 611 diagnosis catalogue codes (R99 remains intentionally excluded).
+- 156 provisional mappings.
+- 112 explicitly verified mappings.
+- 342 legacy mappings not yet individually re-verified in this audit.
+- No duplicate active ICD-10 mapping keys.
+
+
+## Legacy mapping verification — batch 15: neurological diagnoses (7 December 2026)
+
+This pass reconciles selected seizure, paralytic, cerebral-palsy and consciousness diagnoses against the exact adult and paediatric Annex C rows in the NHIA Tariffs Operation Manual v2022.
+
+| ICD-10 | Verified mapping | Annex C finding |
+|---|---|---|
+| G40.9, G40.3, G40.1 | MEDI12A (adult) | Adult MEDI12 lists G40 epilepsy. PAED20 lists G41 and R56.8, not G40; remove the unsupported PAED20C links. |
+| R56.0 | MEDI12A (adult) | Adult MEDI12 lists R56 generally. PAED20 lists R56.8 specifically, not R56.0; remove PAED20C. |
+| G80.9 | MEDI11A, MEDI14A, PAED22C | Adult MEDI11 lists G80 cerebral palsy and adult MEDI14 also lists G80; paediatric PAED22 lists G80.9. |
+| G80.0, G80.1 | MEDI11A, MEDI14A (adult) | Adult MEDI11 and MEDI14 list the G80 cerebral-palsy group. PAED22 lists G80.9 specifically, not these subcodes; remove PAED19C. |
+| G61.0 | MEDI11A, PAED19C | Both adult MEDI11 and paediatric PAED19 list Guillain-Barre syndrome. |
+| G82.2, G82.5 | MEDI11A, PAED19C | Both age-band tables list paraplegia/tetraplegia. |
+| R55 | MEDI13A, PAED21C | Syncope and collapse is listed in both adult MEDI13 and paediatric PAED21. |
+| R42 | OPDC06A / OPDC06C only; provisional | R42 is listed as an indication for the ENTH21 vestibulometry procedure, not as a diagnosis-only MEDI13/PAED21 grouping. Procedure-origin G-DRG requires the completed procedure. |
+
+The seed now marks the exact mappings above as verified, preserves the standard OPD fallback links, and leaves R42 with OPD fallback only. The primary diagnosis mapping for cerebral palsy is MEDI11A (paralytic conditions); MEDI14A remains an additional Annex C-listed adult alternative. No diagnosis is auto-added, no tariff amount or procedure mapping is changed, and no live database is seeded.
+
+Regression coverage checks exact codes, age-band links, primary selection, verification status and provisional fallback-only seeding.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult medicine MEDI11–MEDI14 (printed pages 105–106) and paediatrics PAED19–PAED22 (printed pages 132–133), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Legacy mapping verification — batch 16: liver diseases (7 December 2026)
+
+This pass reconciles existing viral-hepatitis, cirrhosis and alcoholic-liver mappings against Annex C adult MEDI24 and paediatric PAED32.
+
+- B15.9 and B16.9 remain adult MEDI24A only; the paediatric PAED32 list does not include B15 or B16.
+- B18.1 and B18.2 retain MEDI24A and PAED32C because Annex C lists B18 under both age bands.
+- K74.6 retains MEDI24A and PAED32C because Annex C lists K74 under both age bands; it is now explicitly marked verified.
+- K70.9 and K70.3 are corrected to adult MEDI24A only. Annex C lists K70 under adult MEDI24 but not paediatric PAED32. Unsupported PAED32C links are removed.
+- K70.1 remains adult MEDI24A only and explicitly verified.
+
+Regression coverage asserts the exact age-band links, primary group and verified status for these liver diagnoses. The source lists diagnoses at the family-code level; no unsupported subcode or paediatric mapping is inferred beyond those entries. No tariff amounts, procedure mappings, diagnosis catalogue records, resolver logic or live database records are changed.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI24 (printed page 108) and paediatrics PAED32 (printed page 135), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 16
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 157 provisional mappings.
+- 126 explicitly verified mappings (123 before this batch; three additional mappings verified).
+- 328 legacy mappings remain without explicit verification status.
+- No duplicate active ICD-10 mapping keys.
+
+## Legacy mapping correction — batch 17: diabetes diagnosis age bands and specificity (7 December 2026)
+
+This pass compares the existing simple and complicated diabetes diagnosis links with the exact diagnosis entries in NHIA Tariffs Operation Manual v2022, Annex C (adult medicine MEDI02–MEDI03, printed page 103; paediatrics PAED02–PAED03, printed page 130).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| E10.9 | MEDI02A only, plus standard OPD fallbacks | Adult MEDI02 lists E10 insulin-dependent diabetes. PAED02 lists E10 as uncontrolled blood glucose; this is not treated as a verified match for the uncomplicated E10.9 subtype. |
+| E11.9 | MEDI02A only, plus standard OPD fallbacks | Adult MEDI02 lists E11 non-insulin-dependent diabetes. PAED02 does not list E11. |
+| E10.3, E10.4, E10.6, E10.1, E10.2 | OPDC06A / OPDC06C only; provisional | The reviewed MEDI03/PAED03 entries do not list these exact subcodes. MEDI03 lists specific entries including E10.5 and E14.1; no broader inference is made. |
+| E11.3, E11.4, E11.6, E11.1, E11.2 | OPDC06A / OPDC06C only; provisional | The reviewed MEDI03/PAED03 entries do not list these exact subcodes. MEDI03 lists E11.5 specifically; no broader inference is made. |
+| Z92.2 | OPDC06A / OPDC06C only; provisional | A history/status code, not a diabetes diagnosis listed under MEDI02 or PAED02. |
+
+The existing unsupported PAED02C links were removed from E10.9 and E11.9; the unsupported PAED03C links were removed from the ten complicated-diabetes subcodes. Those ten complicated subcodes now retain only general OPD fallbacks pending NHIA clarification. Z92.2 was also removed from the diabetes grouping and returned to OPD fallback only. The adult MEDI02A links for E10.9 and E11.9 are explicitly marked verified. No diagnosis is auto-added, no tariff amount or procedure mapping is changed, and no live database is seeded.
+
+Regression coverage checks exact mapping arrays, primary selections, verification status and fallback-only seeding for all 13 records.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI02–MEDI03 (printed page 103) and paediatric PAED02–PAED03 (printed page 130), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 17
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 168 provisional mappings.
+- 128 explicitly verified mappings.
+- 315 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; 13 existing records were corrected or explicitly verified.
+
+## Legacy mapping verification — batch 18: thyroid diagnosis age bands (7 December 2026)
+
+This pass reconciles selected thyroid diagnoses against NHIA Tariffs Operation Manual v2022, Annex C, adult MEDI01 and paediatric PAED01 (printed pages 103 and 130).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| E01.8 | MEDI01A only, plus standard OPD fallbacks | Adult MEDI01 explicitly lists E01.8. PAED01 does not list E01.8. |
+| E02 | OPDC06A / OPDC06C only; provisional | E02 is not listed in the reviewed MEDI01, MEDI04, PAED01 or PAED04 entries. |
+| E03.9 | MEDI01A / PAED01C | Both adult MEDI01 and paediatric PAED01 explicitly list E03.9. |
+| E03.1 | PAED01C only, plus standard OPD fallbacks | Paediatric PAED01 explicitly lists E03.1 congenital hypothyroidism; adult MEDI01 lists E03.9, not E03.1. |
+| E05.9 | MEDI01A / PAED01C | Both adult MEDI01 and paediatric PAED01 explicitly list E05.9. |
+| E05.0 | MEDI01A only, plus standard OPD fallbacks | Adult MEDI01 lists the E05 thyrotoxicosis/hyperthyroidism family. PAED01 lists E05.9 specifically, not E05.0. |
+
+Unsupported paediatric links were removed from E01.8 and E05.0; the unsupported adult MEDI01A link was removed from E03.1. E02 was removed from MEDI04/PAED04 and now remains provisional with general OPD fallbacks only. The five supported records are explicitly marked verified with exact age-band links. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage checks exact mapping arrays, primary selections, verification status and fallback-only seeding for all six records.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI01/04 (printed page 103) and paediatric PAED01/04 (printed page 130), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 18
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 169 provisional mappings.
+- 133 explicitly verified mappings.
+- 309 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; six existing records were corrected or explicitly verified.
+
+## Legacy mapping correction — batch 19: anaemia diagnosis specificity (7 December 2026)
+
+This pass checks the existing anaemia diagnosis links against NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI06 Anaemia (printed page 104) and paediatric PAED06 Anaemia (printed pages 131–132).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| D50.9 | MEDI06A / PAED06C | Explicitly listed under both adult MEDI06 and paediatric PAED06. |
+| D51.9 | MEDI06A / PAED06C | Explicitly listed under both adult MEDI06 and paediatric PAED06. |
+| D52.9 | MEDI06A / PAED06C | The D52 folate-deficiency anaemia family is listed under both age bands. |
+| D57.3 | OPDC06A / OPDC06C only; provisional | Sickle-cell trait is not the D57.0 haemoglobinopathy-with-crisis entry and must not be assigned a crisis G-DRG. |
+| D64.9 | OPDC06A / OPDC06C only; provisional | Unspecified anaemia is not listed in the reviewed MEDI06/PAED06 entries. |
+| D63.8 | OPDC06A / OPDC06C only; provisional | Anaemia in other chronic diseases is not listed in the reviewed MEDI06/PAED06 entries. |
+
+The existing D64.9 and D63.8 provisional inpatient MEDI06A/PAED06C links were removed; both now seed only general OPD fallbacks pending NHIA clarification. D57.3 remains OPD-only and is not treated as a sickle-cell crisis. The explicitly listed D50.9, D51.9 and D52.9 mappings remain verified across adult and paediatric age bands. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage protects the exact mappings and ensures unspecified anaemia and sickle-cell trait do not receive unsupported inpatient links.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI06 (printed page 104) and paediatric PAED06 (printed pages 131–132), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 19
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 169 provisional mappings.
+- 133 explicitly verified mappings.
+- 309 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; two provisional records had unsupported inpatient links removed.
+
+## Legacy mapping correction — batch 20: renal diagnosis specificity and dialysis status (7 December 2026)
+
+This pass compares renal diagnosis links with NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI19–MEDI21 (printed pages 107–108) and paediatric PAED27–PAED29 (printed pages 133–134).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| N00.9 | MEDI19A / PAED27C | N00 acute nephritic syndrome is listed under both adult MEDI19 and paediatric PAED27. |
+| N04.9 | MEDI19A / PAED27C | N04 nephrotic syndrome is listed under both adult MEDI19 and paediatric PAED27. |
+| N10 | MEDI19A only | Adult MEDI19 explicitly lists N10 acute tubulo-interstitial nephritis; paediatric PAED27 lists N00 and N04, not N10. |
+| N18.1–N18.5 | OPDC06A / OPDC06C only; provisional | These CKD stage subcodes are not listed in the reviewed MEDI19/20/21 or PAED27/28/29 diagnosis entries. Stage 5 alone does not establish dialysis. |
+| N17.9 | OPDC06A / OPDC06C only; provisional | Adult MEDI20 is renal failure without dialysis and MEDI21 is with dialysis; paediatric PAED29 is with dialysis. N17.9 alone does not establish which care pathway occurred. |
+
+The unsupported MEDI19/20/21 and PAED27/28/29 links were removed from N18.1–N18.5; those CKD-stage records now remain provisional with general OPD fallbacks only. N17.9 also remains provisional until dialysis status is documented, rather than automatically selecting a dialysis or non-dialysis tariff. N10 was corrected from general localised-infection groups to adult MEDI19 only. N00.9 and N04.9 retain verified adult and paediatric MEDI19/PAED27 links. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage checks exact renal links and ensures CKD stage or an unspecified acute renal failure code alone does not trigger a dialysis tariff.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI19–MEDI21 (printed pages 107–108) and paediatric PAED27–PAED29 (printed pages 133–134), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 20
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 175 provisional mappings.
+- 136 explicitly verified mappings.
+- 300 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; nine existing records were corrected or explicitly verified.
+
+## Legacy mapping correction — batch 21: digestive diagnosis specificity and age bands (7 December 2026)
+
+This pass reconciles selected digestive diagnoses against NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI25–MEDI26 (printed page 108) and paediatric PAED33–PAED34 (printed page 135), plus section 3.6 (printed page 10) for the added adult dyspepsia and chronic-pancreatitis diagnoses.
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| K27.9 | MEDI26A / PAED34C | K27 peptic ulcer is explicitly listed in adult MEDI26 and paediatric PAED34. |
+| K25.9, K26.9 | OPDC06A / OPDC06C only; provisional | The reviewed entries list K27, not K25 gastric ulcer or K26 duodenal ulcer. Do not broaden the K27 entry to adjacent ulcer codes. |
+| K50.9, K51.9, K58 | MEDI25A only | Crohn disease, ulcerative colitis and irritable bowel syndrome are explicitly listed under adult MEDI25. They are not listed in paediatric PAED33. |
+| K86.1 | MEDI26A only | Section 3.6 explicitly adds chronic pancreatitis to adult MEDI26; no paediatric addition is stated. |
+| K85.9 | ASUR18A candidate retained; OPD fallbacks; provisional | The manual's MEDI26 addition is chronic pancreatitis, not acute pancreatitis. ASUR18A remains procedure-dependent and cannot be selected from diagnosis alone. |
+| K21.0, K29.0, K29.5 | OPDC06A / OPDC06C only; provisional | The manual lists dyspepsia, not reflux oesophagitis or gastritis. K21.9's paediatric PSUR14 entry is a procedure indication, not a medical diagnosis mapping. |
+| K76.0, K76.8, K76.9 | OPDC06A / OPDC06C only; provisional | These K76 subcodes are not listed in the reviewed adult MEDI24 or paediatric PAED32 diagnosis entries. |
+
+The existing incorrect MEDI25/PAED33 links were removed from K25.9, K26.9 and K27.9; K27.9 now uses the exact MEDI26/PAED34 pair. K50.9, K51.9 and K58 were corrected from MEDI26/PAED34 to adult MEDI25 only. K86.1 was corrected to adult MEDI26 only. K85.9 no longer receives a medical or paediatric non-specific abdominal grouping; its ASUR18A candidate is guarded by the resolver's procedure-origin requirement. K21.0 and gastritis K29 codes remain provisional OPD-only. Unlisted K76 subcodes no longer inherit the broad liver disease groups. No diagnosis is auto-added and no tariff value or procedure tariff is changed.
+
+Regression coverage checks all 14 exact mappings, provisional fallback behavior, and that K85.9 cannot select ASUR18A from a diagnosis link alone.
+
+Sources: NHIA, *Tariffs Operation Manual v2022*, section 3.6 (printed page 10); Annex C adult MEDI25–MEDI26 (printed page 108); paediatric PAED33–PAED34 (printed page 135). Official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 21
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 180 provisional mappings.
+- 141 explicitly verified mappings.
+- 290 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; 24 existing records were corrected or explicitly verified.
+
+
+## Legacy mapping correction — batch 22: skin conditions and localised infections (7 December 2026)
+
+This pass reconciles selected skin and localised-infection diagnoses against NHIA Tariffs Operation Manual v2022, Annex C: adult MEDI18 (printed page 107), adult MEDI31 (printed page 110), paediatric PAED26 (printed page 134), and paediatric PAED39 (printed page 137).
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| L01.0 | PAED39C only for age <12; verified paediatric-only link | PAED39 explicitly lists L01 impetigo; adult MEDI31 does not list L01. |
+| L02.9 | OPDC06A / OPDC06C only; provisional | Skin abscess L02.9 is not explicitly listed in the reviewed groups. |
+| L03.1, L03.2, L03.9 | MEDI31A / PAED39C | L03 cellulitis is explicitly listed in adult MEDI31 and paediatric PAED39. |
+| B00.9, B02.9 | MEDI31A / PAED39C | B00 herpes simplex and B02 herpes zoster are explicitly listed in adult MEDI31 and paediatric PAED39. |
+| B35.0, B35.3, B35.4, B36.0, B85.2, B86, B37.3, B37.9 | OPDC06A / OPDC06C only; provisional | These specific fungal, parasitic and candidiasis codes are not explicitly listed in the reviewed skin/localised-infection groups. Do not infer STD grouping for candidiasis from the general section 3.6 note. |
+| L20.9, L25.9, L40.9, L50.9, L70.0, L29.9 | OPDC06A / OPDC06C only; provisional | These specific diagnoses are not the exact diagnoses listed in MEDI18/PAED26 or MEDI31/PAED39. |
+| L23.9 | PAED26C only for age <12, plus OPD fallbacks | PAED26 explicitly lists L23.9; adult MEDI31 does not. |
+| L30.9 | MEDI18A / PAED26C | Severe eczema is explicitly listed in adult MEDI18 and paediatric PAED26. |
+| L89.9, L97 | OPDC06A / OPDC06C only; provisional | MEDI35 lists L98.4 chronic skin ulcer, not pressure-ulcer L89.9 or lower-limb-ulcer L97. |
+
+The unsupported MEDI18/PAED26 links were removed from L01.0, L02.9, L20.9, L25.9, L40.9, L50.9, and L70.0. B00.9 and B02.9 were corrected to the exact MEDI31/PAED39 herpes simplex and zoster links. The unsupported MEDI18/PAED26 links were also removed from the reviewed dermatophyte, pityriasis, scabies, pediculosis and candidiasis codes; these remain provisional OPD-only. L01.0 now uses the paediatric PAED39 link documented for impetigo. The incorrect MEDI18/PAED26 links were removed from L03.1; all three L03 cellulitis entries now match MEDI31/PAED39. L23.9 retains PAED26 but no longer inherits adult MEDI31. Pressure and lower-limb ulcer links were removed because the reviewed MEDI35 entry is L98.4, not L89.9 or L97. No surgical burn mappings were changed: T20/T22 remain outside this diagnosis-only review, and a procedure-based burn pathway must not be inferred from the separate T30.0 medicine-group entry. No diagnoses are auto-added, no tariff values or procedure mappings are changed, and no live database is seeded.
+
+Regression coverage checks exact age-band links, provisional OPD-only fallbacks, and the existing L30.9 verified mapping.
+
+Sources: NHIA, *Tariffs Operation Manual v2022*, Annex C adult MEDI18 (printed page 107), adult MEDI31 (printed page 110), paediatric PAED26 (printed page 134), paediatric PAED39 (printed page 137), official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+### Reconciliation snapshot after batch 22
+
+- 610 active diagnosis mappings across 611 catalogue codes (R99 remains intentionally excluded).
+- 197 provisional mappings.
+- 147 explicitly verified mappings.
+- 267 legacy mappings remain without an explicit verification status.
+- No mapping keys were added or removed; 14 existing records were corrected or explicitly verified.

@@ -60,7 +60,11 @@ export function normalizeNHISAttendanceCode(code: string | null | undefined): NH
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** The specialties the claim form accepts in <specialtiesAttended>. */
-export const NHIS_SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR'] as const;
+// NHIA e-claims XML v8.6, validation rules 271–295. INVE is diagnostic-only;
+// ZOOM is accepted for outpatient/inpatient service claims.
+// Rule 271: OPD/IPD specialties. INVE is a separate DIA-only value under rule 272.
+export const NHIS_SPECIALTIES = ['ASUR', 'DENT', 'ENTH', 'MEDI', 'OBGY', 'ONNU', 'OPDC', 'OPHT', 'ORTH', 'PAED', 'PSUR', 'RSUR', 'NSUR', 'ZOOM'] as const;
+export const NHIS_DIAGNOSTIC_SPECIALTY = 'INVE' as const;
 
 /** OPDC is the outpatient scheme a visit is billed under, not a specialty an admission attends. */
 export const OPD_SCHEME_SPECIALTY = 'OPDC';
@@ -108,12 +112,18 @@ export function nhisSpecialtiesFor(
   typeOfService: string | null | undefined,
   gdrgCodes: Iterable<unknown>
 ): string[] {
-  if ((typeOfService || 'OPD') === 'OPD') return [OPD_SCHEME_SPECIALTY];
-  return Array.from(new Set(
-    Array.from(gdrgCodes)
-      .map(gdrgSpecialty)
-      .filter((specialty) => specialty && specialty !== OPD_SCHEME_SPECIALTY)
-  ));
+  const service = typeOfService || 'OPD';
+  if (service === 'OPD') return [OPD_SCHEME_SPECIALTY];
+  const rawCodes = Array.from(gdrgCodes).map((code) => String(code ?? '').trim().toUpperCase());
+  if (service === 'DIA') {
+    return rawCodes.some((code) => code.startsWith(NHIS_DIAGNOSTIC_SPECIALTY))
+      ? [NHIS_DIAGNOSTIC_SPECIALTY]
+      : [];
+  }
+  const codes = rawCodes.map(gdrgSpecialty);
+  // Use the principal G-DRG family; NHIA requires one specialty for each claim.
+  const primary = codes.find((specialty) => specialty && specialty !== OPD_SCHEME_SPECIALTY);
+  return primary ? [primary] : [];
 }
 
 /**
@@ -122,12 +132,19 @@ export function nhisSpecialtiesFor(
  */
 export function findSpecialtyServiceMismatch(
   typeOfService: string | null | undefined,
-  specialties: Iterable<unknown>
+  specialties: Iterable<unknown>,
+  gdrgCodes: Iterable<unknown> = []
 ): string | null {
   const service = typeOfService || 'OPD';
   const reported = Array.from(new Set(
     Array.from(specialties).map((s) => String(s ?? '').trim().toUpperCase()).filter(Boolean)
   ));
+  if (service === 'DIA') {
+    if (reported.length !== 1 || reported[0] !== 'INVE') return 'A diagnostic claim must report exactly one specialty: INVE.';
+    return null;
+  }
+  const unsupported = reported.filter((s) => !(NHIS_SPECIALTIES as readonly string[]).includes(s));
+  if (unsupported.length) return `Specialty code ${unsupported.join(', ')} is not in the NHIA e-claims allowed list.`;
   if (service === 'OPD') {
     const clinical = reported.filter((s) => s !== OPD_SCHEME_SPECIALTY);
     if (!reported.includes(OPD_SCHEME_SPECIALTY)) {
@@ -136,8 +153,10 @@ export function findSpecialtyServiceMismatch(
     if (clinical.length) {
       return `An outpatient claim reports OPDC only — remove ${clinical.join(', ')} or make the encounter an inpatient admission.`;
     }
-    return null;
+    return reported.length === 1 ? null : 'An outpatient claim must report exactly one specialty: OPDC.';
   }
+  if (reported.includes(NHIS_DIAGNOSTIC_SPECIALTY)) return 'INVE is reserved for diagnostic (DIA) claims; an inpatient claim must report its clinical specialty.';
+  if (reported.length !== 1) return 'An inpatient claim must report exactly one clinical specialty.';
   if (reported.includes(OPD_SCHEME_SPECIALTY)) {
     return 'OPDC is the outpatient scheme. An inpatient claim must report the clinical specialty that attended it (ASUR, MEDI, OBGY, PAED, ...).';
   }

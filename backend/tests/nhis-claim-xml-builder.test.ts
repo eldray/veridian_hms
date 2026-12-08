@@ -57,10 +57,10 @@ describe('NHIS claim XML itemization safeguards', () => {
   it('uses the diagnosis linked to each procedure rather than repeating the first claim diagnosis', () => {
     const xml = builder.buildSingleClaimXml(exportableClaim({
       claimNumber: 'NHIS-LINKED-DIAG',
-      principalGDRG: 'MEDI31A',
+      principalGDRG: 'ASUR01A',
       typeOfService: 'IPD',
       items: [
-        { itemCategory: 'gdrg', code: 'MEDI31A', description: 'Pneumonia', quantity: 1, clinician: 'LIC-001', gdrgTariff: { gdrgCode: 'MEDI31A' } },
+        { itemCategory: 'gdrg', code: 'ASUR01A', description: 'Appendicectomy', quantity: 1, clinician: 'LIC-001', gdrgTariff: { gdrgCode: 'ASUR01A' } },
         { itemCategory: 'diagnosis', code: 'J18.9', description: 'Pneumonia', gdrgTariff: { gdrgCode: 'MEDI31A' } },
         { itemCategory: 'diagnosis', code: 'K35.8', description: 'Acute appendicitis', gdrgTariff: { gdrgCode: 'ASUR01A' } },
         { itemCategory: 'procedure', code: 'PRO01', description: 'Appendicectomy', serviceDate: new Date('2026-08-05T10:00:00Z'), gdrgTariff: { gdrgCode: 'ASUR01A' }, diagnosis: { icdCode: 'K35.8', name: 'Acute appendicitis' } },
@@ -94,6 +94,37 @@ describe('NHIS claim XML itemization safeguards', () => {
     expect(xml).not.toContain('GHA-123456789-0');
   });
 
+  it('exports a diagnostic claim with INVE specialty and no principal G-DRG', () => {
+    const claim = exportableClaim({
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '', mdcCode: 'INVE',
+      items: [{ itemCategory: 'investigation', code: 'INVE30E', description: 'Ultrasound', quantity: 1, clinician: 'LIC-001',
+        serviceDate: new Date('2026-10-01T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE30E' } }],
+    });
+    const xml = builder.buildSingleClaimXml(claim, hospital);
+    expect(xml).toContain('<mdcCode>INVE</mdcCode>');
+    expect(xml).toContain('<typeOfService>DIA</typeOfService>');
+    expect(xml).toContain('<gdrgCode>INVE30E</gdrgCode>');
+    expect(xml).not.toContain('<diagnoses>');
+  });
+
+  it('exports three-digit INVE G-DRG codes used in the NHIA diagnostic tariff list', () => {
+    const claim = exportableClaim({
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '', mdcCode: 'INVE',
+      items: [{ itemCategory: 'investigation', code: 'INVE125', description: 'A-scan', quantity: 1, clinician: 'LIC-001',
+        serviceDate: new Date('2026-10-01T11:00:00Z') }],
+    });
+    const xml = builder.buildSingleClaimXml(claim, hospital);
+    expect(xml).toContain('<gdrgCode>INVE125</gdrgCode>');
+  });
+
+  it('rejects investigations on outpatient claims', () => {
+    const claim = exportableClaim({
+      items: [...exportableClaim().items, { itemCategory: 'investigation', code: 'INVE30E',
+        serviceDate: new Date('2026-10-01T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE30E' } }],
+    });
+    expect(() => builder.buildSingleClaimXml(claim, hospital)).toThrow(/outpatient and inpatient claims must not specify investigations/);
+  });
+
   it('blocks export when the NHIS number is invalid', () => {
     const claim = exportableClaim({ Patient: { ...exportableClaim().Patient, nhisNumber: '1234' } });
     expect(() => builder.buildSingleClaimXml(claim, hospital)).toThrow(/NHIS membership number must contain 8 or 10 digits/);
@@ -121,18 +152,16 @@ describe('NHIS claim XML itemization safeguards', () => {
     expect(xml).toContain('<physicianID>LIC-ATT-001</physicianID>');
   });
 
-  it('exports investigations and dispensed medicines in the facility download XML containers', () => {
+  it('exports diagnostic investigations under the INVE specialty without a diagnosis or medicine', () => {
     const xml = builder.buildSingleClaimXml(exportableClaim({
-      items: [
-        ...exportableClaim().items,
-        { itemCategory: 'investigation', code: 'INVE30E', description: 'Ultrasound', quantity: 1, serviceDate: new Date('2026-10-01T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE30E' } },
-        { itemCategory: 'medicine', code: 'MED-001', description: 'Paracetamol', quantity: 2, serviceDate: new Date('2026-10-01T12:00:00Z'), prescriptionText: '500 mg, three times daily, 3 days' },
-      ],
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '', mdcCode: 'INVE',
+      items: [{ itemCategory: 'investigation', code: 'INVE30E', description: 'Ultrasound', quantity: 1, clinician: 'LIC-001',
+        serviceDate: new Date('2026-10-01T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE30E' } }],
     }), hospital);
-
+    expect(xml).toContain('<mdcCode>INVE</mdcCode>');
     expect(xml).toMatch(/<investigations>\s*<entry>[\s\S]*?<serviceDate>2026-10-01<\/serviceDate>[\s\S]*?<gdrgCode>INVE30E<\/gdrgCode>[\s\S]*?<\/entry>\s*<\/investigations>/);
-    expect(xml).toMatch(/<medicines>\s*<entry>[\s\S]*?<medicineCode>MED-001<\/medicineCode>[\s\S]*?<dispensedQty>2<\/dispensedQty>[\s\S]*?<serviceDate>2026-10-01<\/serviceDate>[\s\S]*?<prescription>[\s\S]*?<unparsed>500 mg, three times daily, 3 days<\/unparsed>[\s\S]*?<\/prescription>[\s\S]*?<\/entry>\s*<\/medicines>/);
-    expect(xml).toContain('<includesPharmacy>1</includesPharmacy>');
+    expect(xml).not.toContain('<diagnoses>');
+    expect(xml).not.toContain('<medicines>');
   });
 
   it('uses claim-level member details and excludes route/instructions from the download XML', () => {
@@ -168,10 +197,10 @@ describe('NHIS claim XML itemization safeguards', () => {
   });
 
   it('blocks an investigation without its own service date instead of using claim creation date', () => {
-    const claim = exportableClaim({ items: [
-      ...exportableClaim().items,
-      { itemCategory: 'investigation', code: 'INVE01', gdrgTariff: { gdrgCode: 'INVE01' } },
-    ] });
+    const claim = exportableClaim({
+      typeOfService: 'DIA', typeOfAttendance: '', principalGDRG: '', mdcCode: 'INVE',
+      items: [{ itemCategory: 'investigation', code: 'INVE52D', clinician: 'LIC-001', gdrgTariff: { gdrgCode: 'INVE52D' } }],
+    });
     expect(() => builder.buildSingleClaimXml(claim, hospital)).toThrow(/investigation line 1 has no valid service date/);
   });
 
@@ -196,8 +225,8 @@ describe('NHIS claim XML follows the batch the facility actually submitted', () 
     typeOfService: 'IPD',
     typeOfAttendance: 'EAE',
     serviceOutcome: 'DISC',
-    mdcCode: 'MEDI',
-    principalGDRG: 'MEDI31A',
+    mdcCode: 'ZOOM',
+    principalGDRG: 'ZOOM05A',
     createdAt: new Date('2026-08-05T10:00:00Z'),
     Patient: { nhisNumber: '11111111', surname: 'ABRAHAM', otherNames: 'K', dateOfBirth: new Date('1980-02-02'), gender: 'male', folderNumber: '1/2' },
     Attendance: {
@@ -206,7 +235,7 @@ describe('NHIS claim XML follows the batch the facility actually submitted', () 
       Admission: { admissionDate: new Date('2026-08-01T10:00:00Z'), dischargeDate: new Date('2026-08-05T10:00:00Z') },
     },
     items: [
-      { itemCategory: 'gdrg', code: 'MEDI31A', description: 'Pneumonia', quantity: 1, lineTotal: 100, clinician: 'LIC-001', serviceDate: new Date('2026-08-01T10:00:00Z'), gdrgTariff: { gdrgCode: 'MEDI31A' } },
+      { itemCategory: 'gdrg', code: 'ZOOM05A', description: 'Dressing', quantity: 1, lineTotal: 100, clinician: 'LIC-001', serviceDate: new Date('2026-08-01T10:00:00Z'), gdrgTariff: { gdrgCode: 'ZOOM05A' } },
       { itemCategory: 'diagnosis', code: 'J18.9', description: 'PNEUMONIA', quantity: 1, lineTotal: 0, gdrgTariff: { gdrgCode: 'MEDI31A' } },
       { itemCategory: 'procedure', code: 'ZOOM05A', description: 'Dressing', quantity: 1, lineTotal: 0, serviceDate: new Date('2026-08-02T10:00:00Z'), gdrgTariff: { gdrgCode: 'ZOOM05A' } },
     ],
@@ -226,7 +255,7 @@ describe('NHIS claim XML follows the batch the facility actually submitted', () 
   });
 
   it('keeps an admission under its clinical family and an outpatient visit under OPDC', () => {
-    expect(builder.buildSingleClaimXml(admissionClaim, hospital)).toContain('<mdcCode>MEDI</mdcCode>');
+    expect(builder.buildSingleClaimXml(admissionClaim, hospital)).toContain('<mdcCode>ZOOM</mdcCode>');
     const outpatient = builder.buildSingleClaimXml({
       ...admissionClaim,
       typeOfService: 'OPD',

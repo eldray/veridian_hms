@@ -207,16 +207,16 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // URTI → MEDI31A (localised infections, per manual pneumonia/URTI rule); PAED39C
   { icdCode: 'J06.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J06.9 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
   { icdCode: 'J00', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J00 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
-  { icdCode: 'J01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'J32.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'J02.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'J01.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Verified: Annex C lists J01 acute sinusitis under adult MEDI31 and paediatric PAED39; J01.9 is within that listed ICD-10 category.', status: 'verified' },
+  { icdCode: 'J32.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Verified: Annex C explicitly lists J32.9 under adult MEDI31 and paediatric PAED39 chronic/localised infections.', status: 'verified' },
+  { icdCode: 'J02.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Verified: Annex C explicitly lists J02.9 under adult MEDI31 and paediatric PAED39.', status: 'verified' },
   { icdCode: 'J02.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J02.9 pharyngitis, not J02.0; do not infer the grouping across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J03.9', gdrgCodes: ['ENTH08A', 'ENTH08C', 'OPDC04A', 'OPDC04C'], isPrimaryGdrg: 'OPDC04A' },
   { icdCode: 'J04.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: J04.0 is not explicitly listed in the reviewed MEDI31/PAED39 rows; retain general OPD fallbacks only.', status: 'provisional' },
   { icdCode: 'J20.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Pneumonia → MEDI31A (per manual: pneumonia billed under localised infection); PAED39C
-  { icdCode: 'J18.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'J18.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C explicitly lists J18.9 under adult MEDI31 and paediatric PAED39.', status: 'verified' },
   { icdCode: 'J18.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.1, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J18.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists J18.9, not J18.0, under localised infections. Do not infer the inpatient group across distinct ICD-10 subcodes.', status: 'provisional' },
   { icdCode: 'J13', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: exact J13 mapping not identified in the MEDI31/PAED39 localised-infection rows; retain OPD fallbacks only.', status: 'provisional' },
@@ -250,58 +250,58 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'D52.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Annex C lists D52 folate-deficiency anaemia under both adult MEDI06 and paediatric PAED06.', status: 'verified' },
 
   // Other nutritional diseases → MEDI04A (other endocrine/nutritional); PAED04C
-  { icdCode: 'E01.8', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A' },
-  { icdCode: 'E02', gdrgCodes: ['MEDI04A', 'PAED04C'], isPrimaryGdrg: 'MEDI04A' },
+  { icdCode: 'E01.8', gdrgCodes: ['MEDI01A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified adult link only: Annex C MEDI01 explicitly lists E01.8. PAED01 does not list E01.8; no paediatric link is inferred.' },
+  { icdCode: 'E02', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E02 subclinical iodine-deficiency hypothyroidism is not listed in the reviewed MEDI01, MEDI04, PAED01 or PAED04 entries. Keep general OPD fallbacks only.' },
   { icdCode: 'E50.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: E50.9 is not listed in the reviewed adult MEDI05 or paediatric PAED05/PAED04 entries; do not infer a vitamin-deficiency grouping from neighbouring codes.', status: 'provisional' },
   { icdCode: 'E55.9', gdrgCodes: ['MEDI05A', 'PAED05C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI05A', notes: 'Annex C lists E55.9 vitamin D deficiency under both adult MEDI05 and paediatric PAED05; correct the prior MEDI04/PAED04 assignment.', status: 'verified' },
   { icdCode: 'E54', gdrgCodes: ['PAED05C'], isPrimaryGdrg: 'PAED05C', notes: 'Annex C lists E54 (scurvy) under paediatric PAED05; adult MEDI05 lists E43 and E55.9 only.', status: 'verified' },
   { icdCode: 'E52', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: E52 is not listed in the reviewed adult MEDI05 or paediatric PAED05/PAED04 entries; retain general OPD fallbacks pending NHIA clarification.', status: 'provisional' },
 
   // Hypertension → MEDI32A adult; PAED40C child
-  { icdCode: 'I10', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A' },
-  { icdCode: 'I11.9', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A' },
-  { icdCode: 'I12.9', gdrgCodes: ['MEDI32A', 'PAED40C'], isPrimaryGdrg: 'MEDI32A' },
+  { icdCode: 'I10', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A', notes: 'Verified: Annex C lists I10 essential (primary) hypertension under adult MEDI32 and paediatric PAED40.', status: 'verified' },
+  { icdCode: 'I11.9', gdrgCodes: ['MEDI32A', 'PAED40C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI32A', notes: 'Verified: Annex C lists I11 hypertensive heart disease under adult MEDI32 and paediatric PAED40.', status: 'verified' },
+  { icdCode: 'I12.9', gdrgCodes: ['MEDI32A', 'PAED40C'], isPrimaryGdrg: 'MEDI32A', notes: 'Verified: Annex C lists I12 hypertensive renal disease under adult MEDI32 and paediatric PAED40.', status: 'verified' },
 
-  // Cardiac diseases → MEDI07A adult; PAED15C child
-  { icdCode: 'I20.9', gdrgCodes: ['MEDI07A', 'PAED15C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I20.8', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I20.0', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I21.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I21.0', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I21.4', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I25.9', gdrgCodes: ['MEDI33A', 'PAED41C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI33A', notes: 'Ischaemic heart disease' },
-  { icdCode: 'I50.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I50.1', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I48.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I48.0', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I48.2', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I46.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I42.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'I09.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A' },
-  { icdCode: 'R07', gdrgCodes: ['MEDI07A', 'PAED15C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  // General heart disease → MEDI07A adult; PAED15C child. Age-band links are limited to exact Annex C entries.
+  { icdCode: 'I20.9', gdrgCodes: ['MEDI33A', 'PAED41C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: Annex C lists I20 angina pectoris under adult MEDI33 and paediatric PAED41.', status: 'verified' },
+  { icdCode: 'I20.8', gdrgCodes: ['MEDI33A', 'PAED41C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: ICD-10 I20.8 is a specified angina code within the I20 family explicitly listed under adult MEDI33 and paediatric PAED41.', status: 'verified' },
+  { icdCode: 'I20.0', gdrgCodes: ['MEDI33A', 'PAED41C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: Annex C explicitly lists I20.0 unstable angina under adult MEDI33 and paediatric PAED41.', status: 'verified' },
+  { icdCode: 'I21.9', gdrgCodes: ['MEDI33A', 'PAED41C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: Annex C lists I21 acute myocardial infarction under adult MEDI33 and paediatric PAED41.', status: 'verified' },
+  { icdCode: 'I21.0', gdrgCodes: ['MEDI33A', 'PAED41C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: ICD-10 I21.0 is an acute myocardial infarction subcode within the I21 family explicitly listed under adult MEDI33 and paediatric PAED41.', status: 'verified' },
+  { icdCode: 'I21.4', gdrgCodes: ['MEDI33A', 'PAED41C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: ICD-10 I21.4 is an acute myocardial infarction subcode within the I21 family explicitly listed under adult MEDI33 and paediatric PAED41.', status: 'verified' },
+  { icdCode: 'I25.9', gdrgCodes: ['MEDI33A', 'PAED41C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI33A', notes: 'Verified: Annex C lists I25 chronic ischaemic heart disease under adult MEDI33 and paediatric PAED41.', status: 'verified' },
+  { icdCode: 'I50.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists I50.9 under adult MEDI07 and paediatric PAED15.', status: 'verified' },
+  { icdCode: 'I50.1', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists I50.1 under adult MEDI07; paediatric PAED15 does not list I50.1.', status: 'verified' },
+  { icdCode: 'I48.9', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists the I48 arrhythmia family under adult MEDI07; paediatric PAED15 does not list I48.', status: 'verified' },
+  { icdCode: 'I48.0', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists the I48 arrhythmia family under adult MEDI07; paediatric PAED15 does not list I48.', status: 'verified' },
+  { icdCode: 'I48.2', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists the I48 arrhythmia family under adult MEDI07; paediatric PAED15 does not list I48.', status: 'verified' },
+  { icdCode: 'I46.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: I46.9 is not listed in the reviewed adult MEDI07 or paediatric PAED15 heart-disease entries; retain general OPD fallback only pending NHIA clarification.', status: 'provisional' },
+  { icdCode: 'I42.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists I42 cardiomyopathy under adult MEDI07 and paediatric PAED15.', status: 'verified' },
+  { icdCode: 'I09.9', gdrgCodes: ['MEDI07A'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified: Annex C lists the I09 family under adult MEDI07; paediatric PAED15 does not list I09.', status: 'verified' },
+  { icdCode: 'R07', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: chest-pain symptom code R07 is not listed as a heart-disease diagnosis in the reviewed adult MEDI07 or paediatric PAED15 entries; retain general OPD fallback only.', status: 'provisional' },
   // Congenital heart disease
-  { icdCode: 'Q24.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C' },
-  { icdCode: 'Q21.0', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C' },
-  { icdCode: 'Q21.1', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C' },
+  { icdCode: 'Q24.9', gdrgCodes: ['MEDI07A', 'PAED15C'], isPrimaryGdrg: 'PAED15C', notes: 'Verified: Annex C explicitly lists Q24.9 under adult MEDI07 and paediatric PAED15.', status: 'verified' },
+  { icdCode: 'Q21.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Q21.0 is not listed in the reviewed adult MEDI07 or paediatric PAED15 congenital-heart-disease entries; only Q24.9 is listed. Retain general OPD fallback only.', status: 'provisional' },
+  { icdCode: 'Q21.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Q21.1 is not listed in the reviewed adult MEDI07 or paediatric PAED15 congenital-heart-disease entries; only Q24.9 is listed. Retain general OPD fallback only.', status: 'provisional' },
 
   // Stroke → MEDI14A adult; PAED22C child
-  { icdCode: 'I64', gdrgCodes: ['MEDI14A', 'PAED22C'], isPrimaryGdrg: 'MEDI14A' },
+  { icdCode: 'I64', gdrgCodes: ['MEDI14A', 'PAED18C'], isPrimaryGdrg: 'MEDI14A', status: 'verified', notes: 'Verified: Annex C lists I64 under adult MEDI14 and paediatric PAED18 (Non-Traumatic Coma); PAED22 does not list I64.' },
 
-  // Diabetes — simple → MEDI02A; PAED02C
-  { icdCode: 'E10.9', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
-  { icdCode: 'E11.9', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
-  { icdCode: 'Z92.2', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A' },
-  // Diabetes — complicated → MEDI03A; PAED03C
-  { icdCode: 'E10.3', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.4', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.6', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.1', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E10.2', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.3', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.4', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.6', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.1', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
-  { icdCode: 'E11.2', gdrgCodes: ['MEDI03A', 'PAED03C'], isPrimaryGdrg: 'MEDI03A' },
+  // Diabetes — simple: Annex C lists E10 and E11 under adult MEDI02. PAED02 lists E14 and E10 (uncontrolled blood glucose); do not extend that paediatric entry to E10.9 or E11.9 without an exact match.
+  { icdCode: 'E10.9', gdrgCodes: ['MEDI02A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A', status: 'verified', notes: 'Verified adult link only: Annex C MEDI02 lists E10 insulin-dependent diabetes. PAED02 lists E10 as uncontrolled blood glucose, not the E10.9 uncomplicated subtype; no paediatric link is inferred.' },
+  { icdCode: 'E11.9', gdrgCodes: ['MEDI02A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A', status: 'verified', notes: 'Verified adult link only: Annex C MEDI02 lists E11 non-insulin-dependent diabetes. PAED02 does not list E11; no paediatric link is inferred.' },
+  { icdCode: 'Z92.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: Z92.2 is a history/status code, not a diabetes diagnosis listed under MEDI02 or PAED02. Keep general OPD fallbacks only.' },
+  // The reviewed MEDI03/PAED03 entries list specific diabetes complication codes. These catalogue subcodes are not exact Annex C entries; do not infer an inpatient grouping.
+  { icdCode: 'E10.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E10.3 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E10.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E10.4 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E10.6', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E10.6 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E10.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: MEDI03 lists E14.1 diabetes ketoacidosis, not E10.1. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E10.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E10.2 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E11.3 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E11.4 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.6', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E11.6 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: MEDI03 lists E14.1 diabetes ketoacidosis, not E11.1. Keep general OPD fallbacks only pending NHIA clarification.' },
+  { icdCode: 'E11.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: E11.2 is not an exact code listed in MEDI03 or PAED03. Keep general OPD fallbacks only pending NHIA clarification.' },
 
   // Rheumatism / arthritis → OPDC06A/C OPD; MEDI for admitted
   { icdCode: 'M06.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
@@ -399,16 +399,18 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'F95.2', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'Q90.9', gdrgCodes: ['PAED38C', 'OPDC06C'], isPrimaryGdrg: 'PAED38C' },
 
-  // Epilepsy → MEDI12A adult; PAED20C child
-  { icdCode: 'G40.9', gdrgCodes: ['MEDI12A', 'PAED20C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI12A' },
-  { icdCode: 'G40.3', gdrgCodes: ['MEDI12A', 'PAED20C'], isPrimaryGdrg: 'MEDI12A' },
-  { icdCode: 'G40.1', gdrgCodes: ['MEDI12A', 'PAED20C'], isPrimaryGdrg: 'MEDI12A' },
-  { icdCode: 'R56.0', gdrgCodes: ['MEDI12A', 'PAED20C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED20C' },
+  // Annex C: MEDI12 lists G40 (epilepsy) and R56; PAED20 lists G41 and R56.8,
+  // but does not list G40 or R56.0. Keep these mappings adult-only.
+  { icdCode: 'G40.9', gdrgCodes: ['MEDI12A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI12A', notes: 'Verified: Annex C lists G40 epilepsy under adult MEDI12; PAED20 does not list G40.', status: 'verified' },
+  { icdCode: 'G40.3', gdrgCodes: ['MEDI12A'], isPrimaryGdrg: 'MEDI12A', notes: 'Verified at the G40 epilepsy group level in adult MEDI12; no paediatric G40 entry is listed under PAED20.', status: 'verified' },
+  { icdCode: 'G40.1', gdrgCodes: ['MEDI12A'], isPrimaryGdrg: 'MEDI12A', notes: 'Verified at the G40 epilepsy group level in adult MEDI12; no paediatric G40 entry is listed under PAED20.', status: 'verified' },
+  { icdCode: 'R56.0', gdrgCodes: ['MEDI12A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI12A', notes: 'Verified at the R56 convulsions group level in adult MEDI12. PAED20 lists R56.8 specifically, not R56.0.', status: 'verified' },
 
-  // Cerebral palsy → MEDI11A (paralytic) adult; PAED19C child
-  { icdCode: 'G80.9', gdrgCodes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED19C' },
-  { icdCode: 'G80.0', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'PAED19C' },
-  { icdCode: 'G80.1', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'PAED19C' },
+  // Annex C lists cerebral palsy under adult MEDI11 and MEDI14; the paediatric
+  // entry is G80.9 under PAED22 only (not PAED19).
+  { icdCode: 'G80.9', gdrgCodes: ['MEDI11A', 'MEDI14A', 'PAED22C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified: Annex C lists G80 under adult MEDI11 and MEDI14, and G80.9 under paediatric PAED22.', status: 'verified' },
+  { icdCode: 'G80.0', gdrgCodes: ['MEDI11A', 'MEDI14A'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified at the G80 cerebral palsy group level under adult MEDI11 and MEDI14; no exact paediatric G80.0 entry is listed.', status: 'verified' },
+  { icdCode: 'G80.1', gdrgCodes: ['MEDI11A', 'MEDI14A'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified at the G80 cerebral palsy group level under adult MEDI11 and MEDI14; no exact paediatric G80.1 entry is listed.', status: 'verified' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 5: SPECIALIZED CONDITIONS
@@ -466,40 +468,40 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // Cerebral palsy (already above in mental health)
   // Liver diseases → MEDI24A; PAED32C
-  { icdCode: 'K74.6', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'K70.9', gdrgCodes: ['MEDI24A', 'PAED32C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'K70.3', gdrgCodes: ['MEDI24A', 'PAED32C'], isPrimaryGdrg: 'MEDI24A' },
-  { icdCode: 'K76.0', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K76.9', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A' },
+  { icdCode: 'K74.6', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified: Annex C lists K74 (fibrosis and cirrhosis of liver) under both adult MEDI24 and paediatric PAED32.', status: 'verified' },
+  { icdCode: 'K70.9', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified: Annex C lists K70 alcoholic liver disease under adult MEDI24; PAED32 does not list K70. Remove the unsupported paediatric link.', status: 'verified' },
+  { icdCode: 'K70.3', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified at the K70 alcoholic liver disease family level under adult MEDI24; PAED32 does not list K70. Remove the unsupported paediatric link.', status: 'verified' },
+  { icdCode: 'K76.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: K76.0 fatty liver is not listed in the reviewed adult MEDI24 or paediatric PAED32 diagnosis entries. Do not infer a general liver-disease G-DRG from an unlisted K76 subcode.' },
+  { icdCode: 'K76.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: K76.9 unspecified liver disease is not listed in the reviewed adult MEDI24 or paediatric PAED32 diagnosis entries. Do not infer a general liver-disease G-DRG from an unlisted K76 subcode.' },
 
   // UTI → MEDI31A (localised); PAED39C
   { icdCode: 'N39.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N10', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
+  { icdCode: 'N10', gdrgCodes: ['MEDI19A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified adult link only: Annex C lists N10 acute tubulo-interstitial nephritis under adult MEDI19. PAED27 lists N00 and N04, not N10; no paediatric link is inferred.' },
   { icdCode: 'N30.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R30.0', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
 
   // Skin diseases → MEDI18A adult; PAED26C child
-  { icdCode: 'L01.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L02.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L03.1', gdrgCodes: ['MEDI31A', 'PAED39C', 'MEDI18A', 'PAED26C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'L03.2', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'L03.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
-  { icdCode: 'L20.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L25.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L40.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L70.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L50.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'L29.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B35.4', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B35.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B35.3', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B36.0', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B86', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B85.2', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B37.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B02.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'L01.0', gdrgCodes: ['PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED39C', notes: 'Verified: Annex C lists L01 impetigo under paediatric PAED39; no adult MEDI31 listing.', status: 'verified' },
+  { icdCode: 'L02.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: skin abscess L02.9 is not explicitly listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'L03.1', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: L03 cellulitis is explicitly listed under adult MEDI31 and paediatric PAED39.', status: 'verified' },
+  { icdCode: 'L03.2', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: L03 cellulitis is explicitly listed under adult MEDI31 and paediatric PAED39.', status: 'verified' },
+  { icdCode: 'L03.9', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: L03 cellulitis is explicitly listed under adult MEDI31 and paediatric PAED39.', status: 'verified' },
+  { icdCode: 'L20.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: atopic dermatitis L20.9 is not the exact severe eczema code L30.9 listed under MEDI18/PAED26.', status: 'provisional' },
+  { icdCode: 'L25.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: unspecified contact dermatitis L25.9 is not the exact allergic skin condition L23.9 listed under PAED26.', status: 'provisional' },
+  { icdCode: 'L40.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: psoriasis L40.9 is not listed in the reviewed skin or localised-infection groups.', status: 'provisional' },
+  { icdCode: 'L70.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: acne L70.0 is not listed in the reviewed skin or localised-infection groups.', status: 'provisional' },
+  { icdCode: 'L50.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: urticaria L50.9 is not listed in the reviewed skin or localised-infection groups.', status: 'provisional' },
+  { icdCode: 'L29.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: pruritus L29.9 has no explicit link in the reviewed skin or localised-infection groups.', status: 'provisional' },
+  { icdCode: 'B35.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: dermatophytosis B35.4 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B35.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: tinea capitis B35.0 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B35.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: tinea pedis B35.3 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B36.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: pityriasis versicolor B36.0 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B86', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: scabies B86 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B85.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: pediculosis B85.2 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B37.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: unspecified candidiasis B37.9 is not listed in the reviewed MEDI18, MEDI31, PAED26 or PAED39 entries.', status: 'provisional' },
+  { icdCode: 'B02.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C lists B02 herpes zoster under adult MEDI31 and paediatric PAED39.', status: 'verified' },
   { icdCode: 'B02.3', gdrgCodes: ['OPHT06A', 'OPHT06C', 'MEDI18A', 'PAED26C'], isPrimaryGdrg: 'OPHT06A' },
-  { icdCode: 'B00.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'B00.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C lists B00 herpes simplex infections under adult MEDI31 and paediatric PAED39.', status: 'verified' },
   { icdCode: 'B07', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'B08.1', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'A46', gdrgCodes: ['MEDI31A', 'PAED39C'], isPrimaryGdrg: 'MEDI31A' },
@@ -507,18 +509,18 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'E70.3', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC05A', 'OPDC05C'], isPrimaryGdrg: 'OPDC05A' },
 
   // Ulcer → MEDI35A adult; PAED43C child
-  { icdCode: 'L89.9', gdrgCodes: ['MEDI35A', 'PAED43C'], isPrimaryGdrg: 'MEDI35A' },
-  { icdCode: 'L97', gdrgCodes: ['MEDI35A', 'PAED43C', 'OPDC06A'], isPrimaryGdrg: 'MEDI35A' },
+  { icdCode: 'L89.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: pressure ulcer L89.9 is not the chronic skin ulcer code L98.4 listed under MEDI35.', status: 'provisional' },
+  { icdCode: 'L97', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: lower-limb ulcer L97 is not the exact L98.4 chronic skin ulcer code listed under MEDI35.', status: 'provisional' },
 
   // Kidney diseases → MEDI19A (without RF) or MEDI20A (with RF); PAED27C/28C
-  { icdCode: 'N00.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A' },
-  { icdCode: 'N18.1', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N18.2', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'N18.3', gdrgCodes: ['MEDI20A', 'PAED28C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI20A' },
-  { icdCode: 'N18.4', gdrgCodes: ['MEDI20A', 'PAED28C'], isPrimaryGdrg: 'MEDI20A' },
-  { icdCode: 'N18.5', gdrgCodes: ['MEDI21A', 'PAED29C'], isPrimaryGdrg: 'MEDI21A', notes: 'ESRD with dialysis' },
-  { icdCode: 'N17.9', gdrgCodes: ['MEDI20A', 'PAED28C'], isPrimaryGdrg: 'MEDI20A' },
-  { icdCode: 'N04.9', gdrgCodes: ['MEDI19A', 'PAED27C'], isPrimaryGdrg: 'MEDI19A' },
+  { icdCode: 'N00.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified: Annex C lists N00 acute nephritic syndrome under adult MEDI19 and paediatric PAED27.' },
+  { icdCode: 'N18.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.1 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.2', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.2 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.3 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.4', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.4 is not listed in the reviewed adult MEDI19/20/21 or paediatric PAED27/28/29 entries. Keep general OPD fallbacks only.' },
+  { icdCode: 'N18.5', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: N18.5 chronic kidney disease stage 5 is not itself proof of dialysis and is not listed as an exact diagnosis in MEDI19/20/21 or PAED27/28/29. Do not infer a dialysis G-DRG from CKD stage alone; retain OPD fallbacks only.' },
+  { icdCode: 'N17.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: adult acute renal failure tariffs split MEDI20 without dialysis and MEDI21 with dialysis; paediatric PAED29 is specifically with dialysis. N17.9 alone does not establish dialysis status, so retain general OPD fallbacks only pending the documented care pathway.' },
+  { icdCode: 'N04.9', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI19A', status: 'verified', notes: 'Verified: Annex C lists N04 nephrotic syndrome under adult MEDI19 and paediatric PAED27.' },
 
   // ══════════════════════════════════════════════════════════════
   // SECTION 6: OBSTETRICS & GYNAECOLOGY
@@ -582,7 +584,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'A60.9', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'A56.0', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'A59.0', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'B37.3', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'B37.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: vulvovaginal candidiasis B37.3 is not explicitly identified in the reviewed Annex C localised-infection entries; do not infer STD grouping.', status: 'provisional' },
   { icdCode: 'N34.2', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R36', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'N89.8', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A', notes: 'Other noninflammatory vaginal disorder; no exact Annex C inpatient OBGY mapping confirmed.', status: 'provisional' },
@@ -664,21 +666,21 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   // ══════════════════════════════════════════════════════════════
 
   // Thyroid diseases → MEDI01A adult; PAED01C child; surgery ASUR01A
-  { icdCode: 'E03.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'E03.1', gdrgCodes: ['MEDI01A', 'PAED01C'], isPrimaryGdrg: 'PAED01C' },
-  { icdCode: 'E05.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'E05.0', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'E03.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified: Annex C explicitly lists E03.9 hypothyroidism under both adult MEDI01 and paediatric PAED01.' },
+  { icdCode: 'E03.1', gdrgCodes: ['PAED01C'], isPrimaryGdrg: 'PAED01C', status: 'verified', notes: 'Verified paediatric link only: Annex C PAED01 explicitly lists E03.1 congenital hypothyroidism. Adult MEDI01 lists E03.9, not E03.1; no adult link is inferred.' },
+  { icdCode: 'E05.9', gdrgCodes: ['MEDI01A', 'PAED01C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified: Annex C explicitly lists E05.9 thyrotoxicosis under both adult MEDI01 and paediatric PAED01.' },
+  { icdCode: 'E05.0', gdrgCodes: ['MEDI01A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI01A', status: 'verified', notes: 'Verified adult link only: adult MEDI01 lists E05 thyrotoxicosis/hyperthyroidism. PAED01 lists E05.9 specifically, not E05.0; no paediatric link is inferred.' },
   
 
   // Pulmonary embolism → MEDI34A adult; PAED42C child
   { icdCode: 'I26.9', gdrgCodes: ['MEDI34A', 'PAED42C'], isPrimaryGdrg: 'MEDI34A' },
 
-  // Paralytic conditions → MEDI11A; PAED19C
-  { icdCode: 'G82.2', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
-  { icdCode: 'G82.5', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
+  // Annex C explicitly lists G82.2 and G82.5 under MEDI11 and PAED19.
+  { icdCode: 'G82.2', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified: Annex C lists G82.2 under adult MEDI11 and paediatric PAED19.', status: 'verified' },
+  { icdCode: 'G82.5', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified: Annex C lists G82.5 under adult MEDI11 and paediatric PAED19.', status: 'verified' },
 
-  // Non-traumatic coma → MEDI10A; PAED18C
-  { icdCode: 'R55', gdrgCodes: ['MEDI13A', 'PAED21C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  // Syncope is explicitly listed in adult MEDI13 and paediatric PAED21.
+  { icdCode: 'R55', gdrgCodes: ['MEDI13A', 'PAED21C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI13A', notes: 'Verified: Annex C lists R55 syncope and collapse under adult MEDI13 and paediatric PAED21.', status: 'verified' },
 
   // Shock → MEDI27A; PAED35C
   { icdCode: 'E86', gdrgCodes: ['MEDI27A', 'PAED35C'], isPrimaryGdrg: 'MEDI27A' },
@@ -702,14 +704,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K80.2', gdrgCodes: ['ASUR17A'], isPrimaryGdrg: 'ASUR17A' },
 
   // Pancreatitis → ASUR18A adult; PSUR surgical child; MEDI for medical Mx
-  { icdCode: 'K85.9', gdrgCodes: ['ASUR18A', 'MEDI26A', 'PAED34C'], isPrimaryGdrg: 'MEDI26A' },
-  { icdCode: 'K86.1', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K85.9', gdrgCodes: ['ASUR18A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: the manual section 3.6 adds chronic pancreatitis, not acute K85 pancreatitis, to MEDI26. Retain ASUR18A only as a procedure-dependent surgical candidate; diagnosis alone must not select a surgical tariff.' },
+  { icdCode: 'K86.1', gdrgCodes: ['MEDI26A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', status: 'verified', notes: 'Verified adult link only: NHIA Tariffs Operation Manual v2022 section 3.6 adds chronic pancreatitis to adult MEDI26. No paediatric chronic-pancreatitis addition is stated.' },
 
   // GI bleeding → MEDI25A; PAED33C
   // K64.9 is seeded as haemorrhoids in diagnoses.json; do not also map it as GI bleeding.
-  { icdCode: 'K25.9', gdrgCodes: ['MEDI25A', 'PAED33C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K26.9', gdrgCodes: ['MEDI25A', 'PAED33C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K27.9', gdrgCodes: ['MEDI25A', 'PAED33C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K25.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: K25 gastric ulcer is not listed in the reviewed adult MEDI25/MEDI26 or paediatric PAED33/PAED34 entries. Do not broaden the manual K27 peptic-ulcer entry to K25 without NHIA confirmation.' },
+  { icdCode: 'K26.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', status: 'provisional', notes: 'Provisional: K26 duodenal ulcer is not listed in the reviewed adult MEDI25/MEDI26 or paediatric PAED33/PAED34 entries. Do not broaden the manual K27 peptic-ulcer entry to K26 without NHIA confirmation.' },
+  { icdCode: 'K27.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', status: 'verified', notes: 'Verified: Annex C explicitly lists K27 peptic ulcer under adult MEDI26 and paediatric PAED34.' },
 
   // Non-specific abdominal → MEDI26A; PAED34C
   { icdCode: 'R10.1', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
@@ -753,7 +755,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'R05', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'R31', gdrgCodes: ['MEDI19A', 'PAED27C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'K59.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'R42', gdrgCodes: ['MEDI13A', 'PAED21C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'R42', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: Annex C lists R42 as an indication for the ENTH21 vestibulometry procedure, not as a diagnosis-only MEDI13/PAED21 grouping. Keep OPD fallback only; the procedure-origin tariff requires the completed investigation/procedure.', status: 'provisional' },
   { icdCode: 'Z00.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'Z23', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'Z20.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
@@ -799,7 +801,7 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   
   // Multiple sclerosis / GBS / Myasthenia
   { icdCode: 'G35', gdrgCodes: ['MEDI11A', 'OPDC06A'], isPrimaryGdrg: 'MEDI11A' },
-  { icdCode: 'G61.0', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A' },
+  { icdCode: 'G61.0', gdrgCodes: ['MEDI11A', 'PAED19C'], isPrimaryGdrg: 'MEDI11A', notes: 'Verified: Annex C lists G61.0 Guillain-Barre syndrome under adult MEDI11 and paediatric PAED19.', status: 'verified' },
   { icdCode: 'G70.0', gdrgCodes: ['MEDI11A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'G51.0', gdrgCodes: ['MEDI31A', 'OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
   { icdCode: 'G50.0', gdrgCodes: ['OPDC06A'], isPrimaryGdrg: 'OPDC06A' },
@@ -810,9 +812,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K56.6', gdrgCodes: ['ASUR10A', 'PSUR11C'], isPrimaryGdrg: 'ASUR10A' },
 
   // IBD / IBS / colitis → MEDI26A
-  { icdCode: 'K51.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K50.9', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
-  { icdCode: 'K58', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A' },
+  { icdCode: 'K51.9', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', status: 'verified', notes: 'Verified adult link only: Annex C explicitly lists K51 ulcerative colitis under adult MEDI25. PAED33 does not list K51; no paediatric link is inferred.' },
+  { icdCode: 'K50.9', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', status: 'verified', notes: 'Verified adult link only: Annex C explicitly lists K50 Crohn disease under adult MEDI25. PAED33 does not list K50; no paediatric link is inferred.' },
+  { icdCode: 'K58', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', status: 'verified', notes: 'Verified adult link only: Annex C explicitly lists K58 irritable bowel syndrome under adult MEDI25. PAED33 does not list K58; no paediatric link is inferred.' },
   // Non-infective gastroenteritis/colitis (K52) is listed under MEDI26; no paediatric K52 link is listed in Annex C.
   { icdCode: 'K52.9', gdrgCodes: ['MEDI26A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified adult link: Annex C lists K52 (other non-infective gastroenteritis and colitis) under MEDI26. K52 is not listed in PAED34, so no paediatric link is seeded.', status: 'verified' },
 
@@ -844,9 +846,9 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'J93.1', gdrgCodes: ['ASUR03A', 'PSUR34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'ASUR03A', notes: 'Verified at the J93 pneumothorax group level: Annex C lists J93.9 under ASUR03 thoracostomy/chest tube and PSUR34 for children; these surgical tariffs require the completed procedure.', status: 'verified' },
   { icdCode: 'J96.9', gdrgCodes: ['MEDI22A', 'PAED30C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI22A', notes: 'Respiratory group provisional; severity/pleural procedures may change group. Validate Annex C.', status: 'provisional' },
   { icdCode: 'K21.9', gdrgCodes: ['PSUR14C'], isPrimaryGdrg: 'PSUR14C', notes: 'Verified against NHIA Tariffs Operation Manual v22 Annex C: K21.9 (gastro-oesophageal reflux) is listed under PSUR14 paediatric thoracotomy and oesophageal surgery. Resolver requires a completed procedure before selecting this surgical tariff; no adult link is listed.', status: 'verified' },
-  { icdCode: 'K21.0', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
-  { icdCode: 'K29.0', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
-  { icdCode: 'K29.5', gdrgCodes: ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'GI grouping; v22 lists dyspepsia under MEDI26. Exact Annex C mapping pending.', status: 'provisional' },
+  { icdCode: 'K21.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: K21.0 reflux oesophagitis is not listed as a diagnosis under MEDI26/PAED34. K21.9 appears only as a procedure indication under paediatric PSUR14; it does not establish an adult medical or paediatric diagnosis-only link.', status: 'provisional' },
+  { icdCode: 'K29.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: K29 gastritis is not an exact diagnosis listed under adult MEDI26 or paediatric PAED34. Do not treat gastritis as interchangeable with the manual-listed dyspepsia diagnosis K30.', status: 'provisional' },
+  { icdCode: 'K29.5', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: K29 gastritis is not an exact diagnosis listed under adult MEDI26 or paediatric PAED34. Do not treat gastritis as interchangeable with the manual-listed dyspepsia diagnosis K30.', status: 'provisional' },
   { icdCode: 'Z86.1', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'History/status code; OPD fallback only, not automatically principal inpatient diagnosis.', status: 'provisional' },
   { icdCode: 'A04.7', gdrgCodes: ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI23A', notes: 'Verified: Annex C lists A04.7 under MEDI23 and PAED31 (diarrhoea/vomiting).', status: 'verified' },
   { icdCode: 'A05.9', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
@@ -858,14 +860,14 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'B57', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'B59', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
   { icdCode: 'B60', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Communicable umbrella provisional; named/systemic infection may map to different family.', status: 'provisional' },
-  { icdCode: 'D64.9', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Provisional anaemia grouping; validate Annex C.', status: 'provisional' },
-  { icdCode: 'D63.8', gdrgCodes: ['MEDI06A', 'PAED06C'], isPrimaryGdrg: 'MEDI06A', notes: 'Provisional anaemia grouping; validate Annex C.', status: 'provisional' },
+  { icdCode: 'D64.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: D64.9 unspecified anaemia is not listed in the reviewed adult MEDI06 or paediatric PAED06 entries. Retain general OPD fallbacks only pending NHIA clarification.', status: 'provisional' },
+  { icdCode: 'D63.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: D63.8 anaemia in other chronic diseases is not listed in the reviewed adult MEDI06 or paediatric PAED06 entries. Retain general OPD fallbacks only pending NHIA clarification.', status: 'provisional' },
   { icdCode: 'E16.2', gdrgCodes: ['MEDI02A', 'PAED02C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI02A', notes: 'Provisional metabolic grouping; validate Annex C.', status: 'provisional' },
   { icdCode: 'E78.5', gdrgCodes: ['MEDI04A', 'PAED04C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI04A', notes: 'Provisional metabolic umbrella; validate Annex C.', status: 'provisional' },
   { icdCode: 'E88.9', gdrgCodes: ['PAED07C'], isPrimaryGdrg: 'PAED07C', notes: 'Verified paediatric link: Annex C lists E88.9 (metabolic diseases) under PAED07 other neonatal diseases. No adult MEDI04 link added.', status: 'verified' },
   { icdCode: 'I49.9', gdrgCodes: ['MEDI07A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI07A', notes: 'Verified adult link: Annex C lists I49 (other cardiac arrhythmias) under MEDI07. No paediatric I49 link added.', status: 'verified' },
-  { icdCode: 'I47.9', gdrgCodes: ['MEDI07A', 'PAED15C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI07A', notes: 'Cardiac provisional; hypertension/stroke/arrhythmia/acute cardiac conditions require specific group.', status: 'provisional' },
-  { icdCode: 'I95.9', gdrgCodes: ['MEDI07A', 'PAED15C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI07A', notes: 'Cardiac provisional; hypertension/stroke/arrhythmia/acute cardiac conditions require specific group.', status: 'provisional' },
+  { icdCode: 'I47.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: I47.9 is not listed in the reviewed adult MEDI07 or paediatric PAED15 heart-disease entries; retain general OPD fallback only pending exact NHIA evidence.', status: 'provisional' },
+  { icdCode: 'I95.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: I95.9 is not listed in the reviewed adult MEDI07 or paediatric PAED15 heart-disease entries; retain general OPD fallback only pending exact NHIA evidence.', status: 'provisional' },
   { icdCode: 'J11.1', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Respiratory/allergy umbrella provisional; validate Annex C.', status: 'provisional' },
   { icdCode: 'J22', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Respiratory/allergy umbrella provisional; validate Annex C.', status: 'provisional' },
   { icdCode: 'J30.4', gdrgCodes: ['MEDI31A', 'PAED39C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Respiratory/allergy umbrella provisional; validate Annex C.', status: 'provisional' },
@@ -875,8 +877,8 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'K30', gdrgCodes: ['MEDI26A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI26A', notes: 'Verified adult link: Annex C explicitly lists K30 (dyspepsia) under MEDI26. No paediatric K30 link added.', status: 'verified' },
   { icdCode: 'K62.5', gdrgCodes: ['MEDI25A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI25A', notes: 'Verified adult link: Annex C includes K62 (other diseases of anus and rectum) under MEDI25 gastrointestinal tract bleeding.', status: 'verified' },
   { icdCode: 'K70.1', gdrgCodes: ['MEDI24A', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Verified adult link: Annex C lists K70 (alcoholic liver disease) under MEDI24. K70 is not listed in PAED32.', status: 'verified' },
-  { icdCode: 'K76.8', gdrgCodes: ['MEDI24A', 'PAED32C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI24A', notes: 'Liver disease family; validate Annex C.', status: 'provisional' },
-  { icdCode: 'L23.9', gdrgCodes: ['MEDI31A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI31A', notes: 'Verified: Annex C lists L23.9 under MEDI31 (adult localised infections) and PAED26 (paediatric skin/subcutaneous diseases).', status: 'verified' },
+  { icdCode: 'K76.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: K76.8 other specified liver diseases is not listed in the reviewed adult MEDI24 or paediatric PAED32 diagnosis entries. Do not infer a general liver-disease G-DRG from an unlisted K76 subcode.', status: 'provisional' },
+  { icdCode: 'L23.9', gdrgCodes: ['PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'PAED26C', notes: 'Verified: Annex C lists L23.9 under paediatric PAED26; the adult MEDI31 entry does not list L23.9.', status: 'verified' },
   { icdCode: 'L30.9', gdrgCodes: ['MEDI18A', 'PAED26C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI18A', notes: 'Verified: Annex C lists L30.9 under MEDI18 and PAED26 (skin/subcutaneous diseases).', status: 'verified' },
   { icdCode: 'M25.5', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38 severe/systemic infections; not ORTH24.', status: 'verified' },
   { icdCode: 'M25.6', gdrgCodes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'MEDI30A', notes: 'Verified: Annex C lists M25 (other joint disorders) under MEDI30 and PAED38; not ORTH24.', status: 'verified' },
