@@ -217,3 +217,739 @@ These are materially different formats. The public v8.6 document is dated 2018, 
 Sources:
 - NHIA, *Standardized e-claims interface for health providers' Hospital Information Systems, XML Methodology v8.6*, document history and file structure (2018-08-25): https://nhis.gov.gh/files/NHIA%20Standardized%20e-claims%20interface%28XML%29%20v8.6.pdf.
 - Facility sample: `all(2).xml` in the project Library.
+
+
+## Annex C verification pass — 7 December 2026
+
+The current seed contained 101 provisional diagnosis records. One was checked against the official NHIA Tariffs Operation Manual v22, Annex C, Adult Medicine:
+
+- **A64 — Unspecified sexually transmitted disease → MEDI31A (Localised Infections, adult medicine).** Annex C explicitly includes A64 in the MEDI31 group. The corresponding paediatric PAED39 list does not include A64, so no paediatric inpatient mapping was added. The record is now marked verified; the standard OPD fallback links remain in place.
+
+This reduces the provisional queue from **101 to 100**. No other provisional mapping was promoted in this pass without an exact Annex C diagnosis/indication match. In particular, a nearby or clinically related code is not treated as proof for an unspecified or different ICD-10 code.
+
+Source: NHIA, *Tariffs Operation Manual 2022*, Annex C, Adult Medicine, page 111 (printed page; PDF text lines 5506–5541), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Annex C verification pass — provisional code review batch 2 (7 December 2026)
+
+This pass reviewed selected provisional communicable/respiratory, genitourinary, and obstetrics/gynaecology candidates against the corresponding exact-code rows in Annex C. The purpose was to prevent broad ICD-family similarity from becoming an automatic inpatient mapping.
+
+### Adult and paediatric localised-infection rows
+
+The MEDI31 and PAED39 tables explicitly list codes including L03, N39.0, B01, B00, B02, J40, J20, J41, J01, J32, J18.9, J98, J32.9, H66.9, J02.9, J98.8 and L01. The adult MEDI31 table additionally lists L23.9 and A64. These rows do not establish a match for a different, nearby code.
+
+The following provisional candidates were checked against those rows and were **not promoted**: A20.9, A21.9, A22.9, A23.9, A38, A05.9, A16.9, A17.9, A49.9, B06.9, B27.9, B34.9, B55.9, B57, B59, B60, J11.1, J22, J30, J30.4, N30.9 and N39.9. In particular:
+- A20.3 is listed elsewhere in the adult/paediatric systemic-infection tables; that does not verify A20.9.
+- N39.0 is listed for urinary tract infection; that does not verify N39.9 or N30.9.
+- J40/J20/J41/J01/J32/J18.9/J98/J02.9 are the listed respiratory codes in these rows; they do not establish J11.1, J22, J30 or J30.4.
+
+### Obstetrics and gynaecology rows
+
+The OBGY09 expectant-management/medical-treatment row lists specific codes including N73.9, N72, N70, O21, O12, O13, R10.2, N95.1, O26.9, O20.0, O22.8, O86.1, O24.9, O25, O30.9, O74.9, O85, O88.8, O89 and O92.7. OBGY12 lists N75.9, N89.9, N90.9, O71.9, O87.8 and O92.7. OBGY09 was explicitly modified to include only specific pregnancy complications.
+
+The following provisional candidates were checked against the relevant OBGY09/OBGY12 indications and **not promoted**: N94.9, N83.2, N94.6, O20.9, O98.6, O46.9, O42.9, O86.0, O99.0, N89.8, N76.0, N76.1, N91.2, N95.0, N95.2, N94.3, N83.5, N96, O11, O41.0, O36.5, O47.9, O70.9, O91.2, O92.2, O99.2, O99.4 and O98.4. Examples of distinctions retained:
+- O20.0 is listed; O20.9 is not thereby verified.
+- O86.1 is listed; O86.0 is not thereby verified.
+- N89.9 is listed under OBGY12; N89.8 is not thereby verified.
+- O92.7 is listed; O92.2 is not thereby verified.
+- N95.1 is listed under OBGY09 and is already a verified mapping; that does not verify N95.0 or N95.2.
+
+### Outcome
+
+No mapping was promoted in this batch. The provisional mapping queue remains **100 unique ICD-10 codes**. This is an evidence-based hold, not a statement that these diagnoses are excluded from NHIS coverage. Any mapping should be added only when the exact diagnosis/indication and applicable age, specialty and procedure conditions are supported by the tariff documentation. Surgical G-DRGs remain dependent on the corresponding completed procedure.
+
+### Tariff-version caveat
+
+The NHIA downloads portal currently lists the Tariffs Operation Manual v22 alongside separate provider tariff schedules. NHIA also announced training on revised service tariffs in November 2025. The v22 Annex C remains the source used for the diagnosis-to-group cross-check in this pass; tariff amounts and any later grouping changes must be checked against the applicable current facility tariff schedule and NHIA instructions before billing changes are made.
+
+Sources:
+- NHIA, Tariffs Operation Manual v22, Annex C, Adult Medicine (MEDI31), printed pages 110–111; Paediatrics (PAED39), printed page 137; Obstetrics and Gynaecology (OBGY09/OBGY12), printed pages 114–115: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA Downloads portal: https://www.nhis.gov.gh/downloads.
+- NHIA, “NHIA Begins Training on Revised Tariffs and DRG Application”, 21 November 2025: https://www.nhis.gov.gh/News/nhia-begins-training-on-revised-tariffs-and-drg-application--6010.
+
+
+## Annex C verification pass — provisional code review batch 3 (7 December 2026)
+
+This pass checked a further selected group of haematology, endocrine, cardiac, gastrointestinal, neonatal, ophthalmic, musculoskeletal/trauma, symptom and family-planning candidates against the relevant Annex C rows. No automatic diagnosis-to-inpatient mapping was promoted in this pass.
+
+### Exact-code findings and hold decisions
+
+- **Anaemia:** D64.9 and D63.8 were not promoted. MEDI06 lists D50.9, D50–D59 families and the named subcodes D51.9/D58.9; PAED06 lists D50.9, D50, D51, D52, D53 and D55, with continuation entries for D56–D59. The manual's listed anaemia codes do not establish D64.9 or D63.8 as exact matches.
+- **Cardiac rhythm:** I49 is listed under MEDI07 as other cardiac arrhythmias. I47.9 is a different ICD family and was not promoted on that basis.
+- **Gastrointestinal:** K27 (peptic ulcer) appears under the non-specific abdominal grouping; it does not establish K29.0 or K29.5 (gastritis) as exact matches. No K29 candidate was promoted.
+- **Neonatal:** PAED13 lists P22.0, P28.1 and P22. P28.9 is not an exact listed code and was not promoted. P70.4 was also not identified as an exact Annex C match in the neonatal rows reviewed.
+- **Musculoskeletal and soft tissue:** Annex C includes M79 as an indication for soft-tissue lumps under an excision/biopsy procedure group. That does not make M79.9 an automatic diagnosis-only surgical mapping: the documented lump and completed procedure must support the relevant procedure-origin G-DRG. M54.9 and S13.4/S16 were not identified as exact codes in the rows reviewed.
+- **Injury:** T14 appears as a broad injury indication in several surgical/procedure rows, and T14.3 is separately listed for sprain/strain. This does not justify assigning all T14 subcodes, including T14.9, to those surgical G-DRGs. The procedure-origin and completed-procedure requirement remains in force.
+- **Other reviewed candidates:** H33.2, E16.2, E78.0, E78.5, K11.7, K12.1, K76.8, R03.0, R09.8, R12, R23.8, R25, R32, R63.4, R63.5, Z30.0, Z30.4 and Z32.0 were not promoted from the Annex C rows checked. Family-planning ZOOM codes are service/procedure groupings; their existence does not establish a diagnosis-only mapping for these Z codes.
+
+The above are mapping-verification decisions only. They do not mean that a condition is excluded from the NHIS benefit package or that no claim can be made where a qualifying service/procedure is performed. No code was promoted solely because it shared a broad ICD family with a listed indication.
+
+### Provisional queue
+
+The source mapping file still contains **100 unique provisional ICD-10 entries**. This batch did not change that count. The seed continues to exclude provisional mappings from automatic claim resolution.
+
+### Repository tariff-data provenance check — 7 December 2026
+
+The current repository file `backend/src/data/gdrgTariffs.json` declares:
+- Source label: **August 2026 NHIS Service Tariffs — Private Primary Hospital (Level C), Catering Exclusive**.
+- Effective date: **2026-08-01**.
+- **444** G-DRG tariff records across 12 MDC prefixes.
+- **0 duplicate G-DRG codes**.
+
+This corrects any earlier description of the repository tariff data as merely the 2022 schedule. The NHIA public Downloads page currently exposes the Tariffs Operation Manual v22 and the Private Primary Care (Catering Exclusive) PDF, whose cover and introduction identify it as the 2022 Version 2.0 schedule effective 1 October 2022. NHIA's public announcement confirms a 50% service-tariff increase effective August 2026, but that announcement alone does not publish the full facility-specific 444-row schedule or validate every local amount.
+
+Therefore, retain the repository's August 2026 dataset as the current configured data source; do not overwrite it with the public 2022 PDF, apply a blanket 50% calculation, or infer unlisted tariff values. The facility should retain the approved August 2026 Level C catering-exclusive schedule/notification as the source-of-truth evidence for future amount reconciliation. Diagnosis grouping review continues to use Annex C v22 unless NHIA issues a replacement grouping manual.
+
+Sources:
+- NHIA Tariffs Operation Manual v22, Annex C, Adult Medicine (MEDI06–MEDI31), Paediatrics (PAED06/PAED13), Orthopaedics and other procedure groupings: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA Downloads page and Private Primary Care (Catering Exclusive) tariff booklet (2022 Version 2.0, effective 1 October 2022): https://nhis.gov.gh/downloads.
+- NHIA, “NHIA Starts Partial Implementation of Revised Service Tariffs”, 15 August 2026: https://www.nhis.gov.gh/News/nhia-starts-partial-implementation-of-revised-service-tariffs-6434.
+- Repository source data: `backend/src/data/gdrgTariffs.json` (metadata and structural count checked on 7 December 2026).
+
+
+## Annex C verification pass — provisional code review batch 4 (7 December 2026)
+
+This pass checked the 15 provisional diagnosis records not yet explicitly discussed in the preceding three provisional-review notes. The exact ICD-10 strings were checked against the relevant diagnosis/indication entries in NHIA Tariffs Operation Manual v22, Annex C. No exact Annex C match was established for these candidates, so **none was promoted** and no diagnosis-to-G-DRG links were changed.
+
+### Exact-code hold decisions
+
+- **Cardiovascular:** I95.9 (hypotension, unspecified) was not found as an exact Annex C indication in the reviewed cardiovascular rows. It is not interchangeable with I49 (other cardiac arrhythmias), which is already a separately verified code.
+- **Obstetrics:** O23.9 (genitourinary tract infection in pregnancy) and O99.8 (other specified diseases/conditions complicating pregnancy) were not found as exact listed indications in the OBGY medical-management rows checked. The specific OBGY09 pregnancy-complication list must not be expanded to every O-code in the same chapter.
+- **Metabolic/symptom:** R73.0 (abnormal glucose tolerance test) was not found as an exact Annex C indication. It remains a documentation/OPD candidate and must not be converted into a diabetes inpatient grouping without a supported diagnosis.
+- **Gastrointestinal infection:** A04.8 (other specified bacterial intestinal infections) was not found as an exact listed indication. A04.7, which has its own verified diarrhoea/vomiting grouping, does not establish A04.8.
+- **Parasitic/helminthic diagnoses:** B68.9, B69.9, B78.9, B80, B81.4, B81.8, B82.0 and B82.9 were not found as exact Annex C indications in the reviewed infectious/helminthic rows. B83.9 is a separately verified code under MEDI26/PAED34; it does not validate these other ICD-10 codes.
+- **Other infectious-agent code:** B98.0 was not found as an exact Annex C indication. A causative-agent code should not inherit an inpatient grouping solely because a related underlying infection may be listed.
+- **Gastrointestinal:** K29.6 (other gastritis) was not found as an exact Annex C indication in the rows checked. The K27 peptic-ulcer entries and MEDI26 dyspepsia grouping do not establish K29.6.
+
+### Outcome and safeguards
+
+- The 15 records remain `status: 'provisional'`; the existing seeder continues to exclude their unverified clinical/inpatient links from automatic claim resolution.
+- No tariff amounts, mapping arrays, or resolver rules were changed.
+- A missing exact Annex C text match is a reason to withhold an automatic inpatient mapping, not a declaration that the clinical service is excluded from NHIS benefits. A claim may still be supported by a different verified diagnosis, an eligible OPD attendance, or a completed qualifying procedure.
+- The remaining provisional queue is **100 unique ICD-10 entries**. The next major verification task is the separate reconciliation of the 496 legacy mapping records that predate the provisional queue; their existing seed eligibility must not be mistaken for completed Annex C validation.
+
+Source: NHIA, *Tariffs Operation Manual 2022*, Annex C, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Legacy mapping correction — batch 1 (7 December 2026)
+
+A first exact-code reconciliation of existing non-provisional mappings identified three legacy links that did not match the NHIA Tariffs Operation Manual v22, Annex C. The seed mappings have been corrected and regression tests added:
+
+| ICD-10 | Previous mapping | Correct Annex C mapping | Basis |
+|---|---|---|---|
+| A80.9 — Polio | MEDI12A / PAED20C | MEDI11A / PAED19C | Adult and paediatric Annex C rows list A80.9 under Paralytic Conditions |
+| A17.0 — TB meningitis | MEDI30A / PAED38C | MEDI10A / PAED18C | Adult and paediatric Annex C rows list A17.0 under Non-Traumatic Coma |
+| A33 — Neonatal tetanus | PAED07C | PAED14C | Annex C lists A33 under PAED14 Neonatal Septicaemia / Severe neonatal infections |
+
+The existing OPD fallbacks on A80.9 are retained. No adult mapping was added for A33: the exact Annex C indication is neonatal tetanus under the paediatric neonatal infection group. The corrections change diagnosis-to-G-DRG links only; tariff amounts, procedure mappings and resolver behaviour are unchanged.
+
+Regression tests assert the exact G-DRG arrays, primary G-DRG and presence of each linked code in the facility tariff dataset.
+
+Sources:
+- NHIA Tariffs Operation Manual v22, Annex C, Adult Medicine, printed pages 105–106: MEDI10 and MEDI11, including A17.0 and A80.9 (official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf).
+- NHIA Tariffs Operation Manual v22, Annex C, Paediatrics, printed page 133: PAED14, PAED18 and PAED19, including A33, A17.0 and A80.9 (same official PDF).
+
+
+## Legacy mapping correction — batch 2: Shigellosis age-specific grouping (7 December 2026)
+
+The adult MEDI23 diarrhoea/vomiting Annex C row lists the A03 Shigellosis family. The paediatric PAED31 row lists A03.9 specifically, rather than the entire A03 family. The legacy mappings for A03.0, A03.1, A03.2, A03.3 and A03.8 incorrectly inherited PAED31C. Those five records now retain adult MEDI23A only; A03.9 remains linked to MEDI23A and PAED31C. OPD fallback behaviour is unchanged.
+
+This correction does not infer that unlisted paediatric subcodes inherit a family-level code. No tariff amounts, procedure mappings or resolver rules were changed. Regression coverage asserts adult-only links for the five subcodes and preserves the explicit A03.9 paediatric link.
+
+Source: NHIA, Tariffs Operation Manual v2022, Annex C, Adult Medicine MEDI23 and Paediatrics PAED31, official PDF: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf (adult MEDI23, printed page 108; paediatric PAED31, printed page 135).
+
+
+## Legacy mapping correction — malaria ICD specificity (7 December 2026)
+
+The malaria mappings were reconciled against the exact ICD-10 subcodes and NHIA Tariffs Operation Manual v22 Annex C. The previous legacy links incorrectly treated B50.8, B51.9 and B52.9 as if they were the B54 malaria indication. They now remain provisional with general OPD fallbacks only; no inpatient malaria group is seeded automatically for these codes until NHIA confirms the applicable grouping.
+
+### Exact mapping outcomes
+
+| ICD-10 | Corrected mapping | Reason |
+|---|---|---|
+| B54 — Unspecified malaria | MEDI28A / PAED36C plus OPD fallbacks | Annex C explicitly lists B54 under adult MEDI28 Malaria and paediatric PAED36 Malaria. |
+| B50.0 — Cerebral falciparum malaria | MEDI41A / PAED46C | Annex C explicitly lists B50.0 under the separate adult and paediatric Cerebral Malaria groups. |
+| B50.8 — Other severe/complicated falciparum malaria | OPD fallbacks only; provisional | WHO ICD-10 defines B50.8 as other severe/complicated falciparum malaria. It is not cerebral malaria; MEDI29/PAED37 are specifically Black Water Fever and the manual restricts that grouping to inpatient management of Black Water Fever only. Do not substitute MEDI28/PAED36 or blackwater fever automatically. |
+| B51.9 — Vivax malaria without complication | OPD fallbacks only; provisional | The reviewed Annex C malaria entry lists B54, not B51.9. |
+| B52.9 — Malariae malaria without complication | OPD fallbacks only; provisional | The reviewed Annex C malaria entry lists B54, not B52.9. |
+
+The diagnosis catalogue label for B50.8 was also corrected: it previously called this code uncomplicated falciparum malaria, contrary to the WHO ICD-10 descriptor. Its diagnosis name and description now identify it as other severe/complicated falciparum malaria. The B50.0 cerebral-malaria mapping remains unchanged and verified.
+
+Regression tests assert the exact B54 and B50.0 groupings, provisional OPD-only seeding for B50.8/B51.9/B52.9, and the corrected B50.8 catalogue description. No tariff amounts, procedure mappings or resolver rules were changed.
+
+Sources:
+- NHIA, Tariffs Operation Manual v2022, introduction section 3.3 (MEDI28/PAED36 malaria, MEDI29/PAED37 blackwater fever and cerebral malaria MEDI41/PAED46) and Annex C, adult medicine and paediatrics: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- WHO ICD-10, B50–B54: B50.0 cerebral complications; B50.8 other severe/complicated falciparum malaria; B51.9 vivax malaria without complication; B52.9 malariae malaria without complication; B54 unspecified malaria: https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=B50.
+
+
+## Legacy mapping correction — batch 4: leprosy, mumps and helminth codes (7 December 2026)
+
+The next exact-code reconciliation identified five legacy records that inherited broad localised-infection mappings without an exact diagnosis-to-G-DRG match in the reviewed Annex C tables. They now remain provisional with general OPD fallbacks only:
+
+| ICD-10 | Diagnosis | Previous links | Updated links | Finding |
+|---|---|---|---|---|
+| A30.9 | Leprosy, unspecified | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | No exact A30.9 diagnosis link identified in Annex C. |
+| B26.9 | Mumps without complication | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | No exact B26.9 diagnosis link identified in Annex C. |
+| B76.9 | Hookworm disease, unspecified | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | No exact B76.9 link identified. MEDI26's generic B83.9 (helminthiasis) and B89 (parasitic diseases) entries do not establish this exact subcode as a mapped indication. |
+| B77.9 | Ascariasis, unspecified | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact B77.9 link identified in Annex C. |
+| B79 | Cysticercosis | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact B79 link identified in Annex C. |
+
+The correction does not declare these conditions clinically ineligible for NHIS benefits. It withholds automatic inpatient grouping until an exact applicable Annex C mapping is verified. The general OPD fallbacks remain available. MEDI26's explicitly listed B83.9 and B89 entries are preserved and are not changed by this batch.
+
+Regression tests assert that all five records remain provisional and seed only the general OPD fallback codes. No tariff amounts, procedure mappings, diagnosis catalogue labels or resolver rules were changed.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, especially Adult Medicine MEDI26 (B83.9 and B89) and MEDI31, and the Paediatrics tables. Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+## Legacy mapping correction — batch 3: helminthic and Buruli-ulcer diagnoses (7 December 2026)
+
+A further exact-code reconciliation identified five legacy diagnosis mappings that had inherited broad localised-infection or ulcer groupings without an exact Annex C diagnosis indication. They now retain general OPD fallbacks only and are marked provisional:
+
+| ICD-10 | Previous links | Updated links | Finding |
+|---|---|---|---|
+| B65.9 — Schistosomiasis | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | Annex C mentions B65.9 only as an indication for ASUR28 genitourinary surgery. That is a procedure indication, not a diagnosis-only MEDI31/PAED39 mapping. |
+| B72 — Dracunculiasis | MEDI31A / PAED39C | OPDC06A / OPDC06C | No exact B72 diagnosis mapping identified in Annex C. |
+| B73 — Onchocerciasis | MEDI31A / PAED39C / OPD fallbacks | OPDC06A / OPDC06C | No exact B73 diagnosis mapping identified in Annex C. |
+| B74.9 — Filariasis, unspecified | MEDI31A / PAED39C | OPDC06A / OPDC06C | B74 appears in specific surgical indication rows; this does not establish a diagnosis-only MEDI31/PAED39 link. |
+| A31.1 — Cutaneous mycobacterial infection (Buruli ulcer) | MEDI35A / PAED43C / OPD fallbacks | OPDC06A / OPDC06C | No exact A31.1 diagnosis mapping identified in Annex C. |
+
+The B65.9 reference to ASUR28 is not discarded as a possible procedure claim: the relevant G-DRG must be selected from a mapped, completed procedure, not auto-selected merely because the diagnosis is present. No procedure mapping or tariff amount was changed.
+
+Regression coverage asserts that all five codes remain provisional and seed only the general OPD fallback links. No other mappings, resolver rules or live data were changed.
+
+Sources:
+- NHIA Tariffs Operation Manual v22, Annex C, ASUR28 Genitourinary surgery, printed page 95: B65.9 Schistosoma Granuloma appears as a procedure indication. Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA Tariffs Operation Manual v22, Annex C, MEDI31/PAED39 localised-infection rows and MEDI35/PAED43 ulcer rows: no exact B65.9, B72, B73, B74.9 or A31.1 diagnosis link identified in the reviewed rows.
+
+## Respiratory mapping correction — pneumonia subcodes and bronchiolitis (7 December 2026)
+
+A code-level review of Annex C corrected the respiratory candidates as follows:
+
+| ICD-10 | Updated diagnosis mapping | Evidence |
+|---|---|---|
+| J18.9 | MEDI31A / PAED39C | Explicitly listed under adult MEDI31 and paediatric PAED39 |
+| J18.1 | OPDC06A / OPDC06C only; provisional | Annex C lists J18.9, not this distinct subcode |
+| J18.0 | OPDC06A / OPDC06C only; provisional | Annex C lists J18.9, not this distinct subcode |
+| J13 | OPDC06A / OPDC06C only; provisional | No exact J13 entry in the reviewed MEDI31/PAED39 rows |
+| J21.9 | PAED30C plus OPD fallbacks; verified | Annex C lists J21 and J21.9 under PAED30 Obstructive Airway Disease <12 years; it is not a MEDI31/PAED39 code |
+
+The previous broad assignment of J21.9 to MEDI31A/PAED39C was incorrect. It is now assigned to PAED30C for paediatric claims only; no adult inpatient link is inferred. The J18.9 grouping is preserved. The provisional pneumonia subcodes remain available through general OPD fallbacks and are not auto-promoted to inpatient groups.
+
+Regression tests cover the three provisional pneumonia subcodes, preserve J18.9, and assert the PAED30C bronchiolitis mapping. No tariff amounts, procedure mappings or resolver rules were changed, and no live database seed was run.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C: Adult Medicine MEDI31 (printed page 110), Paediatrics PAED30 (printed pages 134–135), and PAED39 (printed page 137). Official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+The same exact-code check also removed unsupported inherited localised-infection links from the following respiratory diagnoses. J01.9 remains linked because Annex C lists the J01 acute-sinusitis category; J02.9 remains linked because it is explicitly listed.
+
+| ICD-10 | Updated diagnosis mapping | Finding |
+|---|---|---|
+| J06.9 | OPDC06A / OPDC06C only; provisional | Not explicitly listed in the reviewed MEDI31/PAED39 rows |
+| J00 | OPDC06A / OPDC06C only; provisional | Not explicitly listed in the reviewed MEDI31/PAED39 rows |
+| J02.0 | OPDC06A / OPDC06C only; provisional | Annex C lists J02.9, not J02.0 |
+| J04.0 | OPDC06A / OPDC06C only; provisional | Not explicitly listed in the reviewed MEDI31/PAED39 rows |
+| J01.9 | MEDI31A / PAED39C | Covered by the listed J01 acute-sinusitis category |
+| J02.9 | MEDI31A / PAED39C | Explicitly listed as pharyngitis |
+
+The regression test now checks these exact codes alongside the pneumonia subcodes and bronchiolitis. These provisional records remain eligible for general OPD billing and are not auto-promoted to inpatient groupings.
+
+## Current reconciliation snapshot — 7 December 2026
+
+A fresh static count against the current main branch after the respiratory correction PR:
+
+- Diagnosis catalogue: **611 unique ICD-10 codes**.
+- Diagnosis mapping records: **610 active records**, with R99 intentionally excluded as brought-in-dead.
+- Duplicate active mapping keys: **0**.
+- Provisional mapping records: **152**. These remain restricted to the general OPD fallbacks by the seed helper and are not promoted to automatic clinical-family grouping.
+- Explicitly marked verified: **89** mapping records, including the legacy batches reviewed through 7 December 2026.
+- Legacy records without an explicit verification status: **369**. These remain seed-eligible under the current resolver, but have not yet all been independently reconciled against Annex C; absence of the provisional flag must not be read as proof of a complete current-manual audit.
+
+The earlier catalogue totals and provisional counts above in this document are historical snapshots from prior audit passes. Use this dated snapshot as the current structural count.
+
+### B50.8 morbidity-reporting classification — deliberately unresolved
+
+The diagnosis catalogue currently describes B50.8 as “Other severe and complicated malaria due to Plasmodium falciparum” but assigns the GHS morbidity group uncomplicated_malaria_suspected. This is inconsistent with the ICD-10 meaning of B50.8 and needs correction before relying on that diagnosis in morbidity reports.
+
+However, it must **not** be silently changed to either severe_malaria_lab_confirmed or severe_malaria_non_lab_confirmed based on the ICD code alone. WHO ICD-10 defines B50.8 as other severe/complicated falciparum malaria; Ghana Health Service malaria guidance states that severe malaria diagnosis requires parasitological confirmation by microscopy or RDT. The current diagnosis record does not itself prove which test was performed or preserve its result. The reporting classification should therefore be reconciled against the actual encounter laboratory result and the applicable DHIMS2/GHS reporting instructions before changing the morbidity group.
+
+Until that rule is confirmed, leave the existing morbidity group unchanged and flag B50.8 for manual reporting review. Do not use the diagnosis code alone to manufacture a laboratory-confirmed status.
+
+Sources:
+- WHO ICD-10 B50: https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=B50
+- Ghana Health Service, Guidelines for Case Management of Malaria in Ghana, sections 2.2, 3.3 and 4.2: https://ghs.gov.gh/api/media/file/GUIDELINES_FOR_CASE_MANAGEMENT_OF_MALARIA.pdf
+
+
+
+## Annex C verification pass — provisional infectious-disease review batch 5 (7 December 2026)
+
+This pass rechecked the exact ICD-10 codes for the remaining immunisable/epidemic infectious-disease candidates against NHIA Tariffs Operation Manual v22, Annex C, including the adult MEDI30/MEDI31 and paediatric PAED38/PAED39 systemic/severe/localised infection groupings.
+
+| ICD-10 | Diagnosis | Finding | Outcome |
+|---|---|---|---|
+| A39.0 | Meningococcal meningitis | No exact A39.0 entry was identified in the reviewed Annex C tables. The manual's systemic/severe infection groupings include selected meningitis codes (for example G00/G03), but that does not establish this distinct A39.0 code as an automatic match. | Retain provisional OPDC06A/OPDC06C only |
+| A39.4 | Meningococcaemia | No exact A39.4 entry was identified. Do not infer a septicaemia mapping solely from the clinical relationship to other A40/A41 codes. | Retain provisional OPDC06A/OPDC06C only |
+| A37.0 / A37.9 | Pertussis | No exact A37 code was identified in the reviewed systemic, severe or localised infection groupings. | Retain provisional OPDC06A/OPDC06C only |
+| A36.9 | Diphtheria | No exact A36 code was identified in the reviewed groupings. | Retain provisional OPDC06A/OPDC06C only |
+| B05.9 | Measles | No exact B05 code was identified in the reviewed groupings. Do not inherit a localised-infection grouping simply because other viral exanthems or infections are listed. | Retain provisional OPDC06A/OPDC06C only |
+| A95.9 | Yellow fever | No exact A95 code was identified in the reviewed groupings. The presence of selected mosquito-borne viral fever and viral haemorrhagic fever codes does not establish A95.9 as an included code. | Retain provisional OPDC06A/OPDC06C only |
+
+The codes remain marked `status: 'provisional'`; no inpatient mapping was promoted. This is a diagnosis-to-G-DRG mapping decision, not a determination that the underlying conditions or clinically necessary services are excluded from the NHIS benefits package. Where a claim has a different supported primary diagnosis or a qualifying completed procedure, it must be assessed under that applicable rule.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine and Paediatrics tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+## Annex C verification pass — tuberculosis diagnosis review batch 6 (7 December 2026)
+
+This pass checked the remaining provisional tuberculosis diagnosis codes against the relevant adult MEDI and paediatric PAED diagnosis groupings in NHIA Tariffs Operation Manual v22, Annex C. The review distinguishes diagnosis-specific groupings from procedure indications and from the separately listed TB meningitis code.
+
+| ICD-10 | Diagnosis | Finding | Outcome |
+|---|---|---|---|
+| A15.0 | Pulmonary TB, microscopy confirmed | No exact A15.0 diagnosis entry was identified in the reviewed Annex C adult/paediatric medical groupings. | Retain provisional OPDC06A/OPDC06C only |
+| A15.1 | Pulmonary TB, culture confirmed | No exact A15.1 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A15.2 | Pulmonary TB, histologically confirmed | No exact A15.2 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A15.3 | Pulmonary TB, bacteriologically unconfirmed | No exact A15.3 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A15.6 | Tuberculous pleurisy | No exact A15.6 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A16.2 | Pulmonary TB, not confirmed bacteriologically | No exact A16.2 entry identified. | Retain provisional OPDC06A/OPDC06C only |
+| A19.9 | Miliary TB, unspecified | No exact A19.9 entry identified in the reviewed systemic/severe infection groupings. | Retain provisional OPDC06A/OPDC06C only |
+| A17.0 | Tuberculous meningitis | Kept separate: Annex C explicitly lists A17.0 under adult MEDI10 Non-Traumatic Coma and paediatric PAED18 Non-Traumatic Coma. | Preserve verified MEDI10A/PAED18C mapping |
+
+Do not infer a general TB inpatient grouping from the existence of the A17.0 meningitis mapping. Likewise, any surgical or diagnostic procedure tariff must be selected from its applicable completed-procedure mapping, not inferred from the TB diagnosis alone.
+
+The seven provisional records remain marked `status: 'provisional'` and seed only the general OPD fallback codes. This does not determine clinical eligibility for NHIS-covered TB care; it only withholds automatic inpatient G-DRG assignment without an exact Annex C basis.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine and Paediatrics tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+## Annex C verification pass — gastrointestinal and intestinal infection review batch 7 (7 December 2026)
+
+This pass checked the remaining provisional intestinal-infection candidates against the specific diarrhoea/vomiting diagnosis lists in NHIA Tariffs Operation Manual v22, Annex C: adult MEDI23 and paediatric PAED31. The manual's listed examples include A00, A03 (adult), A03.9 (paediatric), A04.7, A06.0 and A09; the presence of those entries is not a blanket inclusion of every infectious gastroenteritis or amoebiasis subcode.
+
+| ICD-10 | Diagnosis | Finding | Outcome |
+|---|---|---|---|
+| A04.5 | Campylobacter enteritis | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+| A04.8 | Other specified bacterial intestinal infections | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+| A06.1 | Chronic intestinal amoebiasis | Annex C identifies A06.0, not this distinct A06.1 subcode, in adult MEDI23. | Retain provisional OPDC06A/OPDC06C only |
+| A07.1 | Giardiasis | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+| A07.2 | Cryptosporidiosis | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+| A08.4 | Other viral intestinal infection | Not listed in the reviewed MEDI23/PAED31 diagnosis rows. | Retain provisional OPDC06A/OPDC06C only |
+
+Preserve the already supported mappings for A06.0 (adult MEDI23A) and A09 (MEDI23A/PAED31C). Do not expand these entries to clinically related but separately coded diagnoses without an exact Annex C entry or written NHIA clarification.
+
+These six records remain provisional and seed only the general OPD fallback codes. This finding concerns automatic diagnosis-to-G-DRG assignment; it does not declare that the conditions or their necessary treatment are excluded from NHIS benefits.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine MEDI23 (printed page 108) and Paediatrics PAED31 (printed page 135), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Annex C verification pass — genitourinary and obstetric diagnosis review batch 8 (7 December 2026)
+
+This pass reviewed provisional urinary and obstetric diagnoses against the exact diagnosis entries in NHIA Tariffs Operation Manual v22, Annex C. The relevant adult/paediatric localised-infection tables explicitly list N39.0; the OBGY tables separately list specific obstetric diagnoses under OBGY09 and other codes as indications for procedure-led groups. Similar clinical wording is not sufficient to extend a listed code to a different ICD-10 code.
+
+### Genitourinary diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| N30.9 | Cystitis, unspecified | The reviewed MEDI31/PAED39 lists include N39.0, not N30.9. | Retain provisional OPD fallback only |
+| N39.9 | Disorder of urinary system, unspecified | The reviewed MEDI31/PAED39 lists include N39.0, not N39.9. | Retain provisional OPD fallback only |
+| N39.0 | Urinary tract infection, site not specified | Explicitly listed under adult MEDI31 and paediatric PAED39. | Preserve existing age-dependent MEDI31A/PAED39C mapping |
+
+Do not infer that the specific N39.0 entry automatically includes N30.9 or N39.9. A clinician-recorded N39.0 remains the supported code where it accurately reflects the documented diagnosis.
+
+### Obstetric diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| O20.9 | Early pregnancy haemorrhage, unspecified | OBGY09 lists O20.0 (threatened abortion), not O20.9. | Retain OPDC02A only |
+| O98.6 | Protozoal disease complicating pregnancy | No exact O98.6 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O46.9 | Antepartum haemorrhage, unspecified | No exact O46.9 entry identified in OBGY09. | Retain OPDC02A only |
+| O42.9 | Premature rupture of membranes, unspecified | No exact O42.9 entry identified in OBGY09. | Retain OPDC02A only |
+| O86.0 | Infection of obstetric surgical wound | OBGY09 explicitly lists O86.1, not O86.0. | Retain provisional OPD/ANC fallback only |
+| O99.0 | Anaemia complicating pregnancy, childbirth and puerperium | No exact O99.0 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+| O23.9 | Genitourinary infection in pregnancy, unspecified | No exact O23.9 entry identified in OBGY09. O86.1 is a distinct code and must not be substituted. | Retain provisional OPD/ANC fallback only |
+| O99.8 | Other specified diseases and conditions complicating pregnancy | No exact O99.8 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+| O11 | Pre-existing hypertension with pre-eclampsia | OBGY09 lists O13; OBGY32 includes O10/O15 among caesarean-section indications. Neither establishes O11 as an OBGY09 diagnosis mapping. | Retain provisional OPD/ANC fallback only |
+| O41.0 | Oligohydramnios | No exact O41.0 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O36.5 | Poor fetal growth | No exact O36.5 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O47.9 | False labour, unspecified | No exact O47.9 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O70.9 | Perineal laceration during delivery, unspecified | No exact O70.9 entry identified in the reviewed OBGY tables. | Retain provisional OPD/ANC fallback only |
+| O91.2 | Non-purulent mastitis associated with puerperium | OBGY09 lists O92.7 (breast/lactation disorder associated with delivery), not O91.2. | Retain provisional OPD/ANC fallback only |
+| O92.2 | Other and unspecified disorders of breast associated with childbirth | OBGY09 lists O92.7, not O92.2. | Retain provisional OPD/ANC fallback only |
+| O99.2 | Endocrine/nutritional/metabolic disease complicating pregnancy | No exact O99.2 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+| O99.4 | Circulatory disease complicating pregnancy | No exact O99.4 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+| O98.4 | Viral hepatitis complicating pregnancy | No exact O98.4 entry identified in OBGY09. | Retain provisional OPD/ANC fallback only |
+
+The listed OBGY09 diagnoses remain available for their exact documented ICD codes, including O21, O12, O13, O26.9, O20.0, O22.8, O86.1, O24.9, O25, O30.9, O74.9, O85, O88.8, O89 and O92.7. Procedure-led OBGY groups must continue to depend on the actual completed procedure and the applicable indication; a diagnosis-only match must not manufacture a surgical tariff.
+
+All candidates above remain provisional unless already explicitly identified as verified. This is a diagnosis-to-G-DRG mapping decision, not a determination that the underlying conditions or clinically necessary ANC/obstetric care are excluded from NHIS benefits. No diagnosis should be altered to fit a tariff entry.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, MEDI31/PAED39 localised-infection tables and OBGY01–OBGY14 tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- Official NHIA manual search extracts: OBGY09 diagnosis list and page 114: https://nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf#page=114.
+
+
+
+
+
+## Annex C verification pass — non-obstetric gynaecology review batch 9 (7 December 2026)
+
+This pass reviewed remaining provisional gynaecology diagnoses against the specific ICD-10 codes in NHIA Tariffs Operation Manual v22, Annex C, OBGY tables. Diagnosis-only medical management is distinguished from procedure-led surgical groups.
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| N94.9 | Unspecified condition associated with female genital organs and menstrual cycle | No exact N94.9 entry identified in OBGY09. | Retain provisional OPDC08A/OPDC06A only |
+| N83.2 | Other and unspecified ovarian cyst | No exact N83.2 diagnosis-only OBGY09 entry identified. Related ovarian/adnexal codes in procedure groups do not create an automatic medical-management mapping. | Retain provisional outpatient mapping; procedure tariff only if the applicable procedure is performed |
+| N94.6 | Dysmenorrhoea, unspecified | No exact N94.6 entry identified in OBGY09. | Retain provisional outpatient mapping |
+| N89.8 | Other specified noninflammatory disorders of vagina | OBGY12 lists N89.9 as an indication for incision and drainage, not a general N89.8 medical-management mapping. | Retain provisional outpatient mapping; do not infer procedure tariff |
+| N76.0 / N76.1 | Acute/subacute vaginitis and vulvitis | OBGY09 lists N72 (cervicitis/vulvitis) and N70 (salpingitis/oophoritis), but not N76.0 or N76.1. Do not substitute neighbouring inflammatory diagnoses. | Retain provisional OPDC08A/OPDC06A only |
+| N91.2 | Amenorrhoea, unspecified | No exact N91.2 entry identified in OBGY09. | Retain provisional outpatient mapping |
+| N95.0 | Postmenopausal bleeding | OBGY09 lists N95.1 (menopausal disorders), not N95.0. The distinct code is not automatically included by that entry. | Retain provisional outpatient mapping |
+| N95.2 | Postmenopausal atrophic vaginitis | OBGY09 lists N95.1, not N95.2. | Retain provisional outpatient mapping |
+| N94.3 | Premenstrual tension syndrome | No exact N94.3 entry identified in OBGY09. | Retain provisional outpatient mapping |
+| N83.5 | Torsion of ovary, ovarian pedicle or fallopian tube | No exact diagnosis-only OBGY09 entry identified. Any operative grouping must be based on the completed procedure and applicable indication. | Retain provisional outpatient mapping pending applicable procedure |
+| N96 | Recurrent pregnancy loss | No exact N96 entry identified in OBGY09. | Retain provisional outpatient mapping |
+
+The Annex C entries that must remain distinct include N70 and N72 under OBGY09; N95.1 under OBGY09; N75.9 under OBGY10/OBGY12; and N89.9/N90.9 under OBGY12 as indications for incision and drainage. These entries do not authorise automatic mapping of all codes in the same clinical chapter or nearby ICD family.
+
+No diagnosis should be changed to fit a tariff. Procedure-led G-DRGs require the actual completed procedure. These findings concern automatic diagnosis-to-G-DRG assignment and do not declare that the conditions or their necessary care are excluded from NHIS benefits.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Obstetrics and Gynaecology tables (printed pages 113–114), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — haematology, endocrine and cardiac review batch 10 (7 December 2026)
+
+This pass checked selected provisional diagnoses against the adult MEDI04, MEDI06 and MEDI07 entries in NHIA Tariffs Operation Manual v22, Annex C. A broad clinical relationship is not treated as proof that a distinct ICD-10 code is listed.
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| D64.9 | Anaemia, unspecified | Adult MEDI06 lists D50–D59 families and selected subcodes D51.9/D58.9; D64.9 is not among the listed codes. | Retain provisional; do not assign MEDI06A from this entry alone |
+| D63.8 | Anaemia in other chronic diseases classified elsewhere | Not listed in the reviewed adult MEDI06 entries. The underlying chronic disease and anaemia code are distinct diagnoses. | Retain provisional; do not assign MEDI06A from this entry alone |
+| E16.2 | Hypoglycaemia, unspecified | Adult MEDI02/03 diabetes tables list specified diabetes codes and complications; the reviewed MEDI04 table lists other endocrine codes but not E16.2. | Retain provisional; no automatic MEDI02A/MEDI04A link |
+| E78.5 | Hyperlipidaemia, unspecified | Not listed in the reviewed adult MEDI04 endocrine diagnosis entries. | Retain provisional; no automatic MEDI04A link |
+| E78.0 | Pure hypercholesterolaemia | Not listed in the reviewed adult MEDI04 endocrine diagnosis entries. | Retain provisional; no automatic MEDI04A link |
+| I47.9 | Paroxysmal tachycardia, unspecified | MEDI07 lists I49 (other cardiac arrhythmias), not I47.9. Do not extend the I49 code to a distinct I47 subcategory. | Retain provisional; no automatic MEDI07A link |
+| I95.9 | Hypotension, unspecified | Not listed in the reviewed adult MEDI07 heart-disease entries. | Retain provisional; no automatic MEDI07A link |
+
+The manual's adult MEDI06 table includes the D50–D59 anaemia families and the specified D51.9 and D58.9 subcodes; MEDI07 lists I49, I20, I21, I22 and selected structural/rheumatic/heart-failure codes. These are exact listed-code findings, not permission to generalise to all clinically related diagnoses. This pass did not independently verify corresponding paediatric PAED mappings for the unlisted codes.
+
+No diagnosis should be altered to fit a tariff. The provisional entries remain subject to clinical coding review and NHIA clarification where necessary. This is a diagnosis-to-G-DRG mapping decision, not a declaration that the underlying condition or necessary care is excluded from NHIS benefits.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, Adult Medicine MEDI04, MEDI06 and MEDI07 (printed page 104 and following), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — neonatal, ophthalmic, orthopaedic and injury review batch 11 (7 December 2026)
+
+This pass checked the remaining provisional diagnoses below against the relevant PAED, OPHT, ORTH and PSUR tables in NHIA Tariffs Operation Manual v22, Annex C. A diagnosis code mentioned as an indication for a particular procedure is not an automatic diagnosis-only inpatient mapping.
+
+### Neonatal diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| P28.9 | Respiratory condition of newborn, unspecified | No exact P28.9 entry identified in the reviewed PAED neonatal tables. PAED12 covers specified neonatal respiratory conditions, including P21 birth asphyxia; it does not establish P28.9. | Retain provisional OPD fallback only |
+| P70.4 | Other neonatal hypoglycaemia | No exact P70.4 entry identified in the reviewed PAED neonatal tables. PAED07 lists E88.9, E70.0 and E74.2; PAED02/03 diabetes codes do not establish a P70.4 mapping. | Retain provisional OPD fallback only |
+
+### Ophthalmology
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| H33.2 | Serous retinal detachment | No exact H33.2 entry identified in the reviewed OPHT tables. OPHT12 is incision and curettage of eyelid and lists H00.19 (chalazion), not retinal detachment. | Retain provisional OPD fallback only; do not seed OPHT12A/OPHT12C from H33.2 |
+
+### Orthopaedics and injury
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| M54.9 | Dorsalgia, unspecified | Not listed in ORTH24. ORTH24 is conservative management of head/spinal injuries and lists S00, S09, S02, T08 and T09. | Retain provisional OPD fallback only |
+| M79.9 | Soft tissue disorder, unspecified | No exact M79.9 entry identified in the reviewed ORTH tables. | Retain provisional OPD fallback only |
+| S13.4 | Sprain and strain of cervical spine | Not listed in ORTH24; the table's spinal injury codes are T08/T09 and specified head injury codes. | Retain provisional OPD fallback only |
+| S16 | Injury of muscle and tendon at neck level | Not listed in ORTH24. | Retain provisional OPD fallback only |
+| T14.9 | Injury, unspecified | Annex C lists T14.9 under PSUR22 for change of dressing, not ORTH24. The manual separately identifies outpatient change-of-dressing/wound-dressing tariffs (ZOOM05/ZOOM07). A completed dressing procedure, age and applicable setting must determine the relevant procedure G-DRG; the diagnosis alone must not assign PSUR22 or another surgical tariff. | Do not seed ORTH24 from T14.9; retain provisional status pending procedure-specific resolver review |
+
+### Skin malignancy
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| C44.9 | Malignant neoplasm of skin, unspecified | No exact C44.9 entry identified in the reviewed MEDI18/PAED26 diagnosis tables. The benefit-package exclusion rules for cancer treatment are a separate coverage decision and must not be inferred solely from a diagnosis-to-G-DRG lookup. | Retain provisional OPD fallback only pending NHIA/benefit clarification |
+
+### Seeding safeguard
+
+These entries are marked provisional in `diagnosisGdrgLink.ts`. The current `getSeedableDiagnosisGdrgCodes()` deliberately omits all non-OPDC links for provisional entries and seeds only the safe OPD fallbacks. Therefore, the draft candidate codes currently present on these records are not seeded as active inpatient/specialty links. Keep this safeguard in place until exact-code and procedure conditions are confirmed.
+
+The NHIA manual states that the core G-DRG is determined by the dominant procedure when a procedure was performed; otherwise the primary diagnosis is used. Accordingly, a procedure indication such as T14.9 under PSUR22 must not be converted into an automatic diagnosis-only procedure claim.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, PAED neonatal tables, printed pages 131–132; OPHT tables, printed page 119; ORTH24, printed page 126; PSUR22, printed page 129: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, sections 3.2 and 7.4–7.5: outpatient wound dressing/change-of-dressing G-DRGs and rule that a performed procedure determines the core G-DRG: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — respiratory and gastrointestinal review batch 12 (7 December 2026)
+
+This pass reviewed remaining provisional respiratory and gastrointestinal diagnoses against the exact ICD-10 entries in NHIA Tariffs Operation Manual v22, Annex C. The adult MEDI22 table lists J45, J40, J41, J42, J43 and J44; the MEDI23/24/25/26 tables list their own specific diagnosis codes. Similar organ-system or symptom descriptions do not establish an automatic mapping.
+
+### Respiratory diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| J11.1 | Influenza with other respiratory manifestations | No exact J11.1 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+| J22 | Unspecified acute lower respiratory infection | No exact J22 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+| J30 | Vasomotor and allergic rhinitis | No exact J30 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+| J30.4 | Allergic rhinitis, unspecified | No exact J30.4 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+| J91 | Pleural effusion in conditions classified elsewhere | No exact J91 entry identified in the reviewed MEDI22/PAED30/PAED39 tables. A separate procedure indication for pleural drainage/chest tube must not be inferred from this code alone. | Retain provisional OPD fallback only; procedure tariff only from completed applicable procedure |
+| J96.9 | Respiratory failure, unspecified | No exact J96.9 entry identified in the reviewed MEDI22/PAED30/PAED39 rows. | Retain provisional OPD fallback only |
+
+The adult MEDI22 table specifically lists obstructive airway disease codes J45, J40, J41, J42, J43 and J44. The manual's PAED30/PAED39 tables similarly list specific respiratory diagnoses, including J21/J21.9, J40/J41, J01, J32, J18.9 and J12 where applicable. These exact entries do not establish J11.1, J22, J30/J30.4, J91 or J96.9.
+
+### Gastrointestinal and hepatobiliary diagnoses
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| K21.0 | Gastro-oesophageal reflux disease with oesophagitis | K21.9 appears in a paediatric surgery procedure indication; it is not an exact K21.0 adult MEDI26 diagnosis mapping. | Retain provisional OPD fallback only |
+| K29.0 | Acute gastritis | Not listed in the reviewed MEDI26 table. MEDI26 lists K27, A06, K52, B83.9, B89, R10.4, K30 and K86.1. | Retain provisional OPD fallback only |
+| K29.5 | Chronic gastritis, unspecified | Not listed in the reviewed MEDI26 table. | Retain provisional OPD fallback only |
+| K76.8 | Other specified diseases of liver | Not listed in the reviewed MEDI24 liver-disease table, which lists specified hepatitis, liver failure, alcoholic/toxic liver disease, fibrosis/cirrhosis and inflammatory liver diseases. | Retain provisional OPD fallback only |
+| K11.7 | Disturbances of salivary secretion | No exact K11.7 entry identified in the reviewed adult/paediatric medicine tables. | Retain provisional OPD fallback only |
+| K12.1 | Other forms of stomatitis | No exact K12.1 entry identified in the reviewed adult/paediatric medicine tables. | Retain provisional OPD fallback only |
+
+Do not generalise from K21.9 to K21.0 or from K30 (dyspepsia) to gastritis codes K29.0/K29.5. Likewise, MEDI24 liver disease entries do not automatically include every K76 subcode.
+
+### Seeding safeguard
+
+All candidates remain marked provisional in `diagnosisGdrgLink.ts`. The current `getSeedableDiagnosisGdrgCodes()` omits non-OPDC links for provisional entries and retains safe OPD fallbacks. No unsupported inpatient or specialty link is activated by this review.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI22–MEDI26 tables (printed pages 107–109): https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, PAED30/PAED39 tables (printed pages 133–134): https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, section 3.6, MEDI26 additions for dyspepsia and chronic pancreatitis: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — additional infectious-disease review batch 13 (7 December 2026)
+
+This pass checked the remaining provisional communicable/infectious diagnoses against the adult MEDI30 systemic-infection table and related MEDI23/MEDI31 and PAED38/PAED39 entries in NHIA Tariffs Operation Manual v22, Annex C.
+
+| ICD-10 | Diagnosis group | Exact-code finding | Outcome |
+|---|---|---|---|
+| A20.9 | Plague, unspecified | No exact A20.9 entry identified. A20.3 appears in the adult MEDI30 continuation, but that does not validate A20.9. | Retain provisional OPD fallback only |
+| A21.9 | Tularemia, unspecified | No exact A21.9 entry identified. | Retain provisional OPD fallback only |
+| A22.9 | Anthrax, unspecified | No exact A22.9 entry identified. | Retain provisional OPD fallback only |
+| A23.9 | Brucellosis, unspecified | No exact A23.9 entry identified. | Retain provisional OPD fallback only |
+| A38 | Scarlet fever | No exact A38 entry identified. | Retain provisional OPD fallback only |
+| B06.9 | Rubella without complication | No exact B06.9 entry identified in the reviewed systemic/localised infection tables. | Retain provisional OPD fallback only |
+| B27.9 | Infectious mononucleosis, unspecified | No exact B27.9 entry identified. | Retain provisional OPD fallback only |
+| A05.9 | Bacterial foodborne intoxication, unspecified | MEDI23 lists A00, A03, A04.7, A06.0, A09/A09.0 and T62.9; A05.9 is not listed. | Retain provisional OPD fallback only |
+| A16.9 | Respiratory tuberculosis, unspecified | No exact A16.9 entry identified in the reviewed MEDI30/PAED38 tables. | Retain provisional OPD fallback only |
+| A17.9 | Tuberculosis of nervous system, unspecified | No exact A17.9 entry identified. Preserve the separately verified A17.0 mapping; do not generalise it to A17.9. | Retain provisional OPD fallback only |
+| A49.9 | Bacterial infection, unspecified | No exact A49.9 entry identified. Do not substitute the specific septicaemia entries A40/A41 or A41.9. | Retain provisional OPD fallback only |
+| B34.9 | Viral infection, unspecified | No exact B34.9 entry identified. | Retain provisional OPD fallback only |
+| B55.9 | Leishmaniasis, unspecified | No exact B55.9 entry identified. | Retain provisional OPD fallback only |
+| B57 | Chagas disease | No exact B57 entry identified. | Retain provisional OPD fallback only |
+| B59 | Pneumocystosis | No exact B59 entry identified. | Retain provisional OPD fallback only |
+| B60 | Other protozoal diseases | No exact B60 entry identified. | Retain provisional OPD fallback only |
+
+### Exact entries preserved
+
+- Adult MEDI30 explicitly includes A20.3 in its continuation, A35, A01/A01.0, A40/A41/A41.9 and other named diagnoses. This does not authorise broad mapping of all codes in the same ICD chapter.
+- Adult MEDI23 includes its specified diarrhoea/vomiting and food-poisoning codes; A05.9 is not among the listed entries.
+- A17.0 remains a separately verified adult MEDI10A / paediatric PAED18C diagnosis. Do not generalise this to A17.9.
+- Previously reviewed provisional TB codes remain provisional until exact code support is identified.
+
+All candidates remain provisional. The current seeding helper excludes non-OPDC candidate links for provisional mappings, so this documentation pass does not activate unsupported inpatient G-DRGs.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI23/MEDI30 and paediatric PAED38/PAED39 tables (printed pages 108–110 and 132–134), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — symptoms, history/status and family-planning review batch 14 (7 December 2026)
+
+This pass reviewed provisional symptom/sign and history/status codes, plus selected family-planning/encounter codes, against NHIA Tariffs Operation Manual v22, Annex C and the 2022 family-planning G-DRG additions.
+
+| ICD-10 | Description | Annex C finding | Outcome |
+|---|---|---|---|
+| R09.8 | Other specified symptoms/signs involving circulatory and respiratory systems | No exact R09.8 entry identified in the reviewed tables. | Retain OPDC06A/OPDC06C fallback only |
+| R23.8 | Other skin changes | No exact R23.8 entry identified. Do not generalise from R21, which is listed in the MEDI30 continuation. | Retain OPD fallback only |
+| R25 | Abnormal involuntary movements | No exact R25 entry identified. | Retain OPD fallback only |
+| R32 | Unspecified urinary incontinence | No exact R32 entry identified. | Retain OPD fallback only |
+| R63.4 | Abnormal weight loss | No exact R63.4 entry identified. | Retain OPD fallback only |
+| R63.5 | Abnormal weight gain | No exact R63.5 entry identified. | Retain OPD fallback only |
+| R03.0 | Elevated blood-pressure reading without diagnosis of hypertension | No exact R03.0 entry identified. Do not substitute the hypertension diagnosis codes. | Retain OPD fallback only |
+| R12 | Heartburn | No exact R12 entry identified. MEDI26 includes R10.4 (other/unspecified abdominal pain) and K30 (dyspepsia), not R12. | Retain OPD fallback only |
+| Z86.1 | Personal history of infectious/parasitic disease | No exact Z86.1 entry identified; a history code must not automatically be treated as an active inpatient condition. | Retain OPD fallback only |
+| Z30.0 | General contraceptive counselling/advice | No exact Z30.0 diagnosis entry identified in Annex C. The manual introduced specific family-planning service G-DRGs (ZOOM10–ZOOM13) for IUD, implant and injectable services. | Keep OPD fallback; use the relevant family-planning service/procedure G-DRG only when that service was actually delivered and documented |
+| Z30.4 | Surveillance of contraceptive drugs | No exact Z30.4 diagnosis entry identified. The ZOOM family-planning service codes are not blanket diagnosis mappings. | Keep OPD fallback; select service G-DRG from actual service delivered |
+| Z32.0 | Pregnancy, not confirmed | No exact Z32.0 entry identified. Do not treat a pregnancy test/confirmation encounter as ANC or as a confirmed pregnancy diagnosis solely from this code. | Retain OPD fallback only |
+
+### Important family-planning distinction
+
+The 2022 manual added six family-planning service G-DRGs: tubal ligation (ZOOM08), vasectomy (ZOOM09), IUD (ZOOM10), implant (ZOOM11), three-month injectable (ZOOM12) and one-month injectable (ZOOM13). These are service-based groupings. A Z30 diagnosis or counselling code alone does not prove that one of those procedures/services was performed. Select the corresponding service code only from the documented service actually delivered.
+
+### Symptom-code safeguards
+
+A symptom/sign may be clinically appropriate as the primary diagnosis when the clinician has not established a more specific condition. This audit does not require clinicians to invent a disease diagnosis or replace a symptom with an unsupported diagnosis. The finding is only that these exact codes have no separate inpatient grouping identified in the reviewed Annex C tables; the safe OPD fallback remains available.
+
+All entries remain provisional. The current seed helper excludes non-OPDC candidate links for provisional mappings. No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed in this documentation-only pass.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI tables and family-planning service additions, sections 5.1 and Annex B, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, pages 19–20 and 24–25, primary diagnosis and procedure-based G-DRG determination: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+
+
+
+## Annex C verification pass — abnormal glucose code review batch 15 (7 December 2026)
+
+| ICD-10 | Diagnosis | Annex C finding | Outcome |
+|---|---|---|---|
+| R73.0 | Abnormal glucose tolerance test | No exact R73.0 entry identified in the reviewed adult MEDI02/MEDI04 or paediatric PAED02/PAED04 tables. These tables list specified diabetes and other endocrine diagnoses; an abnormal glucose test result is not itself a diabetes diagnosis. | Retain provisional OPD fallback only; do not seed MEDI04A/PAED04C from R73.0 |
+
+Do not automatically convert R73.0 to diabetes mellitus or another endocrine diagnosis. The clinician must record the diagnosis supported by the assessment and investigation results. The code remains provisional, and the current seed helper excludes its candidate non-OPDC links.
+
+No mapping arrays, tariff amounts, procedure mappings, resolver logic, diagnosis catalogue records or live database records were changed.
+
+Source: NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI02/MEDI04 and paediatric PAED02/PAED04 tables, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Legacy mapping verification — batch 5: meningitis and septicaemia (7 December 2026)
+
+This pass checked nine previously seed-eligible diagnosis records against the exact adult MEDI30 and paediatric PAED38 entries in Annex C.
+
+| ICD-10 | Existing mapping retained | Annex C basis |
+|---|---|---|
+| G00.9 | MEDI30A / PAED38C | The tables list G00 bacterial meningitis in both age bands. |
+| G00.1 | MEDI30A / PAED38C | Within the G00 bacterial meningitis category listed in both age bands. |
+| G00.2 | MEDI30A / PAED38C | Within the G00 bacterial meningitis category listed in both age bands. |
+| G00.3 | MEDI30A / PAED38C | Within the G00 bacterial meningitis category listed in both age bands. |
+| G03.9 | MEDI30A / PAED38C | Explicitly listed under both MEDI30 and PAED38. |
+| A87.9 | MEDI30A / PAED38C | A87 viral meningitis is listed in both age-band continuation rows. |
+| A40.9 | MEDI30A / PAED38C | A40 streptococcal septicaemia is listed in both age-band tables. |
+| A41.0 | MEDI30A / PAED38C | A41 other septicaemia is listed in both age-band tables. |
+| A41.9 | MEDI30A / PAED38C | Explicitly listed under both MEDI30 and PAED38. |
+
+The mapping arrays and primary selections are unchanged. The records now carry explicit `status: 'verified'` and evidence notes, and a regression test protects the verified status and age-band links. This is a mapping-evidence update only: no tariff amounts, procedure mappings, resolver rules, detention fallbacks or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI30 (printed pages 109–110), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED38 (printed pages 136–137), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+
+
+## Legacy mapping correction — batch 6: HIV disease versus status/unspecified codes (7 December 2026)
+
+A review of the legacy HIV-related diagnosis links found two codes that had inherited MEDI38/PAED45 disease-group links without an exact Annex C indication:
+
+| ICD-10 | Previous links | Updated links | Annex C finding |
+|---|---|---|---|
+| B24 | MEDI38A / PAED45C / OPD fallbacks | OPDC06A / OPDC06C only; provisional | Annex C lists B20 and its specified B20.0–B20.9 HIV-disease subcodes under MEDI38 and PAED45, but does not list B24. |
+| Z21 | MEDI38A / PAED45C / OPD fallbacks | OPDC06A / OPDC06C only; provisional | Z21 is asymptomatic HIV status, not one of the B20 disease codes listed in Annex C. |
+
+The exact B20.0 mapping remains unchanged and is retained under MEDI38A / PAED45C. This correction does not assert that B24 or Z21 is clinically ineligible for NHIS benefits; it prevents an unsupported diagnosis-only inpatient grouping until NHIA confirms the correct treatment. The two records now remain provisional and seed only general OPD links.
+
+A regression test protects this distinction. No tariff amounts, procedure mappings, resolver logic, detention fallbacks or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI38, official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED45 (printed pages 138–139), same official PDF.
+
+
+## Legacy mapping correction — batch 7: viral hepatitis age bands and carrier status (7 December 2026)
+
+This pass reconciled five legacy liver-disease links against the exact adult MEDI24 and paediatric PAED32 Annex C entries.
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| B15.9 | MEDI24A only | Adult MEDI24 lists B15 acute hepatitis A. PAED32 does not list B15, so the previous paediatric link is removed. |
+| B16.9 | MEDI24A only | Adult MEDI24 lists B16 acute hepatitis B. PAED32 does not list B16, so the previous paediatric link is removed. |
+| B18.1 | MEDI24A / PAED32C | Both age-band tables list B18 chronic viral hepatitis. |
+| B18.2 | MEDI24A / PAED32C | Both age-band tables list B18 chronic viral hepatitis. |
+| Z22 | OPDC06A / OPDC06C only; provisional | Z22 is a carrier/status code and is not listed as a liver-disease indication in MEDI24 or PAED32. |
+
+B15.9, B16.9, B18.1 and B18.2 now have explicit verified status and evidence notes. Z22 remains provisional and is restricted to general OPD fallback seeding; it is not converted into an active hepatitis diagnosis. No tariff amounts, procedure mappings, resolver logic, detention fallbacks or live database records were changed.
+
+Regression coverage protects the adult-only versus dual-age-band distinctions and the Z22 safeguard.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI24 (printed page 108), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED32 (printed page 135), same official PDF.
+
+
+## Legacy mapping correction — batch 8: malnutrition, vitamin deficiencies and obesity (7 December 2026)
+
+This pass reconciled eleven legacy nutrition-related records against the adult MEDI04/MEDI05 and paediatric PAED04/PAED05 Annex C tables.
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| E43 | MEDI05A / PAED05C | Listed under both adult MEDI05 and paediatric PAED05. |
+| E44.0 | PAED05C only | E44 is listed under paediatric PAED05; adult MEDI05 does not list E44. |
+| E44.1 | PAED05C only | E44 is listed under paediatric PAED05; adult MEDI05 does not list E44. |
+| E46 | PAED05C only | Listed under paediatric PAED05; adult MEDI05 lists E43 and E55.9 only. |
+| E64.0 | PAED05C only | E64 is listed under paediatric PAED05; not listed under adult MEDI05. |
+| E54 | PAED05C only | E54 (scurvy) is listed under paediatric PAED05; not listed under adult MEDI05. |
+| E55.9 | MEDI05A / PAED05C | Explicitly listed under both MEDI05 and PAED05; corrected from the previous MEDI04/PAED04 assignment. |
+| E50.9 | OPDC06A / OPDC06C only; provisional | Not listed in the reviewed MEDI05/PAED05 or MEDI04/PAED04 tables. |
+| E52 | OPDC06A / OPDC06C only; provisional | Not listed in the reviewed MEDI05/PAED05 or MEDI04/PAED04 tables. |
+| E66.9 | OPDC06A / OPDC06C only; provisional | Obesity code not listed under MEDI04 or PAED04. |
+| E66 | OPDC06A / OPDC06C only; provisional | Obesity code not listed under MEDI04 or PAED04. |
+| E66.0 | OPDC06A / OPDC06C only; provisional | Obesity code not listed under MEDI04 or PAED04. |
+
+The verified records now carry explicit status and evidence notes. The five unconfirmed codes remain provisional and are excluded from automatic clinical-family seeding. This prevents a neighbouring endocrine/nutritional grouping from being treated as proof of a tariff match. No tariff amounts, procedure mappings, resolver logic, detention fallbacks or live database records were changed.
+
+Regression coverage protects the exact age-band differences and provisional safeguards.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI04/MEDI05 (printed pages 103–104), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED04/PAED05 (printed page 131), same official PDF.
+
+
+## Legacy mapping correction — batch 9: anaemia age-band verification and sickle-cell trait (7 December 2026)
+
+| ICD-10 | Updated mapping | Annex C finding |
+|---|---|---|
+| D50.9 | MEDI06A / PAED06C | Explicitly listed under adult and paediatric anaemia groups. |
+| D51.9 | MEDI06A / PAED06C | Explicitly listed under adult and paediatric anaemia groups. |
+| D52.9 | MEDI06A / PAED06C | D52 folate-deficiency anaemia is listed under both adult and paediatric anaemia groups. |
+| D57.3 | OPDC06A / OPDC06C only; provisional | Annex C lists D57.0 haemoglobinopathy with crisis under MEDI16/PAED24, not D57.3 sickle-cell trait. A trait code must not inherit the crisis tariff. |
+
+The three anaemia mappings now carry explicit verified status and evidence notes. D57.3 is provisional and restricted to general OPD fallback seeding. This correction does not alter the separately verified crisis grouping for D57.0. No tariff amounts, procedure mappings, resolver logic, detention fallbacks or live database records were changed.
+
+Sources:
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, adult MEDI06 and MEDI16 (printed pages 104 and 107), official PDF: https://www.nhis.gov.gh/files/TARIFFS%20OPERATION%20MANUAL%20v22.pdf.
+- NHIA, *Tariffs Operation Manual v2022*, Annex C, paediatric PAED06 and PAED24 (printed pages 131 and 133), same official PDF.
+
+
+## Reconciliation snapshot after legacy audit batches 5–9 — 7 December 2026
+
+A fresh count of `diagnosisGdrgLink.ts` after PRs #964–#969 confirms 610 active mapping records across 611 catalogue codes (R99 remains intentionally excluded):
+
+- 152 provisional records: general OPD fallback only when seeded.
+- 89 records explicitly marked verified.
+- 369 legacy records remain without an explicit verification status and are the next Annex C review queue.
+- No duplicate mapping keys were introduced.
+
+The detention fallback remains independent of diagnosis-link verification: observation/detention cases continue to resolve through the case-type-filtered ZOOM02 fallback. The audit PRs did not add ZOOM codes to diagnosis mappings.

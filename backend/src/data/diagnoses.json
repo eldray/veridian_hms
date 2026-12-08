@@ -517,9 +517,9 @@
     "isNHISCovered": true
   },
   {
-    "name": "Uncomplicated malaria due to Plasmodium falciparum",
+    "name": "Other severe and complicated malaria due to Plasmodium falciparum",
     "icdCode": "B50.8",
-    "description": "Uncomplicated falciparum malaria",
+    "description": "Other severe or complicated Plasmodium falciparum malaria (not cerebral malaria)",
     "tariffCode": "DIAG-B508",
     "isChronic": false,
     "morbidityGroup": "uncomplicated_malaria_suspected",

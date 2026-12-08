@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAPPINGS as diagnosisGdrgMappings } from '../src/seed/diagnosisGdrgLink';
+import { MAPPINGS as diagnosisGdrgMappings, getSeedableDiagnosisGdrgCodes } from '../src/seed/diagnosisGdrgLink';
 import { MAPPINGS as procedureGdrgMappings } from '../src/seed/procedureGdrgMappings';
 import { resolveUniqueProcedureCatalogLinks } from '../src/seed/procedureGdrgLink';
 import tariffData from '../src/data/gdrgTariffs.json';
 import diagnosesCatalogue from '../src/data/diagnoses.json';
+import proceduresCatalogue from '../src/data/procedures.json';
 import {
   facilityLevelFromType,
   gdrgBillsCase,
@@ -356,9 +357,9 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
 
   it('covers every diagnosis catalogue code with a G-DRG mapping and has no obsolete mapping keys', () => {
     const mappedCodes = new Set(diagnosisGdrgMappings.map((mapping) => mapping.icdCode));
-    // R99 and newly added catalogue entries without verified Annex C mapping are excluded
-    // from automatic claim-driving G-DRG resolution until reviewed.
-    const nonClaimDiagnosisCodes = new Set(['R99', 'A04.8', 'B68.9', 'B69.9', 'B78.9', 'B80', 'B81.4', 'B81.8', 'B82.0', 'B82.9', 'B83.9', 'K29.6', 'B98.0']);
+    // R99 (brought in dead) is excluded entirely. Other provisional catalogue diagnoses
+    // receive OPD fallback links, but their unverified inpatient family links are not seeded.
+    const nonClaimDiagnosisCodes = new Set(['R99']);
     const catalogueCodes = new Set(diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode));
     const unmapped = diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode)
       .filter((code) => !mappedCodes.has(code) && !nonClaimDiagnosisCodes.has(code));
@@ -367,10 +368,164 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(obsolete, 'Mappings for diagnosis codes absent from catalogue').toEqual([]);
   });
 
-  it('keeps provisional diagnosis links out of automatic tariff seeding until Annex C verification', () => {
-    const provisional = diagnosisGdrgMappings.filter((mapping) => mapping.status === 'provisional');
-    expect(provisional.length).toBeGreaterThan(0);
-    expect(provisional.every((mapping) => Boolean(mapping.notes))).toBe(true);
+  it('marks the reviewed legacy meningitis and septicaemia links as Annex C verified', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const expected = [
+      'G00.9', 'G00.1', 'G00.2', 'G00.3', 'G03.9', 'A87.9',
+      'A40.9', 'A41.0', 'A41.9',
+    ];
+    for (const icdCode of expected) {
+      const mapping = reviewed.get(icdCode);
+      expect(mapping, `Mapping exists for ${icdCode}`).toBeDefined();
+      expect(mapping?.status, `${icdCode} is explicitly verified`).toBe('verified');
+      expect(getSeedableDiagnosisGdrgCodes(mapping!), `${icdCode} retains its verified links`)
+        .toEqual(expect.arrayContaining(mapping!.gdrgCodes));
+    }
+    for (const icdCode of ['G00.9', 'G00.1', 'G00.2', 'G00.3', 'G03.9', 'A87.9', 'A40.9', 'A41.0', 'A41.9']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.gdrgCodes).toContain('MEDI30A');
+      expect(mapping.gdrgCodes).toContain('PAED38C');
+    }
+  });
+
+  it('keeps HIV codes not listed in Annex C distinct from the B20 disease group', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['B24', 'Z21']) {
+      const mapping = reviewed.get(icdCode);
+      expect(mapping?.status).toBe('provisional');
+      expect(mapping?.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+    const specifiedHivDisease = reviewed.get('B20.0');
+    expect(specifiedHivDisease?.status).not.toBe('provisional');
+    expect(specifiedHivDisease?.gdrgCodes).toContain('MEDI38A');
+    expect(specifiedHivDisease?.gdrgCodes).toContain('PAED45C');
+  });
+
+  it('applies exact age-band Annex C links to hepatitis and does not treat carrier status as liver disease', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['B15.9', 'B16.9']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('verified');
+      expect(mapping.gdrgCodes).toContain('MEDI24A');
+      expect(mapping.gdrgCodes).not.toContain('PAED32C');
+    }
+    for (const icdCode of ['B18.1', 'B18.2']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('verified');
+      expect(mapping.gdrgCodes).toContain('MEDI24A');
+      expect(mapping.gdrgCodes).toContain('PAED32C');
+    }
+    const carrier = reviewed.get('Z22')!;
+    expect(carrier.status).toBe('provisional');
+    expect(carrier.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+    expect(getSeedableDiagnosisGdrgCodes(carrier)).toEqual(['OPDC06A', 'OPDC06C']);
+  });
+
+  it('uses the exact adult and paediatric Annex C malnutrition groups and withholds unsupported nutrition/obesity links', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    expect(reviewed.get('E43')?.gdrgCodes).toContain('MEDI05A');
+    expect(reviewed.get('E43')?.gdrgCodes).toContain('PAED05C');
+    for (const icdCode of ['E44.0', 'E44.1', 'E46', 'E64.0', 'E54']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('verified');
+      expect(mapping.gdrgCodes).toContain('PAED05C');
+      expect(mapping.gdrgCodes).not.toContain('MEDI05A');
+    }
+    const vitaminD = reviewed.get('E55.9')!;
+    expect(vitaminD.status).toBe('verified');
+    expect(vitaminD.gdrgCodes).toContain('MEDI05A');
+    expect(vitaminD.gdrgCodes).toContain('PAED05C');
+    for (const icdCode of ['E50.9', 'E52', 'E66.9', 'E66', 'E66.0']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('provisional');
+      expect(getSeedableDiagnosisGdrgCodes(mapping)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+  });
+
+  it('keeps anaemia links aligned to MEDI06/PAED06 and excludes sickle-cell trait from crisis tariffs', () => {
+    const reviewed = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['D50.9', 'D51.9', 'D52.9']) {
+      const mapping = reviewed.get(icdCode)!;
+      expect(mapping.status).toBe('verified');
+      expect(mapping.gdrgCodes).toContain('MEDI06A');
+      expect(mapping.gdrgCodes).toContain('PAED06C');
+    }
+    const trait = reviewed.get('D57.3')!;
+    expect(trait.status).toBe('provisional');
+    expect(trait.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+    expect(getSeedableDiagnosisGdrgCodes(trait)).toEqual(['OPDC06A', 'OPDC06C']);
+  });
+
+  it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
+    const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    // R99 (brought in dead) is intentionally not claimable and must never receive an OPD tariff.
+    expect(mappingsByCode.has('R99')).toBe(false);
+    for (const diagnosis of diagnosesCatalogue.filter((item) => item.icdCode !== 'R99')) {
+      const mapping = mappingsByCode.get(diagnosis.icdCode);
+      expect(mapping, `Diagnosis ${diagnosis.icdCode} has a seed mapping`).toBeDefined();
+      const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
+      expect(seedable, `Diagnosis ${diagnosis.icdCode} has adult OPD fallback`).toContain('OPDC06A');
+      expect(seedable, `Diagnosis ${diagnosis.icdCode} has child OPD fallback`).toContain('OPDC06C');
+      for (const code of seedable) {
+        expect(tariffCodes.has(code), `Diagnosis ${diagnosis.icdCode} links existing tariff ${code}`).toBe(true);
+      }
+      if (mapping?.status === 'provisional') {
+        expect(seedable.every((code) => code.startsWith('OPDC')),
+          `Provisional diagnosis ${diagnosis.icdCode} must not seed unverified inpatient families`).toBe(true);
+      }
+    }
+  });
+
+  it('resolves provisional diagnoses to general OPD and verified OBGY diagnoses to their inpatient group', () => {
+    const provisional = diagnosisGdrgMappings.find((mapping) => mapping.icdCode === 'A20.9');
+    const provisionalLinks = getSeedableDiagnosisGdrgCodes(provisional!).map((code) => row(code, true));
+    const outpatient = resolvePrincipalGdrg({
+      caseType: 'opd',
+      age: 34,
+      facilityLevel: 3,
+      links: provisionalLinks,
+      fallbacks: OPDC06,
+    });
+    expect(outpatient.tariff.gdrgCode).toBe('OPDC06A');
+
+    const obstetric = diagnosisGdrgMappings.find((mapping) => mapping.icdCode === 'N72');
+    const obstetricLinks = getSeedableDiagnosisGdrgCodes(obstetric!).map((code) => row(code, true));
+    const gynaecologyOutpatient = resolvePrincipalGdrg({
+      caseType: 'opd',
+      age: 34,
+      facilityLevel: 3,
+      links: obstetricLinks,
+      fallbacks: OPDC06,
+    });
+    expect(gynaecologyOutpatient.tariff.gdrgCode).toBe('OPDC08A');
+
+    const gynaecologyInpatient = resolvePrincipalGdrg({
+      caseType: 'ipd',
+      age: 34,
+      facilityLevel: 3,
+      links: obstetricLinks,
+      fallbacks: [],
+    });
+    expect(gynaecologyInpatient.tariff.gdrgCode).toBe('OBGY09A');
+  });
+
+  it('has a completed-procedure mapping for every surgical G-DRG linked to a diagnosis', () => {
+    const procedureTariffs = new Set(procedureGdrgMappings.flatMap((mapping) => mapping.gdrgCodes));
+    const diagnosisSurgicalTariffs = new Set(diagnosisGdrgMappings.flatMap((mapping) =>
+      mapping.gdrgCodes.filter((code) => tariffDataByCode.get(code)?.isSurgical)
+    ));
+    const missing = [...diagnosisSurgicalTariffs].filter((code) => !procedureTariffs.has(code));
+    expect(missing, 'Surgical diagnosis G-DRGs without a procedure mapping').toEqual([]);
+  });
+
+  it('covers every procedure template with a G-DRG mapping', () => {
+    const mappedProcedureCodes = new Set(procedureGdrgMappings.map((mapping) => mapping.procedureCode));
+    const catalogueProcedureCodes = new Set(proceduresCatalogue.map((procedure) => procedure.procedureCode));
+    const missing = [...catalogueProcedureCodes].filter((code) => !mappedProcedureCodes.has(code));
+    const obsolete = [...mappedProcedureCodes].filter((code) => !catalogueProcedureCodes.has(code));
+    expect(missing, 'Procedure templates missing G-DRG mappings').toEqual([]);
+    expect(obsolete, 'G-DRG mappings for missing procedure templates').toEqual([]);
   });
 
   it('keeps a tariff-review queue without treating catalogue gaps as absent NHIA G-DRGs', () => {
@@ -397,6 +552,105 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     const procedureCodes = procedureGdrgMappings.map((mapping) => mapping.procedureCode);
     expect(new Set(diagnosisCodes).size).toBe(diagnosisCodes.length);
     expect(new Set(procedureCodes).size).toBe(procedureCodes.length);
+  });
+
+
+  it('corrects typhoid, tetanus and amoebiasis mappings to exact Annex C coverage', () => {
+    const expected: Record<string, { codes: string[]; primary: string; status: string }> = {
+      'A01.0': { codes: ['MEDI30A', 'PAED38C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI30A', status: 'verified' },
+      'A01.1': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'A01.2': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'A01.3': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+      'A35': { codes: ['MEDI30A'], primary: 'MEDI30A', status: 'verified' },
+      'A06.0': { codes: ['MEDI23A'], primary: 'MEDI23A', status: 'verified' },
+      'A06.4': { codes: ['OPDC06A', 'OPDC06C'], primary: 'OPDC06A', status: 'provisional' },
+    };
+    for (const [icdCode, expectedMapping] of Object.entries(expected)) {
+      const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.gdrgCodes).toEqual(expectedMapping.codes);
+      expect(mapping?.isPrimaryGdrg).toBe(expectedMapping.primary);
+      expect(mapping?.status).toBe(expectedMapping.status);
+    }
+  });
+
+  it('keeps unsupported legacy infectious-disease candidates provisional and OPD-only', () => {
+    const candidates = [
+      'A39.0', 'A39.4', 'A37.0', 'A37.9', 'A36.9', 'B05.9', 'A95.9',
+      'A15.0', 'A15.1', 'A15.2', 'A15.3', 'A15.6', 'A16.2', 'A19.9',
+      'A04.5', 'A06.1', 'A07.1', 'A07.2', 'A08.4',
+    ];
+    for (const icdCode of candidates) {
+      const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} is provisional`).toBe('provisional');
+      expect(getSeedableDiagnosisGdrgCodes(mapping!), `ICD ${icdCode} seeds OPD only`)
+        .toEqual(['OPDC06A', 'OPDC06C']);
+    }
+  });
+
+  it('keeps unsupported leprosy, mumps and helminth codes provisional', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['A30.9', 'B26.9', 'B76.9', 'B77.9', 'B79']) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} remains provisional`).toBe('provisional');
+      expect(mapping?.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+  });
+
+  it('does not infer inpatient infection groups from unsupported helminthic and Buruli-ulcer codes', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    const provisionalCodes = ['B65.9', 'B72', 'B73', 'B74.9', 'A31.1'];
+    for (const icdCode of provisionalCodes) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status, `ICD ${icdCode} remains provisional`).toBe('provisional');
+      expect(mapping?.gdrgCodes, `ICD ${icdCode} retains only general OPD fallbacks`)
+        .toEqual(['OPDC06A', 'OPDC06C']);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+  });
+
+  it('keeps pneumonia subcodes exact and maps paediatric bronchiolitis to PAED30', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['J18.1', 'J18.0', 'J13', 'J06.9', 'J00', 'J02.0', 'J04.0']) {
+      const mapping = byIcd.get(icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.status).toBe('provisional');
+      expect(mapping?.gdrgCodes).toEqual(['OPDC06A', 'OPDC06C']);
+      expect(getSeedableDiagnosisGdrgCodes(mapping!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+    const j189 = byIcd.get('J18.9');
+    expect(j189?.gdrgCodes).toContain('MEDI31A');
+    expect(j189?.gdrgCodes).toContain('PAED39C');
+    const j029 = byIcd.get('J02.9');
+    expect(j029?.gdrgCodes).toContain('MEDI31A');
+    expect(j029?.gdrgCodes).toContain('PAED39C');
+
+    const bronchiolitis = byIcd.get('J21.9');
+    expect(bronchiolitis?.status).toBe('verified');
+    expect(bronchiolitis?.gdrgCodes).toEqual(['PAED30C', 'OPDC06A', 'OPDC06C']);
+    expect(getSeedableDiagnosisGdrgCodes(bronchiolitis!)).toEqual(['PAED30C', 'OPDC06A', 'OPDC06C']);
+  });
+
+  it('uses the exact Annex C groups for polio, TB meningitis and neonatal tetanus', () => {
+    const expected: Record<string, { codes: string[]; primary: string }> = {
+      'A80.9': { codes: ['MEDI11A', 'PAED19C', 'OPDC06A', 'OPDC06C'], primary: 'MEDI11A' },
+      'A17.0': { codes: ['MEDI10A', 'PAED18C'], primary: 'MEDI10A' },
+      'A33': { codes: ['PAED14C'], primary: 'PAED14C' },
+    };
+
+    for (const [icdCode, expectation] of Object.entries(expected)) {
+      const mapping = diagnosisGdrgMappings.find((entry) => entry.icdCode === icdCode);
+      expect(mapping, `ICD ${icdCode} mapping exists`).toBeDefined();
+      expect(mapping?.gdrgCodes).toEqual(expectation.codes);
+      expect(mapping?.isPrimaryGdrg).toBe(expectation.primary);
+      for (const code of expectation.codes) {
+        expect(tariffCodes.has(code), `ICD ${icdCode} has tariff ${code}`).toBe(true);
+      }
+    }
   });
 
   it('maps J90 to the Annex C thoracostomy groups and requires the completed procedure', () => {
@@ -459,10 +713,39 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(resolved.origin).toBe('procedure');
   });
 
+  it('does not extend the paediatric diarrhoea grouping beyond the exact A03.9 Annex C entry', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    for (const icdCode of ['A03.0', 'A03.1', 'A03.2', 'A03.3', 'A03.8']) {
+      expect(byIcd.get(icdCode)?.gdrgCodes, `${icdCode} adult-only MEDI23 link`).toEqual(['MEDI23A']);
+      expect(byIcd.get(icdCode)?.isPrimaryGdrg).toBe('MEDI23A');
+    }
+    expect(byIcd.get('A03.9')?.gdrgCodes).toContain('PAED31C');
+  });
+
+  it('uses exact NHIA malaria groupings and keeps unsupported malaria subcodes provisional', () => {
+    const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
+    expect(byIcd.get('B54')?.gdrgCodes).toEqual(['MEDI28A', 'PAED36C', 'OPDC06A', 'OPDC06C']);
+    expect(byIcd.get('B54')?.status).toBe('verified');
+    expect(byIcd.get('B50.0')?.gdrgCodes).toEqual(['MEDI41A', 'PAED46C']);
+    expect(byIcd.get('B50.0')?.status).toBe('verified');
+
+    for (const code of ['B50.8', 'B51.9', 'B52.9']) {
+      expect(byIcd.get(code)?.gdrgCodes, `${code} must not inherit an unsupported malaria inpatient group`)
+        .toEqual(['OPDC06A', 'OPDC06C']);
+      expect(byIcd.get(code)?.status).toBe('provisional');
+      expect(getSeedableDiagnosisGdrgCodes(byIcd.get(code)!)).toEqual(['OPDC06A', 'OPDC06C']);
+    }
+
+    const falciparumOtherSevere = diagnosesCatalogue.find((diagnosis) => diagnosis.icdCode === 'B50.8');
+    expect(falciparumOtherSevere?.name).toContain('Other severe and complicated');
+    expect(falciparumOtherSevere?.description).toContain('severe or complicated');
+  });
+
   it('keeps the Annex C-confirmed diagnosis mappings exact and marked verified', () => {
     const byIcd = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
     const expected: Record<string, string[]> = {
       'A04.7': ['MEDI23A', 'PAED31C', 'OPDC06A', 'OPDC06C'],
+      'A64': ['MEDI31A', 'OPDC06A'],
       'A66.9': ['PAED43C'],
       'E88.9': ['PAED07C'],
       'K52.9': ['MEDI26A', 'OPDC06A', 'OPDC06C'],
@@ -481,7 +764,43 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
       'S00.9': ['ORTH24A', 'ORTH24C', 'OPDC06A', 'OPDC06C'],
       'D57.0': ['MEDI16A', 'PAED24C'],
       'D57.0': ['MEDI16A', 'PAED24C'],
-      'N72': ['OBGY09A', 'OPDC08A'],
+      'N93.9': ['OBGY23A', 'OBGY26A', 'OPDC08A'],
+      'N93.0': ['OBGY23A', 'OBGY26A', 'OPDC08A'],
+      'N75.1': ['OBGY10A', 'OBGY11A', 'OBGY12A', 'OPDC08A'],
+      'B83.9': ['MEDI26A', 'PAED34C', 'OPDC06A', 'OPDC06C'],
+      'J93.1': ['ASUR03A', 'PSUR34C', 'OPDC06A', 'OPDC06C'],
+      'H00.1': ['OPHT12A', 'OPHT12C', 'OPDC05A', 'OPDC05C'],
+      'R19.8': ['PSUR23C', 'OPDC06A', 'OPDC06C'],
+      'S43.4': ['ORTH04A', 'ORTH04C', 'OPDC06A', 'OPDC06C'],
+      'O32.1': ['OBGY32A', 'OPDC02A'],
+      'N81.4': ['OBGY13A', 'OBGY14A', 'OPDC08A'],
+      'N81.1': ['OBGY13A', 'OBGY14A', 'OBGY22A', 'OPDC08A'],
+      'N81.6': ['OBGY13A', 'OBGY22A', 'OPDC08A'],
+      'N92.6': ['OBGY03A', 'OBGY14A', 'OPDC08A'],
+      'N84': ['OBGY03A', 'OBGY14A', 'OBGY23A', 'OBGY24A', 'OBGY25A', 'OPDC08A'],
+      'N80.0': ['OBGY01A', 'OBGY02A', 'OBGY03A', 'OBGY05A', 'OBGY11A', 'OBGY14A', 'OBGY20A', 'OPDC08A'],
+      'N90.9': ['OBGY12A', 'OPDC08A'],
+      'O10.9': ['OBGY32A', 'OPDC02A'],
+      'O14.9': ['OBGY40A', 'OPDC02A'],
+      'O14.1': ['OBGY40A', 'OPDC02A'],
+      'O14.0': ['OBGY40A', 'OPDC02A'],
+      'O72.1': ['OBGY38A', 'OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'],
+      'O71.9': ['OBGY01A', 'OBGY12A', 'OBGY21A', 'OPDC02A'],
+      'O90.9': ['OBGY01A', 'OBGY21A', 'OPDC02A'],
+      'O48': ['OBGY32A', 'OPDC02A'],
+      'O44.0': ['OBGY32A', 'OPDC02A'],
+      'O45.9': ['OBGY32A', 'OPDC02A'],
+      'O03.4': ['OBGY06A'],
+      'O66.9': ['OBGY32A', 'OPDC02A'],
+      'O68': ['OBGY29A', 'OBGY32A', 'OPDC02A'],
+      'O72.1': ['OBGY38A', 'OBGY01A', 'OBGY08A', 'OBGY21A', 'OPDC02A'],
+      'O73.0': ['OBGY06A', 'OPDC02A'],
+      'N92.0': ['OBGY26A', 'OPDC08A'],
+      'N80.9': ['OBGY01A', 'OBGY02A', 'OBGY03A', 'OBGY05A', 'OBGY11A', 'OBGY14A', 'OBGY20A', 'OPDC08A'],
+      'D25.9': ['OBGY03A', 'OBGY14A', 'OBGY36A', 'OPDC08A'],
+      'D26.0': ['OBGY05A', 'OPDC08A'],
+      'N73.9': ['OBGY01A', 'OBGY02A', 'OBGY04A', 'OBGY09A', 'MEDI31A', 'OPDC08A'],
+      'N72': ['OBGY05A', 'OBGY09A', 'OPDC08A'],
       'N95.1': ['OBGY09A', 'OPDC08A'],
       'O12.1': ['OBGY09A', 'OPDC02A'],
       'O13': ['OBGY09A', 'OPDC02A'],
