@@ -63,6 +63,16 @@ interface DiagnosisGDRGMapping {
 //   [adult GDRG, child GDRG, optional OPD code]
 //   OPDC06A/OPDC06C = General OPD (always applicable as fallback)
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Any diagnosis can end in a detention for observation and treatment, which NHIS bills as ZOOM02
+ * (adult / child) whatever the diagnosis. Every seeded diagnosis therefore also links both, never as
+ * the primary G-DRG. The principal-G-DRG resolver only picks them for a detention stay and the age band
+ * chooses between them.
+ */
+export const DETENTION_GDRG_CODES = ['ZOOM02A', 'ZOOM02C'] as const;
+export const withDetentionGdrgs = (codes: readonly string[]): string[] =>
+  Array.from(new Set([...codes, ...DETENTION_GDRG_CODES]));
+
 export const MAPPINGS: DiagnosisGDRGMapping[] = [
 
   // ══════════════════════════════════════════════════════════════
@@ -1016,9 +1026,9 @@ async function seedDiagnosisGDRGLinks() {
   }
 
   for (const mapping of MAPPINGS) {
-    // Every diagnosis receives its general OPD fallback. Provisional entries contribute
-    // only OPDC links; their unverified inpatient candidates are deliberately excluded.
-    const seedableGdrgCodes = getSeedableDiagnosisGdrgCodes(mapping);
+    // Every diagnosis receives its general OPD fallback plus detention (ZOOM02). Provisional
+    // entries contribute only OPDC links; their unverified inpatient candidates are excluded.
+    const linkCodes = withDetentionGdrgs(getSeedableDiagnosisGdrgCodes(mapping));
     const diagnosis = diagnosisMap.get(mapping.icdCode);
     if (!diagnosis) {
       diagnosisNotFound++;
@@ -1026,14 +1036,14 @@ async function seedDiagnosisGDRGLinks() {
       continue;
     }
 
-    const missingTariffs = seedableGdrgCodes.filter((code) => !tariffMap.has(code));
+    const missingTariffs = linkCodes.filter((code) => !tariffMap.has(code));
     if (missingTariffs.length) {
       gdrgNotFound += missingTariffs.length;
       missingTariffs.forEach((code) => errors.push(`⚠️  GDRG not found: ${code} (for ICD ${mapping.icdCode})`));
       continue; // Never delete existing links when the replacement mapping is incomplete.
     }
 
-    const desiredTariffIds = seedableGdrgCodes
+    const desiredTariffIds = linkCodes
       .map((code) => tariffMap.get(code)!.id);
 
     // The mapping table is the source of truth for each diagnosis. Remove obsolete
@@ -1045,7 +1055,7 @@ async function seedDiagnosisGDRGLinks() {
       },
     });
 
-    for (const gdrgCode of seedableGdrgCodes) {
+    for (const gdrgCode of linkCodes) {
       const tariff = tariffMap.get(gdrgCode);
       if (!tariff) {
         gdrgNotFound++;
