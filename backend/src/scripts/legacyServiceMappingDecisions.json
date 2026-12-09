@@ -7,5 +7,14 @@
     "targetCode": "INVE99D",
     "targetName": "Urinalysis (Routine)",
     "mappingNotes": "Evidence-reviewed: 2,660 historical transactions. Legacy result template contains routine urinalysis parameters including appearance, bacteria, bilirubin, blood, casts, colour, crystals, epithelial cells, glucose and ketones. Exact active diagnostics/lab_test catalogue match INVE99D. Do not confuse with urine dipstick supply, urine bag, urine sugar alone or 24-hour urine protein."
+  },
+  {
+    "sourceServiceId": 607,
+    "sourceCode": "HINVES02",
+    "sourceDescription": "MCV",
+    "targetServiceCatalogId": "cmxchp6lg07b5u87k1pel2iqv",
+    "targetCode": "INVE60D",
+    "targetName": "Haemoglobin Estimation (HB)",
+    "mappingNotes": "User-confirmed legacy workflow decision: although the legacy service label and result template say MCV, this code was historically used by staff as the field for entering haemoglobin (HB) results before the service names/workflow were later corrected to their proper names. Map the historical records to the existing Haemoglobin Estimation (HB) service to preserve the original data-entry meaning. Do not interpret this as a clinically equivalent MCV test."
   }
 ]
