@@ -485,7 +485,7 @@ export default function CreateEditModal({ type, item, onSave, onClose, metadata 
           <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Procedure Code *</label>
           <input type="text" required value={formData.procedureCode || ''} onChange={(e) => handleChange('procedureCode', e.target.value.toUpperCase())}
             className="w-full p-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] font-mono" 
-            placeholder="e.g., SURG-001" />
+            placeholder="e.g., OBGY01A" />
           <p className="text-xs text-[var(--text-tertiary)] mt-1">
             Current code: {formData.procedureCode || 'Not set'}
           </p>
@@ -557,7 +557,7 @@ export default function CreateEditModal({ type, item, onSave, onClose, metadata 
           <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Scan Code *</label>
           <input type="text" required value={formData.scanCode || ''} onChange={(e) => handleChange('scanCode', e.target.value.toUpperCase())}
             className="w-full p-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] font-mono"
-            placeholder="e.g., SCAN-XR001" />
+            placeholder="e.g., XR001" />
           <p className="text-xs text-[var(--text-tertiary)] mt-1">
             Current code: {formData.scanCode || 'Not set'}
           </p>
