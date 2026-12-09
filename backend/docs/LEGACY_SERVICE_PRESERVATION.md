@@ -31,7 +31,7 @@ npx tsx src/scripts/auditLegacyServices.ts tmp/legacy-service-audit.json
 
 `src/scripts/legacyServiceMappingDecisions.json` is the reviewed mapping manifest. The apply script validates the exact target ID, code, name, active flag, service category and service type before saving. It supports laboratory tests and procedures (and other explicitly declared target categories/types). A dry run is the default; `--apply` is required to save decisions.
 
-The current manifest contains 52 decisions: the two previously reviewed decisions (legacy services 740 and 607), plus 50 additional evidence-reviewed lab/procedure decisions. The latest additions include ten exact-code procedure matches with matching legacy service templates. This is not a claim that all historically used services are mapped. Ambiguous services remain for review.
+The current manifest contains 57 decisions: the two previously reviewed decisions (legacy services 740 and 607), plus 55 additional evidence-reviewed lab/procedure/scan decisions. The latest five additions are supported by matching legacy descriptions and result templates, including child dressing, two-region MRI, two-region X-ray, total cholesterol and bilateral tubal ligation. This is not a claim that all historically used services are mapped. Ambiguous services remain for review.
 
 ## Top-up relationship preservation
 
