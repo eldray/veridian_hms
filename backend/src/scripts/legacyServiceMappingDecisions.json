@@ -460,5 +460,38 @@
     "targetCategory": "ipd",
     "targetType": "procedure",
     "mappingNotes": "Evidence-reviewed: 1 historical transaction; exact legacy adult procedure code and matching service template."
+  },
+  {
+    "sourceServiceId": 1460,
+    "sourceCode": "ZOOM07C",
+    "sourceDescription": "DRESSING AND MINOR SUTURING <=12 YRS",
+    "targetServiceCatalogId": "cmxchpd9u08qdu87k0ub3nclq",
+    "targetCode": "PROC-ZOOM07C",
+    "targetName": "Dressing And Minor Suturing (Child)",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 5 historical transactions; exact paediatric legacy code ZOOM07C and matching service template. Selected the child target, not the adult variant."
+  },
+  {
+    "sourceServiceId": 985,
+    "sourceCode": "OBGY10A",
+    "sourceDescription": "MARSUPIALIZATION OF BATHOLIN'S GLAND",
+    "targetServiceCatalogId": "cmxchpbom087xu87kaieditf6",
+    "targetCode": "PROC-OBGY10A",
+    "targetName": "Marsupialization of Bartholin's gland",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 4 historical transactions; exact legacy code OBGY10A and matching service template. Spelling normalized in the active catalogue name."
+  },
+  {
+    "sourceServiceId": 1170,
+    "sourceCode": "RSUR04A",
+    "sourceDescription": "EXCISIONAL DEBRIDEMENT WITH SUTURING >=12 YRS",
+    "targetServiceCatalogId": "cmxchpcwy08m9u87knqgi9ct7",
+    "targetCode": "PROC-RSUR04A",
+    "targetName": "Excisional Debridement with Suturing",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 1 historical transaction; exact adult legacy code RSUR04A and matching service template. Selected adult target rather than child or general debridement variants."
   }
 ]
