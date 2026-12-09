@@ -108,6 +108,14 @@ describeDb('clinical and NHIS catalogue seeding against PostgreSQL', () => {
     expect(labCodes).toHaveLength(labTests.length);
     expect(scanCodes).toHaveLength(scans.length);
     expect(procedureCodes).toHaveLength(procedures.length);
+    // Facility-facing scan/procedure codes must be present, trimmed and unique
+    // regardless of letter casing; NHIS identifiers remain separate.
+    const normalizedCodes = (rows: Array<{ code: string }>) =>
+      rows.map((row) => String(row.code || '').trim().toUpperCase());
+    expect(scanCodes.every((row) => String(row.code || '').trim() === row.code)).toBe(true);
+    expect(procedureCodes.every((row) => String(row.code || '').trim() === row.code)).toBe(true);
+    expect(new Set(normalizedCodes(scanCodes)).size).toBe(scanCodes.length);
+    expect(new Set(normalizedCodes(procedureCodes)).size).toBe(procedureCodes.length);
     expect(labCodes.every((row) => expectedLabCodes.has(String(row.nhisServiceCode)))).toBe(true);
     expect(scanCodes.every((row) => validInvestigationCode(row.nhisServiceCode) && expectedScanCodes.has(String(row.nhisServiceCode)))).toBe(true);
     expect(procedureCodes.every((row) => expectedProcedureCodes.has(String(row.nhisServiceCode)))).toBe(true);
