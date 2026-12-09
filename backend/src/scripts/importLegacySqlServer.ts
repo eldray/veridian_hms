@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import sql from 'mssql';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -173,7 +173,7 @@ async function importTable(
 
   let insertedCount = 0;
   let identicalCount = 0;
-  const conflicts: string[] = [];
+  let updatedCount = 0;
 
   try {
     for (let offset = 0; offset < expectedCount; offset += pageSize) {
@@ -194,12 +194,44 @@ async function importTable(
               sourceTable: tableName, sourcePrimaryKey,
             },
           },
-          select: { recordHash: true },
+          select: { id: true, batchId: true, recordHash: true, payload: true },
         });
 
         if (existing) {
-          if (existing.recordHash !== recordHash) conflicts.push(sourcePrimaryKey);
-          else identicalCount += 1;
+          if (existing.recordHash === recordHash) {
+            identicalCount += 1;
+          } else {
+            const changedAt = new Date();
+            await prisma.$transaction(async (tx) => {
+              await tx.legacyImportRecordRevision.create({
+                data: {
+                  recordId: existing.id,
+                  batchId: batch.id,
+                  previousBatchId: existing.batchId,
+                  sourceSystem,
+                  sourceDatabase,
+                  sourceSchema: schemaName,
+                  sourceTable: tableName,
+                  sourcePrimaryKey,
+                  previousRecordHash: existing.recordHash,
+                  newRecordHash: recordHash,
+                  previousPayload: existing.payload as Prisma.InputJsonValue,
+                  newPayload: row as Prisma.InputJsonValue,
+                  changedAt,
+                },
+              });
+              await tx.legacyImportRecord.update({
+                where: { id: existing.id },
+                data: {
+                  batchId: batch.id,
+                  recordHash,
+                  payload: row as Prisma.InputJsonValue,
+                  importedAt: changedAt,
+                },
+              });
+            });
+            updatedCount += 1;
+          }
           continue;
         }
 
@@ -221,20 +253,20 @@ async function importTable(
       throw new Error(`${conflicts.length} source key(s) already exist with different content. Examples: ${sample}`);
     }
 
-    const reconciledCount = insertedCount + identicalCount;
+    const reconciledCount = insertedCount + identicalCount + updatedCount;
     if (reconciledCount !== expectedCount) {
-      throw new Error(`Count mismatch: source=${expectedCount}, inserted=${insertedCount}, identical=${identicalCount}.`);
+      throw new Error(`Count mismatch: source=${expectedCount}, inserted=${insertedCount}, identical=${identicalCount}, updated=${updatedCount}.`);
     }
 
     await prisma.legacyImportBatch.update({
       where: { id: batch.id },
       data: { status: 'imported', expectedCount, importedCount: reconciledCount, completedAt: new Date() },
     });
-    console.log(`✓ ${schemaName}.${tableName}: ${expectedCount} source rows reconciled (${insertedCount} new, ${identicalCount} unchanged)`);
+    console.log(`✓ ${schemaName}.${tableName}: ${expectedCount} source rows reconciled (${insertedCount} new, ${identicalCount} unchanged, ${updatedCount} updated with revision history)`);
   } catch (error) {
     await prisma.legacyImportBatch.update({
       where: { id: batch.id },
-      data: { status: 'failed', expectedCount, importedCount: insertedCount, errorMessage: error instanceof Error ? error.message : String(error) },
+      data: { status: 'failed', expectedCount, importedCount: insertedCount + updatedCount, errorMessage: error instanceof Error ? error.message : String(error) },
     });
     throw error;
   }
