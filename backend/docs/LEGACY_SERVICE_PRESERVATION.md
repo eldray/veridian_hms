@@ -27,12 +27,22 @@ npx tsx src/scripts/auditLegacyServices.ts tmp/legacy-service-audit.json
 - Duplicate legacy code groups.
 - Summary counts by mapping status.
 
+## Reviewed mapping decisions
+
+`src/scripts/legacyServiceMappingDecisions.json` is the reviewed mapping manifest. The apply script validates the exact target ID, code, name, active flag, service category and service type before saving. It supports laboratory tests and procedures (and other explicitly declared target categories/types). A dry run is the default; `--apply` is required to save decisions.
+
+The current manifest contains 42 decisions: the two previously reviewed decisions (legacy services 740 and 607), plus 40 additional evidence-reviewed lab/procedure decisions. This is not a claim that all 306 unresolved services are mapped. Ambiguous services remain for review.
+
+## Top-up relationship preservation
+
+`src/scripts/legacyServiceTopUpRelationships.json` preserves the 12 distinct base-service to top-up-service relationships extracted from the staged `AccreditorServiceTopUps` table (19 source rows; duplicate matches were normalized). These are historical billing relationships, not instructions to dispense medicines or to merge a top-up into its base service. Keep each top-up as a separate billing reference when designing historical billing migration. Where a related service code is null in this evidence manifest, resolve it from staged `Service_List` before any transaction migration.
+
 ## Safety
 
 - Reads only `legacy_import_records`, `legacy_service_mappings` and `ServiceCatalog`.
 - Does not connect to SQL Server.
 - Does not write to operational patient, attendance, billing, pharmacy, laboratory or catalogue tables.
-- Does not create or update mapping decisions.
+- Does not create or update mapping decisions during audit.
 - Does not migrate historical transactions.
 
 The audit report is local output and must not be committed if it contains any source-system data. It contains service metadata and counts only, but remains excluded by the backend `tmp/` ignore rule.
