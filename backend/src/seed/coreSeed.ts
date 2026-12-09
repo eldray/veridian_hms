@@ -1651,7 +1651,12 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
                 })
               : null;
 
-        const codeOwner = await prisma.serviceCatalog.findUnique({ where: { code: service.code }, select: { id: true } });
+        // Collision protection is specific to scan/procedure clean-code conversion.
+        // Other catalogue types retain their existing seed/upsert behaviour.
+        const isCleanCodeService = Boolean(service.scanTemplateId || service.procedureTemplateId);
+        const codeOwner = isCleanCodeService
+          ? await prisma.serviceCatalog.findUnique({ where: { code: service.code }, select: { id: true } })
+          : null;
         if (codeOwner && codeOwner.id !== existingCatalog?.id) {
           throw new Error(`Clean service code ${service.code} is already assigned to another catalogue entry; no row was changed.`);
         }
