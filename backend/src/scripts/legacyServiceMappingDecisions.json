@@ -570,5 +570,60 @@
     "targetCategory": "ipd",
     "targetType": "procedure",
     "mappingNotes": "Evidence-reviewed: 2 historical transactions; exact adult legacy code RSUR15A and matching primary suturing service template. Selected adult target rather than child variant."
+  },
+  {
+    "sourceServiceId": 827,
+    "sourceCode": "ORTH06C",
+    "sourceDescription": "DRESSING AND MINOR SUTURING <12YRS",
+    "targetServiceCatalogId": "cmxchpd9u08qdu87k0ub3nclq",
+    "targetCode": "PROC-ZOOM07C",
+    "targetName": "Dressing And Minor Suturing (Child)",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 4 historical transactions. The legacy description and result template explicitly specify under 12 years; selected the matching child dressing/minor-suturing target, consistent with the already reviewed adult/child dressing mappings."
+  },
+  {
+    "sourceServiceId": 1394,
+    "sourceCode": "INVE160",
+    "sourceDescription": "MRI 2 REGION WITH NO CONTRAST",
+    "targetServiceCatalogId": "cmxchp90707p9u87k4vm35ps6",
+    "targetCode": "SCAN-scan37m",
+    "targetName": "MRI, 2 Regions (No Contrast)",
+    "targetCategory": "diagnostics",
+    "targetType": "scan",
+    "mappingNotes": "Evidence-reviewed: 1 historical transaction. Legacy description and result template both specify MRI of two regions without contrast; exact scan scope and contrast status match."
+  },
+  {
+    "sourceServiceId": 1451,
+    "sourceCode": "INVE90D",
+    "sourceDescription": "X-RAY TWO REGION",
+    "targetServiceCatalogId": "cmxchp97z07qlu87kdhufbnl9",
+    "targetCode": "SCAN-scan49x",
+    "targetName": "X-ray, Two Regions",
+    "targetCategory": "diagnostics",
+    "targetType": "scan",
+    "mappingNotes": "Evidence-reviewed: 1 historical transaction. Legacy description and result template specify X-ray of two regions; exact scope matches the active catalogue target."
+  },
+  {
+    "sourceServiceId": 621,
+    "sourceCode": "HINVES16",
+    "sourceDescription": "TOTAL CHOLESTEROL",
+    "targetServiceCatalogId": "cmxchp80807j5u87ksy1qbs30",
+    "targetCode": "INVE27E",
+    "targetName": "Total Serum Cholesterol",
+    "targetCategory": "diagnostics",
+    "targetType": "lab_test",
+    "mappingNotes": "Evidence-reviewed: 2 historical transactions. Legacy description and result template both specify total cholesterol; selected total serum cholesterol, not HDL or LDL."
+  },
+  {
+    "sourceServiceId": 5809,
+    "sourceCode": "BTL01",
+    "sourceDescription": "BILATERAL TUBAL LIGATION BTL",
+    "targetServiceCatalogId": "cmxchpda708qhu87kmna8yodn",
+    "targetCode": "PROC-ZOOM08A",
+    "targetName": "Tubal Ligation",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 1 historical transaction. Legacy description and result template explicitly identify bilateral tubal ligation; matched to the active tubal ligation procedure."
   }
 ]
