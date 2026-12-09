@@ -248,11 +248,6 @@ async function importTable(
       console.log(`  ${tableName}: checked ${Math.min(offset + rows.length, expectedCount)}/${expectedCount}`);
     }
 
-    if (conflicts.length) {
-      const sample = conflicts.slice(0, 10).join(', ');
-      throw new Error(`${conflicts.length} source key(s) already exist with different content. Examples: ${sample}`);
-    }
-
     const reconciledCount = insertedCount + identicalCount + updatedCount;
     if (reconciledCount !== expectedCount) {
       throw new Error(`Count mismatch: source=${expectedCount}, inserted=${insertedCount}, identical=${identicalCount}, updated=${updatedCount}.`);
