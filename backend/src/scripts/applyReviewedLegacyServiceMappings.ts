@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -15,19 +17,9 @@ type Decision = {
   mappingNotes: string;
 };
 
-const decisions: Decision[] = [
-  {
-    sourceServiceId: 740,
-    sourceCode: 'INVE99D',
-    sourceDescription: 'ROUTINE URINE EXAMINATION',
-    targetServiceCatalogId: 'cmxchp83z07jtu87k9b1s6j0u',
-    targetCode: 'INVE99D',
-    targetName: 'Urinalysis (Routine)',
-    mappingNotes: 'Evidence-reviewed: 2,660 historical transactions. Legacy result template contains routine urinalysis parameters including appearance, bacteria, bilirubin, blood, casts, colour, crystals, epithelial cells, glucose and ketones. Exact active diagnostics/lab_test catalogue match INVE99D. Do not confuse with urine dipstick supply, urine bag, urine sugar alone or 24-hour urine protein.',
-  },
-];
-
 async function main() {
+  const raw = await readFile(resolve(process.cwd(), 'src/scripts/legacyServiceMappingDecisions.json'), 'utf8');
+  const decisions = JSON.parse(raw) as Decision[];
   const apply = process.argv.includes('--apply');
   let ready = 0;
 
@@ -37,25 +29,16 @@ async function main() {
       select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
     });
 
-    if (
-      !target ||
-      target.isActive !== true ||
-      target.code !== decision.targetCode ||
-      target.name !== decision.targetName ||
-      target.serviceCategory !== 'diagnostics' ||
-      target.serviceType !== 'lab_test'
-    ) {
+    if (!target || target.isActive !== true || target.code !== decision.targetCode ||
+        target.name !== decision.targetName || target.serviceCategory !== 'diagnostics' ||
+        target.serviceType !== 'lab_test') {
       throw new Error(`Target validation failed for legacy service ${decision.sourceServiceId}; no changes applied.`);
     }
 
     const existing = await prisma.legacyServiceMapping.findUnique({
-      where: {
-        sourceSystem_sourceDatabase_sourceServiceId: {
-          sourceSystem: SOURCE_SYSTEM,
-          sourceDatabase: SOURCE_DATABASE,
-          sourceServiceId: decision.sourceServiceId,
-        },
-      },
+      where: { sourceSystem_sourceDatabase_sourceServiceId: {
+        sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceServiceId: decision.sourceServiceId,
+      } },
       select: { mappingStatus: true, targetServiceCatalogId: true },
     });
 
@@ -72,40 +55,23 @@ async function main() {
     return;
   }
 
-  await prisma.$transaction(
-    decisions.map(decision =>
-      prisma.legacyServiceMapping.upsert({
-        where: {
-          sourceSystem_sourceDatabase_sourceServiceId: {
-            sourceSystem: SOURCE_SYSTEM,
-            sourceDatabase: SOURCE_DATABASE,
-            sourceServiceId: decision.sourceServiceId,
-          },
-        },
-        create: {
-          sourceSystem: SOURCE_SYSTEM,
-          sourceDatabase: SOURCE_DATABASE,
-          sourceServiceId: decision.sourceServiceId,
-          sourceCode: decision.sourceCode,
-          sourceDescription: decision.sourceDescription,
-          targetServiceCatalogId: decision.targetServiceCatalogId,
-          mappingStatus: 'mapped',
-          mappingNotes: decision.mappingNotes,
-          reviewedBy: 'legacy-service-preservation',
-          reviewedAt: new Date(),
-        },
-        update: {
-          sourceCode: decision.sourceCode,
-          sourceDescription: decision.sourceDescription,
-          targetServiceCatalogId: decision.targetServiceCatalogId,
-          mappingStatus: 'mapped',
-          mappingNotes: decision.mappingNotes,
-          reviewedBy: 'legacy-service-preservation',
-          reviewedAt: new Date(),
-        },
-      }),
-    ),
-  );
+  await prisma.$transaction(decisions.map(decision => prisma.legacyServiceMapping.upsert({
+    where: { sourceSystem_sourceDatabase_sourceServiceId: {
+      sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceServiceId: decision.sourceServiceId,
+    } },
+    create: {
+      sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE,
+      sourceServiceId: decision.sourceServiceId, sourceCode: decision.sourceCode,
+      sourceDescription: decision.sourceDescription, targetServiceCatalogId: decision.targetServiceCatalogId,
+      mappingStatus: 'mapped', mappingNotes: decision.mappingNotes,
+      reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
+    },
+    update: {
+      sourceCode: decision.sourceCode, sourceDescription: decision.sourceDescription,
+      targetServiceCatalogId: decision.targetServiceCatalogId, mappingStatus: 'mapped',
+      mappingNotes: decision.mappingNotes, reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
+    },
+  })));
 
   console.log(`Saved ${ready} reviewed mapping(s). No ServiceCatalog or operational HMS records were created or changed.`);
 }
