@@ -91,9 +91,15 @@ describeDb('clinical and NHIS catalogue seeding against PostgreSQL', () => {
     expect(await prisma.gDRGTariffProcedure.count()).toBe(expectedProcedureLinks);
 
     const [labCodes, scanCodes, procedureCodes] = await Promise.all([
-      prisma.serviceCatalog.findMany({ where: { labTestTemplateId: { not: null } }, select: { nhisServiceCode: true } }),
-      prisma.serviceCatalog.findMany({ where: { scanTemplateId: { not: null } }, select: { nhisServiceCode: true } }),
-      prisma.serviceCatalog.findMany({ where: { procedureTemplateId: { not: null } }, select: { nhisServiceCode: true } }),
+      prisma.serviceCatalog.findMany({ where: { labTestTemplateId: { not: null } }, select: { code: true, nhisServiceCode: true } }),
+      prisma.serviceCatalog.findMany({
+        where: { scanTemplateId: { not: null } },
+        select: { code: true, nhisServiceCode: true, ScanTemplate: { select: { scanCode: true } } },
+      }),
+      prisma.serviceCatalog.findMany({
+        where: { procedureTemplateId: { not: null } },
+        select: { code: true, nhisServiceCode: true, ProcedureTemplate: { select: { procedureCode: true } } },
+      }),
     ]);
     const validInvestigationCode = (value: unknown) => /^INVE[0-9]/i.test(String(value || ''));
     const expectedLabCodes = new Set(labTests.map((item) => item.investigationCode));
@@ -105,6 +111,24 @@ describeDb('clinical and NHIS catalogue seeding against PostgreSQL', () => {
     expect(labCodes.every((row) => expectedLabCodes.has(String(row.nhisServiceCode)))).toBe(true);
     expect(scanCodes.every((row) => validInvestigationCode(row.nhisServiceCode) && expectedScanCodes.has(String(row.nhisServiceCode)))).toBe(true);
     expect(procedureCodes.every((row) => expectedProcedureCodes.has(String(row.nhisServiceCode)))).toBe(true);
+
+    // Facility-facing scan/procedure codes must be present, trimmed and unique
+    // regardless of letter casing; NHIS identifiers remain separate.
+    const normalizedCodes = (rows: Array<{ code: string }>) =>
+      rows.map((row) => String(row.code || '').trim().toUpperCase());
+    expect(scanCodes.every((row) => String(row.code || '').trim() === row.code)).toBe(true);
+    expect(procedureCodes.every((row) => String(row.code || '').trim() === row.code)).toBe(true);
+    expect(new Set(normalizedCodes(scanCodes)).size).toBe(scanCodes.length);
+    expect(new Set(normalizedCodes(procedureCodes)).size).toBe(procedureCodes.length);
+
+    // Facility-facing catalogue codes are the short template codes. NHIS
+    // investigation/tariff identifiers remain stored separately.
+    expect(scanCodes.every((row) =>
+      row.code === row.ScanTemplate?.scanCode && !/^SCAN[-_]/i.test(row.code),
+    )).toBe(true);
+    expect(procedureCodes.every((row) =>
+      row.code === row.ProcedureTemplate?.procedureCode && !/^PROC[-_]/i.test(row.code),
+    )).toBe(true);
   });
 
   it('uses one NHIS code for a matching local medicine and NHIS medicine identity', async () => {
