@@ -67,6 +67,19 @@ async function main() {
         relationships.push({ parent: parentId + '.' + p.column, status: 'parent table/primary key not found' });
         continue;
       }
+      const uniqueness = await pool.request().query<{ duplicateRows: string | number }>(
+        'SELECT COUNT_BIG(*) - COUNT_BIG(DISTINCT ' + q(p.column) + ') AS duplicateRows FROM ' +
+        table(p.schema, p.table)
+      );
+      const duplicateParentValues = num(uniqueness.recordset[0]?.duplicateRows);
+      if (duplicateParentValues > 0) {
+        relationships.push({
+          parent: parentId + '.' + p.column,
+          status: 'skipped: parent key column contains duplicate values',
+          duplicateParentValues,
+        });
+        continue;
+      }
       const children = columns.filter(c =>
         c.columnName.toLowerCase() === p.column.toLowerCase() &&
         key(c.schemaName, c.tableName) !== parentId &&
