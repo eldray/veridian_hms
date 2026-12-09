@@ -493,5 +493,82 @@
     "targetCategory": "ipd",
     "targetType": "procedure",
     "mappingNotes": "Evidence-reviewed: 1 historical transaction; exact adult legacy code RSUR04A and matching service template. Selected adult target rather than child or general debridement variants."
+  },
+  {
+    "sourceServiceId": 1051,
+    "sourceCode": "ZOOM05C",
+    "sourceDescription": "CHANGE OF DRESSING < 12 YRS",
+    "targetServiceCatalogId": "cmxchpd8g08pxu87kzw14wr5v",
+    "targetCode": "PROC-ZOOM05C",
+    "targetName": "Change of Dressing (Child)",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 4 historical transactions; exact paediatric legacy code ZOOM05C and matching service template. Selected child target rather than adult variant."
+  },
+  {
+    "sourceServiceId": 1048,
+    "sourceCode": "ZOOM04A",
+    "sourceDescription": "CHANGE OF CATHETER >= 12 YRS",
+    "targetServiceCatalogId": "cmxchpd7j08plu87k7zsfpbza",
+    "targetCode": "PROC-ZOOM04A",
+    "targetName": "Change of Catheter",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 3 historical transactions; exact adult legacy code ZOOM04A and matching service template. Selected adult target rather than child variant."
+  },
+  {
+    "sourceServiceId": 1052,
+    "sourceCode": "ZOOM06A",
+    "sourceDescription": "MALE CIRCUMCISION >= 12 YRS",
+    "targetServiceCatalogId": "cmxchpd8u08q1u87ks8rp8r7p",
+    "targetCode": "PROC-ZOOM06A",
+    "targetName": "Male Circumcision",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 1 historical transaction; exact adult legacy code ZOOM06A and matching service template. Selected adult target rather than child variant."
+  },
+  {
+    "sourceServiceId": 980,
+    "sourceCode": "OBGY03A",
+    "sourceDescription": "OPERATIVE LAPARASCOPY",
+    "targetServiceCatalogId": "cmxchpbm80875u87klz82apkh",
+    "targetCode": "PROC-OBGY03A",
+    "targetName": "Operative Laparoscopy",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 1 historical transaction; exact legacy procedure code OBGY03A and matching operative laparoscopy service template."
+  },
+  {
+    "sourceServiceId": 1143,
+    "sourceCode": "PSUR12C",
+    "sourceDescription": "LAPAROTOMY WITH APPENDICECTOMY <12 YRS",
+    "targetServiceCatalogId": "cmxchpcq208k1u87ksziboj73",
+    "targetCode": "PROC-PSUR12C",
+    "targetName": "Laparotomy with Appendicectomy (Paediatric)",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 1 historical transaction; exact paediatric legacy code PSUR12C and matching laparotomy with appendicectomy service template."
+  },
+  {
+    "sourceServiceId": 1176,
+    "sourceCode": "RSUR07A",
+    "sourceDescription": "EXCISION BIOPSY >=12 YRS",
+    "targetServiceCatalogId": "cmxchpcz408mxu87kralzg8fc",
+    "targetCode": "PROC-RSUR07A",
+    "targetName": "Excision Biopsy (Reconstructive)",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 1 historical transaction; exact adult legacy code RSUR07A and matching excision biopsy service template."
+  },
+  {
+    "sourceServiceId": 1192,
+    "sourceCode": "RSUR15A",
+    "sourceDescription": "PRIMARY SUTURING >=12 YRS",
+    "targetServiceCatalogId": "cmxchpd4s08opu87kydp41nex",
+    "targetCode": "PROC-RSUR15A",
+    "targetName": "Primary Suturing (Reconstructive)",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Evidence-reviewed: 2 historical transactions; exact adult legacy code RSUR15A and matching primary suturing service template. Selected adult target rather than child variant."
   }
 ]
