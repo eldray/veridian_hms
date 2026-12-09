@@ -187,7 +187,7 @@ The future operational importer must have separate commands:
 - `npm run legacy:import` — explicit production import; never called by core seed.
 - `npm run legacy:verify` — reconcile source, staged, imported, skipped and rejected counts plus financial totals.
 
-These commands are a proposed interface; only `legacy:discover` and the existing service-specific `migrate:legacy*` commands currently exist. Do not present the proposed commands as implemented until their scripts are committed and tested.
+Implemented on this migration branch: `legacy:discover` and the new read-only `legacy:profile` aggregate profiler, alongside the existing service-specific `migrate:legacy*` commands. The remaining `legacy:plan`, `legacy:preview`, operational `legacy:import` and full `legacy:verify` commands are still planned and must not be treated as implemented.
 
 Before production import: take a verified SQL Server backup and PostgreSQL backup, run against a disposable database, review duplicate/orphan reports, reconcile patient and attendance counts, reconcile stock by product/warehouse/batch, reconcile financial totals by date/payer/attendance, and obtain explicit approval. Use checkpointed, idempotent batches with resumability and a rollback/recovery procedure. Do not modify the SQL Server source.
 
