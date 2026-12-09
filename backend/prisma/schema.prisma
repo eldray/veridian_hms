@@ -4616,7 +4616,9 @@ model LegacyImportBatch {
   errorMessage   String?  @db.Text
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
-  records        LegacyImportRecord[]
+  records           LegacyImportRecord[]
+  revisions         LegacyImportRecordRevision[] @relation("LegacyRevisionBatch")
+  previousRevisions LegacyImportRecordRevision[] @relation("LegacyRevisionPreviousBatch")
 
   @@unique([sourceSystem, sourceDatabase, sourceSchema, sourceTable, batchKey])
   @@index([status, createdAt])
@@ -4637,12 +4639,39 @@ model LegacyImportRecord {
   importedAt       DateTime?
   createdAt        DateTime @default(now())
   batch            LegacyImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  revisions        LegacyImportRecordRevision[] @relation("LegacyRecordRevisions")
 
   @@unique([sourceSystem, sourceDatabase, sourceSchema, sourceTable, sourcePrimaryKey])
   @@index([batchId])
   @@index([sourceTable, sourcePrimaryKey])
   @@index([recordHash])
   @@map("legacy_import_records")
+}
+
+model LegacyImportRecordRevision {
+  id                 String   @id @default(cuid())
+  recordId           String
+  batchId            String
+  previousBatchId    String?
+  sourceSystem       String
+  sourceDatabase     String
+  sourceSchema       String
+  sourceTable        String
+  sourcePrimaryKey   String
+  previousRecordHash String
+  newRecordHash      String
+  previousPayload    Json
+  newPayload         Json
+  changedAt          DateTime @default(now())
+
+  record        LegacyImportRecord @relation("LegacyRecordRevisions", fields: [recordId], references: [id], onDelete: Restrict)
+  batch         LegacyImportBatch  @relation("LegacyRevisionBatch", fields: [batchId], references: [id], onDelete: Restrict)
+  previousBatch LegacyImportBatch? @relation("LegacyRevisionPreviousBatch", fields: [previousBatchId], references: [id], onDelete: SetNull)
+
+  @@index([recordId, changedAt])
+  @@index([batchId])
+  @@index([sourceSystem, sourceDatabase, sourceSchema, sourceTable, sourcePrimaryKey])
+  @@map("legacy_import_record_revisions")
 }
 
 model LegacyServiceMapping {
