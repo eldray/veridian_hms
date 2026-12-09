@@ -6,7 +6,7 @@ import sql from 'mssql';
 type TableRow = {
   schemaName: string;
   tableName: string;
-  rowCount: string | number;
+  row_count: string | number;
 };
 type ColumnRow = {
   schemaName: string;
@@ -82,7 +82,7 @@ async function main() {
 
     const tableResult = await pool.request().query<TableRow>(`
       SELECT s.name AS schemaName, t.name AS tableName,
-        CONVERT(varchar(30), COALESCE(SUM(ps.row_count), 0)) AS rowCount
+        CONVERT(varchar(30), COALESCE(SUM(ps.row_count), 0)) AS row_count
       FROM sys.tables t
       INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
       LEFT JOIN sys.dm_db_partition_stats ps ON ps.object_id = t.object_id AND ps.index_id IN (0, 1)
@@ -145,7 +145,7 @@ async function main() {
     const tables = [];
     for (const table of tableResult.recordset) {
       const id = `${table.schemaName}.${table.tableName}`;
-      let rowCount = Number(table.rowCount);
+      let rowCount = Number(table.row_count);
       if (exactCounts) {
         const count = await pool.request().query<{ total: string | number }>(
           `SELECT COUNT_BIG(*) AS total FROM ${quoteIdentifier(table.schemaName)}.${quoteIdentifier(table.tableName)};`,
