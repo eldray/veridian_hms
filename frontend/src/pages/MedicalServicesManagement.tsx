@@ -537,11 +537,11 @@ export default function MedicalServicesManagement({ initialTab = 'diagnoses' }: 
         // NHIS claims use the tariff investigation code, not the internal catalogue ID.
         return item.investigationCode || item.code || 'N/A';
       case 'procedures':
-        // Procedure templates carry the NHIS procedure tariff code.
-        return item.procedureCode || item.code || 'N/A';
+        // Show the short facility service code, not the internal PROC- prefix or NHIS tariff field.
+        return String(item.code || item.procedureCode || 'N/A').replace(/^PROC[-_]/i, '');
       case 'scans':
-        // Display the NHIS investigation code; scanCode remains the facility's local identifier.
-        return item.investigationCode || item.scanCode || item.code || 'N/A';
+        // Show the short facility scan code; keep the NHIS investigation code for claims only.
+        return String(item.code || item.scanCode || item.investigationCode || 'N/A').replace(/^SCAN[-_]/i, '');
       default:
         return 'N/A';
     }
