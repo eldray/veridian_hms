@@ -116,7 +116,7 @@ async function main() {
       try {
         const r = await pool.request().query<{ before1900: string | number; afterNextYear: string | number }>(
           'SELECT COALESCE(SUM(CASE WHEN ' + q(c.columnName) +
-          ' < CONVERT(datetime,\\'19000101\\',112) THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END),0) AS before1900, ' +
+          ' < CONVERT(datetime,\'19000101\',112) THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END),0) AS before1900, ' +
           'COALESCE(SUM(CASE WHEN ' + q(c.columnName) +
           ' > DATEADD(year,1,GETDATE()) THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END),0) AS afterNextYear FROM ' +
           table(c.schemaName, c.tableName) + ' WHERE ' + q(c.columnName) + ' IS NOT NULL'
@@ -170,7 +170,7 @@ async function main() {
       '', '## Tables without primary keys', '',
       ...noPk.map(x => '- ' + x.table + ': ' + x.columns + ' columns; composite-key review required.'),
       '', 'Same-name links are diagnostic candidates only. No source or operational Veridian records were modified.', '',
-    ].join('\\n'), 'utf8');
+    ].join('\n'), 'utf8');
 
     console.log('LEGACY LOGICAL-INTEGRITY PROFILE COMPLETE');
     console.log('Tables: ' + report.summary.tables);
