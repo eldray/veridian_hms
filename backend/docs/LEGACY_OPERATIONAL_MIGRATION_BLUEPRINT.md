@@ -181,13 +181,14 @@ Use SQL aggregate queries only. If a value-level inspection is genuinely needed 
 
 The future operational importer must have separate commands:
 
-- `npm run legacy:profile` — read-only aggregate profiling.
+- `npm run legacy:profile` — read-only aggregate profiling of exact counts, declared-key nulls, declared FK orphans and date ranges.
+- `npm run legacy:logical-profile` — read-only aggregate profiling of patient/card/attendance link candidates, linkage-key nulls, suspicious date counts and tables without primary keys.
 - `npm run legacy:plan` — produce a mapping/rejection plan without writes.
 - `npm run legacy:preview` — bounded dry-run of the approved mappings.
 - `npm run legacy:import` — explicit production import; never called by core seed.
 - `npm run legacy:verify` — reconcile source, staged, imported, skipped and rejected counts plus financial totals.
 
-Implemented on this migration branch: `legacy:discover` and the new read-only `legacy:profile` aggregate profiler, alongside the existing service-specific `migrate:legacy*` commands. The remaining `legacy:plan`, `legacy:preview`, operational `legacy:import` and full `legacy:verify` commands are still planned and must not be treated as implemented.
+Implemented on this migration branch: `legacy:discover`, the read-only `legacy:profile` aggregate profiler, and `legacy:logical-profile` for inferred patient/card/attendance relationship candidates and date anomalies, alongside the existing service-specific `migrate:legacy*` commands. The remaining `legacy:plan`, `legacy:preview`, operational `legacy:import` and full `legacy:verify` commands are still planned and must not be treated as implemented.
 
 Before production import: take a verified SQL Server backup and PostgreSQL backup, run against a disposable database, review duplicate/orphan reports, reconcile patient and attendance counts, reconcile stock by product/warehouse/batch, reconcile financial totals by date/payer/attendance, and obtain explicit approval. Use checkpointed, idempotent batches with resumability and a rollback/recovery procedure. Do not modify the SQL Server source.
 
