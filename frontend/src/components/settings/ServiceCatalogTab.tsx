@@ -51,22 +51,28 @@ export default function ServiceCatalogTab() {
 
   const isLoading = storeLoading || localLoading;
 
-  // Display a single canonical code. Covered items use their NHIS code (or
-  // the linked template/stock code when that is the NHIS code); non-covered
-  // items retain their facility/catalogue code instead.
-  const getServiceCode = (service: any) =>
-    service.StockItem?.drugCode ||
-    service.LabTestTemplate?.investigationCode ||
-    service.ScanTemplate?.investigationCode ||
-    service.ProcedureTemplate?.procedureCode ||
-    service.nhisServiceCode ||
-    service.code ||
-    '-';
+  // Procedure and scan lists display their short facility code. Their NHIS
+  // tariff/investigation identifiers remain stored separately for claims.
+  const getServiceCode = (service: any) => {
+    if (service.serviceType === 'procedure' || service.serviceType === 'scan') {
+      const rawCode = service.code || (service.serviceType === 'scan'
+        ? service.ScanTemplate?.scanCode || service.ScanTemplate?.investigationCode
+        : service.ProcedureTemplate?.procedureCode) || service.nhisServiceCode || '';
+      return String(rawCode).replace(/^(PROC|SCAN)[-_]/i, '').trim() || '-';
+    }
+    return service.StockItem?.drugCode ||
+      service.LabTestTemplate?.investigationCode ||
+      service.nhisServiceCode ||
+      service.code ||
+      '-';
+  };
 
   const isServiceNHISCovered = (service: any) => service.isNHISCovered !== false;
 
   const getDisplayedCodeLabel = (service: any) =>
-    isServiceNHISCovered(service) ? 'NHIS Code' : 'Code';
+    service.serviceType === 'procedure' || service.serviceType === 'scan'
+      ? 'Code'
+      : isServiceNHISCovered(service) ? 'NHIS Code' : 'Code';
 
 
   useEffect(() => { loadData(); }, []);
