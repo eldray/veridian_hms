@@ -207,3 +207,36 @@ Not completed:
 - Production import and post-import verification.
 
 The inventory is a reliable starting point, not evidence that historical operational migration is complete.
+
+
+## 7. Current Veridian Prisma target candidates
+
+The current branch's `backend/prisma/schema.prisma` contains the following operational models. These are candidate targets only; each mapping still needs field-level validation and enum/user resolution.
+
+| Legacy source domain | Existing Veridian model candidates | Key mapping constraint |
+|---|---|---|
+| `dbo.Patients` and related identity tables | `Patient`, `CounterClient` | `Patient.folderNumber` is unique; `registeredBy`, contact, address, date of birth and gender are required. Do not convert unregistered counter-only people into registered patients. |
+| `dbo.Attendance`, `Attendance_Visits`, `AttendanceCards` | `Attendance` | Target requires unique `attendanceNumber`, `attendanceType`, `dateTime`, `paymentMode` and `createdById`. Exactly one patient or counter-client identity must be selected. Legacy attendance identity must be preserved in a crosswalk. |
+| `dbo.Attendance_Diagnosis`, `dbo.Diagnosis_List` | `Diagnosis`, `AttendanceDiagnosis`, `WhoIcd10` | Target diagnosis ICD code is unique; target attendance diagnosis requires a valid diagnosis and user. Never infer diagnoses from medicines or symptoms. |
+| `dbo.Attendance_Vital_Details`, `attendance_vital_signs`, `attendance_vital_dates` | `Vitals` and relevant clinical fields | Preserve original measurement timestamps and units; normalize only with a documented conversion. |
+| `attendance_nurse_notes`, symptoms, examination and treatment notes | `NursingNote`, `Attendance` clinical note fields, related EMR models | Preserve authorship/time where available. Do not collapse multiple dated notes into one overwritten narrative. |
+| `Attendance_Service`, `attendance_service_results` | `ServiceRendered`, `LabTest`, `Scan`, `Procedure` and service staging crosswalk | First resolve service identity/type and approved catalogue mapping. Do not duplicate service requests already staged or activate one service into multiple operational modules. |
+| `attendance_product_requests`, `attendance_drug_admin` | `Medication`, `StockTransaction` | Distinguish requested, dispensed and administered quantities/events. A request is not proof of dispensing or administration. |
+| `dbo.wards`, `WardBedsTable`, `dbo.beds` | `Ward`, `Bed`, `WardChargeRecord` | Resolve duplicate/alternate ward and bed catalogues; preserve attendance-to-bed episode history. |
+| Legacy admission/IPD information | `Admission`, `Attendance`, `WardChargeRecord` | `Admission.attendanceId` is unique and required. Do not create an admission merely because an attendance has an IPD code; confirm actual admission/discharge evidence. |
+| Lab/scan service history and results | `LabTest`, `LabTestTemplate`, `Scan`, `ScanTemplate` | Target test/scan records require valid templates and creator users. Map historical result codes/templates before inserting results. |
+| `inventory`, batch and product tables | `StockItem`, `StockBatch`, `StockItemDepartmentBalance`, `StockTransaction` | Map product/package to an existing stock item; preserve batch, warehouse/location and movement direction. Reconstruct balances from validated opening balance plus ledger movements. |
+| Supplier invoice and item tables | `Supplier`, `Invoice`, `InvoiceItem`, `StockTransaction` | Confirm source invoice semantics and receiving location. Target invoice items require a stock item and cannot safely be imported before product mapping. |
+| Patient payment and cash posting ledgers | `Bill`, `BillLineItem`, `Payment`, `PaymentAllocation`, `Refund` | Reconstruct original bill/payment/reversal events. Keep historical payments unallocated if source line allocation is not explicit; do not invent allocations. |
+| NHIS claim header and line tables | `InsuranceClaim`, `InsuranceClaimItem`, `ClaimBatch`, claim tracking models | Preserve original claim identifiers, period, status, diagnosis, drug, investigation and procedure lines. Do not regenerate or resubmit old claims as new submissions. |
+| MCH schema records | `AntenatalBooking`, `ANCVisit`, `DeliveryRecord`, `PostnatalRecord`, `ImmunizationRecord`, `FamilyPlanningService`, `HIVTestingRecord` | Import only actual clinical record tables after confirming parent patient/attendance keys; do not import lookup tables as patient records. |
+
+### Mandatory target-side decisions
+
+1. **Migration operator identity:** Several target relations require a valid Veridian `User` (for example attendance creator, diagnosis creator, lab/scan creator and service performer). Create or designate a dedicated, auditable migration operator and use it only where the source actor cannot be mapped to an existing user. Preserve the original source username/ID in migration provenance; never silently attribute old work to a current clinician.
+2. **Patient identity:** The legacy patient folder number should be the first candidate for `Patient.folderNumber`, subject to duplicate, blank and uniqueness profiling. Preserve legacy patient ID independently. If a row cannot satisfy required target fields, quarantine it with a reason rather than fabricate values.
+3. **Attendance classification:** Map legacy OPD/IPD, attendance type, payment mode and outcome values through explicit lookup tables. Unknown codes must be rejected or held for review, not defaulted to a plausible clinical value.
+4. **Clinical history:** Target models are more structured than some legacy narrative fields. Preserve source text and timestamps in compatible fields or an auditable legacy-history record; do not discard data that has no direct target field.
+5. **Financial history:** Target `Payment` belongs to a `Bill`; target allocations belong to bill lines. If source cash postings cannot be tied unambiguously to a bill/line, preserve them in a dedicated historical ledger/staging model rather than fabricating bill allocations.
+6. **Operational state:** Historical closed attendances should not be imported as currently active queues or active admissions. Derive final workflow state from documented source status/outcome/discharge evidence and keep historical timestamps.
+
