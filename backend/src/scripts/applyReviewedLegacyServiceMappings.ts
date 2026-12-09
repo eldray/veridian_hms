@@ -14,6 +14,8 @@ type Decision = {
   targetServiceCatalogId: string;
   targetCode: string;
   targetName: string;
+  targetCategory: string;
+  targetType: string;
   mappingNotes: string;
 };
 
@@ -30,8 +32,8 @@ async function main() {
     });
 
     if (!target || target.isActive !== true || target.code !== decision.targetCode ||
-        target.name !== decision.targetName || target.serviceCategory !== 'diagnostics' ||
-        target.serviceType !== 'lab_test') {
+        target.name !== decision.targetName || target.serviceCategory !== decision.targetCategory ||
+        target.serviceType !== decision.targetType) {
       throw new Error(`Target validation failed for legacy service ${decision.sourceServiceId}; no changes applied.`);
     }
 
