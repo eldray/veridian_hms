@@ -1,0 +1,11 @@
+[
+  {
+    "sourceServiceId": 740,
+    "sourceCode": "INVE99D",
+    "sourceDescription": "ROUTINE URINE EXAMINATION",
+    "targetServiceCatalogId": "cmxchp83z07jtu87k9b1s6j0u",
+    "targetCode": "INVE99D",
+    "targetName": "Urinalysis (Routine)",
+    "mappingNotes": "Evidence-reviewed: 2,660 historical transactions. Legacy result template contains routine urinalysis parameters including appearance, bacteria, bilirubin, blood, casts, colour, crystals, epithelial cells, glucose and ketones. Exact active diagnostics/lab_test catalogue match INVE99D. Do not confuse with urine dipstick supply, urine bag, urine sugar alone or 24-hour urine protein."
+  }
+]
