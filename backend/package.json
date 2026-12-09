@@ -36,7 +36,8 @@
     "seed:core": "tsx src/seed/coreOnly.ts",
     "migrate:legacy-services": "tsx src/scripts/importLegacySqlServer.ts",
     "audit:legacy-services": "tsx src/scripts/auditLegacyServices.ts",
-    "suggest:legacy-service-mappings": "tsx src/scripts/suggestLegacyServiceMappings.ts"
+    "suggest:legacy-service-mappings": "tsx src/scripts/suggestLegacyServiceMappings.ts",
+    "report:legacy-service-evidence": "tsx src/scripts/reportLegacyServiceEvidence.ts"
   },
   "keywords": [
     "hospital",
