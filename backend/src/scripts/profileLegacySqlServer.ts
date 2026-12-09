@@ -79,16 +79,17 @@ async function main() {
     console.log('Aggregate checks only: exact counts, key nulls, foreign-key orphans and date ranges.');
     console.log('No patient-level rows, names, identifiers, clinical text or financial references are exported.');
 
-    const metadataRequest = pool.request().input('schema', sql.NVarChar(128), schemaFilter);
+    const metadataQuery = <T>(query: string) =>
+      pool.request().input('schema', sql.NVarChar(128), schemaFilter).query<T>(query);
     const [tablesResult, columnsResult, primaryKeysResult, foreignKeysResult] = await Promise.all([
-      metadataRequest.query<TableMeta>(`
+      metadataQuery<TableMeta>(`
         SELECT s.name AS schemaName, t.name AS tableName
         FROM sys.tables t
         INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
         WHERE t.is_ms_shipped = 0 AND (@schema IS NULL OR s.name = @schema)
         ORDER BY s.name, t.name;
       `),
-      metadataRequest.query<ColumnMeta>(`
+      metadataQuery<ColumnMeta>(`
         SELECT s.name AS schemaName, t.name AS tableName, c.name AS columnName,
           ty.name AS dataType, c.column_id AS ordinal
         FROM sys.tables t
@@ -98,7 +99,7 @@ async function main() {
         WHERE t.is_ms_shipped = 0 AND (@schema IS NULL OR s.name = @schema)
         ORDER BY s.name, t.name, c.column_id;
       `),
-      metadataRequest.query<KeyMeta>(`
+      metadataQuery<KeyMeta>(`
         SELECT s.name AS schemaName, t.name AS tableName, c.name AS columnName,
           ic.key_ordinal AS keyOrdinal
         FROM sys.tables t
@@ -109,7 +110,7 @@ async function main() {
         WHERE t.is_ms_shipped = 0 AND (@schema IS NULL OR s.name = @schema)
         ORDER BY s.name, t.name, ic.key_ordinal;
       `),
-      metadataRequest.query<ForeignKeyMeta>(`
+      metadataQuery<ForeignKeyMeta>(`
         SELECT fk.name AS constraintName,
           fs.name AS fromSchema, ft.name AS fromTable, fc.name AS fromColumn,
           ts.name AS toSchema, tt.name AS toTable, tc.name AS toColumn,
