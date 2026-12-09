@@ -35,7 +35,8 @@
     "prebuild": "prisma generate --schema=prisma/schema.prisma",
     "seed:core": "tsx src/seed/coreOnly.ts",
     "migrate:legacy-services": "tsx src/scripts/importLegacySqlServer.ts",
-    "audit:legacy-services": "tsx src/scripts/auditLegacyServices.ts"
+    "audit:legacy-services": "tsx src/scripts/auditLegacyServices.ts",
+    "suggest:legacy-service-mappings": "tsx src/scripts/suggestLegacyServiceMappings.ts"
   },
   "keywords": [
     "hospital",
