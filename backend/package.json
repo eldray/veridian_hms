@@ -41,7 +41,8 @@
     "apply:legacy-service-mappings": "tsx src/scripts/applyReviewedLegacyServiceMappings.ts",
     "migrate:legacy:preview": "tsx src/scripts/previewLegacySqlServer.ts",
     "migrate:legacy": "tsx src/scripts/importLegacySqlServer.ts",
-    "migrate:legacy:verify": "tsx src/scripts/verifyLegacySqlServer.ts"
+    "migrate:legacy:verify": "tsx src/scripts/verifyLegacySqlServer.ts",
+    "legacy:discover": "tsx src/scripts/discoverLegacySqlServer.ts"
   },
   "keywords": [
     "hospital",
