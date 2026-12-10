@@ -24,7 +24,11 @@ export class ProcedureRepository extends BaseRepository<any, any, any> {
 
   async findTemplates(filters: any) {
     const { category, department, isActive, page, limit } = filters;
-    const where: any = { serviceType: ServiceType.procedure };
+    // ZOOM02A is an inpatient detention tariff and must never appear in the theatre catalogue.
+    const where: any = {
+      serviceType: ServiceType.procedure,
+      NOT: [{ code: 'PROC-ZOOM02A' }, { code: 'ZOOM02A' }],
+    };
 
     if (isActive !== undefined) where.isActive = isActive;
     if (category) where.subType = category;
