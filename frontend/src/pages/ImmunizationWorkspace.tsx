@@ -132,7 +132,14 @@ export default function ImmunizationWorkspace() {
       accent="cyan"
       backTo="/dashboard"
       actions={<Button icon={RefreshCw} loading={refreshing} onClick={() => void loadWaitingList()}>Refresh</Button>}
-      tabs={(
+    />
+  );
+
+  if (loading) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6">
+        {pageHeader}
+        <ImmunizationSectionTabs />
         <Tabs
           tabs={[
             { key: 'pending', label: 'Pending', count: pendingVisits.length },
@@ -143,15 +150,6 @@ export default function ImmunizationWorkspace() {
           accent="cyan"
           aria-label="Immunization visit status"
         />
-      )}
-    />
-  );
-
-  if (loading) {
-    return (
-      <div className="space-y-6 p-4 sm:p-6">
-        {pageHeader}
-        <ImmunizationSectionTabs />
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl py-8 text-center">
           <div className="w-12 h-12 border-4 border-[var(--icon-cyan-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-[var(--text-secondary)]">Loading Immunization Queue…</p>
@@ -164,6 +162,16 @@ export default function ImmunizationWorkspace() {
     <div className="space-y-6 p-4 sm:p-6">
       {pageHeader}
       <ImmunizationSectionTabs />
+      <Tabs
+        tabs={[
+          { key: 'pending', label: 'Pending', count: pendingVisits.length },
+          { key: 'completed', label: 'Completed', count: completedVisits.length },
+        ]}
+        active={activeTab}
+        onChange={(key) => { setActiveTab(key as QueueTab); setCurrentPage(1); }}
+        accent="cyan"
+        aria-label="Immunization visit status"
+      />
 
       {error && (
         <div role="alert" className="flex items-center gap-2 rounded-lg border border-[var(--icon-red-text)] bg-[var(--icon-red-bg)] px-4 py-3 text-sm text-[var(--icon-red-text)]">
