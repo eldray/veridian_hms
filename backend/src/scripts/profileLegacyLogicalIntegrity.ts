@@ -87,19 +87,19 @@ async function main() {
       );
       for (const child of children) {
         try {
-          const r = await pool.request().query<{ childRows: string | number; nullRows: string | number; orphanRows: string | number }>(
-            'SELECT COUNT_BIG(*) AS childRows, ' +
-            'COALESCE(SUM(CASE WHEN c.' + q(child.columnName) + ' IS NULL THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END),0) AS nullRows, ' +
+          const r = await pool.request().query<{ child_rows: string | number; null_rows: string | number; orphan_rows: string | number }>(
+            'SELECT COUNT_BIG(*) AS child_rows, ' +
+            'COALESCE(SUM(CASE WHEN c.' + q(child.columnName) + ' IS NULL THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END),0) AS null_rows, ' +
             'COALESCE(SUM(CASE WHEN c.' + q(child.columnName) + ' IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ' +
             table(p.schema, p.table) + ' p WHERE p.' + q(p.column) + '=c.' + q(child.columnName) +
-            ') THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END),0) AS orphanRows FROM ' +
+            ') THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END),0) AS orphan_rows FROM ' +
             table(child.schemaName, child.tableName) + ' c'
           );
           const row = r.recordset[0];
           relationships.push({
             relation: p.label, parent: parentId + '.' + p.column,
             child: key(child.schemaName, child.tableName) + '.' + child.columnName,
-            childRows: num(row?.childRows), nullRows: num(row?.nullRows), orphanRows: num(row?.orphanRows),
+            childRows: num(row?.child_rows), nullRows: num(row?.null_rows), orphanRows: num(row?.orphan_rows),
             check: 'same-name candidate only; confirm semantics before migration',
           });
         } catch (error) {
@@ -156,7 +156,7 @@ async function main() {
       summary: {
         tables: byTable.size, columns: columns.length, tablesWithoutPrimaryKey: noPk.length,
         relationshipCandidates: relationships.filter(x => x.child).length,
-        candidatesWithOrphans: relationships.filter(x => Number(x.orphanRows) > 0).length,
+        relationshipsSuccessfullyChecked: relationships.filter(x => typeof x.childRows === 'number').length,\n        relationshipsWithErrors: relationships.filter(x => Boolean(x.error)).length,\n        candidatesWithOrphans: relationships.filter(x => typeof x.childRows === 'number' && Number(x.orphanRows) > 0).length,
         linkageColumns: linkageNulls.length, dateColumnsWithAnomalies: dateAnomalies.filter(x => Number(x.before1900) > 0 || Number(x.afterNextYear) > 0).length,
       },
       relationships, linkageNulls, dateAnomalies, tablesWithoutPrimaryKey: noPk,
@@ -177,7 +177,7 @@ async function main() {
       '', '## Candidate relationships', '',
       '| Parent | Child | Rows | Nulls | Orphans |',
       '|---|---|---:|---:|---:|',
-      ...relationships.map(x => '| ' + String(x.parent || '') + ' | ' + String(x.child || '') + ' | ' + String(x.childRows ?? '') + ' | ' + String(x.nullRows ?? '') + ' | ' + String(x.orphanRows ?? '') + ' |'),
+      ...relationships.map(x => '| ' + String(x.parent || '') + ' | ' + String(x.child || '') + ' | ' + String(x.childRows ?? '') + ' | ' + String(x.nullRows ?? '') + ' | ' + String(x.orphanRows ?? '') + ' | ' + String(x.error || x.status || 'checked') + ' |'),
       '', '## Date anomalies', '',
       ...dateAnomalies.map(x => '- ' + String(x.table) + '.' + String(x.column) + ': before 1900=' + String(x.before1900 ?? 'error') + ', after next year=' + String(x.afterNextYear ?? 'error')),
       '', '## Tables without primary keys', '',
