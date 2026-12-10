@@ -42,7 +42,8 @@ function classifyTable(name: string): string {
 }
 
 async function streamTable(pool: sql.ConnectionPool, table: TableMeta, tableId: string, resumeOrdinal: bigint) {
-  const request = pool.request();
+  // The mssql runtime exposes streaming controls/events; its bundled declarations omit them.
+  const request = pool.request() as any;
   request.stream = true;
   const qualified = `${quote(table.schemaName)}.${quote(table.tableName)}`;
   const selectList = table.columns.map(column => `CONVERT(nvarchar(max), r.${quote(column)}) AS ${quote(column)}`).join(', ');
@@ -89,14 +90,13 @@ async function main() {
   const schemaFilter = process.env.LEGACY_SQLSERVER_SCHEMA;
   const server = required('LEGACY_SQLSERVER_SERVER');
   const database = required('LEGACY_SQLSERVER_DATABASE');
-  const config: sql.config = {
+  const pool = await sql.connect({
     server, port: Number(process.env.LEGACY_SQLSERVER_PORT || 1433),
     user: required('LEGACY_SQLSERVER_USER'), password: required('LEGACY_SQLSERVER_PASSWORD'), database,
     options: { encrypt: (process.env.LEGACY_SQLSERVER_ENCRYPT || 'false').toLowerCase() === 'true',
       trustServerCertificate: (process.env.LEGACY_SQLSERVER_TRUST_CERT || 'true').toLowerCase() === 'true' },
     connectionTimeout: 30000, requestTimeout: 0,
-  };
-  const pool = await new sql.ConnectionPool(config).connect();
+  });
   try {
     const schemaPredicate = schemaFilter ? 'AND s.name = @schemaName' : '';
     const metadata = await pool.request()
