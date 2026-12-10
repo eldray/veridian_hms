@@ -32,26 +32,6 @@ async function main() {
 
   const metrics: Metric[] = [];
   const skipped: Array<{ label: string; reason: string }> = [];
-  const exists = async (schema: string, name: string, column: string) => {
-    // Resolve metadata by its catalog components. OBJECT_ID/COL_LENGTH with a
-    // dynamically supplied two-part name can trigger slow name resolution on
-    // some legacy SQL Server configurations.
-    const result = await pool.request()
-      .input('schemaName', sql.NVarChar(128), schema)
-      .input('tableName', sql.NVarChar(128), name)
-      .input('columnName', sql.NVarChar(128), column)
-      .query<{ found: number }>(`
-        SELECT CASE WHEN EXISTS (
-          SELECT 1
-          FROM sys.tables t
-          INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
-          INNER JOIN sys.columns c ON c.object_id = t.object_id
-          WHERE s.name = @schemaName AND t.name = @tableName AND c.name = @columnName
-        ) THEN 1 ELSE 0 END AS found;
-      `);
-    return result.recordset[0]?.found === 1;
-  };
-
   const compare = async (
     label: string, sourceSchema: string, sourceTable: string, sourceColumn: string,
     targetSchema: string, targetTable: string, targetColumn: string,
@@ -60,22 +40,14 @@ async function main() {
     const targetName = targetSchema + '.' + targetTable + '.' + targetColumn;
     const startedAt = Date.now();
     console.log('Checking: ' + label + ' (' + sourceName + ' -> ' + targetName + ')');
-    if (!(await exists(sourceSchema, sourceTable, sourceColumn))) {
-      skipped.push({ label, reason: 'Source table or column not found: ' + sourceName });
-      console.log('Skipped: ' + label + ' (source table or column not found)');
-      return;
-    }
-    if (!(await exists(targetSchema, targetTable, targetColumn))) {
-      skipped.push({ label, reason: 'Target table or column not found: ' + targetName });
-      console.log('Skipped: ' + label + ' (target table or column not found)');
-      return;
-    }
     const sourceKey = keyExpr('s', sourceColumn);
     const targetKey = keyExpr('p', targetColumn);
-    const result = await pool.request().query<{
-      sourceRows: string | number; nonBlankRows: string | number; distinctValues: string | number;
-      duplicateGroups: string | number; matchingRows: string | number; matchingDistinctValues: string | number;
-    }>(`
+    let result;
+    try {
+      result = await pool.request().query<{
+        sourceRows: string | number; nonBlankRows: string | number; distinctValues: string | number;
+        duplicateGroups: string | number; matchingRows: string | number; matchingDistinctValues: string | number;
+      }>(`
       -- Aggregate the source once. The previous scalar-subquery version could
       -- rescan large legacy tables several times for every comparison.
       WITH source_grouped AS (
@@ -96,7 +68,16 @@ async function main() {
         SUM(CASE WHEN g.match_key IS NOT NULL AND t.match_key IS NOT NULL THEN CONVERT(bigint, 1) ELSE CONVERT(bigint, 0) END) AS matchingDistinctValues
       FROM source_grouped g
       LEFT JOIN target_values t ON t.match_key = g.match_key;
-    `);
+      `);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/Invalid object name|Invalid column name|does not exist/i.test(message)) {
+        skipped.push({ label, reason: 'Source or target table/column unavailable: ' + message });
+        console.log('Skipped: ' + label + ' (' + message + ')');
+        return;
+      }
+      throw error;
+    }
     const row = result.recordset[0];
     metrics.push({
       label, source: sourceName, target: targetName,
