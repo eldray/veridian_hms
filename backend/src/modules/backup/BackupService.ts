@@ -107,7 +107,7 @@ export class BackupService extends BaseService {
     try { return new URL(dbUrl); } catch { throw new Error('Invalid DATABASE_URL format'); }
   }
 
-  async createBackup(userId: string): Promise<IBackupResult> {
+  async createBackup(userId: string | null): Promise<IBackupResult> {
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const filename = `backup-${timestamp}.backup`; // ✅ Custom format uses .backup
     const filePath = path.join(this.backupDir, filename);
