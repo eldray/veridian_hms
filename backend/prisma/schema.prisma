@@ -4601,6 +4601,59 @@ model EPIMonthlyReturnLine {
 // JSON payload values are exported as strings by the extraction script to avoid
 // precision loss for SQL Server decimals, bigint/numeric identifiers and dates.
 // -----------------------------------------------------------------------------
+
+model LegacyArchiveRun {
+  id             String   @id @default(cuid())
+  sourceSystem   String
+  sourceServer   String
+  sourceDatabase String
+  runKey         String
+  status         String   @default("running")
+  startedAt      DateTime @default(now())
+  completedAt    DateTime?
+  errorMessage   String?  @db.Text
+  tables         LegacyArchiveTable[]
+  @@unique([sourceSystem, sourceDatabase, runKey])
+  @@index([status, startedAt])
+  @@map("legacy_archive_runs")
+}
+
+model LegacyArchiveTable {
+  id              String   @id @default(cuid())
+  runId           String
+  sourceSchema    String
+  sourceTable     String
+  category        String
+  hasPrimaryKey   Boolean
+  primaryKey      Json
+  expectedCount   BigInt?
+  archivedCount   BigInt   @default(0)
+  status          String   @default("pending")
+  startedAt       DateTime?
+  completedAt     DateTime?
+  errorMessage    String?  @db.Text
+  run             LegacyArchiveRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  rows            LegacyArchiveRow[]
+  @@unique([runId, sourceSchema, sourceTable])
+  @@index([runId, status])
+  @@map("legacy_archive_tables")
+}
+
+model LegacyArchiveRow {
+  id               String   @id @default(cuid())
+  tableId          String
+  rowOrdinal       BigInt
+  sourcePrimaryKey String?
+  recordHash       String
+  payload          Json
+  archivedAt       DateTime @default(now())
+  table            LegacyArchiveTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  @@unique([tableId, rowOrdinal])
+  @@index([tableId, sourcePrimaryKey])
+  @@index([recordHash])
+  @@map("legacy_archive_rows")
+}
+
 model LegacyImportBatch {
   id             String   @id @default(cuid())
   sourceSystem   String

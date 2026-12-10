@@ -43,6 +43,7 @@
     "migrate:legacy": "tsx src/scripts/importLegacySqlServer.ts",
     "migrate:legacy:verify": "tsx src/scripts/verifyLegacySqlServer.ts",
     "legacy:discover": "tsx src/scripts/discoverLegacySqlServer.ts",
+    "legacy:archive": "tsx src/scripts/archiveLegacySqlServer.ts",
     "legacy:profile": "tsx src/scripts/profileLegacySqlServer.ts",
     "legacy:logical-profile": "tsx src/scripts/profileLegacyLogicalIntegrity.ts",
     "legacy:identity-payment-profile": "tsx src/scripts/profileLegacyIdentityAndPaymentLinks.ts"
