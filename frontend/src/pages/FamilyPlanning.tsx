@@ -711,15 +711,12 @@ export default function FamilyPlanning() {
     totalMonth: services.length,
   };
 
-  // The waiting list opens a dedicated entry page; closed visits retain their existing workflow.
+  // All maternal worklist views feed the Family Planning workflow. The linked
+  // attendance supplies the visit context, but must never redirect FP users to ANC.
   const handleQueueClick = (item: any) => {
-    if (view === 'pending') {
-      navigate('/dashboard/family-planning/entry', {
-        state: { attendanceId: item.attendanceId, patientId: item.patientId, patient: item.patient },
-      });
-      return;
-    }
-    navigate(`/dashboard/maternal/${item.attendanceId}`);
+    navigate('/dashboard/family-planning/entry', {
+      state: { attendanceId: item.attendanceId, patientId: item.patientId, patient: item.patient },
+    });
   };
 
   const handleEdit = (service: any) => {
@@ -981,7 +978,7 @@ export default function FamilyPlanning() {
                             className="mx-auto"
                             onClick={e => { e.stopPropagation(); handleQueueClick(item); }}
                           >
-                            {isDone ? 'View Record' : isOutstanding ? 'View Visit' : 'Start FP'}
+                            Open FP Entry
                           </Button>
                         </td>
                       </tr>
