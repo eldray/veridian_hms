@@ -86,7 +86,7 @@ export const PAGES: PageDef[] = [
   { key: 'nursing', paths: ['/dashboard/nursing'], patterns: ['/dashboard/nursing/patient/:attendanceId'], roles: ['nurse', 'midwife', 'doctor'], navRoles: ['nurse', 'midwife'], label: 'Nursing', icon: Syringe, group: 'Clinical' },
   { key: 'maternal_waiting_list', paths: ['/dashboard/maternal-waiting-list'], roles: ['doctor', 'midwife'], label: 'Maternal Health', icon: Baby, group: 'Clinical' },
   { key: 'antenatal', paths: ['/dashboard/antenatal'], patterns: ['/dashboard/maternal/:attendanceId'], roles: ['doctor', 'midwife'] },
-  { key: 'family_planning', paths: ['/dashboard/family-planning'], roles: ['doctor', 'midwife'], label: 'Family Planning', icon: Heart, group: 'Clinical' },
+  { key: 'family_planning', paths: ['/dashboard/family-planning', '/dashboard/family-planning/entry'], roles: ['doctor', 'midwife'], label: 'Family Planning', icon: Heart, group: 'Clinical' },
   { key: 'immunization', paths: ['/dashboard/immunization'], patterns: ['/dashboard/immunization/entries/:patientId'], roles: ['doctor', 'nurse', 'midwife', 'records'], label: 'Immunization', icon: Syringe, group: 'Clinical' },
   { key: 'immunization_due', paths: ['/dashboard/immunization/due'], roles: ['doctor', 'nurse', 'midwife', 'records'] },
   { key: 'vaccine_catalogue', paths: ['/dashboard/vaccine-catalogue'], roles: [] },
