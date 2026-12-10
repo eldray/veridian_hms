@@ -622,7 +622,7 @@ export default function FamilyPlanning() {
   const navigate = useNavigate();
   const location = useLocation();
   const { success, error: toastError } = useToast();
-  const { patients, loadPatients } = usePatientStore();
+  const { loadPatients } = usePatientStore();
   const {
     services, statistics, methodMix, isLoading,
     getServices, deleteService, getStatistics, getMethodMix,
