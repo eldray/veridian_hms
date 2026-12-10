@@ -908,20 +908,39 @@ const loggedTreatmentNotes = treatmentNotes
 .filter(Boolean)
 .join('\n');
 const attendanceRecord = currentAttendance as any;
+const clinicalNotes = attendanceRecord.clinicalNotes && typeof attendanceRecord.clinicalNotes === 'object'
+? attendanceRecord.clinicalNotes : {};
 const clinicalRecord = {
 ...attendanceRecord,
 complaints: presentedComplaints || attendanceRecord.complaints || attendanceRecord.chiefComplaint || '',
+historyPresentingComplaint: hpc || clinicalNotes.historyPresentingComplaint || attendanceRecord.historyPresentingComplaint || '',
+onsetDurationQuality: odq || clinicalNotes.onsetDurationQuality || attendanceRecord.onsetDurationQuality || '',
 examination: [
 hpc ? `History of presenting complaint: ${hpc}` : '',
 odq ? `Onset / duration / quality: ${odq}` : '',
 physicalExam || attendanceRecord.examination || attendanceRecord.physicalExamination || '',
-].filter(Boolean).join('\n'),
-assessment: assessment || attendanceRecord.assessment || '',
+Object.entries(reviewOfSystems).filter(([, value]) => String(value || '').trim()).map(([key, value]) => `Review of systems — ${key}: ${value}`).join('\n'),
+Object.entries(physicalExamStructured).filter(([, value]) => String(value || '').trim()).map(([key, value]) => `Examination — ${key}: ${value}`).join('\n'),
+].filter(Boolean).join('\n\n'),
+assessment: assessment || attendanceRecord.assessment || clinicalNotes.assessment || '',
+allergyReviewStatus,
+allergyReviewNotes,
+clinicalOutcome,
+followUpDate,
+referringFacility,
+referralDirection,
+treatmentPlan: treatmentPlan || attendanceRecord.treatmentPlan || clinicalNotes.treatmentPlan || '',
+treatmentPlanEntries,
+treatmentNotes,
+physicianNotes,
 medicalNotes: [
 treatmentPlan ? `Treatment plan:\n${treatmentPlan}` : '',
+treatmentPlanEntries.length ? `Treatment plan history:\n${treatmentPlanEntries.map(n => [n.date ? new Date(n.date).toLocaleString() : '', n.author, n.text].filter(Boolean).join(' · ')).join('\n')}` : '',
 loggedTreatmentNotes ? `Treatment notes:\n${loggedTreatmentNotes}` : '',
-].filter(Boolean).join('\n') || attendanceRecord.medicalNotes || attendanceRecord.notes || '',
-vitals: latestVitals ? [latestVitals] : attendanceRecord.Vitals || attendanceRecord.vitals || [],
+physicianNotes.length ? `Physician notes:\n${physicianNotes.map(n => [n.date ? new Date(n.date).toLocaleString() : '', n.author, n.text].filter(Boolean).join(' · ')).join('\n')}` : '',
+].filter(Boolean).join('\n\n') || attendanceRecord.medicalNotes || attendanceRecord.notes || '',
+vitals: allVitals.length ? allVitals : latestVitals ? [latestVitals] : attendanceRecord.Vitals || attendanceRecord.vitals || [],
+consumableUses,
 };
 const html = generatePDF('visitSummary', {
 attendance: clinicalRecord,
