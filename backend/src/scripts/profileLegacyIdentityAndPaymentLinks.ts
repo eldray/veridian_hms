@@ -42,33 +42,36 @@ async function main() {
     console.log('Checking: ' + label + ' (' + sourceName + ' -> ' + targetName + ')');
     const sourceKey = keyExpr('s', sourceColumn);
     const targetKey = keyExpr('p', targetColumn);
-    let result;
+    let sourceRows: number;
+    let nonBlankRows: number;
+    let distinctValues: number;
+    let duplicateGroups: number;
+    let matchingRows: number;
+    let matchingDistinctValues: number;
     try {
-      result = await pool.request().query<{
-        sourceRows: string | number; nonBlankRows: string | number; distinctValues: string | number;
-        duplicateGroups: string | number; matchingRows: string | number; matchingDistinctValues: string | number;
-      }>(`
-      -- Aggregate the source once. The previous scalar-subquery version could
-      -- rescan large legacy tables several times for every comparison.
-      WITH source_grouped AS (
+      console.log('  Reading source key counts...');
+      const sourceResult = await pool.request().query<{ match_key: string | null; key_rows: string | number }>(`
         SELECT ${sourceKey} AS match_key, COUNT_BIG(*) AS key_rows
         FROM ${table(sourceSchema, sourceTable)} s
-        GROUP BY ${sourceKey}
-      ), target_values AS (
+        GROUP BY ${sourceKey};
+      `);
+      const sourceGroups = sourceResult.recordset;
+      sourceRows = sourceGroups.reduce((sum, item) => sum + n(item.key_rows), 0);
+      const nonBlankGroups = sourceGroups.filter(item => item.match_key !== null);
+      nonBlankRows = nonBlankGroups.reduce((sum, item) => sum + n(item.key_rows), 0);
+      distinctValues = nonBlankGroups.length;
+      duplicateGroups = nonBlankGroups.filter(item => n(item.key_rows) > 1).length;
+
+      console.log('  Reading target keys...');
+      const targetResult = await pool.request().query<{ match_key: string }>(`
         SELECT DISTINCT ${targetKey} AS match_key
         FROM ${table(targetSchema, targetTable)} p
-        WHERE ${targetKey} IS NOT NULL
-      )
-      SELECT
-        SUM(g.key_rows) AS sourceRows,
-        SUM(CASE WHEN g.match_key IS NOT NULL THEN g.key_rows ELSE CONVERT(bigint, 0) END) AS nonBlankRows,
-        SUM(CASE WHEN g.match_key IS NOT NULL THEN CONVERT(bigint, 1) ELSE CONVERT(bigint, 0) END) AS distinctValues,
-        SUM(CASE WHEN g.match_key IS NOT NULL AND g.key_rows > 1 THEN CONVERT(bigint, 1) ELSE CONVERT(bigint, 0) END) AS duplicateGroups,
-        SUM(CASE WHEN g.match_key IS NOT NULL AND t.match_key IS NOT NULL THEN g.key_rows ELSE CONVERT(bigint, 0) END) AS matchingRows,
-        SUM(CASE WHEN g.match_key IS NOT NULL AND t.match_key IS NOT NULL THEN CONVERT(bigint, 1) ELSE CONVERT(bigint, 0) END) AS matchingDistinctValues
-      FROM source_grouped g
-      LEFT JOIN target_values t ON t.match_key = g.match_key;
+        WHERE ${targetKey} IS NOT NULL;
       `);
+      const targetKeys = new Set(targetResult.recordset.map(item => item.match_key));
+      const matches = nonBlankGroups.filter(item => targetKeys.has(item.match_key as string));
+      matchingRows = matches.reduce((sum, item) => sum + n(item.key_rows), 0);
+      matchingDistinctValues = matches.length;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (/Invalid object name|Invalid column name|does not exist/i.test(message)) {
@@ -78,12 +81,10 @@ async function main() {
       }
       throw error;
     }
-    const row = result.recordset[0];
     metrics.push({
       label, source: sourceName, target: targetName,
-      sourceRows: n(row?.sourceRows), nonBlankRows: n(row?.nonBlankRows),
-      distinctValues: n(row?.distinctValues), duplicateGroups: n(row?.duplicateGroups),
-      matchingRows: n(row?.matchingRows), matchingDistinctValues: n(row?.matchingDistinctValues),
+      sourceRows, nonBlankRows, distinctValues, duplicateGroups,
+      matchingRows, matchingDistinctValues,
       status: 'candidate match only; not proof of identity',
     });
     console.log('Completed: ' + label + ' in ' + ((Date.now() - startedAt) / 1000).toFixed(1) + 's');
