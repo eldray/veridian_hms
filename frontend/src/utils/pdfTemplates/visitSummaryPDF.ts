@@ -31,6 +31,7 @@ export const generateVisitSummaryHTML = (attendance: any, patient: any, hospital
   const notes = att.medicalNotes || att.notes || att.clinicalNotes || '';
   const assessment = att.assessment || '';
   const vitals = latestVitals(att);
+  const vitalHistory = arr(att.vitals, att.vitalSigns, att.Vitals, att.vitalsRecords);
   const diagnoses = diagnosesOf(att);
   const meds = arr(att.medications, att.Medication);
   const labs = arr(att.labTests, att.LabTest);
@@ -40,6 +41,8 @@ export const generateVisitSummaryHTML = (attendance: any, patient: any, hospital
   const clinician = clinicianOf(att, 'provider', 'User', 'attendingDoctor', 'attendingClinician');
   const status = String(att.status || '').replace(/_/g, ' ');
   const kind = String(att.attendanceType || att.type || '').replace(/_/g, ' ');
+  const reviewRows = Object.entries(att.reviewOfSystems || {}).filter(([, value]) => String(value || '').trim()).map(([key, value]) => [esc(key.replace(/([A-Z])/g, ' $1')), multiline(String(value))]);
+  const structuredExamRows = Object.entries(att.physicalExamStructured || {}).filter(([, value]) => String(value || '').trim()).map(([key, value]) => [esc(key.replace(/([A-Z])/g, ' $1')), multiline(String(value))]);
 
   const vitalPairs: Array<[string, string]> = vitals
     ? ([
@@ -73,9 +76,12 @@ export const generateVisitSummaryHTML = (attendance: any, patient: any, hospital
 
     ${complaints ? section('Presenting complaint', `<div class="text-block">${multiline(complaints)}</div>`, { keepTogether: true }) : ''}
 
-    ${vitalPairs.length ? section('Vital signs', kvGrid(vitalPairs, 4), { keepTogether: true }) : ''}
+    ${vitalPairs.length ? section('Latest vital signs', kvGrid(vitalPairs, 4), { keepTogether: true }) : ''}
+    ${vitalHistory.length > 1 ? section('Vital-sign history', table({ head: ['Recorded', 'BP', 'Pulse', 'Resp. rate', 'Temp.', 'SpO₂', 'Weight', 'Height'], widths: ['20%', '13%', '10%', '12%', '10%', '10%', '12%', '13%'], rows: vitalHistory.map((v: any) => [esc(fmtDateTime(v.recordedAt || v.createdAt)), orDash(v.bloodPressure || (v.systolic ? `${v.systolic}/${v.diastolic ?? '—'}` : '')), orDash(v.pulse || v.heartRate), orDash(v.respiration || v.respiratoryRate), orDash(v.temperature), orDash(v.spo2 || v.oxygenSaturation), orDash(v.weight), orDash(v.height)]) }), { keepTogether: false }) : ''}
 
-    ${exam ? section('Examination', `<div class="text-block">${multiline(typeof exam === 'string' ? exam : JSON.stringify(exam))}</div>`) : ''}
+    ${exam ? section('History and examination', `<div class="text-block">${multiline(typeof exam === 'string' ? exam : JSON.stringify(exam))}</div>`) : ''}
+    ${reviewRows.length ? section('Review of systems', table({ head: ['System', 'Findings'], widths: ['28%', '72%'], rows: reviewRows }), { keepTogether: false }) : ''}
+    ${structuredExamRows.length ? section('Structured examination findings', table({ head: ['System / area', 'Findings'], widths: ['28%', '72%'], rows: structuredExamRows }), { keepTogether: false }) : ''}
 
     ${section(
       'Diagnosis',
@@ -89,6 +95,8 @@ export const generateVisitSummaryHTML = (attendance: any, patient: any, hospital
     )}
 
     ${assessment ? section('Assessment', `<div class="text-block">${multiline(assessment)}</div>`, { keepTogether: true }) : ''}
+    ${att.allergyReviewStatus || att.allergyReviewNotes ? section('Allergy review', `<div class="text-block">${multiline(`Review status: ${String(att.allergyReviewStatus || 'Not recorded').replace(/_/g, ' ')}\\n${att.allergyReviewNotes || ''}`)}</div>`) : ''}
+    ${att.clinicalOutcome || att.followUpDate || att.referringFacility ? section('Outcome and follow-up', kvGrid([['Clinical outcome', orDash(String(att.clinicalOutcome || '').replace(/_/g, ' '))], ['Follow-up date', att.followUpDate ? esc(fmtDate(att.followUpDate)) : '—'], ['Referring facility', orDash(att.referringFacility)], ['Referral direction', orDash(att.referralDirection)]], 2)) : ''}
 
     ${meds.length
       ? section(
@@ -136,6 +144,8 @@ export const generateVisitSummaryHTML = (attendance: any, patient: any, hospital
           }),
         )
       : ''}
+
+    ${arr(att.consumableUses).length ? section('Consumables used', table({ head: ['Item', 'Quantity', 'Date'], widths: ['50%', '20%', '30%'], rows: arr(att.consumableUses).map((item: any) => [esc(item.stockItem?.name || item.StockItem?.name || item.itemName || item.name || 'Consumable'), orDash(item.quantity), esc(fmtDateTime(item.usedAt || item.createdAt))]) })) : ''}
 
     ${procedures.length
       ? section(
