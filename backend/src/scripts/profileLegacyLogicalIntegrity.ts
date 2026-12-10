@@ -89,11 +89,13 @@ async function main() {
         try {
           const r = await pool.request().query<{ child_rows: string | number; null_rows: string | number; orphan_rows: string | number }>(
             'SELECT COUNT_BIG(*) AS child_rows, ' +
-            'COALESCE(SUM(CASE WHEN c.' + q(child.columnName) + ' IS NULL THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END),0) AS null_rows, ' +
-            'COALESCE(SUM(CASE WHEN c.' + q(child.columnName) + ' IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ' +
+            'COALESCE(SUM(x.is_null),0) AS null_rows, COALESCE(SUM(x.is_orphan),0) AS orphan_rows ' +
+            'FROM (SELECT CASE WHEN c.' + q(child.columnName) +
+            ' IS NULL THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END AS is_null, ' +
+            'CASE WHEN c.' + q(child.columnName) + ' IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ' +
             table(p.schema, p.table) + ' p WHERE p.' + q(p.column) + '=c.' + q(child.columnName) +
-            ') THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END),0) AS orphan_rows FROM ' +
-            table(child.schemaName, child.tableName) + ' c'
+            ') THEN CONVERT(bigint,1) ELSE CONVERT(bigint,0) END AS is_orphan FROM ' +
+            table(child.schemaName, child.tableName) + ' c) x'
           );
           const row = r.recordset[0];
           relationships.push({
