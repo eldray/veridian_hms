@@ -101,7 +101,7 @@ async function main() {
     const schemaPredicate = schemaFilter ? 'AND s.name = @schemaName' : '';
     const metadata = await pool.request()
       .input('schemaName', sql.NVarChar(128), schemaFilter || null)
-      .query(`
+      .query<{ schemaName: string; tableName: string; rowCount: string }>(`
         SELECT s.name AS schemaName, t.name AS tableName,
           CONVERT(varchar(30), COALESCE(SUM(ps.row_count), 0)) AS [rowCount]
         FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id
