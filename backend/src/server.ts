@@ -8,6 +8,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cron from 'node-cron';
+import { BackupService, cloudBackupService, readCloudConfig } from './modules/backup';
 import routes from './app';
 import { serveUploadFile } from './middleware/fileAccess';
 import { requestId } from './middleware/requestId';
@@ -291,6 +292,30 @@ const startServer = async () => {
   console.log('✅ OPD attendance auto-closure scheduled daily at 2:00 AM Africa/Accra');
 
 
+  // Automatic backups. A nightly backup is taken at 01:00 (Ghana time), and any backup not yet in
+  // the cloud is encrypted and uploaded every 15 minutes, so it goes up as soon as the internet is
+  // back. Off by default: switch on with BACKUP_CLOUD_ENABLED=true (see docs/CLOUD_BACKUP.md).
+  const cloudCfg = readCloudConfig();
+  const autoDaily = process.env.BACKUP_AUTO_DAILY ? process.env.BACKUP_AUTO_DAILY === 'true' : cloudCfg.enabled;
+  const backupTasks: Array<{ stop: () => unknown }> = [];
+  if (cloudCfg.enabled && cloudCfg.problems.length) console.error(`⚠️ Cloud backup is enabled but misconfigured: ${cloudCfg.problems.join('; ')}`);
+  if (autoDaily) {
+    backupTasks.push(cron.schedule('0 1 * * *', async () => {
+      try {
+        await new BackupService(prisma).createBackup(null);
+        await cloudBackupService.syncPending();
+      } catch (error) {
+        console.error('Scheduled backup failed:', error);
+      }
+    }, { timezone: 'Africa/Accra' }));
+    console.log('✅ Nightly database backup scheduled at 1:00 AM Africa/Accra');
+  }
+  if (cloudCfg.enabled && !cloudCfg.problems.length) {
+    backupTasks.push(cron.schedule('*/15 * * * *', () => { cloudBackupService.syncPending().catch((e) => console.error('Cloud backup sync failed:', e)); }));
+    cloudBackupService.syncPending().catch(() => undefined);
+    console.log(`☁️ Encrypted cloud backup on: ${cloudCfg.bucket} (${cloudCfg.region}), retrying every 15 minutes`);
+  }
+
   // Drain connections and close Prisma before exiting so scheduled work and
   // in-flight database queries are not killed mid-write.
   let shuttingDown = false;
@@ -300,6 +325,7 @@ const startServer = async () => {
     console.log(`\n${signal} received: shutting down the API...`);
     wardChargeTask.stop();
     opdAttendanceCloseTask.stop();
+    backupTasks.forEach((t) => t.stop());
     const forceExit = setTimeout(() => {
       console.error('Shutdown timed out after 10 seconds; exiting forcefully.');
       process.exit(1);

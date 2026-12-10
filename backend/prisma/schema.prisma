@@ -4593,3 +4593,104 @@ model EPIMonthlyReturnLine {
   @@index([section, itemKey])
   @@map("epi_monthly_return_lines")
 }
+
+
+// -----------------------------------------------------------------------------
+// Legacy SQL Server migration staging.
+// These records preserve source payloads independently of operational HMS data.
+// JSON payload values are exported as strings by the extraction script to avoid
+// precision loss for SQL Server decimals, bigint/numeric identifiers and dates.
+// -----------------------------------------------------------------------------
+model LegacyImportBatch {
+  id             String   @id @default(cuid())
+  sourceSystem   String
+  sourceDatabase String
+  sourceSchema   String   @default("dbo")
+  sourceTable    String
+  batchKey       String
+  status         String   @default("staged") // staged | importing | imported | failed
+  expectedCount  Int?
+  importedCount  Int      @default(0)
+  startedAt      DateTime?
+  completedAt    DateTime?
+  errorMessage   String?  @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  records           LegacyImportRecord[]
+  revisions         LegacyImportRecordRevision[] @relation("LegacyRevisionBatch")
+  previousRevisions LegacyImportRecordRevision[] @relation("LegacyRevisionPreviousBatch")
+
+  @@unique([sourceSystem, sourceDatabase, sourceSchema, sourceTable, batchKey])
+  @@index([status, createdAt])
+  @@index([sourceTable, createdAt])
+  @@map("legacy_import_batches")
+}
+
+model LegacyImportRecord {
+  id               String   @id @default(cuid())
+  batchId          String
+  sourceSystem     String
+  sourceDatabase   String
+  sourceSchema     String
+  sourceTable      String
+  sourcePrimaryKey String
+  recordHash       String
+  payload          Json
+  importedAt       DateTime?
+  createdAt        DateTime @default(now())
+  batch            LegacyImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  revisions        LegacyImportRecordRevision[] @relation("LegacyRecordRevisions")
+
+  @@unique([sourceSystem, sourceDatabase, sourceSchema, sourceTable, sourcePrimaryKey])
+  @@index([batchId])
+  @@index([sourceTable, sourcePrimaryKey])
+  @@index([recordHash])
+  @@map("legacy_import_records")
+}
+
+model LegacyImportRecordRevision {
+  id                 String   @id @default(cuid())
+  recordId           String
+  batchId            String
+  previousBatchId    String?
+  sourceSystem       String
+  sourceDatabase     String
+  sourceSchema       String
+  sourceTable        String
+  sourcePrimaryKey   String
+  previousRecordHash String
+  newRecordHash      String
+  previousPayload    Json
+  newPayload         Json
+  changedAt          DateTime @default(now())
+
+  record        LegacyImportRecord @relation("LegacyRecordRevisions", fields: [recordId], references: [id], onDelete: Restrict)
+  batch         LegacyImportBatch  @relation("LegacyRevisionBatch", fields: [batchId], references: [id], onDelete: Restrict)
+  previousBatch LegacyImportBatch? @relation("LegacyRevisionPreviousBatch", fields: [previousBatchId], references: [id], onDelete: SetNull)
+
+  @@index([recordId, changedAt])
+  @@index([batchId])
+  @@index([sourceSystem, sourceDatabase, sourceSchema, sourceTable, sourcePrimaryKey])
+  @@map("legacy_import_record_revisions")
+}
+
+model LegacyServiceMapping {
+  id                    String   @id @default(cuid())
+  sourceSystem          String
+  sourceDatabase        String
+  sourceServiceId       Int
+  sourceCode            String?
+  sourceDescription     String?
+  targetServiceCatalogId String?
+  mappingStatus         String   @default("unmapped") // unmapped | mapped | review | retired
+  mappingNotes          String?  @db.Text
+  reviewedBy            String?
+  reviewedAt            DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([sourceSystem, sourceDatabase, sourceServiceId])
+  @@index([mappingStatus])
+  @@index([targetServiceCatalogId])
+  @@map("legacy_service_mappings")
+}

@@ -1533,7 +1533,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
       };
       serviceCatalogEntries.push({
         name: template.name,
-        code: `SCAN-${code}`,
+        code: String((template as any).scanCode || code).trim(),
         serviceType: ServiceType.scan,
         serviceCategory: ServiceCategory.diagnostics,
         subType: template.category,
@@ -1563,7 +1563,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
       };
       serviceCatalogEntries.push({
         name: template.name,
-        code: `PROC-${code}`,
+        code: String((template as any).procedureCode || code).trim(),
         serviceType: ServiceType.procedure,
         serviceCategory: ServiceCategory.ipd,
         subType: template.category,
@@ -1634,11 +1634,28 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
           isActive: service.isActive ?? true,
         }, 'serviceCatalog');
 
-        // Reuse the existing medicine catalogue row by stockItemId when its
-        // canonical code changes; do not create a second service entry.
+        // Reuse linked catalogue rows when canonical service codes change.
+        // This safely converts historical PROC-/SCAN-prefixed rows in place,
+        // preserving their IDs, pricing relations and all encounter references.
         const existingCatalog = service.stockItemId
           ? await prisma.serviceCatalog.findFirst({ where: { stockItemId: service.stockItemId }, orderBy: { createdAt: 'asc' } })
-          : null;
+          : service.scanTemplateId
+            ? await prisma.serviceCatalog.findFirst({
+                where: { OR: [{ scanTemplateId: service.scanTemplateId }, { code: `SCAN-${service.code}` }] },
+                orderBy: { createdAt: 'asc' },
+              })
+            : service.procedureTemplateId
+              ? await prisma.serviceCatalog.findFirst({
+                  where: { OR: [{ procedureTemplateId: service.procedureTemplateId }, { code: `PROC-${service.code}` }] },
+                  orderBy: { createdAt: 'asc' },
+                })
+              : null;
+
+        const codeOwner = await prisma.serviceCatalog.findUnique({ where: { code: service.code }, select: { id: true } });
+        if (codeOwner && codeOwner.id !== existingCatalog?.id) {
+          throw new Error(`Clean service code ${service.code} is already assigned to another catalogue entry; no row was changed.`);
+        }
+
         const catalog = existingCatalog
           ? await prisma.serviceCatalog.update({ where: { id: existingCatalog.id }, data: catalogData })
           : await prisma.serviceCatalog.upsert({

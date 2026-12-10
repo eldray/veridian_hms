@@ -71,6 +71,7 @@ export class BackupRepository {
     await fs.unlink(filePath);
     // Sidecar written by createBackup; without this the checksums outlive their dump.
     await fs.unlink(`${filePath}.sha256`).catch(() => undefined);
+    await fs.unlink(`${filePath}.cloud.json`).catch(() => undefined);
   }
 
   async deleteUploadedFile(filePath: string): Promise<void> {
@@ -82,7 +83,8 @@ export class BackupRepository {
     }
   }
 
-  async saveBackupResult(result: IBackupResult, userId: string): Promise<void> {
+  async saveBackupResult(result: IBackupResult, userId: string | null): Promise<void> {
+    if (!userId) { console.log(`Scheduled backup created: ${result.filename}`); return; } // automatic runs have no signed-in user
     try {
       await appendAuditLog(this.prisma, {
         entityType: 'Backup',

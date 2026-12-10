@@ -3,6 +3,7 @@ import { BaseController } from '../../shared/base/BaseController';
 import { BackupService } from './BackupService';
 import { AuthRequest } from '../../middleware/authMiddleware';
 import { unlink } from 'fs/promises';
+import { cloudBackupService } from './CloudBackupService';
 
 import prisma from '../../core/database/prisma.client';
 
@@ -20,6 +21,15 @@ export class BackupController extends BaseController {
       filename: result.filename, size: result.size,
       sizeFormatted: this.formatBytes(result.size), createdAt: result.createdAt
     }, 'Backup created successfully');
+  });
+
+  getCloudStatus = this.asyncHandler(async (_req: AuthRequest, res: Response) => {
+    return this.ok(res, await cloudBackupService.status(), 'Cloud backup status');
+  });
+
+  syncCloud = this.asyncHandler(async (_req: AuthRequest, res: Response) => {
+    const result = await cloudBackupService.syncPending();
+    return this.ok(res, result, result.failed ? 'Cloud sync did not finish; it will retry automatically' : 'Cloud sync complete');
   });
 
   restoreBackup = this.asyncHandler(async (req: AuthRequest, res: Response) => {
