@@ -33,7 +33,7 @@
     "migrate:legacy-services": "npm --prefix backend run migrate:legacy-services"
   },
   "dependencies": {
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.1.0"
   },
   "devDependencies": {
     "baseline-browser-mapping": "^2.11.41",
