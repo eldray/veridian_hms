@@ -103,7 +103,7 @@ async function main() {
       .input('schemaName', sql.NVarChar(128), schemaFilter || null)
       .query(`
         SELECT s.name AS schemaName, t.name AS tableName,
-          CONVERT(varchar(30), COALESCE(SUM(ps.row_count), 0)) AS rowCount
+          CONVERT(varchar(30), COALESCE(SUM(ps.row_count), 0)) AS [rowCount]
         FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id
         LEFT JOIN sys.dm_db_partition_stats ps ON ps.object_id=t.object_id AND ps.index_id IN (0,1)
         WHERE t.is_ms_shipped=0 ${schemaPredicate}
