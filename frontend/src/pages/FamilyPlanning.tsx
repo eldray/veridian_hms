@@ -1,7 +1,7 @@
 import { formatDate } from '../utils/dateFormat';
 // src/pages/FamilyPlanning.tsx — Enhanced UI/UX
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { confirmDialog } from '../context/ConfirmDialog';
 import { useLiveRefresh } from '../api/realtime';
 import { useFamilyPlanningStore } from '../store/familyPlanningStore';
@@ -117,14 +117,13 @@ type FpTab = 'queue' | 'register' | 'statistics' | 'method-mix';
 // FP Service Modal — redesigned with sections and live preview
 // ─────────────────────────────────────────────────────────────
 const FamilyPlanningServiceModal: React.FC<{
-  isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
   attendanceId: string;
   patientId: string;
   existingService?: any;
   patient?: any;
-}> = ({ isOpen, onClose, onSuccess, attendanceId, patientId, existingService, patient }) => {
+}> = ({ onClose, onSuccess, attendanceId, patientId, existingService, patient }) => {
   const { createService, updateService, getClientDetails } = useFamilyPlanningStore();
   const { success, error: toastError } = useToast();
   const [loading, setLoading] = useState(false);
@@ -150,7 +149,7 @@ const FamilyPlanningServiceModal: React.FC<{
   });
 
   useEffect(() => {
-    if (isOpen && existingService) {
+    if (existingService) {
       setFormData({
         serviceDate: existingService.serviceDate?.split('T')[0] || new Date().toISOString().split('T')[0],
         method: existingService.method || '',
@@ -169,7 +168,7 @@ const FamilyPlanningServiceModal: React.FC<{
         postAbortionRecordId: existingService.postAbortionRecordId || '',
         notes: existingService.notes || '',
       });
-    } else if (isOpen && !existingService) {
+    } else if (!existingService) {
       setFormData({
         serviceDate: new Date().toISOString().split('T')[0],
         method: '',
@@ -189,17 +188,17 @@ const FamilyPlanningServiceModal: React.FC<{
         notes: '',
       });
     }
-  }, [isOpen, existingService]);
+  }, [existingService]);
 
   useEffect(() => {
-    if (!isOpen || !patientId) {
+    if (!patientId) {
       setMaternalEvents({ deliveries: [], postnatalRecords: [], abortions: [] });
       return;
     }
     getClientDetails(patientId)
       .then((details: any) => setMaternalEvents(details?.maternalEvents || { deliveries: [], postnatalRecords: [], abortions: [] }))
       .catch(() => setMaternalEvents({ deliveries: [], postnatalRecords: [], abortions: [] }));
-  }, [isOpen, patientId, getClientDetails]);
+  }, [patientId, getClientDetails]);
 
   const handleChange = (field: string, value: any) => {
     setFormData(prev => {
@@ -269,17 +268,14 @@ const FamilyPlanningServiceModal: React.FC<{
     }
   };
 
-  if (!isOpen) return null;
-
   const selectedMethod = formData.method ? METHOD_LABELS[formData.method] : null;
   const selectedCategory = formData.methodCategory ? CATEGORY_LABELS[formData.methodCategory] : null;
   const isLongActing = formData.methodCategory === 'modern_long_acting' || formData.methodCategory === 'permanent';
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
-        <div className="relative bg-[var(--bg-card)] rounded-2xl shadow-2xl max-w-2xl w-full max-h-[94dvh] flex flex-col overflow-hidden border border-[var(--border-color)]">
+    <div className="min-h-screen bg-[var(--bg-main)] p-4 sm:p-6">
+      <div className="mx-auto max-w-4xl">
+        <div className="bg-[var(--bg-card)] rounded-2xl shadow-sm w-full border border-[var(--border-color)]">
 
           {/* Header */}
           <div className="relative bg-[var(--bg-card)] border-b border-[var(--border-color)] px-4 py-4 text-[var(--text-primary)] flex-shrink-0">
@@ -302,10 +298,11 @@ const FamilyPlanningServiceModal: React.FC<{
               </div>
               <button
                 onClick={onClose}
-                className="p-1.5 hover:bg-[var(--bg-main)] rounded-lg transition-colors flex-shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                aria-label="Close"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--border-color)] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-main)]"
+                aria-label="Back to Family Planning"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
+                Back
               </button>
             </div>
 
@@ -327,7 +324,7 @@ const FamilyPlanningServiceModal: React.FC<{
           </div>
 
           {/* Body */}
-          <form onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 space-y-4 sm:space-y-5" style={{ scrollbarWidth: 'thin' }}>
+          <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-5" style={{ scrollbarWidth: 'thin' }}>
 
             {/* Section 1: Service Date */}
             <div>
@@ -585,11 +582,45 @@ const FamilyPlanningServiceModal: React.FC<{
   );
 };
 
+export function FamilyPlanningEntryPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = (location.state || {}) as any;
+  const existingService = state.existingService || null;
+  const attendanceId = state.attendanceId || existingService?.attendanceId || '';
+  const patientId = state.patientId || existingService?.patientId || '';
+  const patient = state.patient || existingService?.patient || null;
+
+  if (!patientId) {
+    return (
+      <div className="min-h-screen p-6 bg-[var(--bg-main)]">
+        <div className="max-w-xl mx-auto bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl p-5">
+          <h1 className="text-lg font-bold text-[var(--text-primary)]">Family Planning Entry</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-2">Select a client from the Family Planning waiting list or service register first.</p>
+          <button onClick={() => navigate('/dashboard/family-planning')} className="mt-4 px-4 py-2 rounded-lg bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)] text-sm font-semibold">Back to Family Planning</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <FamilyPlanningServiceModal
+      onClose={() => navigate('/dashboard/family-planning')}
+      onSuccess={() => navigate('/dashboard/family-planning', { state: { activeTab: 'register' } })}
+      attendanceId={attendanceId}
+      patientId={patientId}
+      existingService={existingService}
+      patient={patient}
+    />
+  );
+}
+
 // ─────────────────────────────────────────────────────────────
 // Main page
 // ─────────────────────────────────────────────────────────────
 export default function FamilyPlanning() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { success, error: toastError } = useToast();
   const { patients, loadPatients } = usePatientStore();
   const {
@@ -598,15 +629,11 @@ export default function FamilyPlanning() {
   } = useFamilyPlanningStore();
   const { worklistItems, fetchWorklist, view, isLoading: worklistLoading } = useWorklistStore();
 
-  const [activeTab, setActiveTab] = useState<FpTab>('queue');
+  const [activeTab, setActiveTab] = useState<FpTab>(() => (location.state as any)?.activeTab || 'queue');
   const [queueView, setQueueView] = useState<QueueViewMode>(() => {
     const saved = localStorage.getItem('fpQueueView');
     return (saved as QueueViewMode) || 'table';
   });
-  const [showModal, setShowModal] = useState(false);
-  const [editingService, setEditingService] = useState<any>(null);
-  const [selectedAttendanceId, setSelectedAttendanceId] = useState<string>('');
-  const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [queuePage, setQueuePage] = useState(1);
   const [registerPage, setRegisterPage] = useState(1);
@@ -665,8 +692,6 @@ export default function FamilyPlanning() {
     );
   }, [services, searchQuery]);
 
-  const selectedPatient = patients.find(p => (p as any).id === selectedPatientId || (p as any)._id === selectedPatientId) || null;
-
   const queueTotalPages = Math.ceil(filteredQueue.length / itemsPerPage);
   const paginatedQueue = filteredQueue.slice((queuePage - 1) * itemsPerPage, queuePage * itemsPerPage);
   const registerTotalPages = Math.ceil(filteredServices.length / itemsPerPage);
@@ -686,32 +711,21 @@ export default function FamilyPlanning() {
     totalMonth: services.length,
   };
 
-  const openNew = (item?: any) => {
-    if (item) {
-      setSelectedAttendanceId(item.attendanceId);
-      setSelectedPatientId(item.patientId);
-    } else {
-      setSelectedAttendanceId('');
-      setSelectedPatientId('');
-    }
-    setEditingService(null);
-    setShowModal(true);
-  };
-
-  // The waiting list is the entry point for a new service; a closed visit opens its record instead.
+  // The waiting list opens a dedicated entry page; closed visits retain their existing workflow.
   const handleQueueClick = (item: any) => {
     if (view === 'pending') {
-      openNew(item);
+      navigate('/dashboard/family-planning/entry', {
+        state: { attendanceId: item.attendanceId, patientId: item.patientId, patient: item.patient },
+      });
       return;
     }
     navigate(`/dashboard/maternal/${item.attendanceId}`);
   };
 
   const handleEdit = (service: any) => {
-    setEditingService(service);
-    setSelectedAttendanceId(service.attendanceId);
-    setSelectedPatientId(service.patientId);
-    setShowModal(true);
+    navigate('/dashboard/family-planning/entry', {
+      state: { attendanceId: service.attendanceId, patientId: service.patientId, patient: service.patient, existingService: service },
+    });
   };
 
   const handleDelete = async (id: string) => {
@@ -721,17 +735,6 @@ export default function FamilyPlanning() {
       success('Deleted', 'FP service deleted');
       getServices({ startDate: dateRange.start, endDate: dateRange.end });
     } catch (err: any) { toastError('Delete failed', err.message); }
-  };
-
-  const handleModalSuccess = () => {
-    const recordedNewService = !editingService;
-    setShowModal(false);
-    setEditingService(null);
-    fetchWorklist('maternal').catch(() => {});
-    getServices({ startDate: dateRange.start, endDate: dateRange.end });
-    // A service recorded from the waiting list is the hand-off point: show it in the register
-    // so the clinician can confirm what was saved instead of hunting for the row.
-    if (recordedNewService) setActiveTab('register');
   };
 
   if (isLoading && !services.length && !worklistItems.length) {
@@ -1285,16 +1288,6 @@ export default function FamilyPlanning() {
         </div>
       )}
 
-      {/* FP Service Modal */}
-      <FamilyPlanningServiceModal
-        isOpen={showModal}
-        onClose={() => { setShowModal(false); setEditingService(null); }}
-        onSuccess={handleModalSuccess}
-        attendanceId={selectedAttendanceId}
-        patientId={selectedPatientId}
-        existingService={editingService}
-        patient={selectedPatient}
-      />
     </div>
   );
 }
