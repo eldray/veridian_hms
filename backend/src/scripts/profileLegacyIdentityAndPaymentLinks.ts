@@ -33,12 +33,22 @@ async function main() {
   const metrics: Metric[] = [];
   const skipped: Array<{ label: string; reason: string }> = [];
   const exists = async (schema: string, name: string, column: string) => {
+    // Resolve metadata by its catalog components. OBJECT_ID/COL_LENGTH with a
+    // dynamically supplied two-part name can trigger slow name resolution on
+    // some legacy SQL Server configurations.
     const result = await pool.request()
-      .input('objectName', sql.NVarChar(300), schema + '.' + name)
+      .input('schemaName', sql.NVarChar(128), schema)
+      .input('tableName', sql.NVarChar(128), name)
       .input('columnName', sql.NVarChar(128), column)
-      .query<{ found: number }>(
-        "SELECT CASE WHEN OBJECT_ID(@objectName, 'U') IS NOT NULL AND COL_LENGTH(@objectName, @columnName) IS NOT NULL THEN 1 ELSE 0 END AS found",
-      );
+      .query<{ found: number }>(`
+        SELECT CASE WHEN EXISTS (
+          SELECT 1
+          FROM sys.tables t
+          INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+          INNER JOIN sys.columns c ON c.object_id = t.object_id
+          WHERE s.name = @schemaName AND t.name = @tableName AND c.name = @columnName
+        ) THEN 1 ELSE 0 END AS found;
+      `);
     return result.recordset[0]?.found === 1;
   };
 
