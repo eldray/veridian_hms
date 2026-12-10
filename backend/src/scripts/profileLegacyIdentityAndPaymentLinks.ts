@@ -48,12 +48,16 @@ async function main() {
   ) => {
     const sourceName = sourceSchema + '.' + sourceTable + '.' + sourceColumn;
     const targetName = targetSchema + '.' + targetTable + '.' + targetColumn;
+    const startedAt = Date.now();
+    console.log('Checking: ' + label + ' (' + sourceName + ' -> ' + targetName + ')');
     if (!(await exists(sourceSchema, sourceTable, sourceColumn))) {
       skipped.push({ label, reason: 'Source table or column not found: ' + sourceName });
+      console.log('Skipped: ' + label + ' (source table or column not found)');
       return;
     }
     if (!(await exists(targetSchema, targetTable, targetColumn))) {
       skipped.push({ label, reason: 'Target table or column not found: ' + targetName });
+      console.log('Skipped: ' + label + ' (target table or column not found)');
       return;
     }
     const sourceKey = keyExpr('s', sourceColumn);
@@ -91,6 +95,7 @@ async function main() {
       matchingRows: n(row?.matchingRows), matchingDistinctValues: n(row?.matchingDistinctValues),
       status: 'candidate match only; not proof of identity',
     });
+    console.log('Completed: ' + label + ' in ' + ((Date.now() - startedAt) / 1000).toFixed(1) + 's');
   };
 
   try {
