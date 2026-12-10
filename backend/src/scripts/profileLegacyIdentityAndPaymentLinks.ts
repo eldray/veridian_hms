@@ -62,24 +62,26 @@ async function main() {
       sourceRows: string | number; nonBlankRows: string | number; distinctValues: string | number;
       duplicateGroups: string | number; matchingRows: string | number; matchingDistinctValues: string | number;
     }>(`
-      WITH source_values AS (
-        SELECT ${sourceKey} AS match_key FROM ${table(sourceSchema, sourceTable)} s
+      -- Aggregate the source once. The previous scalar-subquery version could
+      -- rescan large legacy tables several times for every comparison.
+      WITH source_grouped AS (
+        SELECT ${sourceKey} AS match_key, COUNT_BIG(*) AS key_rows
+        FROM ${table(sourceSchema, sourceTable)} s
+        GROUP BY ${sourceKey}
       ), target_values AS (
-        SELECT DISTINCT ${targetKey} AS match_key FROM ${table(targetSchema, targetTable)} p
+        SELECT DISTINCT ${targetKey} AS match_key
+        FROM ${table(targetSchema, targetTable)} p
         WHERE ${targetKey} IS NOT NULL
-      ), duplicate_values AS (
-        SELECT match_key FROM source_values WHERE match_key IS NOT NULL
-        GROUP BY match_key HAVING COUNT_BIG(*) > 1
       )
       SELECT
-        (SELECT COUNT_BIG(*) FROM source_values) AS sourceRows,
-        (SELECT COUNT_BIG(*) FROM source_values WHERE match_key IS NOT NULL) AS nonBlankRows,
-        (SELECT COUNT_BIG(DISTINCT match_key) FROM source_values WHERE match_key IS NOT NULL) AS distinctValues,
-        (SELECT COUNT_BIG(*) FROM duplicate_values) AS duplicateGroups,
-        (SELECT COUNT_BIG(*) FROM source_values s WHERE s.match_key IS NOT NULL AND EXISTS
-          (SELECT 1 FROM target_values p WHERE p.match_key = s.match_key)) AS matchingRows,
-        (SELECT COUNT_BIG(DISTINCT s.match_key) FROM source_values s WHERE s.match_key IS NOT NULL AND EXISTS
-          (SELECT 1 FROM target_values p WHERE p.match_key = s.match_key)) AS matchingDistinctValues;
+        SUM(g.key_rows) AS sourceRows,
+        SUM(CASE WHEN g.match_key IS NOT NULL THEN g.key_rows ELSE CONVERT(bigint, 0) END) AS nonBlankRows,
+        SUM(CASE WHEN g.match_key IS NOT NULL THEN CONVERT(bigint, 1) ELSE CONVERT(bigint, 0) END) AS distinctValues,
+        SUM(CASE WHEN g.match_key IS NOT NULL AND g.key_rows > 1 THEN CONVERT(bigint, 1) ELSE CONVERT(bigint, 0) END) AS duplicateGroups,
+        SUM(CASE WHEN g.match_key IS NOT NULL AND t.match_key IS NOT NULL THEN g.key_rows ELSE CONVERT(bigint, 0) END) AS matchingRows,
+        SUM(CASE WHEN g.match_key IS NOT NULL AND t.match_key IS NOT NULL THEN CONVERT(bigint, 1) ELSE CONVERT(bigint, 0) END) AS matchingDistinctValues
+      FROM source_grouped g
+      LEFT JOIN target_values t ON t.match_key = g.match_key;
     `);
     const row = result.recordset[0];
     metrics.push({
