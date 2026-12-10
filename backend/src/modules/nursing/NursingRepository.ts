@@ -115,7 +115,7 @@ export class NursingRepository extends BaseRepository<any, any, any> {
   ) {
     return this.prisma.$transaction(async (tx) => {
       if (typeof tx.$queryRaw === 'function') {
-        await tx.$queryRaw`SELECT "id" FROM "MedicationDose" WHERE "id" = ${doseId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT "id" FROM "medication_doses" WHERE "id" = ${doseId} FOR UPDATE`;
       }
       const current = await tx.medicationDose.findUnique({
         where: { id: doseId },
@@ -270,7 +270,7 @@ export class NursingRepository extends BaseRepository<any, any, any> {
   ) {
     return this.prisma.$transaction(async (tx) => {
       if (typeof tx.$queryRaw === 'function') {
-        await tx.$queryRaw`SELECT "id" FROM "MedicationDose" WHERE "id" = ${doseId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT "id" FROM "medication_doses" WHERE "id" = ${doseId} FOR UPDATE`;
       }
       const current = await tx.medicationDose.findUnique({
         where: { id: doseId },
