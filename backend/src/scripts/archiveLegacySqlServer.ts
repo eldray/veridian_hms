@@ -5,7 +5,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 const CHUNK_SIZE = Math.max(100, Number(process.env.LEGACY_ARCHIVE_CHUNK_SIZE || 500));
-type TableMeta = { schemaName: string; tableName: string; category: string; rowCount: string; primaryKey: string[] };
+type TableMeta = { schemaName: string; tableName: string; category: string; rowCount: string; primaryKey: string[]; columns: string[] };
 
 function required(name: string): string {
   const value = process.env[name];
@@ -45,7 +45,8 @@ async function streamTable(pool: sql.ConnectionPool, table: TableMeta, tableId: 
   const request = pool.request();
   request.stream = true;
   const qualified = `${quote(table.schemaName)}.${quote(table.tableName)}`;
-  const select = `SELECT * FROM ${qualified} AS r`;
+  const selectList = table.columns.map(column => `CONVERT(nvarchar(max), r.${quote(column)}) AS ${quote(column)}`).join(', ');
+  const select = `SELECT ${selectList} FROM ${qualified} AS r`;
   let ordinal = resumeOrdinal;
   let chunk: Prisma.LegacyArchiveRowCreateManyInput[] = [];
   let chain = Promise.resolve();
@@ -108,6 +109,17 @@ async function main() {
         WHERE t.is_ms_shipped=0 ${schemaPredicate}
         GROUP BY s.name,t.name ORDER BY s.name,t.name;
       `);
+    const columnResult = await pool.request().query<{schemaName:string;tableName:string;columnName:string}>(`
+      SELECT s.name AS schemaName,t.name AS tableName,c.name AS columnName
+      FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id
+      JOIN sys.columns c ON c.object_id=t.object_id
+      WHERE t.is_ms_shipped=0 ORDER BY s.name,t.name,c.column_id;
+    `);
+    const columnsMap = new Map<string,string[]>();
+    for (const col of columnResult.recordset) {
+      const id = `${col.schemaName}.${col.tableName}`;
+      columnsMap.set(id,[...(columnsMap.get(id)||[]),col.columnName]);
+    }
     const keys = await pool.request().query<{schemaName:string;tableName:string;columnName:string;keyOrdinal:number}>(`
       SELECT s.name AS schemaName,t.name AS tableName,c.name AS columnName,ic.key_ordinal AS keyOrdinal
       FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id
@@ -123,6 +135,7 @@ async function main() {
     }
     const tables: TableMeta[] = metadata.recordset.map((t: {schemaName:string;tableName:string;rowCount:string}) => ({
       ...t, primaryKey:keyMap.get(`${t.schemaName}.${t.tableName}`)||[],
+      columns:columnsMap.get(`${t.schemaName}.${t.tableName}`)||[],
       category:classifyTable(t.tableName),
     }));
     const total = tables.reduce((n,t)=>n+BigInt(t.rowCount),0n);
