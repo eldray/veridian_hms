@@ -5,7 +5,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 const CHUNK_SIZE = Math.max(100, Number(process.env.LEGACY_ARCHIVE_CHUNK_SIZE || 500));
-type TableMeta = { schemaName: string; tableName: string; category: string; rowCount: string; primaryKey: string[]; columns: string[] };
+type TableMeta = { schemaName: string; tableName: string; category: string; rowCount: string; primaryKey: string[]; columns: string[]; imageColumns: string[] };
 
 function required(name: string): string {
   const value = process.env[name];
@@ -46,7 +46,12 @@ async function streamTable(pool: sql.ConnectionPool, table: TableMeta, tableId: 
   const request = pool.request() as any;
   request.stream = true;
   const qualified = `${quote(table.schemaName)}.${quote(table.tableName)}`;
-  const selectList = table.columns.map(column => `CONVERT(nvarchar(max), r.${quote(column)}) AS ${quote(column)}`).join(', ');
+  const imageColumnSet = new Set(table.imageColumns);
+  // SQL Server IMAGE cannot be converted directly to NVARCHAR. Preserve its exact bytes as hex,
+  // then tag the value in the JSON archive so it cannot be mistaken for ordinary text.
+  const selectList = table.columns.map(column => imageColumnSet.has(column)
+    ? `CONVERT(varchar(max), CONVERT(varbinary(max), r.${quote(column)}), 2) AS ${quote(column)}`
+    : `CONVERT(nvarchar(max), r.${quote(column)}) AS ${quote(column)}`).join(', ');
   const select = `SELECT ${selectList} FROM ${qualified} AS r`;
   let ordinal = resumeOrdinal;
   let chunk: Prisma.LegacyArchiveRowCreateManyInput[] = [];
@@ -60,7 +65,12 @@ async function streamTable(pool: sql.ConnectionPool, table: TableMeta, tableId: 
   };
   request.on('row', (row: Record<string, unknown>) => {
     ordinal += 1n;
-    const payload = jsonSafe(row);
+    const archivedRow = { ...row };
+    for (const column of table.imageColumns) {
+      const value = archivedRow[column];
+      if (value !== null && value !== undefined) archivedRow[column] = { $binaryHex: String(value) };
+    }
+    const payload = jsonSafe(archivedRow);
     const sourcePrimaryKey = table.primaryKey.length
       ? canonical(Object.fromEntries(table.primaryKey.map(k => [k, row[k]])))
       : null;
@@ -109,16 +119,21 @@ async function main() {
         WHERE t.is_ms_shipped=0 ${schemaPredicate}
         GROUP BY s.name,t.name ORDER BY s.name,t.name;
       `);
-    const columnResult = await pool.request().query<{schemaName:string;tableName:string;columnName:string}>(`
-      SELECT s.name AS schemaName,t.name AS tableName,c.name AS columnName
+    const columnResult = await pool.request().query<{schemaName:string;tableName:string;columnName:string;dataType:string}>(`
+      SELECT s.name AS schemaName,t.name AS tableName,c.name AS columnName,ty.name AS dataType
       FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id
       JOIN sys.columns c ON c.object_id=t.object_id
+      JOIN sys.types ty ON ty.user_type_id=c.user_type_id
       WHERE t.is_ms_shipped=0 ORDER BY s.name,t.name,c.column_id;
     `);
     const columnsMap = new Map<string,string[]>();
+    const imageColumnsMap = new Map<string,string[]>();
     for (const col of columnResult.recordset) {
       const id = `${col.schemaName}.${col.tableName}`;
       columnsMap.set(id,[...(columnsMap.get(id)||[]),col.columnName]);
+      if (col.dataType.toLowerCase() === 'image') {
+        imageColumnsMap.set(id,[...(imageColumnsMap.get(id)||[]),col.columnName]);
+      }
     }
     const keys = await pool.request().query<{schemaName:string;tableName:string;columnName:string;keyOrdinal:number}>(`
       SELECT s.name AS schemaName,t.name AS tableName,c.name AS columnName,ic.key_ordinal AS keyOrdinal
@@ -136,6 +151,7 @@ async function main() {
     const tables: TableMeta[] = metadata.recordset.map((t: {schemaName:string;tableName:string;rowCount:string}) => ({
       ...t, primaryKey:keyMap.get(`${t.schemaName}.${t.tableName}`)||[],
       columns:columnsMap.get(`${t.schemaName}.${t.tableName}`)||[],
+      imageColumns:imageColumnsMap.get(`${t.schemaName}.${t.tableName}`)||[],
       category:classifyTable(t.tableName),
     }));
     const total = tables.reduce((n,t)=>n+BigInt(t.rowCount),0n);
