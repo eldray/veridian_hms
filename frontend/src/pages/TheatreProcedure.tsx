@@ -436,7 +436,14 @@ export default function TheatreProcedure() {
 
   const procedures = useMemo(() => {
     const entries = Array.isArray(currentAttendance?.Procedure) ? currentAttendance.Procedure : [];
-    return entries.filter((proc: any) => !!proc && typeof proc === 'object').map((proc: any) => ({
+    return entries.filter((proc: any) => {
+      if (!proc || typeof proc !== 'object') return false;
+      const codes = [proc.ServiceCatalog?.code, proc.ProcedureTemplate?.procedureCode, proc.code]
+        .map((code: any) => String(code || '').toUpperCase());
+      const name = String(proc.ServiceCatalog?.name || proc.ProcedureTemplate?.name || proc.name || '').trim().toLowerCase();
+      return !codes.some((code: string) => ['PROC-ZOOM02A', 'ZOOM02A'].includes(code))
+        && name !== 'detention for observation and treatment';
+    }).map((proc: any) => ({
       ...proc,
       id: proc.id || proc._id || '',
       status: String(proc.status || 'scheduled').toLowerCase(),
