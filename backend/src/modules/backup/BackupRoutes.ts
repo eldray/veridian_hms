@@ -44,6 +44,8 @@ export function createBackupRoutes(): Router {
   router.post('/restore', upload.single('backup'), backupController.restoreBackup);
   router.get('/', backupController.getBackupList);
   router.get('/stats', backupController.getBackupStats);
+  router.get('/cloud/status', backupController.getCloudStatus);
+  router.post('/cloud/sync', backupController.syncCloud);
   router.get('/download/:filename', backupController.downloadBackup);
   router.delete('/:filename', backupController.deleteBackup);
 
