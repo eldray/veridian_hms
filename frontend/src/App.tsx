@@ -30,6 +30,7 @@ const CorporateAccounts = lazy(() => import('./pages/CorporateAccounts'));
 const Billing = lazy(() => import('./pages/Billing'));
 const ScansEntry = lazy(() => import('./pages/ScansEntry'));
 const FamilyPlanning = lazy(() => import('./pages/FamilyPlanning'));
+const FamilyPlanningEntryPage = lazy(() => import('./pages/FamilyPlanning').then(module => ({ default: module.FamilyPlanningEntryPage })));
 const ImmunizationWorkspace = lazy(() => import('./pages/ImmunizationWorkspace'));
 const ImmunizationDueWorklist = lazy(() => import('./pages/ImmunizationDueWorklist'));
 const VaccineCatalogue = lazy(() => import('./pages/VaccineCatalogue'));
@@ -219,6 +220,7 @@ function App() {
           <Route path="vitals"          element={<ProtectedRoute><Vitals /></ProtectedRoute>} />
           <Route path="vitals/entry"    element={<ProtectedRoute><VitalsEntry /></ProtectedRoute>} />
           <Route path="vitals/:id"      element={<ProtectedRoute><VitalsEntry /></ProtectedRoute>} />
+          <Route path="family-planning/entry" element={<ProtectedRoute><FamilyPlanningEntryPage /></ProtectedRoute>} />
           <Route path="family-planning" element={<ProtectedRoute><FamilyPlanning /></ProtectedRoute>} />
           <Route path="immunization" element={<ProtectedRoute><ImmunizationWorkspace /></ProtectedRoute>} />
           <Route path="immunization/due" element={<ProtectedRoute><ImmunizationDueWorklist /></ProtectedRoute>} />
