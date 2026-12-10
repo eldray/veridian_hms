@@ -182,14 +182,14 @@ export default function StockTransactions() {
       </div>
 
       {showFilters && (
-        <div className="bg-[var(--bg-card)] rounded-xl p-5 shadow-sm border border-[var(--border-color)]">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-color)]">
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 shadow-sm sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
             <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2"><Filter className="w-4 h-4" />Filter Transactions</h3>
             <Button variant="ghost" iconOnly icon={X} aria-label="Close filters" onClick={() => setShowFilters(false)} />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[minmax(150px,1fr)_minmax(145px,0.9fr)_minmax(145px,0.9fr)_minmax(220px,1.4fr)_auto]">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Transaction Type</label>
+              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">Transaction Type</label>
               <FilterSelect value={filters.transactionType} onChange={v => handleFilterChange('transactionType', v)} className="w-full"
                 options={[
                   { value: '', label: 'All Types' }, { value: 'purchase', label: 'Purchase (Stock In)' },
@@ -198,7 +198,7 @@ export default function StockTransactions() {
                   { value: 'write_off', label: 'Write-off' }, { value: 'adjustment', label: 'Adjustment' },
                 ]} />
             </div>
-            <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Start Date</label><input type="date" value={filters.startDate} onChange={e => handleFilterChange('startDate', e.target.value)} className={cn(INPUT, 'w-full')} /></div>
+            <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Start Date</label><input type="date" value={filters.startDate} onChange={e => handleFilterChange('startDate', e.target.value)} className={cn(INPUT, 'h-10 w-full')} /></div>
             <div><label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">End Date</label><input type="date" value={filters.endDate} onChange={e => handleFilterChange('endDate', e.target.value)} className={cn(INPUT, 'w-full')} /></div>
             <div className="relative">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Stock Item</label>
@@ -236,7 +236,7 @@ export default function StockTransactions() {
               )}
               <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">{stockItems.length} items — type to search</p>
             </div>
-            <div className="flex items-end gap-2"><Button variant="soft" accent="cyan" className="flex-1" onClick={applyFilters}>Apply</Button><Button variant="secondary" onClick={clearFilters}>Clear</Button></div>
+            <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1 2xl:col-span-1"><Button variant="soft" accent="cyan" className="h-10 min-w-24 flex-1" onClick={applyFilters}>Apply</Button><Button variant="secondary" className="h-10 min-w-20" onClick={clearFilters}>Clear</Button></div>
           </div>
         </div>
       )}
