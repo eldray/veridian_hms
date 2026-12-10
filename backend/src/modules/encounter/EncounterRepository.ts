@@ -2973,6 +2973,9 @@ async addProcedure(encounterId: string, data: any, userId: string) {
     if (!catalogEntry || catalogEntry.serviceType !== 'procedure') {
       throw new NotFoundError('Procedure service', serviceCatalogId);
     }
+    if (['PROC-ZOOM02A', 'ZOOM02A'].includes(String(catalogEntry.code || '').toUpperCase())) {
+      throw new ValidationError('Detention for observation and treatment is an inpatient detention service, not a theatre procedure. Use the admission/detention workflow.');
+    }
     if (!catalogEntry.procedureTemplateId) {
       throw new ValidationError(`ServiceCatalog "${catalogEntry.name}" (${catalogEntry.code}) is not linked to a procedure template`);
     }
@@ -2985,6 +2988,9 @@ async addProcedure(encounterId: string, data: any, userId: string) {
 
   const template = await this.prisma.procedureTemplate.findUnique({ where: { id: templateId } });
   if (!template) throw new NotFoundError('Procedure template', templateId);
+  if (['PROC-ZOOM02A', 'ZOOM02A'].includes(String(template.procedureCode || '').toUpperCase())) {
+    throw new ValidationError('Detention for observation and treatment is an inpatient detention service, not a theatre procedure. Use the admission/detention workflow.');
+  }
 
   return this.prisma.$transaction(async (tx) => {
     await this.requireOpenEncounter(encounterId, tx);
@@ -4697,8 +4703,12 @@ async addProcedure(encounterId: string, data: any, userId: string) {
       where,
       include: { Attendance: { include: { Patient: { select: { id: true, surname: true, otherNames: true, dateOfBirth: true, gender: true, folderNumber: true, imageUrl: true } }, CounterClient: { select: { name: true, ageYears: true } }, Bed: { include: { Ward: true } } } }, ProcedureTemplate: true, User_Procedure_performedByIdToUser: { select: { fullName: true } } }, orderBy: { createdAt: 'desc' }
     });
+    // ZOOM02A is an inpatient detention tariff, not an operative/minor procedure.
+    const theatreProcedures = allProcedures.filter((procedure: any) =>
+      !['PROC-ZOOM02A', 'ZOOM02A'].includes(String(procedure.ProcedureTemplate?.procedureCode || '').toUpperCase())
+    );
     const groupedByAttendance = new Map<string, any>();
-    for (const procedure of allProcedures) {
+    for (const procedure of theatreProcedures) {
       const attendanceId = procedure.attendanceId;
       if (!groupedByAttendance.has(attendanceId)) {
         groupedByAttendance.set(attendanceId, { attendanceId: procedure.attendanceId, ...this.displayIdentity(procedure.Attendance), location: procedure.Attendance.Bed ? { ward: procedure.Attendance.Bed.Ward?.wardName, bed: procedure.Attendance.Bed.bedNumber } : undefined, procedures: [], latestCreatedAt: procedure.createdAt, scheduledCount: 0, inProgressCount: 0, completedCount: 0, earliestScheduledDate: null });
