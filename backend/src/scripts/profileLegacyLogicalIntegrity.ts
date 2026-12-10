@@ -156,7 +156,8 @@ async function main() {
       summary: {
         tables: byTable.size, columns: columns.length, tablesWithoutPrimaryKey: noPk.length,
         relationshipCandidates: relationships.filter(x => x.child).length,
-        relationshipsSuccessfullyChecked: relationships.filter(x => typeof x.childRows === 'number').length,\n        relationshipsWithErrors: relationships.filter(x => Boolean(x.error)).length,\n        candidatesWithOrphans: relationships.filter(x => typeof x.childRows === 'number' && Number(x.orphanRows) > 0).length,
+        relationshipsSuccessfullyChecked: relationships.filter(x => typeof x.childRows === 'number').length,
+        relationshipsWithErrors: relationships.filter(x => Boolean(x.error)).length,\n        candidatesWithOrphans: relationships.filter(x => typeof x.childRows === 'number' && Number(x.orphanRows) > 0).length,
         linkageColumns: linkageNulls.length, dateColumnsWithAnomalies: dateAnomalies.filter(x => Number(x.before1900) > 0 || Number(x.afterNextYear) > 0).length,
       },
       relationships, linkageNulls, dateAnomalies, tablesWithoutPrimaryKey: noPk,
