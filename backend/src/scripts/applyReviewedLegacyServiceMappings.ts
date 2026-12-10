@@ -1,0 +1,86 @@
+import 'dotenv/config';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+const SOURCE_SYSTEM = 'sqlserver';
+const SOURCE_DATABASE = 'HospitalBooks';
+
+type Decision = {
+  sourceServiceId: number;
+  sourceCode: string;
+  sourceDescription: string;
+  targetServiceCatalogId: string;
+  targetCode: string;
+  targetName: string;
+  targetCategory: string;
+  targetType: string;
+  mappingNotes: string;
+};
+
+async function main() {
+  const raw = await readFile(resolve(process.cwd(), 'src/scripts/legacyServiceMappingDecisions.json'), 'utf8');
+  const decisions = JSON.parse(raw) as Decision[];
+  const apply = process.argv.includes('--apply');
+  let ready = 0;
+
+  for (const decision of decisions) {
+    const target = await prisma.serviceCatalog.findUnique({
+      where: { id: decision.targetServiceCatalogId },
+      select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
+    });
+
+    if (!target || target.isActive !== true || target.code !== decision.targetCode ||
+        target.name !== decision.targetName || target.serviceCategory !== decision.targetCategory ||
+        target.serviceType !== decision.targetType) {
+      throw new Error(`Target validation failed for legacy service ${decision.sourceServiceId}; no changes applied.`);
+    }
+
+    const existing = await prisma.legacyServiceMapping.findUnique({
+      where: { sourceSystem_sourceDatabase_sourceServiceId: {
+        sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceServiceId: decision.sourceServiceId,
+      } },
+      select: { mappingStatus: true, targetServiceCatalogId: true },
+    });
+
+    if (existing?.mappingStatus === 'mapped' && existing.targetServiceCatalogId !== decision.targetServiceCatalogId) {
+      throw new Error(`Legacy service ${decision.sourceServiceId} is already mapped to a different target; refusing to overwrite.`);
+    }
+
+    ready += 1;
+    console.log(`${apply ? 'APPLY' : 'DRY RUN'}: ${decision.sourceServiceId} ${decision.sourceCode} -> ${target.code} ${target.name}`);
+  }
+
+  if (!apply) {
+    console.log(`Dry run complete: ${ready} decision(s) validated. No database changes made. Re-run with --apply to save these reviewed mappings.`);
+    return;
+  }
+
+  await prisma.$transaction(decisions.map(decision => prisma.legacyServiceMapping.upsert({
+    where: { sourceSystem_sourceDatabase_sourceServiceId: {
+      sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceServiceId: decision.sourceServiceId,
+    } },
+    create: {
+      sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE,
+      sourceServiceId: decision.sourceServiceId, sourceCode: decision.sourceCode,
+      sourceDescription: decision.sourceDescription, targetServiceCatalogId: decision.targetServiceCatalogId,
+      mappingStatus: 'mapped', mappingNotes: decision.mappingNotes,
+      reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
+    },
+    update: {
+      sourceCode: decision.sourceCode, sourceDescription: decision.sourceDescription,
+      targetServiceCatalogId: decision.targetServiceCatalogId, mappingStatus: 'mapped',
+      mappingNotes: decision.mappingNotes, reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
+    },
+  })));
+
+  console.log(`Saved ${ready} reviewed mapping(s). No ServiceCatalog or operational HMS records were created or changed.`);
+}
+
+main().catch(error => {
+  console.error('Legacy mapping decision run failed:', error);
+  process.exitCode = 1;
+}).finally(async () => {
+  await prisma.$disconnect();
+});

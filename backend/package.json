@@ -33,7 +33,19 @@
     "bundle": "node scripts/bundle.mjs dist-bundle",
     "postinstall": "prisma generate --schema=prisma/schema.prisma",
     "prebuild": "prisma generate --schema=prisma/schema.prisma",
-    "seed:core": "tsx src/seed/coreOnly.ts"
+    "seed:core": "tsx src/seed/coreOnly.ts",
+    "migrate:legacy-services": "tsx src/scripts/importLegacySqlServer.ts",
+    "audit:legacy-services": "tsx src/scripts/auditLegacyServices.ts",
+    "suggest:legacy-service-mappings": "tsx src/scripts/suggestLegacyServiceMappings.ts",
+    "report:legacy-service-evidence": "tsx src/scripts/reportLegacyServiceEvidence.ts",
+    "apply:legacy-service-mappings": "tsx src/scripts/applyReviewedLegacyServiceMappings.ts",
+    "migrate:legacy:preview": "tsx src/scripts/previewLegacySqlServer.ts",
+    "migrate:legacy": "tsx src/scripts/importLegacySqlServer.ts",
+    "migrate:legacy:verify": "tsx src/scripts/verifyLegacySqlServer.ts",
+    "legacy:discover": "tsx src/scripts/discoverLegacySqlServer.ts",
+    "legacy:profile": "tsx src/scripts/profileLegacySqlServer.ts",
+    "legacy:logical-profile": "tsx src/scripts/profileLegacyLogicalIntegrity.ts",
+    "legacy:identity-payment-profile": "tsx src/scripts/profileLegacyIdentityAndPaymentLinks.ts"
   },
   "keywords": [
     "hospital",
@@ -73,7 +85,8 @@
     "qrcode": "^1.5.4",
     "winston": "^3.19.0",
     "xmlbuilder2": "^4.0.3",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "mssql": "^11.0.1"
   },
   "devDependencies": {
     "@types/bcryptjs": "^3.0.0",

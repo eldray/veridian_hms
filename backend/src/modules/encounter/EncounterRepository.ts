@@ -2756,7 +2756,7 @@ async addScan(encounterId: string, data: any, userId: string) {
       const bodyPart = normalizeBodyPart(metadata.bodyPart ?? catalogEntry.subType);
       const scanCategory = normalizeScanCategory(catalogEntry.name, scanType);
       const investigationCode = String(catalogEntry.nhisServiceCode ?? '').trim().toUpperCase();
-      const scanCode = String(catalogEntry.code ?? '').replace(/^SCAN-/i, '').trim();
+      const scanCode = String(catalogEntry.code ?? '').replace(/^SCAN[-_]/i, '').trim();
       if (!/^INVE[0-9]/.test(investigationCode)) {
         throw new ValidationError(`Scan service "${catalogEntry.name}" has no valid NHIS INVE investigation code.`);
       }
