@@ -1061,15 +1061,10 @@ useEffect(() => {
         <PatientVisitHeader
           patient={selectedPatient}
           attendance={currentAttendance}
-          icon={activeTab === 'delivery' ? Hospital : activeTab === 'postnatal' ? Heart : Baby}
-          accent={activeTab === 'delivery' ? 'green' : activeTab === 'postnatal' ? 'cyan' : 'purple'}
+          accent="cyan"
           fields={[
-            // Keep the patient banner compact so patient and attendance details
-            // remain on one line. EDD remains available in the ANC details below.
-            ...(hasActiveBooking
-              ? [{ label: 'Risk', value: <RiskBadge risk={currentRecord?.riskLevel || 'low'} /> }]
-              : []),
             { label: 'Payment', value: paymentLabel },
+            { label: 'Balance', value: `GHS ${(currentAttendance.outstandingBalance || 0).toFixed(2)}` },
           ]}
           aside={getMaternalActionButtons()}
         />
