@@ -182,7 +182,7 @@ export default function VaccineCatalogue() {
         ) : (
           <div className={TABLE_SHELL}>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm text-[var(--text-primary)]">
                 <thead className={TH_ROW}><tr>
                   <th className={TH}>Vaccine</th><th className={TH}>Disease targets</th><th className={TH}>Schedule / age</th>
                   <th className={TH}>Default dose</th><th className={TH}>Stock link</th><th className={cn(TH, 'text-center')}>Status</th><th className={cn(TH, 'text-right')}>Actions</th>
