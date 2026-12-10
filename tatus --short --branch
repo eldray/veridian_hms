@@ -1,0 +1,89 @@
+>   [33m2f85c894[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Merge pull request #991: Add repeatable legacy service migration commands
+[31m|[m[32m\[m  
+[31m|[m > [33mc478c575[m[33m ([m[1;31morigin/migration/legacy-service-preservation[m[33m, [m[1;32mmigration/legacy-service-preservation[m[33m)[m Split identity profile into isolated source and target scans
+[31m|[m > [33mfe89fea7[m Remove separate metadata lookups from identity profiler
+[31m|[m > [33m8dc8ed70[m Use SQL Server catalog lookup for legacy profiler metadata
+[31m|[m > [33m09d4d738[m Add progress logging to legacy identity payment profiler
+[31m|[m > [33m6587cb1a[m Optimize legacy identity payment profile aggregation
+[31m|[m > [33m680c8521[m Add legacy identity payment profile command
+[31m|[m > [33m73a4cb0a[m Add read-only legacy identity and payment link profiler
+[31m|[m > [33mc77c7c56[m Fix logical profiler relationship aggregate query
+[31m|[m > [33me17b7a6f[m Add status column to relationship integrity report
+[31m|[m > [33m7a50b64d[m Complete relationship status reporting
+[31m|[m > [33m9d8ac39f[m Correct logical profile summary formatting
+[31m|[m > [33mba3d0354[m Fix relationship profile count fields and report status
+[31m|[m > [33m71de27fd[m Document legacy logical integrity profiling command
+[31m|[m > [33mcf66ac63[m Validate inferred parent keys before relationship profiling
+[31m|[m > [33m25683129[m Harden logical integrity report formatting types
+[31m|[m > [33mec8d44b5[m Add legacy logical integrity profile command
+[31m|[m > [33mabd4af40[m Fix SQL and report formatting in logical integrity profiler
+[31m|[m > [33m269a9645[m Add read-only legacy logical integrity profiler
+[31m|[m > [33m08fe44ef[m Update migration blueprint with profiler command status
+[31m|[m > [33m1d060bb7[m Use separate SQL requests for concurrent metadata queries
+[31m|[m > [33mb96e37d8[m Add legacy aggregate profiling command
+[31m|[m > [33m049efbb6[m Add read-only legacy SQL Server data profiler
+[31m|[m > [33m6e96295c[m Add Veridian Prisma target mapping candidates
+[31m|[m > [33meb6b938f[m Document HospitalBooks operational migration blueprint
+[31m|[m > [33m1ad183b7[m Fix reserved SQL Server row count alias
+[31m|[m > [33m7d727b65[m Document full legacy database discovery workflow
+[31m|[m > [33mb48c469c[m Add legacy database discovery command
+[31m|[m > [33m40042764[m Add read-only legacy SQL Server database discovery
+[31m|[m > [33m7809365d[m Fix legacy importer obsolete conflicts reference
+[31m|[m > [33m83bb59c2[m Add legacy import record revision migration
+[31m|[m > [33m70e9e125[m Preserve changed legacy source rows with revision history
+[31m|[m > [33mc96ac164[m Add legacy import record revision model
+[31m|[m > [33mde50219f[m Add read-only legacy attendance conflict inspection
+[31m|[m > [33mb49725f6[m feat(migration): add legacy service staging verification
+[31m|[m > [33m2c31f639[m feat(migration): add read-only legacy service preview
+[31m|[m > [33m47d82e40[m chore(migration): add legacy migration command aliases
+[31m|[m > [33md294f1e8[m test: enforce unique clean scan and procedure codes
+[31m|[m > [33mc5f88910[m fix(backend): add minimal SQL Server driver typings
+[31m|[m > [33m7d88452a[m Document scan and procedure service code standard
+[31m|[m > [33m6b8b45f2[m Accept clean scan catalogue codes
+[31m|[m > [33maf1e23d2[m Test clean scan and procedure catalogue codes
+[31m|[m > [33m06afe800[m Use clean scan and procedure codes in core seed
+[31m|[m > [33m01ad29b2[m Use simple procedure and scan code examples
+[31m|[m > [33m9f008e53[m Use short facility codes in service catalogue
+[31m|[m > [33m771ffc0c[m Display clean facility codes for procedures and scans
+[31m|[m > [33m8684ec56[m Update legacy mapping review manifest count
+[31m|[m > [33m4b0ac6b7[m Add five evidence-matched legacy service mappings
+[31m|[m > [33m29b4497f[m Update reviewed legacy mapping manifest count
+[31m|[m > [33m59a698e9[m Add seven exact-code legacy procedure mappings
+[31m|[m > [33mfe8074b3[m Add three evidence-confirmed legacy procedure mappings
+[31m|[m > [33m87bd138b[m Document reviewed mapping batch and preserved top-up links
+[31m|[m > [33mc1656983[m Preserve legacy service top-up relationships
+[31m|[m > [33ma2e49217[m Add evidence-reviewed legacy lab and procedure mappings
+[31m|[m > [33m3556a44e[m Allow reviewed legacy mappings to validate procedure and scan targets
+[31m|[m > [33m10309ca3[m Add user-confirmed legacy MCV-to-HB workflow mapping
+[31m|[m > [33mb3be9921[m Load mapping decisions from reviewed manifest
+[31m|[m > [33mda73013e[m Add guarded legacy mapping application command
+[31m|[m > [33maf103820[m Record evidence-reviewed legacy service mapping decision
+[31m|[m > [33m558f1a05[m Add guarded reviewed legacy service mapping applier
+[31m|[m > [33mcd9c8332[m Add legacy service evidence report command
+[31m|[m > [33m0c1a12d9[m Add read-only supporting evidence report for legacy services
+[31m|[m > [33md7fa5f9f[m Add legacy service mapping candidate report command
+[31m|[m > [33m8065a9de[m Add read-only legacy service catalogue candidate report
+[31m|[m > [33m0c1fd93a[m Add legacy service audit command
+[31m|[m > [33m5c0ca6d5[m Document legacy service preservation audit
+[31m|[m > [33m72d28a6f[m Add read-only legacy service audit script
+[31m|[m > [33mb9b0ab54[m Support SQL Server 2008 R2 row extraction without FOR JSON
+[31m|[m > [33mc5c06ef3[m Use ROW_NUMBER paging for legacy SQL Server compatibility
+[31m|[m > [33m63cefd1b[m Expose legacy migration command from repository root
+[31m|[m > [33md0f38d79[m Document automated legacy staging importer
+[31m|[m > [33m715b9307[m Add legacy SQL Server migration command and driver
+[31m|[m > [33mc67b3b16[m Handle SQL Server FOR JSON result column name
+[31m|[m > [33mba465c6a[m Add paged SQL Server legacy staging importer
+[31m|[m > [33m83b2cef8[m Align legacy record uniqueness with source database identity
+[31m|[m > [33m17691348[m Include source database in legacy record identity
+[31m|[m > [33m2c871e1d[m Add paged SQL Server export for legacy service catalogue
+[31m|[m > [33m1edb81ab[m Document legacy service migration scope and safeguards
+[31m|[m > [33mabe9a501[m Add PostgreSQL migration for legacy service staging
+[31m|[m > [33mf91d8695[m Add legacy service migration staging models
+ [31m\[m 
+  > [33m90de8ac0[m Encrypted automatic cloud backup with offline retry (#992)
+< [33m94db1a61[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;32mbackup/main-before-sync-20261210[m[33m)[m Merge branch 'main' of https://github.com/eldray/veridian_hms
+< [33m11143d04[m[33m ([m[1;32mnhis-billing-fixes[m[33m)[m Estimates: show what NHIS covers separately from what the client pays
+< [33me8e19ed5[m Insurance claims: stop the claims page loading slowly
+< [33m29575bd0[m Leave management: give Department its own column
+< [33mcc0fd31d[m Reports: restore the category tab row (GHS, Clinical, Financial, NHIS)
+< [33mff99fdf5[m Billing: hide fully NHIS-covered lines so they are not read as amounts to collect
