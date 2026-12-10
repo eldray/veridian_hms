@@ -295,7 +295,7 @@ const paymentModeIcon = (mode: PaymentMode) => {
 const paymentModeLabel = (mode: PaymentMode) =>
   ({ cash: 'Cash', nhis: 'NHIS', private_insurance: 'Insurance' } as Record<string, string>)[mode] ?? 'Cash';
 
-export function RecentActivity({ items, loading }: { items: any[]; loading: boolean }) {
+export function RecentActivity({ items, loading, hasMore = false, loadingMore = false, onLoadMore }: { items: any[]; loading: boolean; hasMore?: boolean; loadingMore?: boolean; onLoadMore?: () => void }) {
   return (
     <PanelShell title="Recent Activity" subtitle="Latest patient visits" badge={<CountBadge n={toArray(items).length} Icon={CalendarCheck} />}>
       {loading ? <ListSkeleton /> : toArray(items).length === 0 ? (
@@ -364,6 +364,17 @@ export function RecentActivity({ items, loading }: { items: any[]; loading: bool
               </Link>
             );
           })}
+          {hasMore && (
+            <button
+              type="button"
+              onClick={onLoadMore}
+              disabled={loadingMore}
+              className="w-full flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors disabled:opacity-60"
+              style={{ borderColor: 'var(--border-color)', color: 'var(--icon-cyan-text)', background: 'var(--bg-card)' }}
+            >
+              {loadingMore ? 'Loading more visits…' : 'Load more visits'}
+            </button>
+          )}
         </div>
       )}
     </PanelShell>

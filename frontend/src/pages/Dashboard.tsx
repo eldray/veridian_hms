@@ -393,6 +393,9 @@ export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS);
   const [topDiagnoses, setTopDiagnoses] = useState<any[]>([]);
   const [recentAttendances, setRecentAttendances] = useState<any[]>([]);
+  const [recentPage, setRecentPage] = useState(1);
+  const [recentHasMore, setRecentHasMore] = useState(false);
+  const [loadingMoreRecent, setLoadingMoreRecent] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -459,7 +462,7 @@ export default function Dashboard() {
           endDate: dateRange.endDate,
           period: preset !== 'custom' ? preset : undefined,
         }),
-        needsRecent ? getEncounters({ limit: 25 }) : Promise.resolve(null),
+        needsRecent ? getEncounters({ page: 1, limit: 25 }) : Promise.resolve(null),
         fetchRoleExtras(role),
       ]);
 
@@ -499,7 +502,11 @@ export default function Dashboard() {
 
       if (needsRecent && recentResult.status === 'fulfilled') {
         const r = recentResult.value as any;
-        if (r?.data) setRecentAttendances(r.data);
+        if (r?.data) {
+          setRecentAttendances(r.data);
+          setRecentPage(1);
+          setRecentHasMore(Boolean(r.pagination && r.pagination.page < r.pagination.pages));
+        }
       } else if (needsRecent) {
         errs.push('Recent activity');
       }
@@ -524,12 +531,32 @@ export default function Dashboard() {
     }
   }, [needsRecent, dateRange, preset, role]);
 
+  const loadMoreRecent = useCallback(async () => {
+    if (!needsRecent || loadingMoreRecent || !recentHasMore) return;
+    const nextPage = recentPage + 1;
+    setLoadingMoreRecent(true);
+    try {
+      const response = await getEncounters({ page: nextPage, limit: 25 });
+      const nextItems = Array.isArray(response?.data) ? response.data : [];
+      setRecentAttendances(current => {
+        const existingIds = new Set(current.map((item: any) => item.id));
+        return [...current, ...nextItems.filter((item: any) => !existingIds.has(item.id))];
+      });
+      setRecentPage(nextPage);
+      setRecentHasMore(Boolean(response?.pagination && response.pagination.page < response.pagination.pages));
+    } catch {
+      toastErrorRef.current('Could not load more visits', 'Please try again.');
+    } finally {
+      setLoadingMoreRecent(false);
+    }
+  }, [needsRecent, loadingMoreRecent, recentHasMore, recentPage]);
+
   useEffect(() => { loadData(); }, [loadData]);
 
   const renderPanel = (spec: PanelSpec, key: string) => {
     switch (spec.type) {
       case 'worklist': return <WorklistPanel key={key} kind={spec.kind} />;
-      case 'recent': return <RecentActivity key={key} items={recentAttendances} loading={isLoading} />;
+      case 'recent': return <RecentActivity key={key} items={recentAttendances} loading={isLoading} hasMore={recentHasMore} loadingMore={loadingMoreRecent} onLoadMore={loadMoreRecent} />;
       case 'diagnoses': return <TopDiagnoses key={key} items={topDiagnoses} loading={isLoading} />;
       case 'finance': return <FinanceSummary key={key} stats={stats} loading={isLoading} />;
       case 'stock': return <StockAlerts key={key} lowStock={stats.lowStockItems} loading={isLoading} />;
