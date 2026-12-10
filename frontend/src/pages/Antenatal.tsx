@@ -1057,20 +1057,23 @@ useEffect(() => {
       />
 
       {/* ── PATIENT BANNER ────────────────────────────────────────────────── */}
-      {selectedPatient && currentAttendance && (
+      {selectedAttendanceId && currentAttendance && (
         <PatientVisitHeader
           patient={selectedPatient}
           attendance={currentAttendance}
           icon={activeTab === 'delivery' ? Hospital : activeTab === 'postnatal' ? Heart : Baby}
           accent={activeTab === 'delivery' ? 'green' : activeTab === 'postnatal' ? 'cyan' : 'purple'}
           fields={[
-            // Keep the patient banner compact so patient and attendance details
-            // remain on one line. EDD remains available in the ANC details below.
+            // Match the consultation header's payment and balance details.
+            { label: 'Payment', value: paymentLabel },
+            { label: 'Balance', value: `GHS ${Number(currentAttendance.outstandingBalance || 0).toFixed(2)}` },
+            // EDD remains available in the ANC details below.
             ...(hasActiveBooking
               ? [{ label: 'Risk', value: <RiskBadge risk={currentRecord?.riskLevel || 'low'} /> }]
               : []),
-            { label: 'Payment', value: paymentLabel },
           ]}
+          // Keep maternal-specific admission actions while using the same
+          // patient/attendance header component and status presentation.
           aside={getMaternalActionButtons()}
         />
       )}
