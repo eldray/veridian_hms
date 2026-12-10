@@ -31,6 +31,7 @@ import { MedicationModal } from '../components/medical-entries/modals/Medication
 import { ScanModal } from '../components/medical-entries/modals/ScanModal';
 import { getScanDisplayName, humanScanModality } from '../utils/scan';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
+import { AllergyBanner } from '../components/patients/AllergyBanner';
 
 import {
   ChevronLeft, RefreshCw, X, Stethoscope, Pill, FlaskConical, Scissors,
@@ -444,6 +445,7 @@ export default function Antenatal() {
   // payload is what actually has them. Reading only the list entry would leave the allergy
   // block switched off here without saying so.
   const recordedAllergies = (selectedPatient as any)?.allergies
+    || (currentAttendance as any)?.Patient?.allergies
     || (currentAttendance as any)?.patient?.allergies
     || [];
   const hasActiveBooking = currentRecord?.isActive === true && currentRecord?.isCompleted === false;
@@ -1017,7 +1019,7 @@ useEffect(() => {
       : 'CASH';
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-3 p-2 sm:p-3">
 
       {/* ── PAGE HEADER ───────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -1068,6 +1070,59 @@ useEffect(() => {
           ]}
           aside={getMaternalActionButtons()}
         />
+      )}
+
+      {/* Patient safety and history panels directly below the shared visit header,
+          matching the Medical Entries consultation layout. */}
+      {selectedPatient && (
+        <div className="flex flex-wrap items-stretch gap-2 bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] px-5 py-4"
+          style={{ boxShadow: 'var(--shadow-sm)' }}>
+          <AllergyBanner
+            patientId={selectedPatientId}
+            allergies={recordedAllergies}
+            allergyReviewStatus={(currentAttendance as any)?.allergyReviewStatus}
+            className="min-w-0 flex-1 basis-[320px]"
+          />
+          {(
+            (selectedPatient as any)?.medicalHistories?.length > 0 ||
+            (selectedPatient as any)?.surgicalHistories?.length > 0 ||
+            (selectedPatient as any)?.familyHistories?.length > 0 ||
+            (selectedPatient as any)?.additionalInfo?.bloodType
+          ) && (
+            <div className="min-w-0 flex-1 basis-[320px] rounded-lg border px-4 py-3"
+              style={{ borderColor: 'var(--border-color)', background: 'var(--bg-main)' }}>
+              <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                <AlertTriangle className="h-3.5 w-3.5 text-[var(--icon-yellow-text)]" />
+                Medical history
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {(selectedPatient as any)?.additionalInfo?.bloodType && (
+                  <span className="rounded-md bg-[var(--bg-card)] px-2 py-1 text-[11px] text-[var(--text-secondary)]">
+                    Blood type: <strong className="text-[var(--text-primary)]">{(selectedPatient as any).additionalInfo.bloodType}</strong>
+                  </span>
+                )}
+                {(selectedPatient as any)?.medicalHistories?.map((history: any) => (
+                  <span key={history.id || history.condition} className="rounded-md bg-[var(--bg-card)] px-2 py-1 text-[11px] text-[var(--text-secondary)]">
+                    Condition: <strong className="text-[var(--text-primary)]">{history.condition}</strong>
+                    {history.notes ? ` — ${history.notes}` : ''}
+                  </span>
+                ))}
+                {(selectedPatient as any)?.surgicalHistories?.map((history: any) => (
+                  <span key={history.id || history.procedure} className="rounded-md bg-[var(--bg-card)] px-2 py-1 text-[11px] text-[var(--text-secondary)]">
+                    Surgery: <strong className="text-[var(--text-primary)]">{history.procedure}</strong>
+                    {history.surgeryDate ? ` (${formatDate(history.surgeryDate)})` : ''}
+                  </span>
+                ))}
+                {(selectedPatient as any)?.familyHistories?.map((history: any) => (
+                  <span key={history.id || `${history.relation}-${history.condition}`} className="rounded-md bg-[var(--bg-card)] px-2 py-1 text-[11px] text-[var(--text-secondary)]">
+                    Family: <strong className="text-[var(--text-primary)]">{history.relation}</strong>
+                    {` — ${history.condition}`}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* ── VITALS STRIP (always visible, matching MedicalEntries) ────────── */}
