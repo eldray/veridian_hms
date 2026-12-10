@@ -239,7 +239,7 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative bg-[var(--bg-card)] rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="relative bg-[var(--bg-card)] text-[var(--text-primary)] rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
           {/* Header */}
           <div className="sticky top-0 bg-[var(--bg-card)] px-6 py-4 border-b border-[var(--border-color)] flex justify-between items-center z-10">
             <div>
@@ -296,7 +296,7 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
                         type="date"
                         value={formData.lmp}
                         onChange={(e) => handleChange('lmp', e.target.value)}
-                        className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--icon-purple-text)] focus:ring-2 focus:ring-[var(--icon-purple-text)]"
+                        className="w-full px-3 py-2 bg-[var(--bg-main)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--icon-purple-text)] focus:ring-2 focus:ring-[var(--icon-purple-text)]"
                         required
                       />
                     </div>
@@ -347,7 +347,7 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
                           step="0.1"
                           value={formData.bookingWeight}
                           onChange={(e) => handleChange('bookingWeight', e.target.value)}
-                          className="flex-1 px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--icon-purple-text)]"
+                          className="flex-1 px-3 py-2 bg-[var(--bg-main)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--icon-purple-text)]"
                           placeholder="e.g., 65.5"
                         />
                       </div>
@@ -404,15 +404,15 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
                         onChange={(e) => handleChange('bloodGroup', e.target.value)}
                         className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--icon-purple-text)]"
                       >
-                        <option value="">Select</option>
-                        <option value="A+">A+</option>
-                        <option value="A-">A-</option>
-                        <option value="B+">B+</option>
-                        <option value="B-">B-</option>
-                        <option value="AB+">AB+</option>
-                        <option value="AB-">AB-</option>
-                        <option value="O+">O+</option>
-                        <option value="O-">O-</option>
+                        <option value="" className="bg-[var(--bg-card)] text-[var(--text-primary)]">Select</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="A+">A+</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="A-">A-</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="B+">B+</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="B-">B-</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="AB+">AB+</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="AB-">AB-</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="O+">O+</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="O-">O-</option>
                       </select>
                     </div>
                     <div>
@@ -423,8 +423,8 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
                         className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--icon-purple-text)]"
                       >
                         <option value="">Select</option>
-                        <option value="Positive">Positive (+)</option>
-                        <option value="Negative">Negative (-)</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="Positive">Positive (+)</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="Negative">Negative (-)</option>
                       </select>
                     </div>
                   </div>
@@ -472,7 +472,7 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
 
                 <div>
                   <label className="block text-sm font-medium mb-2">Previous Complications</label>
-                  <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2 border rounded-lg">
+                  <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)]">
                     {PREVIOUS_COMPLICATIONS.map(comp => (
                       <label key={comp} className="flex items-center gap-2 text-sm">
                         <input
@@ -535,7 +535,7 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
                       <option value="">Select</option>
                       <option value="Positive">Positive</option>
                       <option value="Negative">Negative</option>
-                      <option value="Unknown">Unknown</option>
+                      <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="Unknown">Unknown</option>
                     </select>
                     <label className="flex items-center gap-2 text-xs mt-1">
                       <input type="checkbox" checked={formData.hivKnownPositive} onChange={(e) => handleChange('hivKnownPositive', e.target.checked)} />
@@ -701,7 +701,7 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
                   </div>
                 </div>
 
-                <div className="border rounded-lg p-4">
+                <div className="border border-[var(--border-color)] rounded-lg p-4 bg-[var(--bg-card)] text-[var(--text-primary)]">
                   <h3 className="font-semibold flex items-center gap-2 mb-3">
                     <AlertTriangle className="w-4 h-4 text-[var(--icon-orange-text)]" />
                     Risk Assessment
@@ -718,9 +718,9 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
                           'bg-[var(--icon-green-bg)] border-[var(--icon-green-text)]'
                         }`}
                       >
-                        <option value="low">Low Risk</option>
-                        <option value="medium">Medium Risk</option>
-                        <option value="high">High Risk</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="low">Low Risk</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="medium">Medium Risk</option>
+                        <option className="bg-[var(--bg-card)] text-[var(--text-primary)]" value="high">High Risk</option>
                       </select>
                     </div>
                     <div>
@@ -750,11 +750,11 @@ export const ANCBookingModal: React.FC<ANCBookingModalProps> = ({
             )}
 
             {/* Footer */}
-            <div className="sticky bottom-0 bg-[var(--bg-card)] pt-4 border-t flex justify-end gap-3">
+            <div className="sticky bottom-0 bg-[var(--bg-card)] text-[var(--text-primary)] pt-4 border-t border-[var(--border-color)] flex justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 border rounded-lg hover:bg-[var(--bg-main)]"
+                className="px-4 py-2 border border-[var(--border-color)] text-[var(--text-primary)] rounded-lg hover:bg-[var(--bg-main)]"
               >
                 Cancel
               </button>
