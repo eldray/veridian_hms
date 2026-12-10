@@ -28,12 +28,23 @@ function canonical(value: unknown): string {
   return `{${Object.keys(value as object).sort().map(k => `${JSON.stringify(k)}:${canonical((value as Record<string, unknown>)[k])}`).join(',')}}`;
 }
 function hash(value: unknown): string { return createHash('sha256').update(canonical(value)).digest('hex'); }
+function classifyTable(name: string): string {
+  const n = name.toLowerCase();
+  if (/patient|client|person|nextofkin|relative/.test(n)) return 'patients_and_identity';
+  if (/attendance|encounter|visit|consult|triage|vital|diagnos|medicalrecord|clinical/.test(n)) return 'attendances_and_clinical';
+  if (/prescri|drug|medicin|pharmacy|dispens|stock|inventory|batch|supplier/.test(n)) return 'pharmacy_and_inventory';
+  if (/lab|result|specimen|scan|radiolog|image|procedure|theatre|surgery/.test(n)) return 'diagnostics_and_procedures';
+  if (/bill|invoice|payment|receipt|cash|claim|nhis|insurance|tariff|transaction|ledger/.test(n)) return 'billing_and_claims';
+  if (/admission|ward|bed|discharge|nursing|maternity|antenatal|delivery|immuniz|family.?planning/.test(n)) return 'inpatient_and_specialty_care';
+  if (/user|staff|employee|doctor|nurse|midwi|role|department/.test(n)) return 'users_and_organisation';
+  if (/service|catalog|item|category|template/.test(n)) return 'catalogues_and_configuration';
+  return 'other_review';
+}
 
 async function streamTable(pool: sql.ConnectionPool, table: TableMeta, tableId: string, resumeOrdinal: bigint) {
   const request = pool.request();
   request.stream = true;
   const qualified = `${quote(table.schemaName)}.${quote(table.tableName)}`;
-  const columns = table.primaryKey.map(k => `r.${quote(k)}`);
   const select = `SELECT * FROM ${qualified} AS r`;
   let ordinal = resumeOrdinal;
   let chunk: Prisma.LegacyArchiveRowCreateManyInput[] = [];
@@ -112,7 +123,7 @@ async function main() {
     }
     const tables: TableMeta[] = metadata.recordset.map((t: {schemaName:string;tableName:string;rowCount:string}) => ({
       ...t, primaryKey:keyMap.get(`${t.schemaName}.${t.tableName}`)||[],
-      category:'other_review',
+      category:classifyTable(t.tableName),
     }));
     const total = tables.reduce((n,t)=>n+BigInt(t.rowCount),0n);
     console.log(`LEGACY ARCHIVE ${execute?'EXECUTION':'PREVIEW'}: ${server}/${database}`);
@@ -128,11 +139,12 @@ async function main() {
       update:{status:'running',errorMessage:null,completedAt:null},
     });
     for (const table of tables) {
+      const sourceCountBefore = BigInt((await pool.request().query<{total:string}>(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`)).recordset[0].total);
       const state = await prisma.legacyArchiveTable.upsert({
         where:{runId_sourceSchema_sourceTable:{runId:run.id,sourceSchema:table.schemaName,sourceTable:table.tableName}},
         create:{runId:run.id,sourceSchema:table.schemaName,sourceTable:table.tableName,category:table.category,
-          hasPrimaryKey:table.primaryKey.length>0,primaryKey:table.primaryKey,expectedCount:BigInt(table.rowCount),status:'pending'},
-        update:{expectedCount:BigInt(table.rowCount)},
+          hasPrimaryKey:table.primaryKey.length>0,primaryKey:table.primaryKey,expectedCount:sourceCountBefore,status:'pending'},
+        update:{expectedCount:sourceCountBefore},
       });
       if (state.status === 'completed') {
         console.log(`SKIP ${table.schemaName}.${table.tableName}: already completed in this run`);
@@ -145,12 +157,12 @@ async function main() {
         const endOrdinal = await streamTable(pool,table,state.id,0n);
         const actual = endOrdinal;
         const sourceCount = BigInt((await pool.request().query<{total:string}>(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`)).recordset[0].total);
-        const ok = actual === sourceCount;
+        const ok = actual === sourceCountBefore && actual === sourceCount;
         await prisma.legacyArchiveTable.update({where:{id:state.id},data:{
           archivedCount:actual,status:ok?'completed':'failed',completedAt:ok?new Date():null,
-          errorMessage:ok?null:`Streamed ${actual.toString()} rows but source count after extraction was ${sourceCount.toString()}`,
+          errorMessage:ok?null:`Streamed ${actual.toString()} rows; source before=${sourceCountBefore.toString()}, after=${sourceCount.toString()}`,
         }});
-        console.log(`${ok?'PASS':'FAIL'} ${table.schemaName}.${table.tableName}: archived=${actual.toString()} source-after=${sourceCount.toString()}`);
+        console.log(`${ok?'PASS':'FAIL'} ${table.schemaName}.${table.tableName}: archived=${actual.toString()} source-before=${sourceCountBefore.toString()} source-after=${sourceCount.toString()}`);
         if (!ok) throw new Error(`Row count changed or did not reconcile for ${table.schemaName}.${table.tableName}`);
       } catch (error) {
         await prisma.legacyArchiveTable.update({where:{id:state.id},data:{status:'failed',errorMessage:String(error)}});
