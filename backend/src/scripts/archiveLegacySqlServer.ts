@@ -169,16 +169,51 @@ async function main() {
     });
     for (const table of tables) {
       const sourceCountBefore = BigInt((await pool.request().query<{total:string}>(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`)).recordset[0].total);
-      const state = await prisma.legacyArchiveTable.upsert({
-        where:{runId_sourceSchema_sourceTable:{runId:run.id,sourceSchema:table.schemaName,sourceTable:table.tableName}},
-        create:{runId:run.id,sourceSchema:table.schemaName,sourceTable:table.tableName,category:table.category,
-          hasPrimaryKey:table.primaryKey.length>0,primaryKey:table.primaryKey,expectedCount:sourceCountBefore,status:'pending'},
-        update:{expectedCount:sourceCountBefore},
+      const tableKey = {
+        runId_sourceSchema_sourceTable: {
+          runId: run.id,
+          sourceSchema: table.schemaName,
+          sourceTable: table.tableName,
+        },
+      };
+      // Never refresh expectedCount on a completed archive row. Doing so before the
+      // completed-status check can overwrite the count that was originally verified,
+      // making a later source change look like a successfully archived table.
+      const existingState = await prisma.legacyArchiveTable.findUnique({ where: tableKey });
+      const state = existingState ?? await prisma.legacyArchiveTable.create({
+        data: {
+          runId: run.id,
+          sourceSchema: table.schemaName,
+          sourceTable: table.tableName,
+          category: table.category,
+          hasPrimaryKey: table.primaryKey.length > 0,
+          primaryKey: table.primaryKey,
+          expectedCount: sourceCountBefore,
+          status: 'pending',
+        },
       });
       if (state.status === 'completed') {
-        console.log(`SKIP ${table.schemaName}.${table.tableName}: already completed in this run`);
+        const archivedCount = BigInt(state.archivedCount);
+        const recordedExpectedCount = BigInt(state.expectedCount);
+        if (archivedCount !== recordedExpectedCount) {
+          console.warn(
+            `WARN ${table.schemaName}.${table.tableName}: completed archive metadata does not reconcile; expected=${recordedExpectedCount.toString()} archived=${archivedCount.toString()}. Preserving existing archive.`,
+          );
+        }
+        if (sourceCountBefore !== archivedCount) {
+          console.warn(
+            `SOURCE COUNT DRIFT ${table.schemaName}.${table.tableName}: archived=${archivedCount.toString()} current-source=${sourceCountBefore.toString()}. The completed archive is unchanged; investigate separately.`,
+          );
+        } else {
+          console.log(`SKIP ${table.schemaName}.${table.tableName}: completed archive verified; no changes made`);
+        }
         continue;
       }
+      // Refresh the expected count only for a new or incomplete table that will be archived now.
+      await prisma.legacyArchiveTable.update({
+        where: { id: state.id },
+        data: { expectedCount: sourceCountBefore },
+      });
       // Restart an incomplete table from zero. The row ordinal is a run-local locator, not a business key.
       await prisma.legacyArchiveRow.deleteMany({where:{tableId:state.id}});
       await prisma.legacyArchiveTable.update({where:{id:state.id},data:{status:'archiving',archivedCount:0n,startedAt:new Date(),completedAt:null,errorMessage:null}});
