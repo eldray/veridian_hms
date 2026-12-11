@@ -192,23 +192,33 @@ async function main() {
           status: 'pending',
         },
       });
-      if (state.status === 'completed') {
-        const archivedCount = BigInt(state.archivedCount);
-        const recordedExpectedCount = BigInt(state.expectedCount);
-        if (archivedCount !== recordedExpectedCount) {
-          console.warn(
-            `WARN ${table.schemaName}.${table.tableName}: completed archive metadata does not reconcile; expected=${recordedExpectedCount.toString()} archived=${archivedCount.toString()}. Preserving existing archive.`,
-          );
-        }
-        if (sourceCountBefore !== archivedCount) {
-          console.warn(
-            `SOURCE COUNT DRIFT ${table.schemaName}.${table.tableName}: archived=${archivedCount.toString()} current-source=${sourceCountBefore.toString()}. The completed archive is unchanged; investigate separately.`,
-          );
-        } else {
-          console.log(`SKIP ${table.schemaName}.${table.tableName}: completed archive verified; no changes made`);
-        }
-        continue;
-      }
+if (state.status === 'completed') {
+  const archivedCount = BigInt(state.archivedCount);
+  const recordedExpectedCount =
+    state.expectedCount == null ? null : BigInt(state.expectedCount);
+
+  if (recordedExpectedCount === null) {
+    console.warn(
+      `WARN ${table.schemaName}.${table.tableName}: completed archive has no recorded expected count; archived=${archivedCount.toString()}. Preserving existing archive.`,
+    );
+  } else if (archivedCount !== recordedExpectedCount) {
+    console.warn(
+      `WARN ${table.schemaName}.${table.tableName}: completed archive metadata does not reconcile; expected=${recordedExpectedCount.toString()} archived=${archivedCount.toString()}. Preserving existing archive.`,
+    );
+  }
+
+  if (sourceCountBefore !== archivedCount) {
+    console.warn(
+      `SOURCE COUNT DRIFT ${table.schemaName}.${table.tableName}: archived=${archivedCount.toString()} current-source=${sourceCountBefore.toString()}. The completed archive is unchanged; investigate separately.`,
+    );
+  } else {
+    console.log(
+      `SKIP ${table.schemaName}.${table.tableName}: completed archive verified; no changes made`,
+    );
+  }
+
+  continue;
+}
       // Refresh the expected count only for a new or incomplete table that will be archived now.
       await prisma.legacyArchiveTable.update({
         where: { id: state.id },
