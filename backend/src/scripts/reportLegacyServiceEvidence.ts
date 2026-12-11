@@ -8,6 +8,7 @@ const SOURCE_SYSTEM = 'sqlserver';
 const SOURCE_DATABASE = 'HospitalBooks';
 const RELATED_TABLES = [
   'service_result_templates',
+  'service_result_options',
   'Service_Tariff',
   'accreditor_service_exempts',
   'AccreditorServiceTopUps',

@@ -2828,8 +2828,8 @@
     "investigationCode": "INVE621D",
     "category": "microbiology",
     "subCategory": "gastrointestinal",
-    "description": "H. pylori stool antigen test",
-    "specimenType": "stool",
+    "description": "H. pylori blood antigen test",
+    "specimenType": "blood",
     "isActive": true,
     "resultTemplate": [
       {
