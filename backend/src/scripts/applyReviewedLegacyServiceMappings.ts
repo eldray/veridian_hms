@@ -11,7 +11,7 @@ type Decision = {
   sourceServiceId: number;
   sourceCode: string;
   sourceDescription: string;
-  targetServiceCatalogId: string;
+  targetServiceCatalogId?: string;
   targetCode: string;
   targetName: string;
   targetCategory: string;
@@ -26,10 +26,15 @@ async function main() {
   let ready = 0;
 
   for (const decision of decisions) {
-    const target = await prisma.serviceCatalog.findUnique({
-      where: { id: decision.targetServiceCatalogId },
-      select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
-    });
+    const target = decision.targetServiceCatalogId
+      ? await prisma.serviceCatalog.findUnique({
+          where: { id: decision.targetServiceCatalogId },
+          select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
+        })
+      : await prisma.serviceCatalog.findUnique({
+          where: { code: decision.targetCode },
+          select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
+        });
 
     if (!target || target.isActive !== true || target.code !== decision.targetCode ||
         target.name !== decision.targetName || target.serviceCategory !== decision.targetCategory ||
@@ -44,7 +49,7 @@ async function main() {
       select: { mappingStatus: true, targetServiceCatalogId: true },
     });
 
-    if (existing?.mappingStatus === 'mapped' && existing.targetServiceCatalogId !== decision.targetServiceCatalogId) {
+    if (existing?.mappingStatus === 'mapped' && existing.targetServiceCatalogId !== target.id) {
       throw new Error(`Legacy service ${decision.sourceServiceId} is already mapped to a different target; refusing to overwrite.`);
     }
 
@@ -64,13 +69,13 @@ async function main() {
     create: {
       sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE,
       sourceServiceId: decision.sourceServiceId, sourceCode: decision.sourceCode,
-      sourceDescription: decision.sourceDescription, targetServiceCatalogId: decision.targetServiceCatalogId,
+      sourceDescription: decision.sourceDescription, targetServiceCatalogId: target.id,
       mappingStatus: 'mapped', mappingNotes: decision.mappingNotes,
       reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
     },
     update: {
       sourceCode: decision.sourceCode, sourceDescription: decision.sourceDescription,
-      targetServiceCatalogId: decision.targetServiceCatalogId, mappingStatus: 'mapped',
+      targetServiceCatalogId: target.id, mappingStatus: 'mapped',
       mappingNotes: decision.mappingNotes, reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
     },
   })));

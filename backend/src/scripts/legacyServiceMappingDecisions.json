@@ -625,5 +625,15 @@
     "targetCategory": "ipd",
     "targetType": "procedure",
     "mappingNotes": "Evidence-reviewed: 1 historical transaction. Legacy description and result template explicitly identify bilateral tubal ligation; matched to the active tubal ligation procedure."
+  },
+  {
+    "sourceServiceId": 1430,
+    "sourceCode": "INVE62D",
+    "sourceDescription": "HELICOBACTER PYLORI TEST",
+    "targetCode": "LAB-INVE621D",
+    "targetName": "Helicobacter Pylori Blood Antigen",
+    "targetCategory": "diagnostics",
+    "targetType": "lab_test",
+    "mappingNotes": "User-confirmed mapping for all 1,632 historical transactions: map legacy service 1430 to the blood-antigen catalogue service LAB-INVE621D, not the separate stool-antigen service LAB-INVE62D. The active blood test uses the h_pylori_antigen result field with Positive/Negative options. Legacy qualitative options positive/positeve/positve correspond to Positive; non- reactive (neg) corresponds to Negative. This interpretation equivalence applies to this H. pylori assay only. Preserve original archived result values; this service mapping does not rewrite historical archive rows or result payloads."
   }
 ]
