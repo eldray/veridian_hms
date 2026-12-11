@@ -157,6 +157,7 @@ async function main() {
           specimenType: target.LabTestTemplate.specimenType,
           isActive: target.LabTestTemplate.isActive,
           componentCount: targetComponents.length,
+          normalRangeTemplate: target.LabTestTemplate.normalRangeTemplate,
         } : null,
       } : null,
       assessment: !target ? 'missing_catalogue_target'
