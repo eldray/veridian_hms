@@ -9,9 +9,9 @@ import { useCorporateStore } from '../store/corporateStore';
 import { useAuthStore } from '../store/authStore';
 import { useToast } from '../store/toastStore';
 import { describeApiError } from '../utils/apiError';
-import { verifyNHISEligibility, manualVerifyNHISMembership, generateCCC } from '../api';
+import { verifyNHISEligibility, manualVerifyNHISMembership, generateCCC, updateEncounterStatus } from '../api';
 import { X, Save, User, CheckCircle, CreditCard, Tag, Shield, Building, AlertCircle, Calendar, Clock, FileText, Stethoscope, Syringe, Mars, Venus, FolderOpen, Phone, ClipboardList } from 'lucide-react';
-import type { AttendanceType, PaymentMode } from '../types';
+import type { AttendanceStatus, AttendanceType, PaymentMode } from '../types';
 import ComplaintInput from './ComplaintInput';
 
 interface NewAttendanceModalProps {
@@ -48,6 +48,7 @@ export default function NewAttendanceModal({
 
   const [attendanceType, setAttendanceType] = useState<AttendanceType>(initialAttendanceType || 'emergency_acute');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(initialPaymentMode || 'cash');
+  const [status, setStatus] = useState<AttendanceStatus>('pending');
   const [nhisCCC, setNhisCCC] = useState('');
   const [nhisOtac, setNhisOtac] = useState('');
   const [nhisExpiryInput, setNhisExpiryInput] = useState('');
@@ -157,6 +158,7 @@ export default function NewAttendanceModal({
       initializedEditAttendanceId.current = String(attendanceData.id || '');
       setAttendanceType(attendanceData.attendanceType || 'emergency_acute');
       setPaymentMode(attendanceData.paymentMode || 'cash');
+      setStatus((attendanceData.status || 'pending') as AttendanceStatus);
       setNhisCCC(String(attendanceData.nhisCCC || '').trim());
       setNhisExpiryInput(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate ? String(attendanceData.Patient?.nhisExpiryDate || attendanceData.patient?.nhisExpiryDate).slice(0, 10) : '');
       setResolvedCorporateAccountId(corporateAccountId || attendanceData.corporateAccountId || attendanceData.patient?.corporateAccountId || attendanceData.patient?.employer?.corporateAccountId || '');
@@ -415,6 +417,17 @@ export default function NewAttendanceModal({
 
       if (isEditMode && attendanceData) {
         result = await updateAttendance(attendanceData.id, attendanceDataPayload);
+        // Status is not part of the general update: the server changes it only through its own
+        // endpoint, which enforces the completion and reopening rules.
+        if (status !== (attendanceData.status || 'pending')) {
+          try {
+            await updateEncounterStatus(attendanceData.id, { status });
+            result = (await getAttendance(attendanceData.id)) ?? result;
+          } catch (statusErr: any) {
+            error('Details saved, status not changed', describeApiError(statusErr, 'The attendance status could not be changed'));
+            return;
+          }
+        }
         success('Attendance Updated', 'Attendance record has been successfully updated');
       } else {
         result = await createAttendance(attendanceDataPayload);
@@ -431,6 +444,26 @@ export default function NewAttendanceModal({
       error('Save Failed', describeApiError(err, 'Failed to save attendance'));
     }
   };
+
+  // Statuses an attendance can be moved to by hand, by where it is now. The server has the final
+  // say (it checks the signed record, open orders and admissions); admitted, discharged, referred,
+  // absconded and expired change through their own workflows, and cancelled is final.
+  const STATUS_LABELS: Record<string, string> = {
+    pending: 'Pending', in_progress: 'In progress', completed: 'Completed', cancelled: 'Cancelled',
+    admitted: 'Admitted', discharged: 'Discharged', referred: 'Referred', absconded: 'Absconded', expired: 'Expired',
+  };
+  const currentStatus = String(attendanceData?.status || 'pending');
+  const statusChoices: string[] = currentStatus === 'pending' ? ['pending', 'in_progress', 'completed', 'cancelled']
+    : currentStatus === 'in_progress' ? ['in_progress', 'completed']
+    : currentStatus === 'completed' ? ['completed', 'pending', 'in_progress']
+    : [currentStatus];
+  const statusLocked = statusChoices.length < 2;
+  const statusHint = status === currentStatus
+    ? (statusLocked ? 'This status changes through its own workflow (admission, discharge, referral) and cannot be edited here.' : 'Update the attendance status based on current progress.')
+    : status === 'completed' ? 'Closing the visit needs a signed clinical record and no outstanding lab, scan, prescription or procedure orders.'
+    : status === 'pending' ? 'Reopens the visit as pending. A signed visit from an earlier day with no open orders is closed again automatically at 2:00 AM.'
+    : status === 'in_progress' ? 'Reopens the visit so clinical entries and orders can be added. It is not closed automatically.'
+    : 'Only possible before any clinical activity, billing or admission.';
 
   const paymentModes = [
     { id: 'cash', name: 'Cash', icon: CreditCard, color: 'blue' },
@@ -588,12 +621,6 @@ export default function NewAttendanceModal({
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--text-secondary)]">Patient details</p>
               </div>
-              {resolvedPatient?.paymentMode && (
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-1 text-[10px] font-semibold capitalize text-[var(--text-secondary)]">
-                  <CreditCard className="h-3 w-3" />
-                  Default: {String(resolvedPatient.paymentMode).replace('_', ' ')}
-                </span>
-              )}
             </div>
             <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
               <div className="flex min-w-0 items-start gap-2">
@@ -653,6 +680,25 @@ export default function NewAttendanceModal({
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
+
+            {/* Attendance status — edit mode only; a new attendance always starts as pending */}
+            {isEditMode && (
+              <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
+                <h3 className="text-sm font-bold text-[var(--text-primary)] mb-2">Status</h3>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as AttendanceStatus)}
+                  className="w-full px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)] transition-all text-sm disabled:opacity-60"
+                  disabled={isLoading || statusLocked}
+                  aria-label="Attendance status"
+                >
+                  {statusChoices.map((id) => (
+                    <option key={id} value={id}>{STATUS_LABELS[id] || id}</option>
+                  ))}
+                </select>
+                <p className="text-xs text-[var(--text-tertiary)] mt-1">{statusHint}</p>
+              </div>
+            )}
 
             {/* Payment Mode Selection */}
             <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">

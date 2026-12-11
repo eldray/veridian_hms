@@ -2,6 +2,8 @@
 
 export interface BillFilters {
   patientId?: string;
+  /** Cache-buster the billing screens append to force a fresh fetch. */
+  _t?: number | string;
   attendanceId?: string;
   admissionId?: string;
   status?: 'PENDING' | 'PARTIAL' | 'PAID' | 'WAIVED' | 'CANCELLED';

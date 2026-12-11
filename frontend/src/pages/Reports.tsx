@@ -1104,7 +1104,7 @@ export default function Reports() {
           <input value={patientsSeenSearch} onChange={e => { setPatientsSeenSearch(e.target.value); setPatientsSeenPage(1); }} placeholder="Search department or username…" className="min-w-[220px] flex-1 px-3 py-2 text-xs rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-[var(--text-primary)]" />
           <select value={patientsSeenDepartment} onChange={e => { setPatientsSeenDepartment(e.target.value); setPatientsSeenPage(1); }} className="px-3 py-2 text-xs rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] text-[var(--text-primary)]">
             <option value="all">All departments</option>
-            {departments.map((department: string) => <option key={department} value={department}>{department}</option>)}
+            {(departments as string[]).map((department) => <option key={department} value={department}>{department}</option>)}
           </select>
           <span className="text-[11px] text-[var(--text-tertiary)]">{filtered.length.toLocaleString('en-GH')} staff</span>
         </div>

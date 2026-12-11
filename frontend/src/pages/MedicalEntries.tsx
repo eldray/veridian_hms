@@ -68,7 +68,6 @@ const ENTRY_SECTIONS: EntrySection[] = ['history', 'examination', 'assessment', 
 'procedures', 'consumables', 'safety', 'vitals', 'hiv-testing'];
 // Which section fixes each item that is still blocking the signature.
 const sectionForGap = (gap: string): EntrySection => {
-if (gap.startsWith('vitals')) return 'vitals';
 if (gap.includes('examination') || gap.includes('review of systems')) return 'examination';
 if (gap.includes('allergy') || gap.includes('outcome')) return 'safety';
 if (gap.includes('clinical assessment') || gap.includes('treatment plan')) return 'assessment';
@@ -1016,10 +1015,6 @@ const openOrderCount = labTestsList.filter((item: any) => ['requested', 'in_prog
 + requestedScans.length
 + proceduresList.filter((item: any) => ['scheduled', 'in_progress'].includes(item.status)).length
 + medicationsList.filter((m: any) => m.status === 'prescribed').length + consumableUses.length;
-const vitalRows: any[] = (currentAttendance as any)?.Vitals?.length
-? (currentAttendance as any).Vitals
-: (latestVitals ? [latestVitals] : []);
-const hasVitalValue = (field: string) => vitalRows.some((row: any) => row?.[field] !== null && row?.[field] !== undefined && row?.[field] !== '');
 const hasStructuredNotes = (values?: Record<string, string>) =>
 !!values && Object.values(values).some((value) => typeof value === 'string' && value.trim());
 const recordedAllergies = (selectedPatient as any)?.allergies || (currentAttendance as any)?.Patient?.allergies || [];
@@ -1030,10 +1025,6 @@ if (!assessment.trim()) finalizeGaps.push('clinical assessment');
 if (!treatmentPlan.trim()) finalizeGaps.push('treatment plan');
 if (!clinicalOutcome) finalizeGaps.push('clinical outcome at end of visit');
 if (!(currentAttendance as any)?.providerId && !user?.id) finalizeGaps.push('responsible clinician');
-const missingVitals = ([['blood pressure', 'bloodPressure'], ['temperature', 'temperature'],
-['pulse', 'pulse'], ['respiratory rate', 'respiration']] as const)
-.filter(([, field]) => !hasVitalValue(field)).map(([label]) => label);
-if (missingVitals.length) finalizeGaps.push(`vitals (${missingVitals.join(', ')})`);
 if (!hasStructuredNotes(reviewOfSystems)) finalizeGaps.push('structured review of systems');
 if (!physicalExam.trim()) finalizeGaps.push('narrative physical examination');
 if (!hasStructuredNotes(physicalExamStructured)) finalizeGaps.push('structured physical examination');

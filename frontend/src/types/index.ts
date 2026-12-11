@@ -708,6 +708,8 @@ export interface Payment {
   paymentMethod: PaymentMethod;
   reference?: string;
   idempotencyKey?: string;
+  /** Request-only: the bill lines this payment is allocated to. */
+  selectedLineItemIds?: string[];
   transactionDate: string;
   receivedById: string;
   notes?: string;
@@ -948,7 +950,6 @@ export interface Bill {
   insuranceProviderId?: string;
   preAuthNumber?: string;
   claimNumber?: string;
-  claimStatus: string;
   billDate: string;
   dueDate?: string;
   createdAt: string;
@@ -1885,7 +1886,6 @@ export interface Notification {
   actionId?: string;
   actionUrl?: string;
   isRead: boolean;
-  isArchived?: boolean;
   createdAt: string;
   readAt?: string;
   metadata?: Record<string, any>;

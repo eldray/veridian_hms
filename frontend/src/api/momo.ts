@@ -9,6 +9,7 @@ export interface MomoPaymentStatus {
   status: 'initiating' | 'pending' | 'successful' | 'failed';
   providerStatus?: string | null;
   paymentId?: string | null;
+  paymentReference?: string | null;
   providerTransactionId?: string | null;
   failureReason?: string | null;
   createdAt: string;

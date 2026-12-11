@@ -3,6 +3,7 @@ import { confirmDialog } from '../context/ConfirmDialog';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 // src/pages/PatientBillingItems.tsx — Redesigned (Auto-Expanded)
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import type { PaymentMethod } from '../types';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useBillingStore } from '../store/billingStore';
 import { useMedicalServicesStore } from '../store/medicalServicesStore';
@@ -346,7 +347,7 @@ export default function PatientBillingItems() {
   );
 
   const getCategoryIcon = useCallback((category: string) => {
-    const icons: Record<string, JSX.Element> = {
+    const icons: Record<string, React.ReactElement> = {
       Consultation: <Stethoscope className="w-4 h-4 text-[var(--icon-cyan-text)]" />,
       'Laboratory Tests': <Microscope className="w-4 h-4 text-[var(--icon-purple-text)]" />,
       'Scans & Imaging': <Scan className="w-4 h-4 text-[var(--icon-yellow-text)]" />,
@@ -555,9 +556,9 @@ export default function PatientBillingItems() {
 
   useEffect(() => {
     if (!currentBill || !patientBills.some((bill) => bill.id === currentBill.id)) return;
-    const loadedAttendanceId = String((currentBill as any).attendanceId || currentBill.Attendance?.id || '');
+    const loadedAttendanceId = String((currentBill as any).attendanceId || (currentBill.Attendance as any)?.id || '');
     if (loadedAttendanceId && loadedAttendanceId !== selectedAttendanceId) return;
-    setBillDetailsById((current) => ({ ...current, [currentBill.id]: normalizeBillForDisplay(currentBill as ProcessedBill) }));
+    setBillDetailsById((current) => ({ ...current, [currentBill.id]: normalizeBillForDisplay(currentBill as unknown as ProcessedBill) }));
   }, [currentBill, patientBills, selectedAttendanceId]);
 
   useEffect(() => {
@@ -783,7 +784,7 @@ export default function PatientBillingItems() {
       } else {
         await addPaymentToBill(selectedBill.id, {
           amount: paymentAmount,
-          paymentMethod,
+          paymentMethod: paymentMethod as PaymentMethod,
           reference: paymentReference.trim() || undefined,
           notes: paymentNotes || `Payment for selected items (${selectedItems.size} items)`,
           idempotencyKey: attemptKey,
@@ -801,7 +802,7 @@ export default function PatientBillingItems() {
       setMomoPhone('');
       setPaymentMethod('cash');
 
-      await getBills({ patientId: actualPatientId, _t: Date.now() });
+      await getBills({ patientId: actualPatientId ?? undefined, _t: Date.now() });
       await handleViewBillDetails(selectedBill.id);
 
       success('Payment Successful', `Payment of ${formatCurrency(paymentAmount)} has been processed`);
@@ -1141,7 +1142,7 @@ export default function PatientBillingItems() {
           <div className="space-y-3">
             {paginatedBills.map((bill) => {
               const billDetails = billDetailsById[bill.id]
-                ?? ((bill as any).BillLineItem?.length > 0 ? bill as ProcessedBill : null);
+                ?? ((bill as any).BillLineItem?.length > 0 ? bill as unknown as ProcessedBill : null);
               const isLoadingThis = loadingBillIds.has(bill.id);
               const groupedItems = billDetails ? getGroupedBillItems(billDetails) : {};
               const billItems = getBillableItems(billDetails);
@@ -1385,7 +1386,7 @@ export default function PatientBillingItems() {
                                               {formatCurrency(displayBalance)}
                                             </td>
                                             <td className="px-3 py-3 text-center">
-                                              <Badge tone={isCoveredByInsurance ? 'info' : isActuallyPaid ? 'green' : actualPatientPayment > 0 ? 'warning' : 'red'} dot size="sm">
+                                              <Badge tone={isCoveredByInsurance ? 'cyan' : isActuallyPaid ? 'green' : actualPatientPayment > 0 ? 'yellow' : 'red'} dot size="sm">
                                                 {isCoveredByInsurance ? 'Covered' : isActuallyPaid ? 'Paid' : actualPatientPayment > 0 ? 'Part-paid' : 'Pending'}
                                               </Badge>
                                             </td>

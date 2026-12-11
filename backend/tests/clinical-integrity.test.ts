@@ -652,41 +652,55 @@ describe('facility-level patient classification', () => {
 });
 
 describe('OPD clinical record finalization', () => {
-  it('does not treat one isolated measurement as a complete vital-sign section', async () => {
+  // Vital signs are reference history for the doctor, not part of the consultation record, so a
+  // missing measurement (e.g. only temperature and weight for a child, or none at all) must never
+  // block the clinician from signing.
+  const buildFinalizableRecord = (Vitals: any[]) => {
+    const update = vi.fn().mockResolvedValue({ id: 'attendance-1', finalizedAt: new Date() });
     const tx = {
-    $queryRawUnsafe: vi.fn().mockResolvedValue([]),
-    auditLog: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({ id: 'audit-1' }) },
+      $queryRawUnsafe: vi.fn().mockResolvedValue([]),
+      auditLog: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({ id: 'audit-1' }) },
       user: { findUnique: vi.fn().mockResolvedValue({ id: 'doctor-1', role: 'doctor', isActive: true }) },
       attendance: {
         findUnique: vi.fn().mockResolvedValue({
           id: 'attendance-1',
           finalizedAt: null,
-          complaints: 'Headache',
-          historyPresentingComplaint: 'Headache for two days',
-          assessment: 'Likely tension headache',
-          treatmentPlan: 'Hydration and review if worse',
+          complaints: 'Fever',
+          historyPresentingComplaint: 'Fever for two days',
+          assessment: 'Likely malaria',
+          treatmentPlan: 'Antimalarials and review if worse',
           clinicalOutcome: 'stable',
           providerId: 'doctor-1',
-          reviewOfSystems: { neurological: 'No weakness' },
+          reviewOfSystems: { general: 'Febrile' },
           physicalExamination: 'Alert, no distress',
-          physicalExamStructured: { neurological: 'No focal deficit' },
+          physicalExamStructured: { general: 'Febrile, no pallor' },
           allergyReviewStatus: 'no_known_allergies',
           allergyReviewNotes: null,
-          Vitals: [{ bloodPressure: null, temperature: null, pulse: null, respiration: null, spo2: null, weight: 60, height: null, muac: null }],
+          Vitals,
           Patient: { allergies: [] },
         }),
-        update: vi.fn(),
+        update,
       },
     };
     const prisma = {
       user: { findUnique: vi.fn().mockResolvedValue({ id: 'doctor-1', isActive: true }) },
       $transaction: vi.fn(async (callback: any) => callback(tx)),
     };
-    const repository = new EncounterRepository(prisma as any);
+    return { repository: new EncounterRepository(prisma as any), update };
+  };
 
-    await expect(repository.finalizeClinicalRecord('attendance-1', 'doctor-1'))
-      .rejects.toThrow(/core vital signs/i);
-    expect(tx.attendance.update).not.toHaveBeenCalled();
+  it('finalizes when only some vitals (temperature and weight) were recorded', async () => {
+    const { repository, update } = buildFinalizableRecord([
+      { bloodPressure: null, temperature: 38.4, pulse: null, respiration: null, spo2: null, weight: 12, height: null, muac: null },
+    ]);
+    await expect(repository.finalizeClinicalRecord('attendance-1', 'doctor-1')).resolves.toBeDefined();
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('finalizes when no vitals were recorded at all', async () => {
+    const { repository, update } = buildFinalizableRecord([]);
+    await expect(repository.finalizeClinicalRecord('attendance-1', 'doctor-1')).resolves.toBeDefined();
+    expect(update).toHaveBeenCalledTimes(1);
   });
 
   it('refuses finalization by non-clinical staff before reading the encounter', async () => {
@@ -1949,6 +1963,53 @@ describe('encounter status workflow guards', () => {
       where: { id: 'attendance-1', status: 'pending' },
       data: { status: 'in_progress', updatedById: 'doctor-1' },
     });
+  });
+
+  const buildStatusRepo = (current: any, updated: any = { id: 'attendance-1', status: 'pending' }) => {
+    const findUnique = vi.fn().mockResolvedValueOnce(current).mockResolvedValueOnce(updated);
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const tx: any = { $queryRaw: vi.fn().mockResolvedValue([]), attendance: { findUnique, updateMany } };
+    const repository = new EncounterRepository({ $transaction: vi.fn(async (cb: any) => cb(tx)) } as any);
+    vi.spyOn(repository, 'requireActorId').mockResolvedValue('doctor-1');
+    return { repository, updateMany, updated };
+  };
+  const completedOpd = { id: 'attendance-1', status: 'completed', finalizedAt: new Date(), encounterCategory: 'opd', attendanceType: 'opd', Admission: null };
+
+  it('reactivates a completed, signed OPD attendance back to pending and clears the auto-closed marker', async () => {
+    const { repository, updateMany, updated } = buildStatusRepo(completedOpd);
+    await expect(repository.updateStatus('attendance-1', 'pending', 'doctor-1')).resolves.toEqual(updated);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'attendance-1', status: 'completed' },
+      data: { status: 'pending', autoClosedAt: null, updatedById: 'doctor-1' },
+    });
+  });
+
+  it('also clears the auto-closed marker when a completed attendance is activated as in-progress', async () => {
+    const { repository, updateMany } = buildStatusRepo(completedOpd, { id: 'attendance-1', status: 'in_progress' });
+    await repository.updateStatus('attendance-1', 'in_progress', 'doctor-1');
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'attendance-1', status: 'completed' },
+      data: { status: 'in_progress', updatedById: 'doctor-1', autoClosedAt: null },
+    });
+  });
+
+  it('leaves an already-pending attendance untouched when asked to be pending', async () => {
+    const pendingRow = { ...completedOpd, status: 'pending' };
+    const { repository, updateMany } = buildStatusRepo(pendingRow);
+    await expect(repository.updateStatus('attendance-1', 'pending', 'doctor-1')).resolves.toEqual(pendingRow);
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an in-progress attendance', { ...completedOpd, status: 'in_progress' }, /only a completed attendance/i],
+    ['a cancelled attendance', { ...completedOpd, status: 'cancelled' }, /only a completed attendance/i],
+    ['an unsigned attendance', { ...completedOpd, finalizedAt: null }, /finalized, registered OPD/i],
+    ['a walk-in attendance', { ...completedOpd, attendanceType: 'walk_in' }, /finalized, registered OPD/i],
+    ['an attendance with an active admission', { ...completedOpd, Admission: { id: 'adm-1', dischargeDate: null } }, /active admission/i],
+  ])('refuses to reactivate %s as pending', async (_label, current, message) => {
+    const { repository, updateMany } = buildStatusRepo(current);
+    await expect(repository.updateStatus('attendance-1', 'pending', 'doctor-1')).rejects.toThrow(message);
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('rejects direct status changes that bypass the dedicated workflow', async () => {

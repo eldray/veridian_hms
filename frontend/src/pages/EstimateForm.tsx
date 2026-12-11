@@ -291,7 +291,7 @@ export default function EstimateForm() {
 
   useEffect(() => {
     if (!currentEstimate || currentEstimate.id !== id) return;
-    setPatientId(currentEstimate.patientId);
+    setPatientId(currentEstimate.patientId ?? '');
     setCorporateAccountId(currentEstimate.corporateAccountId || '');
     setDiscount(Number(currentEstimate.discount || 0));
     setPricingBasis(currentEstimate.items?.[0]?.pricingBasis || 'cash');

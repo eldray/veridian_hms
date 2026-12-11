@@ -20,13 +20,14 @@ import { promptDialog } from '../context/PromptDialog';
 import { getPatientName, getPatientFolderNumber } from '../utils/patient';
 import { getWardName, getBedNumber } from '../utils/wardDisplay';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
+import { Button, PageHeader } from '../components/ui';
 import type { MarDose } from '../api/nursing';
 import {
   ChevronLeft, Pill, Hospital, Bed,
   Plus, CheckCircle, Activity, User,
   AlertTriangle, ClipboardList, ListTodo, StickyNote,
   Printer, LayoutGrid, List, Info,
-  Heart, Syringe,
+  Heart, Syringe, Stethoscope,
   TrendingUp, ChevronRight,
 } from 'lucide-react';
 
@@ -404,12 +405,43 @@ export default function NursingPatientWorkspace() {
   const hasCritical = alerts.some((a) => a.level === 'critical');
 
   return (
-    <div className="space-y-4 p-5">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+      <PageHeader
+        title="Nursing Station"
+        subtitle="Patient care workspace"
+        meta={`${patientName}${wardName ? ` · ${wardName}` : ''}${bedNumber ? ` · Bed ${bedNumber}` : ''}`}
+        icon={Stethoscope}
+        accent="cyan"
+        onBack={goBack}
+        actions={(
+          <>
+            <Button
+              variant="secondary"
+              icon={Printer}
+              aria-label="Print MAR"
+              disabled={doses.length === 0}
+              onClick={() => openMarPrint(
+                doses,
+                patientName,
+                getPatientFolderNumber(selectedPatient) || '—',
+                new Date(doses[0]?.scheduledAt || Date.now()).toLocaleDateString(),
+                new Date(doses[doses.length - 1]?.scheduledAt || Date.now()).toLocaleDateString(),
+                hospital,
+              )}
+            >
+              <span className="hidden sm:inline">Print MAR</span>
+            </Button>
+            <Button variant="primary" icon={Activity} aria-label="Record vitals" onClick={() => setShowVitalsModal(true)}>
+              <span className="hidden sm:inline">Record Vitals</span>
+            </Button>
+          </>
+        )}
+      />
       <PatientVisitHeader
         patient={selectedPatient}
         attendance={selectedAtt}
         icon={Hospital}
-        accent="teal"
+        accent="cyan"
         fields={[
           ...(activeAdmission ? [
             { label: 'Admission No.', value: activeAdmission.admissionNumber || '—', mono: true },
@@ -420,37 +452,6 @@ export default function NursingPatientWorkspace() {
           { label: 'Bed', value: bedNumber || '—', mono: true },
           ...(selectedAtt.paymentMode ? [{ label: 'Payment', value: selectedAtt.paymentMode.replace(/_/g, ' ').toUpperCase() }] : []),
         ]}
-        aside={
-          <>
-            <button
-              onClick={goBack}
-              aria-label="Back to Nursing Station"
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-[var(--border-color)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-main)] transition-colors"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" /> Back
-            </button>
-            <button
-              onClick={() => openMarPrint(
-                doses,
-                patientName,
-                getPatientFolderNumber(selectedPatient) || '—',
-                new Date(doses[0]?.scheduledAt || Date.now()).toLocaleDateString(),
-                new Date(doses[doses.length - 1]?.scheduledAt || Date.now()).toLocaleDateString(),
-                hospital,
-              )}
-              disabled={doses.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-main)] transition-colors disabled:opacity-50"
-            >
-              <Printer className="w-3.5 h-3.5" /> Print MAR
-            </button>
-            <button
-              onClick={() => setShowVitalsModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--icon-cyan-text)] text-white hover:bg-[var(--icon-cyan-text)] transition-colors"
-            >
-              <Activity className="w-3.5 h-3.5" /> Record Vitals
-            </button>
-          </>
-        }
       />
       <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
         <div className="bg-[var(--bg-main)] px-2 sm:px-4 flex gap-1 overflow-x-auto">

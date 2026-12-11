@@ -682,7 +682,7 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
     if (!['pending', 'in_progress', 'cancelled'].includes(status)) {
       throw new ValidationError('Use the dedicated admission, completion, discharge, referral or absconded workflow to change an encounter to that status');
     }
-    const actorId = ['cancelled', 'in_progress'].includes(status) ? await this.requireActorId(userId) : undefined;
+    const actorId = ['cancelled', 'in_progress', 'pending'].includes(status) ? await this.requireActorId(userId) : undefined;
     return this.prisma.$transaction(async (tx) => {
       // Use the same row lock as clinical writers and finalization. The activity
       // check and cancellation now share one transaction, closing the check/write race.
@@ -705,6 +705,18 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         },
       });
       if (!current) throw new NotFoundError('Encounter', id);
+      // Reactivating a completed attendance (to in-progress or back to pending) is only meaningful
+      // for a signed, registered OPD visit with no active admission: those are the only ones that
+      // can be completed in the first place. A visit auto-closed overnight is reopened the same
+      // way, and its auto-closed marker is cleared so a later manual completion is not mislabelled.
+      const assertReopenable = () => {
+        if (current.encounterCategory !== 'opd' || !current.finalizedAt || current.attendanceType === 'walk_in') {
+          throw new ConflictError('Only a finalized, registered OPD attendance can be reactivated');
+        }
+        if (current.Admission && !current.Admission.dischargeDate) {
+          throw new ConflictError('An attendance with an active admission cannot be reopened from Medical Entries');
+        }
+      };
       if (status === 'in_progress') {
         const reopeningCompleted = current.status === 'completed';
         if (current.status !== 'pending' && !reopeningCompleted) {
@@ -718,14 +730,23 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
         }
         const transition = await tx.attendance.updateMany({
           where: { id, status: current.status },
-          data: { status: 'in_progress', updatedById: actorId },
+          data: { status: 'in_progress', updatedById: actorId, ...(reopeningCompleted ? { autoClosedAt: null } : {}) },
         });
         if (transition.count !== 1) throw new ConflictError('Attendance changed while activation was being saved. Refresh and try again.');
         return tx.attendance.findUnique({ where: { id } });
       }
       if (status === 'pending') {
-        if (current.status !== 'pending') throw new ConflictError('A non-pending encounter cannot be reset to pending through a generic status update');
-        return current;
+        if (current.status === 'pending') return current;
+        if (current.status !== 'completed') {
+          throw new ConflictError('Only a completed attendance can be reactivated as pending. Other statuses change through their own workflow.');
+        }
+        assertReopenable();
+        const transition = await tx.attendance.updateMany({
+          where: { id, status: 'completed' },
+          data: { status: 'pending', autoClosedAt: null, updatedById: actorId },
+        });
+        if (transition.count !== 1) throw new ConflictError('Attendance changed while it was being reactivated. Refresh and try again.');
+        return tx.attendance.findUnique({ where: { id } });
       }
       if (current.status !== 'pending') throw new ConflictError('Only a pending encounter can be cancelled');
       const count = current._count || {};
@@ -760,9 +781,6 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       const record = await tx.attendance.findUnique({
         where: { id },
         include: {
-          // Vitals are append-only observations; merge the latest non-empty value for
-          // each measurement so saving one measurement later does not hide prior values.
-          Vitals: { orderBy: { recordedAt: 'desc' } },
           Patient: { select: { allergies: { select: { id: true, allergen: true, reaction: true, severity: true } } } },
         },
       });
@@ -780,28 +798,10 @@ export class EncounterRepository extends BaseRepository<Attendance, CreateEncoun
       ];
       const missing = required.filter(([, value]) => typeof value === 'string' ? !value.trim() : value === null || value === undefined)
         .map(([label]) => label);
-      const latestVitals: Record<string, unknown> = {};
-      for (const observation of record.Vitals) {
-        for (const field of ['bloodPressure', 'temperature', 'pulse', 'respiration', 'spo2', 'weight', 'height', 'muac']) {
-          const value = (observation as any)[field];
-          if ((latestVitals[field] === undefined || latestVitals[field] === null || latestVitals[field] === '') &&
-              value !== null && value !== undefined && value !== '') {
-            latestVitals[field] = value;
-          }
-        }
-      }
-      // Require the core bedside observations, rather than allowing one measurement
-      // (e.g. weight alone) to satisfy the mandatory vital-sign section. SpO2 and
-      // anthropometry remain recordable when available but are not universal blockers.
-      const missingCoreVitals = [
-        ['blood pressure', latestVitals.bloodPressure],
-        ['temperature', latestVitals.temperature],
-        ['pulse', latestVitals.pulse],
-        ['respiratory rate', latestVitals.respiration],
-      ].filter(([, value]) => value === null || value === undefined || value === '');
-      if (missingCoreVitals.length) {
-        missing.push(`core vital signs (${missingCoreVitals.map(([label]) => label).join(', ')})`);
-      }
+      // Vital signs are deliberately not required to sign. They are recorded by nursing for the
+      // doctor to review alongside the visit history, and what is useful varies by patient (for a
+      // child, temperature and weight may be all that is taken), so a missing measurement must
+      // never stop a clinician from finalizing the consultation.
       if (!record.reviewOfSystems || typeof record.reviewOfSystems !== 'object' ||
           !Object.values(record.reviewOfSystems as Record<string, unknown>).some(value => typeof value === 'string' && value.trim())) {
         missing.push('structured review of systems');
