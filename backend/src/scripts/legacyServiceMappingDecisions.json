@@ -630,7 +630,7 @@
     "sourceServiceId": 1430,
     "sourceCode": "INVE62D",
     "sourceDescription": "HELICOBACTER PYLORI TEST",
-    "targetCode": "LAB-INVE621D",
+    "targetCode": "INVE621D",
     "targetName": "Helicobacter Pylori Blood Antigen",
     "targetCategory": "diagnostics",
     "targetType": "lab_test",
