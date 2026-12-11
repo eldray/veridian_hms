@@ -23,7 +23,9 @@ async function main() {
   const raw = await readFile(resolve(process.cwd(), 'src/scripts/legacyServiceMappingDecisions.json'), 'utf8');
   const decisions = JSON.parse(raw) as Decision[];
   const apply = process.argv.includes('--apply');
-  let ready = 0;
+  const validated: Array<{ decision: Decision; target: {
+    id: string; code: string; name: string; serviceCategory: string; serviceType: string; isActive: boolean;
+  } }> = [];
 
   for (const decision of decisions) {
     const target = decision.targetServiceCatalogId
@@ -53,16 +55,16 @@ async function main() {
       throw new Error(`Legacy service ${decision.sourceServiceId} is already mapped to a different target; refusing to overwrite.`);
     }
 
-    ready += 1;
+    validated.push({ decision, target });
     console.log(`${apply ? 'APPLY' : 'DRY RUN'}: ${decision.sourceServiceId} ${decision.sourceCode} -> ${target.code} ${target.name}`);
   }
 
   if (!apply) {
-    console.log(`Dry run complete: ${ready} decision(s) validated. No database changes made. Re-run with --apply to save these reviewed mappings.`);
+    console.log(`Dry run complete: ${validated.length} decision(s) validated. No database changes made. Re-run with --apply to save these reviewed mappings.`);
     return;
   }
 
-  await prisma.$transaction(decisions.map(decision => prisma.legacyServiceMapping.upsert({
+  await prisma.$transaction(validated.map(({ decision, target }) => prisma.legacyServiceMapping.upsert({
     where: { sourceSystem_sourceDatabase_sourceServiceId: {
       sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceServiceId: decision.sourceServiceId,
     } },
@@ -80,7 +82,7 @@ async function main() {
     },
   })));
 
-  console.log(`Saved ${ready} reviewed mapping(s). No ServiceCatalog or operational HMS records were created or changed.`);
+  console.log(`Saved ${validated.length} reviewed mapping(s). No ServiceCatalog or operational HMS records were created or changed.`);
 }
 
 main().catch(error => {
