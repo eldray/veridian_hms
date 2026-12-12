@@ -88,11 +88,37 @@ export class PatientRepository extends BaseRepository<Patient, CreatePatientDTO,
       if (dateTo) where.createdAt.lte = new Date(dateTo);
     }
 
-    return this.findManyWithPagination({
+    const result = await this.findManyWithPagination({
       where, page, limit,
       orderBy: { createdAt: 'desc' },
-      include: { InsuranceProvider: { select: { id: true, name: true, type: true } } }
+      include: {
+        InsuranceProvider: { select: { id: true, name: true, type: true } },
+        // The Patients screen shows each patient's last visit, visit status and "seen today" from
+        // their latest visits, so send the few most recent ones with the list. Without them every
+        // patient showed "Never" as the last visit, whatever their history.
+        Attendance: {
+          orderBy: { dateTime: 'desc' },
+          take: 5,
+          select: { id: true, dateTime: true, attendanceType: true, status: true, paymentMode: true, totalBill: true, paidAmount: true },
+        },
+      },
     });
+
+    // The balance has to count every visit, not just the five sent above, so total it in one
+    // grouped query for the patients on this page.
+    const patientIds = (result.data as any[]).map((p) => p.id);
+    if (patientIds.length > 0) {
+      const sums = await this.prisma.attendance.groupBy({
+        by: ['patientId'],
+        where: { patientId: { in: patientIds } },
+        _sum: { totalBill: true, paidAmount: true },
+      });
+      const balanceByPatient = new Map(
+        sums.map((s) => [s.patientId, Number(s._sum.totalBill ?? 0) - Number(s._sum.paidAmount ?? 0)]),
+      );
+      for (const p of result.data as any[]) p.outstandingBalance = balanceByPatient.get(p.id) ?? 0;
+    }
+    return result;
   }
 
   async getStats() {
