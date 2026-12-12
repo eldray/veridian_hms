@@ -205,6 +205,24 @@ function optionValues(payload: Payload): string[] {
   return [...new Set(result)];
 }
 
+type EvidenceDecision = { decision: string; mappingAction: string; resultHandling: string; rationale: string };
+
+const EVIDENCE_BASED_DECISIONS: Record<number, EvidenceDecision> = {
+  630: { decision: 'manual_review_template_conflict', mappingAction: 'preserve_existing_H_pylori_stool_target_and_keep_mapping_in_review', resultHandling: 'do_not_convert_generic_positive_results_from_STOOL_OCCULT_BLOOD_template', rationale: 'The service is named H. pylori stool, but its 40 archived results use its own template labelled STOOL OCCULT BLOOD with only a generic positive option. This does not prove H. pylori-specific results.' },
+  698: { decision: 'retain_existing_malaria_microscopy_mapping', mappingAction: 'retain_current_Malaria_Parasite_Test_target', resultHandling: 'preserve_single_legacy_result_value; do_not_infer_species_density_stages_or_gametocytes', rationale: 'The 9,347 results are genuine blood-film malaria microscopy values, including parasite-density text. The target has additional structured fields that cannot safely be populated from one legacy free-text value.' },
+  730: { decision: 'retain_existing_automated_FBC_mapping', mappingAction: 'retain_current_automated_FBC_target', resultHandling: 'map_only_the_14_historical_parameters;_leave_target_only_parameters_blank', rationale: 'Fourteen service-owned numeric parameter templates have 122,572 result rows and correspond to an automated FBC panel. Do not fabricate RDW, MPV or differential fields absent from the legacy panel; legacy option rows are not reliable reference ranges.' },
+  728: { decision: 'manual_review_Widal_marker_mismatch', mappingAction: 'keep_existing_mapping_in_review; do_not_approve_component_mapping', resultHandling: 'preserve_Paratyphi_O_and_H_as_their_own_historical_markers', rationale: 'The legacy panel records Salmonella Paratyphi O and H. The current target exposes S. typhi O/H and S. paratyphi AH/BH; these markers are not interchangeable.' },
+  740: { decision: 'retain_urinalysis_mapping_with_partial_field_coverage_review', mappingAction: 'retain_current_Urinalysis_Routine_target', resultHandling: 'map_only_supported_equivalent_fields; preserve_T_vaginalis_S_H_ova_and_Others_separately', rationale: 'The 24-field legacy routine urine panel broadly corresponds to urinalysis, but includes microscopy findings not represented as distinct target fields. Preserve these values and investigate dot/double-dot placeholder fields as data-entry artefacts.' },
+  1430: { decision: 'manual_review_H_pylori_target_specimen_metadata', mappingAction: 'keep_mapping_unapproved_until_target_name_and_specimen_are_reconciled', resultHandling: 'preserve_reactive_nonreactive_results_without_conversion', rationale: 'The legacy service and its 1,408 results identify a genuine H. pylori test. The candidate target is named Blood Antigen while its specimen type is stool; resolve this catalogue metadata contradiction before approval.' },
+  614: { decision: 'manual_review_hepatitis_B_template_definition_conflict', mappingAction: 'do_not_map_to_uric_acid; keep_service_under_review', resultHandling: 'preserve_reactive_nonreactive_results; do_not_assign_HBsAg_without_marker_confirmation', rationale: 'The service is Hepatitis B Screening and values are reactive/non-reactive, but its owned template is labelled URIC ACID. This supports serological screening, not a confirmed exact marker.' },
+  1539: { decision: 'manual_review_legacy_template_service_conflict_no_results', mappingAction: 'do_not_approve_mapping_from_current_template_evidence', resultHandling: 'no_archived_result_rows; preserve_service_and_attendance_history', rationale: 'The FBC service has no archived result rows and its linked template description identifies an abdominal/urological scan. The template cannot substantiate an FBC mapping.' },
+  1535: { decision: 'manual_review_legacy_template_service_conflict_no_results', mappingAction: 'do_not_approve_mapping_from_current_template_evidence', resultHandling: 'no_archived_result_rows; preserve_service_and_attendance_history', rationale: 'The blood film for malaria service has no archived result rows and its linked template description identifies an abdominal scan. The template cannot substantiate a malaria microscopy mapping.' },
+};
+
+function evidenceDecisionFor(serviceId: number): EvidenceDecision | null {
+  return EVIDENCE_BASED_DECISIONS[serviceId] ?? null;
+}
+
 async function main() {
   const archiveTables = await prisma.legacyArchiveTable.findMany({
     where: {
@@ -383,6 +401,7 @@ async function main() {
       } : null,
       assessment,
       reviewDecision,
+      evidenceBasedReview: evidenceDecisionFor(id),
       classificationReason: nonClinicalReason,
       historicalResultConversion: {
         status: sourceComponents.length || sourceOptions.length ? 'review_required_before_structured_import' : 'no_legacy_result_component_evidence_in_archive',
@@ -416,6 +435,8 @@ async function main() {
     serviceCount: services.length,
     assessmentCounts,
     reviewDecisionCounts,
+    evidenceBasedDecisionCount: services.filter(service => service.evidenceBasedReview !== null).length,
+    evidenceBasedDecisionIds: services.filter(service => service.evidenceBasedReview !== null).map(service => service.legacyService.id),
     services,
   };
   const outputPath = resolve(process.cwd(), process.argv[2] ?? 'tmp/legacy-clinical-template-mapping-review.json');
@@ -426,6 +447,7 @@ async function main() {
     outputPath, serviceCount: services.length, assessmentCounts, reviewDecisionCounts,
     servicesWithTemplateComponents: services.filter(s => s.legacyService.componentCount > 0).length,
     servicesWithCandidateTargets: services.filter(s => s.candidateTargets.length > 0).length,
+    evidenceBasedDecisionCount: services.filter(s => s.evidenceBasedReview !== null).length,
     resultOptionRows: optionRows.length, optionRowsNotSafelyLinked: unlinkedOptionRows,
   }, null, 2));
   console.log('No database records were changed.');
