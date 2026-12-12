@@ -1,0 +1,104 @@
+import 'dotenv/config';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+const SOURCE_SYSTEM = 'sqlserver';
+const SOURCE_DATABASE = 'HospitalBooks';
+
+const DECISIONS = [
+  {
+    sourceCode: 'HINVES08',
+    targetCode: 'INVE112',
+    note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Creatinine RFT (HINVES08) to the existing Renal Function Test (INVE112). Preserve the historical urea and creatinine values as recorded. Do not invent values for target fields that have no corresponding legacy result.',
+  },
+  {
+    sourceCode: 'HINVES10',
+    targetCode: 'INVE74D',
+    note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy LFT (HINVES10) to the existing Liver Function Tests (INVE74D). Preserve historical results exactly; do not infer missing analytes.',
+  },
+  {
+    sourceCode: 'HINVES02',
+    targetCode: 'INVE60D',
+    note: 'USER-DIRECTED CLINICAL MAPPING (2026-12): Map legacy MCV service HINVES02 to Haemoglobin Estimation (INVE60D), as instructed by the facility administrator based on its historical use. Preserve the original legacy label and all recorded values; do not reinterpret or convert the values.',
+  },
+] as const;
+
+async function main() {
+  const sourceCodes = DECISIONS.map(item => item.sourceCode);
+  const [mappings, targets] = await Promise.all([
+    prisma.legacyServiceMapping.findMany({
+      where: {
+        sourceSystem: SOURCE_SYSTEM,
+        sourceDatabase: SOURCE_DATABASE,
+        sourceCode: { in: sourceCodes as unknown as string[] },
+      },
+    }),
+    prisma.serviceCatalog.findMany({
+      where: { code: { in: DECISIONS.map(item => item.targetCode) } },
+      select: { id: true, code: true, name: true, serviceType: true, labTestTemplateId: true },
+    }),
+  ]);
+
+  const mappingByCode = new Map<string, typeof mappings>();
+  for (const mapping of mappings) {
+    const list = mappingByCode.get(mapping.sourceCode ?? '') ?? [];
+    list.push(mapping);
+    mappingByCode.set(mapping.sourceCode ?? '', list);
+  }
+  const targetByCode = new Map(targets.map(target => [target.code, target]));
+
+  const plan = DECISIONS.map(decision => {
+    const matches = mappingByCode.get(decision.sourceCode) ?? [];
+    if (matches.length !== 1) {
+      throw new Error(`Expected exactly one legacy mapping for ${decision.sourceCode}; found ${matches.length}. No changes made.`);
+    }
+    const target = targetByCode.get(decision.targetCode);
+    if (!target || target.serviceType !== 'lab_test' || !target.labTestTemplateId) {
+      throw new Error(`Target ${decision.targetCode} is not seeded as a lab service. Run seed:core first. No changes made.`);
+    }
+    return { decision, mapping: matches[0], target };
+  });
+
+  const results = [];
+  for (const item of plan) {
+    const { decision, mapping, target } = item;
+    const note = decision.note;
+    const nextNotes = mapping.mappingNotes?.includes(note)
+      ? mapping.mappingNotes
+      : [mapping.mappingNotes, note].filter(Boolean).join('\\n\\n');
+    const updated = await prisma.legacyServiceMapping.update({
+      where: { id: mapping.id },
+      data: {
+        targetServiceCatalogId: target.id,
+        mappingStatus: 'review',
+        mappingNotes: nextNotes,
+      },
+      select: { sourceServiceId: true, sourceCode: true, targetServiceCatalogId: true, mappingStatus: true },
+    });
+    if (updated.targetServiceCatalogId !== target.id || updated.mappingStatus !== 'review') {
+      throw new Error(`Post-update verification failed for ${decision.sourceCode}.`);
+    }
+    results.push({
+      sourceServiceId: updated.sourceServiceId,
+      sourceCode: updated.sourceCode,
+      targetCode: target.code,
+      targetName: target.name,
+      mappingStatus: updated.mappingStatus,
+    });
+  }
+
+  console.log('CONFIRMED LEGACY LAB MAPPINGS UPDATED');
+  console.log(JSON.stringify({
+    mappings: results,
+    historicalResultsChanged: false,
+    operationalRecordsChanged: false,
+    unmappedTargetComponentsRemainBlank: true,
+  }, null, 2));
+}
+
+main().catch(error => {
+  console.error('Unable to apply confirmed legacy lab mappings:', error);
+  process.exitCode = 1;
+}).finally(async () => {
+  await prisma.$disconnect();
+});
