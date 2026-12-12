@@ -2543,7 +2543,7 @@ className="inline-flex items-center gap-1 rounded-lg bg-[var(--icon-cyan-text)] 
     </div>
 {/* ── SAVE / SIGN BAR ─────────────────────────────────────────── */}
 {canAddEntries && (
-<div className="flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] py-1.5 pl-3 pr-3 lg:pr-20 flex-wrap lg:flex-nowrap"
+<div className="sticky bottom-2 z-30 flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] py-1.5 pl-3 pr-3 lg:pr-20 flex-wrap lg:flex-nowrap"
 style={{ boxShadow: 'var(--shadow-md)' }}>
 {!isClinicalFinalized && finalizeGaps.length > 0 && (
 <div className="flex min-w-0 flex-1 basis-full lg:basis-0 items-center gap-1 overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
