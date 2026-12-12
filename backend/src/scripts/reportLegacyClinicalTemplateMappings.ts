@@ -55,14 +55,90 @@ function fields(value: Prisma.JsonValue | null | undefined) {
   return jsonArray(value).flatMap(item => {
     const label = asText(first(item, ['label', 'description', 'fieldName', 'name']));
     if (!label) return [];
+    const rawOptions = first(item, ['options', 'optionValues', 'allowedValues']);
     return [{
       label,
       fieldName: asText(item.fieldName),
       fieldType: asText(first(item, ['fieldType', 'dataType', 'type'])),
       unit: asText(first(item, ['unit', 'units'])),
-      options: Array.isArray(item.options) ? item.options.map(String) : [],
+      normal: asText(first(item, ['normalRange', 'normal_range', 'normal', 'referenceRange'])),
+      options: Array.isArray(rawOptions) ? rawOptions.map(String) : [],
     }];
   });
+}
+
+function optionSimilarity(a: unknown[], b: unknown[]): number | null {
+  if (!a.length || !b.length) return null;
+  const left = new Set(a.map(value => normalize(value)).filter(Boolean));
+  const right = new Set(b.map(value => normalize(value)).filter(Boolean));
+  if (!left.size || !right.size) return null;
+  let overlap = 0;
+  for (const value of left) if (right.has(value)) overlap++;
+  return overlap / (left.size + right.size - overlap);
+}
+
+function componentPairScore(source: { label: string; unit: string | null; normal: string | null; fieldType: string | null; options?: string[] },
+  target: { label: string; unit: string | null; normal?: string | null; fieldType: string | null; options: string[] }) {
+  const name = similarity(source.label, target.label);
+  const unit = unitCompatible(source.unit, target.unit);
+  const sourceType = normalize(source.fieldType), targetType = normalize(target.fieldType);
+  const type = sourceType && targetType ? sourceType === targetType : null;
+  const options = optionSimilarity(source.options ?? [], target.options);
+  const sourceNormal = normalize(source.normal), targetNormal = normalize(target.normal);
+  const normal = sourceNormal && targetNormal ? sourceNormal === targetNormal : null;
+  const evidence: Array<{ weight: number; score: number }> = [];
+  if (source.label && target.label) evidence.push({ weight: 0.25, score: name });
+  if (unit !== null) evidence.push({ weight: 0.25, score: unit ? 1 : 0 });
+  if (type !== null) evidence.push({ weight: 0.15, score: type ? 1 : 0 });
+  if (options !== null) evidence.push({ weight: 0.20, score: options });
+  if (normal !== null) evidence.push({ weight: 0.15, score: normal ? 1 : 0 });
+  const weight = evidence.reduce((sum, item) => sum + item.weight, 0);
+  const score = weight ? evidence.reduce((sum, item) => sum + item.weight * item.score, 0) / weight : 0;
+  return { score, nameSimilarity: Math.round(name * 100), unitMatch: unit, typeMatch: type,
+    optionSimilarity: options === null ? null : Math.round(options * 100), normalRangeMatch: normal };
+}
+
+function assignComponents(source: Array<{ label: string; templateId: string; unit: string | null; normal: string | null; fieldType: string | null; options?: string[] }>,
+  target: Array<{ label: string; fieldName: string | null; fieldType: string | null; unit: string | null; normal?: string | null; options: string[] }>) {
+  const pairs = source.flatMap((item, sourceIndex) => target.map((field, targetIndex) => ({
+    sourceIndex, targetIndex, evidence: componentPairScore(item, field),
+  }))).filter(pair => pair.evidence.score >= 0.45)
+    .sort((a, b) => b.evidence.score - a.evidence.score);
+  const usedSource = new Set<number>(), usedTarget = new Set<number>();
+  const selected = new Map<number, { targetIndex: number; evidence: ReturnType<typeof componentPairScore> }>();
+  for (const pair of pairs) {
+    if (usedSource.has(pair.sourceIndex) || usedTarget.has(pair.targetIndex)) continue;
+    usedSource.add(pair.sourceIndex);
+    usedTarget.add(pair.targetIndex);
+    selected.set(pair.sourceIndex, { targetIndex: pair.targetIndex, evidence: pair.evidence });
+  }
+  const comparisons = source.map((item, index) => {
+    const match = selected.get(index);
+    const field = match ? target[match.targetIndex] : null;
+    return {
+      legacyComponent: item.label, legacyTemplateId: item.templateId,
+      legacyUnit: item.unit, legacyNormalRange: item.normal, legacyFieldType: item.fieldType,
+      bestTargetComponent: field ? {
+        label: field.label, fieldName: field.fieldName, fieldType: field.fieldType,
+        unit: field.unit, options: field.options,
+        nameSimilarity: match!.evidence.nameSimilarity,
+        unitCompatible: match!.evidence.unitMatch,
+        fieldTypeCompatible: match!.evidence.typeMatch,
+        optionSimilarity: match!.evidence.optionSimilarity,
+        normalRangeMatch: match!.evidence.normalRangeMatch,
+      } : null,
+      componentScore: match ? Math.round(match.evidence.score * 100) / 100 : 0,
+    };
+  });
+  const matchedCount = selected.size;
+  const coverage = source.length ? matchedCount / source.length : 0;
+  const countRatio = source.length && target.length
+    ? Math.min(source.length, target.length) / Math.max(source.length, target.length) : 0;
+  const average = matchedCount
+    ? [...selected.values()].reduce((sum, item) => sum + item.evidence.score, 0) / matchedCount : 0;
+  const score = Math.round((coverage * 0.55 + average * 0.30 + countRatio * 0.15) * 100);
+  return { comparisons, matchedCount, coverage, countRatio, score, unmatchedTargetComponents: target
+    .filter((_, index) => !usedTarget.has(index)).map(field => field.label) };
 }
 function optionLink(payload: Payload, templateIds: Set<string>, serviceId: number): string | null {
   for (const [key, raw] of Object.entries(payload)) {
@@ -203,42 +279,18 @@ async function main() {
     const legacyOptionValues = [...new Set(sourceOptions.flatMap(item => item.values))];
 
     const rankedCandidates = targetCandidates.map(candidate => {
-      const matched = sourceComponents.map(source => {
-        const rankedFields = candidate.components.map(field => {
-          const nameScore = similarity(source.label, field.label);
-          const unitMatch = unitCompatible(source.unit, field.unit);
-          const typeMatch = source.fieldType && field.fieldType
-            ? normalize(source.fieldType) === normalize(field.fieldType) : null;
-          const score = nameScore * 0.65 + (unitMatch === true ? 0.2 : unitMatch === false ? -0.15 : 0)
-            + (typeMatch === true ? 0.15 : typeMatch === false ? -0.1 : 0);
-          return { field, nameScore: Math.round(nameScore * 100), unitMatch, typeMatch, score };
-        }).sort((a, b) => b.score - a.score);
-        const best = rankedFields[0];
-        return {
-          legacyComponent: source.label, legacyTemplateId: source.templateId,
-          legacyUnit: source.unit, legacyNormalRange: source.normal, legacyFieldType: source.fieldType,
-          bestTargetComponent: best ? {
-            label: best.field.label, fieldName: best.field.fieldName, fieldType: best.field.fieldType,
-            unit: best.field.unit, options: best.field.options,
-            nameSimilarity: best.nameScore, unitCompatible: best.unitMatch, fieldTypeCompatible: best.typeMatch,
-          } : null,
-          componentScore: best ? Math.max(0, best.score) : 0,
-        };
-      });
-      const matchedCount = matched.filter(m => m.bestTargetComponent && m.componentScore >= 0.45).length;
-      const coverage = sourceComponents.length ? matchedCount / sourceComponents.length : 0;
-      const componentCountRatio = sourceComponents.length && candidate.components.length
-        ? Math.min(sourceComponents.length, candidate.components.length) / Math.max(sourceComponents.length, candidate.components.length) : 0;
-      const avg = matched.length ? matched.reduce((sum, m) => sum + m.componentScore, 0) / matched.length : 0;
-      const score = Math.round((coverage * 0.55 + componentCountRatio * 0.2 + avg * 0.25) * 100);
+      const assigned = assignComponents(sourceComponents, candidate.components);
       return {
         target: { serviceCatalogId: candidate.id, code: candidate.code, name: candidate.name, templateName: candidate.templateName, specimenType: candidate.specimenType, componentCount: candidate.components.length },
-        score, coveragePercent: Math.round(coverage * 100), componentCountRatio: Math.round(componentCountRatio * 100),
-        matchedComponents: matchedCount, legacyComponentCount: sourceComponents.length,
-        componentComparisons: matched,
+        score: assigned.score, coveragePercent: Math.round(assigned.coverage * 100),
+        componentCountRatio: Math.round(assigned.countRatio * 100),
+        matchedComponents: assigned.matchedCount, legacyComponentCount: sourceComponents.length,
+        componentComparisons: assigned.comparisons,
+        unmatchedTargetComponents: assigned.unmatchedTargetComponents,
         targetNormalRangeTemplate: candidate.normalRangeTemplate,
       };
-    }).sort((a, b) => b.score - a.score).slice(0, 5);
+    }).filter(candidate => candidate.matchedComponents > 0)
+      .sort((a, b) => b.score - a.score).slice(0, 5);
 
     const targetServiceType = target?.serviceType ?? null;
     const assessment = mapping?.mappingStatus === 'retired' ? 'retired_legacy_service'
@@ -288,7 +340,7 @@ async function main() {
       resultTemplateRows: templateRows.length, resultOptionRows: optionRows.length,
       optionRowsNotSafelyLinked: unlinkedOptionRows,
     },
-    note: 'READ-ONLY clinical mapping review. Includes every archived Service_List definition, including unmapped services. Candidate ranking uses result component structure first; names are secondary. Units and field types are comparison evidence, not clinical approval. Legacy normal ranges and options are preserved for reviewer inspection. Options are attached only when a template/service identifier is explicitly present and matches; unmatched option rows remain counted but are not guessed into a service. Specimen type is shown from the target; legacy specimen evidence must be reviewed in the raw component/source data. No mappings, catalogue records, archived payloads or operational HMS records are changed.',
+    note: 'READ-ONLY clinical mapping review. Includes every archived Service_List definition, including unmapped services. Candidate ranking uses one-to-one component assignment: a legacy component can match only one target component and vice versa. Scores are based only on observed component evidence (label similarity, units, field types, embedded option values and normal-range agreement); component-count similarity contributes only after actual matches and cannot create a match by itself. Options linked at service level and raw legacy normal ranges remain available for reviewer inspection but are not guessed onto individual components. Candidate rankings are screening evidence only, not clinical approval; specimen type and clinical purpose require human review. No mappings, catalogue records, archived payloads or operational HMS records are changed.',
     serviceCount: services.length,
     assessmentCounts,
     services,
