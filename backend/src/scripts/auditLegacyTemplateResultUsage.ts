@@ -22,6 +22,7 @@ const TARGET_SERVICES = [
   { id: 614, code: 'HINVES09', description: 'HEPATITIS B SCREENING', expectedTemplateId: null },
   { id: 608, code: 'HINVES03', description: 'MCH (historically used for haemoglobin result entry; verify actual recorded values)', expectedTemplateId: null },
   { id: 640, code: 'HINVES35', description: 'BLOOD FILM COMMENT', expectedTemplateId: null },
+  { id: 650, code: 'HINVES45', description: 'CARDIAC PROFILE', expectedTemplateId: null },
 ] as const;
 
 type Payload = Record<string, unknown>;
