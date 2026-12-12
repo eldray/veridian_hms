@@ -6,7 +6,6 @@ const SOURCE_SYSTEM = 'sqlserver';
 const SOURCE_DATABASE = 'HospitalBooks';
 const SOURCE_SERVICE_ID = 630;
 const EXPECTED_SOURCE_CODE = 'HINVES25';
-const EXPECTED_TARGET_CODE = 'INVE??';
 const REVIEW_NOTE =
   'MANUAL REVIEW REQUIRED: legacy service 630 (HELICOBACTER PYLOR TEST - STOOL) has 40 archived result rows, all using service-owned template 319 labelled STOOL OCCULT BLOOD. The template has only a generic POSITIVE option. H. pylori result meaning is unverified. Preserve all historical service/result rows unchanged; do not convert results. This status flags the existing mapping for review and does not approve remapping or catalogue changes.';
 
