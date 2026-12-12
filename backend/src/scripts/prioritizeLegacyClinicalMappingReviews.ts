@@ -36,7 +36,7 @@ const MANUAL_TRIAGE: Record<number, { category: string; rationale: string }> = {
   1952: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP delivery procedure; preserve as a billing reference.' },
   5715: { category: 'billing_top_up_or_consumable', rationale: 'Maternal health record book is a patient record-book/consumable charge.' },
   650: { category: 'clinical_investigation_review', rationale: 'Cardiac profile is a genuine multi-marker laboratory panel, but its mixed components require clinical review before mapping.' },
-  608: { category: 'clinical_investigation_review', rationale: 'MCH is a laboratory measurement; establish whether it is a standalone historical test or an FBC component.' },
+  608: { category: 'clinical_investigation_review', rationale: 'Administrator reports this legacy service was mainly used to enter haemoglobin results; verify archived values against Haemoglobin Estimation (INVE60D) before approving a mapping.' },
   644: { category: 'clinical_investigation_review', rationale: 'Electrolyte panel has four measured components (sodium, potassium, chloride and calcium); compare exact target coverage before mapping.' },
 };
 
