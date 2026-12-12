@@ -35,6 +35,9 @@ const MANUAL_TRIAGE: Record<number, { category: string; rationale: string }> = {
   5010: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP CYTOTEC TABLET; keep separate from medication dispensing.' },
   1952: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP delivery procedure; preserve as a billing reference.' },
   5715: { category: 'billing_top_up_or_consumable', rationale: 'Maternal health record book is a patient record-book/consumable charge.' },
+  650: { category: 'clinical_investigation_review', rationale: 'Cardiac profile is a genuine multi-marker laboratory panel, but its mixed components require clinical review before mapping.' },
+  608: { category: 'clinical_investigation_review', rationale: 'MCH is a laboratory measurement; establish whether it is a standalone historical test or an FBC component.' },
+  644: { category: 'clinical_investigation_review', rationale: 'Electrolyte panel has four measured components (sodium, potassium, chloride and calcium); compare exact target coverage before mapping.' },
 };
 
 function record(value: unknown): AnyRecord {
