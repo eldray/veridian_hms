@@ -6226,5 +6226,49 @@
       }
     ],
     "isNHISCovered": false
+  },
+  {
+    "name": "Cardiac Profile",
+    "investigationCode": "LOCAL-CARDIAC-PROFILE",
+    "category": "biochemistry",
+    "subCategory": "cardiac",
+    "description": "Facility-defined cardiac marker panel for future use. Includes CK-MB, total CK (CK-NAC), LDH and Troponin I. CAR INFARC RISK is excluded because its clinical meaning is unconfirmed.",
+    "specimenType": "blood",
+    "isActive": true,
+    "isNHISCovered": false,
+    "nhisServiceCode": null,
+    "resultTemplate": [
+      {
+        "fieldName": "ck_mb",
+        "fieldType": "number",
+        "label": "CK-MB",
+        "unit": "U/L",
+        "referenceRange": "<25",
+        "highThreshold": 25
+      },
+      {
+        "fieldName": "ck_total",
+        "fieldType": "number",
+        "label": "Total Creatine Kinase (CK-NAC)",
+        "unit": "U/L",
+        "referenceRange": "30–200",
+        "lowThreshold": 30,
+        "highThreshold": 200
+      },
+      {
+        "fieldName": "ldh",
+        "fieldType": "number",
+        "label": "Lactate Dehydrogenase (LDH)",
+        "unit": "U/L"
+      },
+      {
+        "fieldName": "troponin_i",
+        "fieldType": "number",
+        "label": "Troponin I",
+        "unit": "ng/mL",
+        "referenceRange": "<0.04",
+        "highThreshold": 0.04
+      }
+    ]
   }
 ]
