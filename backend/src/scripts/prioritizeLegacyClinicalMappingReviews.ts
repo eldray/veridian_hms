@@ -26,6 +26,15 @@ const MANUAL_TRIAGE: Record<number, { category: string; rationale: string }> = {
   640: { category: 'clinical_investigation_review', rationale: 'Standalone blood film comment/interpretation; exact catalogue equivalent unconfirmed.' },
   5794: { category: 'clinical_investigation_review', rationale: 'Threshold value difference template; clinical meaning unestablished.' },
   1734: { category: 'billing_top_up_or_consumable', rationale: 'Routine urine examination top-up; keep separate from base billing line.' },
+  5380: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP OBSTETRIC SCAN.' },
+  900: { category: 'billing_only_facility_charge', rationale: 'Admissions administration and sanitation charge, not an investigation.' },
+  1609: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP LIVER FUNCTION TEST.' },
+  5147: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP GAUZE ROLL.' },
+  1742: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP LIPID PROFILE.' },
+  1859: { category: 'billing_top_up_or_consumable', rationale: 'IsTopUp=1 and result template explicitly says TOP-UP DETENTION; not a second detention procedure.' },
+  5010: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP CYTOTEC TABLET; keep separate from medication dispensing.' },
+  1952: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP delivery procedure; preserve as a billing reference.' },
+  5715: { category: 'billing_top_up_or_consumable', rationale: 'Maternal health record book is a patient record-book/consumable charge.' },
 };
 
 function record(value: unknown): AnyRecord {
