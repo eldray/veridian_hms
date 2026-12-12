@@ -53,7 +53,8 @@
     "review:legacy-hpylori-mapping": "tsx src/scripts/reviewLegacyHpyloriMapping.ts",
     "finalize:legacy-clinical-mappings": "tsx src/scripts/finalizeLegacyClinicalMappingReviews.ts",
     "prioritize:legacy-clinical-mappings": "tsx src/scripts/prioritizeLegacyClinicalMappingReviews.ts",
-    "apply:legacy-mch-blood-film-mappings": "tsx src/scripts/applyLegacyMchAndBloodFilmMappings.ts"
+    "apply:legacy-mch-blood-film-mappings": "tsx src/scripts/applyLegacyMchAndBloodFilmMappings.ts",
+    "list:legacy-lab-mapping-issues": "tsx src/scripts/listLegacyLabMappingIssues.ts"
   },
   "keywords": [
     "hospital",
