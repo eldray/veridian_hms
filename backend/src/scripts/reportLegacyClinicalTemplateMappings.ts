@@ -43,7 +43,6 @@ const CLINICAL_LABEL_SYNONYMS: Record<string, string> = {
   'red blood cell': 'red blood cells',
   'rbc': 'red blood cells',
   'hgb': 'haemoglobin',
-  'hb': 'haemoglobin',
   'haemoglobin': 'haemoglobin',
   'hemoglobin': 'haemoglobin',
   'plt': 'platelet count',
@@ -184,7 +183,7 @@ function optionLink(payload: Payload, templateIds: Set<string>, serviceId: numbe
   }
   return null;
 }
-function billingOnlyReason(description: string, code: string | null): string | null {
+function billingOnlyReason(description: string): string | null {
   const text = normalize(description);
   if (/consumables? per day|daily bundled consumables|consumables? daily|bed fee per day|ward fee per day/.test(text)) {
     return 'Bundled or daily consumables/bed charge; billing-only and not an individual clinical investigation.';
@@ -325,7 +324,7 @@ async function main() {
       : null;
     const legacyOptionValues = [...new Set(sourceOptions.flatMap(item => item.values))];
 
-    const nonClinicalReason = billingOnlyReason(description, code);
+    const nonClinicalReason = billingOnlyReason(description);
     const rankedCandidates = !nonClinicalReason && sourceComponents.length ? targetCandidates.map(candidate => {
       const assigned = assignComponents(sourceComponents, candidate.components);
       return {
