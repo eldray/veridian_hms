@@ -2,7 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 type AnyRecord = Record<string, any>;
-const EXCLUDED_REVIEWED_IDS = new Set([630, 698, 730, 728, 740, 1430, 614, 1539, 1535]);
+const EXCLUDED_REVIEWED_IDS = new Set([630, 698, 730, 728, 740, 1430, 614, 1539, 1535, 608, 640]);
 
 // Explicit evidence-based triage only. These labels do not change legacy mapping status.
 const MANUAL_TRIAGE: Record<number, { category: string; rationale: string }> = {
@@ -23,7 +23,7 @@ const MANUAL_TRIAGE: Record<number, { category: string; rationale: string }> = {
   920: { category: 'billing_top_up_or_consumable', rationale: 'Vaginal speculum instrument/consumable-related charge; billing meaning needs confirmation.' },
   5711: { category: 'billing_only_facility_charge', rationale: 'VIP accommodation billing service.' },
   1681: { category: 'billing_top_up_or_consumable', rationale: 'Obstetric ultrasound top-up billing reference.' },
-  640: { category: 'clinical_investigation_review', rationale: 'Standalone blood film comment/interpretation; exact catalogue equivalent unconfirmed.' },
+  640: { category: 'clinical_investigation_review', rationale: 'Reviewed and mapped to INVE09D Malaria Parasite Test; preserve original blood-film comments without structured conversion.' },
   5794: { category: 'clinical_investigation_review', rationale: 'Threshold value difference template; clinical meaning unestablished.' },
   1734: { category: 'billing_top_up_or_consumable', rationale: 'Routine urine examination top-up; keep separate from base billing line.' },
   5380: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP OBSTETRIC SCAN.' },
@@ -36,7 +36,7 @@ const MANUAL_TRIAGE: Record<number, { category: string; rationale: string }> = {
   1952: { category: 'billing_top_up_or_consumable', rationale: 'Result template explicitly says TOP-UP delivery procedure; preserve as a billing reference.' },
   5715: { category: 'billing_top_up_or_consumable', rationale: 'Maternal health record book is a patient record-book/consumable charge.' },
   650: { category: 'clinical_investigation_review', rationale: 'Cardiac profile is a genuine multi-marker laboratory panel, but its mixed components require clinical review before mapping.' },
-  608: { category: 'clinical_investigation_review', rationale: 'Administrator reports this legacy service was mainly used to enter haemoglobin results; verify archived values against Haemoglobin Estimation (INVE60D) before approving a mapping.' },
+  608: { category: 'clinical_investigation_review', rationale: 'Reviewed and mapped to INVE60D Haemoglobin Estimation based on administrator-confirmed historical use; preserve original MCH label and recorded values.' },
   644: { category: 'clinical_investigation_review', rationale: 'Electrolyte panel has four measured components (sodium, potassium, chloride and calcium); compare exact target coverage before mapping.' },
 };
 
