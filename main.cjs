@@ -10,6 +10,7 @@
 // Development (not packaged): loads http://localhost:3000 and expects `npm start` to be running.
 
 const { app, BrowserWindow, ipcMain, dialog, Menu, Tray, nativeImage, shell, safeStorage, session } = require('electron');
+const { nextRestart, DELAYS_MS } = require('./restart-policy.cjs');
 const path = require('path');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -51,6 +52,8 @@ let activePort = PREFERRED_PORT;
 let activeScheme = 'http'; // 'https' whenever other PCs can reach this server (see planNetwork)
 let serverPki = null; // { caPem, chainPem, keyPem, fingerprint, code } while serving over TLS
 let backendReady = false;
+let backendFailures = []; // timestamps of unexpected backend exits (Server PC auto-restart)
+let backendRestartTimer = null;
 let quitting = false;
 let starting = false;
 
@@ -783,6 +786,7 @@ function healthCheck(port) {
 }
 
 function stopBackend() {
+  clearTimeout(backendRestartTimer);
   return new Promise((resolve) => {
     backendReady = false;
     if (!serverProcess) return resolve();
@@ -846,8 +850,28 @@ async function startBackend(cfg) {
       if (!settled) {
         settled = true;
         reject(new Error(`The backend stopped during start-up (exit code ${code}).\n\n${tail.trim() || 'No error output was captured.'}`));
-      } else if (wasReady && !quitting && mainWindow) {
-        showStatusPage('error', 'The Veridian HMS backend stopped unexpectedly.\n\n' + (tail.trim() || 'See the log for details.'));
+      } else if (wasReady && !quitting) {
+        // A Server PC may be unattended (power cut, night shift): bring the backend back by itself, with growing
+        // pauses, and only show the error when it keeps failing.
+        if (IS_SERVER && app.isPackaged) {
+          backendFailures.push(Date.now());
+          const plan = nextRestart(backendFailures, Date.now());
+          backendFailures = plan.recent;
+          if (plan.restart) {
+            log(`Backend stopped unexpectedly; restarting in ${Math.round(plan.delayMs / 1000)}s (attempt ${plan.attempt} of ${DELAYS_MS.length}).`);
+            clearTimeout(backendRestartTimer);
+            backendRestartTimer = setTimeout(() => {
+              if (quitting) return;
+              startBackend(cfg).then(() => log('Backend restarted.')).catch((e) => {
+                log('Automatic restart failed:', e.message);
+                if (mainWindow) showStatusPage('error', 'The Veridian HMS backend stopped and could not be restarted.\n\n' + e.message);
+              });
+            }, plan.delayMs);
+            return;
+          }
+          log('Backend keeps stopping; automatic restart gave up.');
+        }
+        if (mainWindow) showStatusPage('error', 'The Veridian HMS backend stopped unexpectedly.\n\n' + (tail.trim() || 'See the log for details.'));
       }
     });
 
