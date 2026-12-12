@@ -122,7 +122,8 @@ async function main() {
       };
     }).sort((a,b)=>a.templateId.localeCompare(b.templateId)),
     ownedTemplatesWithoutResults: [...templateById.entries()]
-      .filter(([,t])=>t.ownerId===id && !(grouped.get(id)?.has([...templateById.entries()].find(([tid,tt])=>tt===t)?.[0] ?? '')))
+      .filter(([templateId,t])=>t.ownerId===id && !(grouped.get(id)?.has(templateId)))
+      .map(([templateId,t])=>({templateId,label:t.label,unit:t.unit,normalRange:t.normal}))
       .map(([templateId,t])=>({templateId,label:t.label,unit:t.unit,normalRange:t.normal})),
   }));
   console.log('LEGACY LAB DECISION EVIDENCE (READ ONLY)');
