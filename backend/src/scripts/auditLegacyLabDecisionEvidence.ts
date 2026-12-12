@@ -13,6 +13,7 @@ const SOURCE_CODES = new Set([
   'HINVES39', // Electrolytes
   'INVE64D',  // Hepatitis B Profile
   'INVE24D',  // BUE & Creatinine
+  'HINVES09', // Hepatitis B Screening (service 614)
 ]);
 
 type Obj = Record<string, unknown>;
