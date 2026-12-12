@@ -127,7 +127,7 @@ async function main() {
   ]);
 
   const wantedIds = new Set<number>(TARGET_SERVICES.map(service => service.id));
-  const serviceDefinitions = new Map<number, { code: string | null; description: string | null }>();
+  const serviceDefinitions = new Map<number, { code: string | null; description: string | null; definition: Payload }>();
   for (const row of serviceRows) {
     const payload = object(row.payload);
     const id = asInt(first(payload, ['Service_ID', 'service_id', 'ServiceId']));
@@ -135,11 +135,12 @@ async function main() {
       serviceDefinitions.set(id, {
         code: asText(first(payload, ['Code', 'code'])),
         description: asText(first(payload, ['Description', 'description'])),
+        definition: payload,
       });
     }
   }
 
-  const templateById = new Map<string, { serviceId: number | null; label: string | null; unit: string | null; normal: string | null }>();
+  const templateById = new Map<string, { serviceId: number | null; label: string | null; unit: string | null; normal: string | null; definition: Payload }>();
   for (const row of templateRows) {
     const payload = object(row.payload);
     const id = asText(first(payload, ['template_id', 'Template_ID', 'TemplateId']));
@@ -149,19 +150,29 @@ async function main() {
       label: asText(first(payload, ['description', 'Description', 'name', 'Name'])),
       unit: asText(first(payload, ['units', 'Units', 'unit', 'Unit'])),
       normal: asText(first(payload, ['normal', 'Normal', 'normal_range', 'NormalRange'])),
+      definition: payload,
     });
   }
 
-  const hPyloriTemplate = templateRows.map(row => object(row.payload)).find(payload =>
-    asText(first(payload, ['template_id', 'Template_ID', 'TemplateId'])) === '319'
-  ) ?? null;
-  const hPyloriOptionRows = optionRows.flatMap(row => {
-    const payload = object(row.payload);
-    const linksToTemplate = Object.entries(payload).some(([key, value]) =>
-      /template.*id|result.*id|component.*id/i.test(key) && String(value) === '319'
-    );
-    return linksToTemplate ? [{ sourcePrimaryKey: row.sourcePrimaryKey, fields: payload }] : [];
-  });
+  const hPyloriOwnedTemplates = [...templateById.entries()]
+    .filter(([, template]) => template.serviceId === 630)
+    .map(([templateId, template]) => {
+      const linkedOptions = optionRows.flatMap(row => {
+        const payload = object(row.payload);
+        const linksToTemplate = Object.entries(payload).some(([key, value]) =>
+          /template.*id|result.*id|component.*id/i.test(key) && String(value) === templateId
+        );
+        return linksToTemplate ? [{ sourcePrimaryKey: row.sourcePrimaryKey, fields: payload }] : [];
+      });
+      return {
+        templateId,
+        definition: template.definition,
+        linkedOptionRowCount: linkedOptions.length,
+        linkedOptionRows: linkedOptions,
+      };
+    })
+    .sort((a, b) => a.templateId.localeCompare(b.templateId));
+  const hPyloriServiceDefinition = serviceDefinitions.get(630) ?? null;
 
   const attendanceServiceToService = new Map<string, { serviceId: number; result: string | null; normal: string | null }>();
   const attendanceServiceCounts = new Map<number, number>();
@@ -263,7 +274,7 @@ async function main() {
       reviewDecision: rows.length === 0 && (service.id === 1539 || service.id === 1535)
         ? 'skip_template_result_review_retain_service_and_history'
         : service.id === 630
-          ? 'investigate_h_pylori_template_definition_and_options'
+          ? 'manual_review_mapping_preserve_historical_results'
           : rows.length === 0
             ? 'no_historical_result_rows_found'
             : 'review_historical_result_evidence',
@@ -271,6 +282,8 @@ async function main() {
         ? 'No historical result rows exist in the completed archive. Retain the service and attendance history; skip this template-result conflict review. This is not approval to delete or remap the service.'
         : rows.length === 0
           ? 'No linked attendance_service_results rows found in the completed archive; the mapping cannot be validated from result values.'
+          : service.id === 630
+          ? 'The service is explicitly named Helicobacter pylori stool, but every recorded result uses a service-owned template labelled STOOL OCCULT BLOOD with only a generic POSITIVE option. Mark the existing service mapping for manual review; preserve all 40 historical result rows unchanged and do not convert them into H. pylori results.'
           : 'Compare the actual template IDs and recorded values above with the service description and mapped target. This report is evidence only, not approval to change a mapping.',
     };
   });
@@ -288,10 +301,10 @@ async function main() {
     services,
     hPyloriTemplateEvidence: {
       legacyServiceId: 630,
-      templateId: '319',
-      templateDefinition: hPyloriTemplate,
-      linkedOptionRowCount: hPyloriOptionRows.length,
-      linkedOptionRows: hPyloriOptionRows,
+      serviceDefinition: hPyloriServiceDefinition?.definition ?? null,
+      serviceOwnedTemplateCount: hPyloriOwnedTemplates.length,
+      serviceOwnedTemplates: hPyloriOwnedTemplates,
+      conclusion: 'Service 630 is named HELICOBACTER PYLOR TEST - STOOL, but all 40 archived result rows use its service-owned template 319 labelled STOOL OCCULT BLOOD. Its only configured option is POSITIVE. This does not establish H. pylori-specific result meaning. Preserve source results unchanged and require manual review; do not convert values.',
     },
   };
 
@@ -306,10 +319,15 @@ async function main() {
     `Generated: ${output.generatedAt}`,
     `Archive run: ${RUN_KEY}`,
     '',
-    'H. PYLORI TEMPLATE DEFINITION (TEMPLATE 319)',
-    `Definition: ${JSON.stringify(output.hPyloriTemplateEvidence.templateDefinition)}`,
-    `Linked option rows: ${output.hPyloriTemplateEvidence.linkedOptionRowCount}`,
-    ...output.hPyloriTemplateEvidence.linkedOptionRows.map((row: { sourcePrimaryKey: string | null; fields: Payload }) => `  Option ${row.sourcePrimaryKey ?? '(no key)'}: ${JSON.stringify(row.fields)}`),
+    'H. PYLORI SERVICE DEFINITION AND ALL SERVICE-OWNED TEMPLATES',
+    `Service definition: ${JSON.stringify(output.hPyloriTemplateEvidence.serviceDefinition)}`,
+    `Service-owned template count: ${output.hPyloriTemplateEvidence.serviceOwnedTemplateCount}`,
+    ...output.hPyloriTemplateEvidence.serviceOwnedTemplates.flatMap((template: { templateId: string; definition: Payload; linkedOptionRowCount: number; linkedOptionRows: Array<{ sourcePrimaryKey: string | null; fields: Payload }> }) => [
+      `Template ${template.templateId}: ${JSON.stringify(template.definition)}`,
+      `  Linked option rows: ${template.linkedOptionRowCount}`,
+      ...template.linkedOptionRows.map(row => `    Option ${row.sourcePrimaryKey ?? '(no key)'}: ${JSON.stringify(row.fields)}`),
+    ]),
+    `Conclusion: ${output.hPyloriTemplateEvidence.conclusion}`,
     '',
   ];
   for (const item of services) {
