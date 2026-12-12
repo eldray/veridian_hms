@@ -343,10 +343,11 @@ async function main() {
       .sort((a, b) => b.score - a.score).slice(0, 5) : [];
 
     const targetServiceType = target?.serviceType ?? null;
+    const hasExistingMapping = mapping?.mappingStatus === 'mapped' || mapping?.mappingStatus === 'review';
     const assessment = mapping?.mappingStatus === 'retired' ? 'retired_legacy_service'
       : nonClinicalReason ? 'non_lab_service'
-      : mapping?.mappingStatus === 'mapped' && targetServiceType && targetServiceType !== 'lab_test' ? 'non_lab_service'
-      : mapping?.mappingStatus === 'mapped' ? 'existing_mapping_requires_review'
+      : hasExistingMapping && targetServiceType && targetServiceType !== 'lab_test' ? 'non_lab_service'
+      : hasExistingMapping ? 'existing_mapping_requires_review'
       : sourceComponents.length ? 'unmapped_with_result_components'
       : 'unmapped_without_result_components';
     const reviewDecision = assessment === 'retired_legacy_service' ? 'retain_retired_status'
