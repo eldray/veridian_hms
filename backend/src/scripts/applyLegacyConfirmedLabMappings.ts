@@ -27,6 +27,11 @@ const DECISIONS = [
     note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Electrolytes service HINVES39 to the existing Serum Electrolyte investigation INVE07E. Archived evidence contains Sodium, Potassium and Chloride result templates; preserve all raw historical values. Do not infer bicarbonate or other unrecorded analytes.',
   },
   {
+    sourceCode: 'HINVES09',
+    targetCode: 'INVE63D',
+    note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Hepatitis B Screening (HINVES09, service 614) to the existing standalone Hepatitis B Surface Antigen (HBsAg) investigation (INVE63D). The archived template is incorrectly labelled URIC ACID, but its 206 recorded results are qualitative reactive/non-reactive values consistent with HBsAg screening. Preserve original historical result text; do not normalize or infer any additional HBV markers.',
+  },
+  {
     sourceCode: 'INVE64D',
     targetCode: 'INVE64D',
     note: 'EVIDENCE-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Hepatitis B Virus Profile (INVE64D) to the existing Hepatitis B Profile catalogue investigation (INVE64D). Archived results contain five distinct markers: HBsAg, HBsAb, HBeAg, HBeAb and HBcAb, matching the five target profile components. Preserve original historical result text and values; do not normalize reactive/non-reactive wording or infer absent results.',
