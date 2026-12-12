@@ -1652,7 +1652,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
               : null;
 
         const codeOwner = await prisma.serviceCatalog.findUnique({ where: { code: service.code }, select: { id: true } });
-        if (codeOwner && codeOwner.id !== existingCatalog?.id) {
+        if ((service.stockItemId || service.scanTemplateId || service.procedureTemplateId) && codeOwner && codeOwner.id !== existingCatalog?.id) {
           throw new Error(`Clean service code ${service.code} is already assigned to another catalogue entry; no row was changed.`);
         }
 
