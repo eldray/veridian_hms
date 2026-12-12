@@ -260,9 +260,18 @@ async function main() {
       unresolvedTemplateResultRowCount,
       distinctTemplateIdsUsed: grouped.size,
       templateUsage,
-      review: rows.length === 0
-        ? 'No linked attendance_service_results rows found in the completed archive; the mapping cannot be validated from result values.'
-        : 'Compare the actual template IDs and recorded values above with the service description and mapped target. This report is evidence only, not approval to change a mapping.',
+      reviewDecision: rows.length === 0 && (service.id === 1539 || service.id === 1535)
+        ? 'skip_template_result_review_retain_service_and_history'
+        : service.id === 630
+          ? 'investigate_h_pylori_template_definition_and_options'
+          : rows.length === 0
+            ? 'no_historical_result_rows_found'
+            : 'review_historical_result_evidence',
+      review: rows.length === 0 && (service.id === 1539 || service.id === 1535)
+        ? 'No historical result rows exist in the completed archive. Retain the service and attendance history; skip this template-result conflict review. This is not approval to delete or remap the service.'
+        : rows.length === 0
+          ? 'No linked attendance_service_results rows found in the completed archive; the mapping cannot be validated from result values.'
+          : 'Compare the actual template IDs and recorded values above with the service description and mapped target. This report is evidence only, not approval to change a mapping.',
     };
   });
 
@@ -334,6 +343,7 @@ async function main() {
       serviceId: item.legacyService.id,
       attendanceServiceRows: item.attendanceServiceRowCount,
       resultRows: item.attendanceServiceResultRowCount,
+      reviewDecision: item.reviewDecision,
       expectedTemplateResultRows: item.expectedTemplateResultRowCount,
       otherTemplateResultRows: item.otherTemplateResultRowCount,
       unresolvedTemplateResultRows: item.unresolvedTemplateResultRowCount,
