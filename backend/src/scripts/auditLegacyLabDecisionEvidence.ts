@@ -130,6 +130,6 @@ async function main() {
     sourceCodes: [...SOURCE_CODES],
     archiveCounts: [serviceTable,attendanceTable,templateTable,resultTable].map(t=>({table:t!.sourceTable,archivedCount:t!.archivedCount,expectedCount:t!.expectedCount})),
     services: output,
-  },null,2));
+  }, (_key, value) => typeof value === 'bigint' ? value.toString() : value, 2));
 }
 main().catch(error=>{console.error('Unable to audit legacy lab decision evidence:',error);process.exitCode=1;}).finally(async()=>{await prisma.$disconnect();});
