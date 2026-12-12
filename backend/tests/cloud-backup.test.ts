@@ -82,3 +82,38 @@ describe('cloud sync', () => {
     expect((await svc.status()).lastError).toBeNull();
   });
 });
+
+describe('second destination', () => {
+  const two = () => env({ BACKUP2_S3_BUCKET: 'b2', BACKUP2_S3_ACCESS_KEY_ID: 'a', BACKUP2_S3_SECRET_ACCESS_KEY: 's', BACKUP2_S3_ENDPOINT: 'https://s3.example.com', BACKUP2_S3_PREFIX: 'copy/' });
+
+  it('uploads each backup to both destinations before marking it synced', async () => {
+    const a = new FakeStore(), b = new FakeStore();
+    await fs.writeFile(path.join(dir, 'b1.backup'), 'one');
+    const svc = new CloudBackupService(dir, two(), { primary: a, secondary: b });
+    expect((await svc.syncPending()).uploaded).toEqual(['b1.backup']);
+    expect([...a.objects.keys()]).toEqual(['veridian/b1.backup.enc']);
+    expect([...b.objects.keys()]).toEqual(['copy/b1.backup.enc']);
+    expect((await svc.status()).destinations.map((d) => d.id)).toEqual(['primary', 'secondary']);
+  });
+
+  it('a failing second destination does not stop the first, and is retried later', async () => {
+    const a = new FakeStore(), b = new FakeStore(); b.online = false;
+    await fs.writeFile(path.join(dir, 'b1.backup'), 'one'); await fs.writeFile(path.join(dir, 'b2.backup'), 'two');
+    const svc = new CloudBackupService(dir, two(), { primary: a, secondary: b });
+    const r = await svc.syncPending();
+    expect([...a.objects.keys()].length).toBe(2);          // primary has both
+    expect(r.uploaded).toEqual([]); expect(r.pending).toBe(2); // still owed to the second destination
+    expect(r.failed).toMatch(/secondary/);
+    b.online = true;
+    expect((await svc.syncPending()).uploaded).toEqual(['b1.backup', 'b2.backup']);
+    expect(a.objects.size).toBe(2); expect(b.objects.size).toBe(2);
+  });
+
+  it('treats a backup synced by the single-destination version as done for the primary', async () => {
+    await fs.writeFile(path.join(dir, 'b1.backup'), 'one');
+    await fs.writeFile(path.join(dir, 'b1.backup.cloud.json'), JSON.stringify({ uploadedAt: 'x', key: 'veridian/b1.backup.enc', bytes: 1, sha256: 'y' }));
+    const a = new FakeStore();
+    const svc = new CloudBackupService(dir, env(), a);
+    expect(await svc.pending()).toEqual([]);
+  });
+});

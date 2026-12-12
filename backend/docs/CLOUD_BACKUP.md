@@ -17,6 +17,10 @@ upload automatically (checked every 15 minutes) once it returns.
 4. Set the variables from `.env.example` in the server's environment and restart Veridian.
 5. Check `GET /api/backup/cloud/status`: `configured: true`, `pending` empties after a few minutes.
 
+## Second copy at another provider (recommended)
+Set the `BACKUP2_S3_*` variables (see `.env.example`) for a second bucket at a different provider, e.g. Backblaze B2, Wasabi or Cloudflare R2. Each backup is then uploaded to both before it counts as synced. If one provider is down or its credentials fail, the other still receives the backup and the failed one is retried automatically. `GET /api/backup/cloud/status` lists both destinations.
+Google Drive and other file-sharing services are not supported: their sign-in tokens expire and a server holding a personal account login is a weaker target than a locked-down storage key.
+
 ## Restoring from the cloud
 1. Download `veridian/backup-….backup.enc` from the bucket.
 2. `BACKUP_ENCRYPTION_KEY=<key> npx tsx scripts/decryptBackup.ts backup-….backup.enc backup-….backup`
