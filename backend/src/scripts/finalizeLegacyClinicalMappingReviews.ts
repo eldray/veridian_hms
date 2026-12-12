@@ -12,7 +12,7 @@ const decisions = [
   { id: 728, code: 'INVE38E', status: 'review', note: 'MANUAL REVIEW (2026-12): Legacy Widal fields are Paratyphi O and H; target Typhi O/H and Paratyphi AH/BH are not interchangeable. Preserve exact legacy markers; do not approve component conversion.' },
   { id: 740, code: 'INVE99D', status: 'retain', note: 'CLINICAL REVIEW (2026-12): Retain Routine Urinalysis mapping with partial coverage. Preserve T. vaginalis, S. H. ova and Others separately; investigate dot/double-dot fields as data-entry artefacts.' },
   { id: 1430, code: 'INVE62D', status: 'review', note: 'MANUAL REVIEW (2026-12): H. pylori results are genuine, but target name says Blood Antigen while specimen type is stool. Reconcile catalogue metadata before approval; preserve historical reactive/non-reactive values.' },
-  { id: 614, code: 'HINVES09', status: 'review', note: 'MANUAL REVIEW (2026-12): Hepatitis B Screening has reactive/non-reactive values but its owned template is labelled URIC ACID. Do not map to uric acid or assign HBsAg without exact marker confirmation.' },
+  { id: 614, code: 'HINVES09', status: 'review', allowMissingTarget: true, note: 'MANUAL REVIEW (2026-12): Hepatitis B Screening has reactive/non-reactive values but its owned template is labelled URIC ACID. Do not map to uric acid or assign HBsAg without exact marker confirmation.' },
   { id: 1539, code: 'HSCAN007', status: 'review', note: 'MANUAL REVIEW (2026-12): FBC service has no archived results and its linked template is labelled abdominal/urological scan. Do not approve mapping from this conflicting evidence.' },
   { id: 1535, code: 'HSCAN003', status: 'review', note: 'MANUAL REVIEW (2026-12): Blood film for malaria service has no archived results and its linked template is labelled abdominal scan. Do not approve mapping from this conflicting evidence.' },
 ] as const;
@@ -29,7 +29,11 @@ async function main() {
     const row = rows[i];
     if (!row) throw new Error(`Mapping ${d.id} not found; nothing changed.`);
     if (row.sourceCode !== d.code) throw new Error(`Code mismatch for ${d.id}: expected ${d.code}, found ${row.sourceCode}; nothing changed.`);
-    if (!row.targetServiceCatalogId) throw new Error(`Mapping ${d.id} has no target ID; nothing changed.`);
+    if ('allowMissingTarget' in d) {
+      if (row.targetServiceCatalogId !== null) throw new Error(`Mapping ${d.id} unexpectedly has a target ID; nothing changed.`);
+    } else if (!row.targetServiceCatalogId) {
+      throw new Error(`Mapping ${d.id} has no target ID; nothing changed.`);
+    }
     if (row.mappingStatus !== 'mapped' && row.mappingStatus !== 'review') throw new Error(`Unexpected status for ${d.id}: ${row.mappingStatus}; nothing changed.`);
     const notes = row.mappingNotes ?? '';
     return { d, row, nextNotes: notes.includes(d.note) ? notes : [notes, d.note].filter(Boolean).join('\n\n') };
