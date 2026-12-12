@@ -6289,5 +6289,33 @@
         "highThreshold": 0.04
       }
     ]
+  },
+  {
+    "name": "H. pylori Stool Antigen (Additional)",
+    "investigationCode": "LOCAL-HPYLORI-STOOL",
+    "category": "microbiology",
+    "subCategory": "gastrointestinal",
+    "description": "Additional facility-defined H. pylori stool antigen investigation reserved for mapping the separate legacy HospitalBooks HINVES25 service. Kept distinct from INVE62D to preserve legacy service identity.",
+    "specimenType": "stool",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "h_pylori_stool_antigen",
+        "fieldType": "select",
+        "label": "H. pylori Stool Antigen",
+        "referenceRange": "Negative",
+        "options": [
+          "Negative",
+          "Positive",
+          "Invalid"
+        ]
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
   }
 ]
