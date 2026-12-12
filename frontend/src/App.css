@@ -1,3 +1,9 @@
+
+/* Vital-sign status colours. The theme's icon-*-text accents are tuned for icons and only reach about 3:1 on
+   the dark card colours; these reach 4.5:1 or better on every theme's cards (light and dark). */
+:root { --vital-ok: #15803d; --vital-bad: #b91c1c; --vital-info: #0e7490; }
+html.dark { --vital-ok: #4ade80; --vital-bad: #fca5a5; --vital-info: #67e8f9; }
+
 /* src/styles/theme.css
  *
  * CSS variables are now managed entirely by themeStore.ts at runtime.

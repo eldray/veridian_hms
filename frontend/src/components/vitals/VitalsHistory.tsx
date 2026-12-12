@@ -52,28 +52,28 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
         if (typeof value === 'string') {
           const [systolic, diastolic] = value.split('/').map(Number);
           if (systolic >= 90 && systolic <= 120 && diastolic >= 60 && diastolic <= 80) {
-            return 'text-[var(--icon-green-text)]';
+            return 'text-[var(--vital-ok)]';
           } else {
-            return 'text-[var(--icon-red-text)]';
+            return 'text-[var(--vital-bad)]';
           }
         }
-        return 'text-[var(--icon-cyan-text)]';
+        return 'text-[var(--vital-info)]';
       
       case 'pulse':
-        if (value >= 60 && value <= 100) return 'text-[var(--icon-green-text)]';
-        return 'text-[var(--icon-red-text)]';
+        if (value >= 60 && value <= 100) return 'text-[var(--vital-ok)]';
+        return 'text-[var(--vital-bad)]';
       
       case 'temperature':
-        if (value >= 36.1 && value <= 37.2) return 'text-[var(--icon-green-text)]';
-        return 'text-[var(--icon-red-text)]';
+        if (value >= 36.1 && value <= 37.2) return 'text-[var(--vital-ok)]';
+        return 'text-[var(--vital-bad)]';
       
       case 'spo2':
-        if (value >= 95) return 'text-[var(--icon-green-text)]';
-        return 'text-[var(--icon-red-text)]';
+        if (value >= 95) return 'text-[var(--vital-ok)]';
+        return 'text-[var(--vital-bad)]';
       
       case 'respiration':
-        if (value >= 12 && value <= 20) return 'text-[var(--icon-green-text)]';
-        return 'text-[var(--icon-red-text)]';
+        if (value >= 12 && value <= 20) return 'text-[var(--vital-ok)]';
+        return 'text-[var(--vital-bad)]';
       
       default:
         return 'text-[var(--text-secondary)]';
@@ -242,7 +242,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
                     {onEdit && <button
                       onClick={() => onEdit(vitalsRecord)}
                       disabled={isLoading}
-                      className="p-1 text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] rounded transition-colors disabled:opacity-50"
+                      className="p-1 text-[var(--vital-info)] hover:bg-[var(--icon-cyan-bg)] rounded transition-colors disabled:opacity-50"
                       title="Edit vitals"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -250,7 +250,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
                     {onDelete && <button
                       onClick={() => onDelete(vitalsRecord)}
                       disabled={isLoading}
-                      className="p-1 text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)] rounded transition-colors disabled:opacity-50"
+                      className="p-1 text-[var(--vital-bad)] hover:bg-[var(--icon-red-bg)] rounded transition-colors disabled:opacity-50"
                       title="Delete vitals"
                     >
                       <Trash2 className="w-4 h-4" />

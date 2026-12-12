@@ -949,12 +949,12 @@ export default function NursingPatientWorkspace() {
                           <td className="px-3 py-2 text-[var(--text-secondary)] whitespace-nowrap">
                             {new Date(v.recordedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </td>
-                          <td className="px-3 py-2 font-mono">{v.bloodPressure || '—'}</td>
-                          <td className="px-3 py-2 font-mono">{v.temperature != null ? `${v.temperature}°C` : '—'}</td>
-                          <td className="px-3 py-2 font-mono">{v.pulse != null ? v.pulse : '—'}</td>
-                          <td className="px-3 py-2 font-mono">{v.respiration || '—'}</td>
-                          <td className="px-3 py-2 font-mono">{v.spo2 != null ? `${v.spo2}%` : '—'}</td>
-                          <td className="px-3 py-2 font-mono">{v.weight != null ? `${v.weight}kg` : '—'}</td>
+                          <td className="px-3 py-2 font-mono text-[var(--text-primary)]">{v.bloodPressure || '—'}</td>
+                          <td className="px-3 py-2 font-mono text-[var(--text-primary)]">{v.temperature != null ? `${v.temperature}°C` : '—'}</td>
+                          <td className="px-3 py-2 font-mono text-[var(--text-primary)]">{v.pulse != null ? v.pulse : '—'}</td>
+                          <td className="px-3 py-2 font-mono text-[var(--text-primary)]">{v.respiration || '—'}</td>
+                          <td className="px-3 py-2 font-mono text-[var(--text-primary)]">{v.spo2 != null ? `${v.spo2}%` : '—'}</td>
+                          <td className="px-3 py-2 font-mono text-[var(--text-primary)]">{v.weight != null ? `${v.weight}kg` : '—'}</td>
                           <td className="px-3 py-2 text-[var(--text-tertiary)]">{v.recordedBy?.fullName || '—'}</td>
                         </tr>
                       ))}
