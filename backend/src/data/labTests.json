@@ -2232,6 +2232,26 @@
         "label": "Absolute Basophil Count",
         "unit": "x 10^9/L",
         "referenceRange": "0.0–0.1"
+      },
+      {
+        "fieldName": "mid_abs",
+        "fieldType": "number",
+        "label": "MID# (Absolute Mid-Sized Cells)"
+      },
+      {
+        "fieldName": "granulocytes_abs",
+        "fieldType": "number",
+        "label": "GRAN# (Absolute Granulocytes)"
+      },
+      {
+        "fieldName": "mid_percent",
+        "fieldType": "number",
+        "label": "MID% (Mid-Sized Cells)"
+      },
+      {
+        "fieldName": "granulocytes_percent",
+        "fieldType": "number",
+        "label": "GRAN% (Granulocytes)"
       }
     ],
     "isNHISCovered": true,
