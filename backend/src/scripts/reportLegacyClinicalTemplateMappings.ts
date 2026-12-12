@@ -383,15 +383,24 @@ async function main() {
       assessment,
       reviewDecision,
       classificationReason: nonClinicalReason,
-      historicalResultConversion: sourceComponents.length || sourceOptions.length
-        ? 'preserve_raw_values; assess component-by-component before any structured conversion'
-        : 'no_legacy_result_component_evidence_in_archive',
+      historicalResultConversion: {
+        status: sourceComponents.length || sourceOptions.length ? 'review_required_before_structured_import' : 'no_legacy_result_component_evidence_in_archive',
+        policy: 'preserve_original_values; normalize or populate structured target fields only after a separately reviewed conversion rule',
+        legacyComponentCount: sourceComponents.length,
+        legacyOptionRowCount: sourceOptions.length,
+        distinctOptionValueCount: legacyOptionValues.length,
+        sampleOptionValues: legacyOptionValues.slice(0, 20),
+      },
       candidateTargets: sourceComponents.length && !nonClinicalReason ? rankedCandidates : [],
     }];
   }).sort((a, b) => b.legacyService.transactionCount - a.legacyService.transactionCount || a.legacyService.id - b.legacyService.id);
 
   const assessmentCounts = services.reduce<Record<string, number>>((counts, service) => {
     counts[service.assessment] = (counts[service.assessment] ?? 0) + 1;
+    return counts;
+  }, {});
+  const reviewDecisionCounts = services.reduce<Record<string, number>>((counts, service) => {
+    counts[service.reviewDecision] = (counts[service.reviewDecision] ?? 0) + 1;
     return counts;
   }, {});
   const report = {
@@ -405,6 +414,7 @@ async function main() {
     note: 'READ-ONLY clinical mapping review. Includes every archived Service_List definition. Candidate ranking uses one-to-one component assignment and a conservative clinical synonym dictionary (including PUS CELLS/WBC and RED BLOOD CELLS/RBC); synonym matches are explicitly labelled. Invalid placeholder component labels are excluded from coverage calculations but retained in the source evidence. Billing-only consultation/consumables charges are classified out of laboratory template matching. Unmatched legacy and target components are listed separately. Raw historical options/results are preserved as evidence only: no normalization or structured conversion is performed. Candidate rankings are screening evidence, not clinical approval; specimen type and clinical purpose require human review. No mappings, catalogue records, archived payloads or operational HMS records are changed.',
     serviceCount: services.length,
     assessmentCounts,
+    reviewDecisionCounts,
     services,
   };
   const outputPath = resolve(process.cwd(), process.argv[2] ?? 'tmp/legacy-clinical-template-mapping-review.json');
@@ -412,7 +422,7 @@ async function main() {
   await writeFile(outputPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
   console.log('COMPLETE LEGACY CLINICAL TEMPLATE MAPPING REPORT (READ ONLY)');
   console.log(JSON.stringify({
-    outputPath, serviceCount: services.length, assessmentCounts,
+    outputPath, serviceCount: services.length, assessmentCounts, reviewDecisionCounts,
     servicesWithTemplateComponents: services.filter(s => s.legacyService.componentCount > 0).length,
     servicesWithCandidateTargets: services.filter(s => s.candidateTargets.length > 0).length,
     resultOptionRows: optionRows.length, optionRowsNotSafelyLinked: unlinkedOptionRows,
