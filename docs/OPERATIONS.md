@@ -72,6 +72,7 @@ backups and restores.
   restored is not a backup: perform and record a restore drill at least
   quarterly.
 - Backup restore is restricted to super administrators and is destructive.
+- Automatic nightly backups and encrypted off-site copies (with offline retry and an optional second provider) are described in `backend/docs/CLOUD_BACKUP.md`. They are off until `BACKUP_CLOUD_ENABLED=true`.
 
 Suggested targets for a single facility: RPO ≤ 15 minutes (scheduled dump +
 off-box copy), RTO ≤ 2 hours (documented restore and verification steps).
