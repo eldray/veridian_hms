@@ -55,7 +55,8 @@
     "prioritize:legacy-clinical-mappings": "tsx src/scripts/prioritizeLegacyClinicalMappingReviews.ts",
     "apply:legacy-mch-blood-film-mappings": "tsx src/scripts/applyLegacyMchAndBloodFilmMappings.ts",
     "list:legacy-lab-mapping-issues": "tsx src/scripts/listLegacyLabMappingIssues.ts",
-    "apply:legacy-cardiac-profile-mapping": "tsx src/scripts/applyLegacyCardiacProfileMapping.ts"
+    "apply:legacy-cardiac-profile-mapping": "tsx src/scripts/applyLegacyCardiacProfileMapping.ts",
+    "apply:legacy-hiv-screening-mapping": "tsx src/scripts/applyLegacyHivScreeningMapping.ts"
   },
   "keywords": [
     "hospital",
