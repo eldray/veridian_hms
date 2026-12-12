@@ -19,6 +19,8 @@ const TARGET_SERVICES = [
   { id: 740, code: 'INVE99D', description: 'ROUTINE URINE EXAMINATION', expectedTemplateId: null },
   { id: 1430, code: 'INVE62D', description: 'HELICOBACTER PYLORI TEST', expectedTemplateId: null },
   { id: 614, code: 'HINVES09', description: 'HEPATITIS B SCREENING', expectedTemplateId: null },
+  { id: 608, code: 'HINVES03', description: 'MCH (historically used for haemoglobin result entry; verify actual recorded values)', expectedTemplateId: null },
+  { id: 640, code: 'HINVES35', description: 'BLOOD FILM COMMENT', expectedTemplateId: null },
 ] as const;
 
 type Payload = Record<string, unknown>;
@@ -300,14 +302,18 @@ async function main() {
       templateUsage,
       reviewDecision: rows.length === 0
         ? 'no_historical_result_rows_found_retain_service_and_history'
-        : service.id === 630
+        : service.id === 630 || service.id === 608 || service.id === 640
           ? 'manual_review_mapping_preserve_historical_results'
           : 'review_historical_result_evidence_before_mapping_changes',
       review: rows.length === 0
         ? 'No linked attendance_service_results rows were found in the completed archive. Retain the service and attendance history; absence of result rows is not approval to delete or remap the service.'
         : service.id === 630
           ? 'The service is explicitly named Helicobacter pylori stool, but its recorded results use a service-owned template labelled STOOL OCCULT BLOOD with only a generic POSITIVE option. Preserve historical result rows unchanged; do not convert them into H. pylori results.'
-          : 'Compare actual template definitions, options, ownership, and recorded values with the service description and target template. This is evidence for clinical review, not approval to change a mapping.',
+          : service.id === 608
+            ? 'The administrator reports that this legacy MCH service was mainly used to enter haemoglobin results. Inspect the actual historical result-value distribution and template ownership against the Haemoglobin Estimation catalogue entry (INVE60D). Treat this operational explanation as review evidence, not proof that every historical value is haemoglobin; preserve original labels and values.'
+            : service.id === 640
+              ? 'Inspect actual recorded comments and template ownership to determine whether this was a standalone blood-film interpretation or a comment captured as part of an FBC workflow. Do not map it to a complete FBC service solely because the target name includes film comment.'
+              : 'Compare actual template definitions, options, ownership, and recorded values with the service description and target template. This is evidence for clinical review, not approval to change a mapping.',
     };
   });
 
