@@ -4,6 +4,30 @@ import { resolve } from 'node:path';
 type AnyRecord = Record<string, any>;
 const EXCLUDED_REVIEWED_IDS = new Set([630, 698, 730, 728, 740, 1430, 614, 1539, 1535]);
 
+// Explicit evidence-based triage only. These labels do not change legacy mapping status.
+const MANUAL_TRIAGE: Record<number, { category: string; rationale: string }> = {
+  1474: { category: 'billing_top_up_or_consumable', rationale: 'Medication top-up billing line; preserve separately from medication catalogue and dispensing.' },
+  605: { category: 'clinical_investigation_review', rationale: 'Retroscreen test; exact marker and specimen remain unconfirmed.' },
+  5710: { category: 'billing_only_facility_charge', rationale: 'Normal accommodation billing service.' },
+  5706: { category: 'clinical_investigation_review', rationale: 'Obstetric ultrasound subtype not established.' },
+  687: { category: 'clinical_investigation_review', rationale: 'Generic obstetric ultrasound; no confirmed generic catalogue equivalent.' },
+  5646: { category: 'billing_top_up_or_consumable', rationale: 'Wound-dressing top-up billing reference.' },
+  925: { category: 'billing_only_facility_charge', rationale: 'Theatre facility fee, not a surgical procedure.' },
+  5783: { category: 'billing_top_up_or_consumable', rationale: 'Retroscreen top-up billing reference.' },
+  1510: { category: 'billing_only_clinical_service_charge', rationale: 'Daily doctor review charge; workflow/catalogue equivalent needs separate review.' },
+  5707: { category: 'clinical_investigation_review', rationale: 'Obstetric ultrasound subtype and distinction from Obstetric 1 not established.' },
+  928: { category: 'billing_only_facility_charge', rationale: 'VIP ward accommodation billing service.' },
+  5439: { category: 'billing_top_up_or_consumable', rationale: 'Absorbent plaster consumable charge.' },
+  684: { category: 'clinical_investigation_review', rationale: 'Combined abdomen/pelvis scan; do not assume equivalence to either separate examination.' },
+  5712: { category: 'billing_only_facility_charge', rationale: 'VVIP accommodation billing service.' },
+  920: { category: 'billing_top_up_or_consumable', rationale: 'Vaginal speculum instrument/consumable-related charge; billing meaning needs confirmation.' },
+  5711: { category: 'billing_only_facility_charge', rationale: 'VIP accommodation billing service.' },
+  1681: { category: 'billing_top_up_or_consumable', rationale: 'Obstetric ultrasound top-up billing reference.' },
+  640: { category: 'clinical_investigation_review', rationale: 'Standalone blood film comment/interpretation; exact catalogue equivalent unconfirmed.' },
+  5794: { category: 'clinical_investigation_review', rationale: 'Threshold value difference template; clinical meaning unestablished.' },
+  1734: { category: 'billing_top_up_or_consumable', rationale: 'Routine urine examination top-up; keep separate from base billing line.' },
+};
+
 function record(value: unknown): AnyRecord {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as AnyRecord : {};
 }
@@ -59,7 +83,12 @@ async function main() {
     if (!flags.length) flags.push('manual_verification_required_no_automatic_approval');
 
     const transactionCount = Number(legacy.transactionCount ?? 0);
+    const manualTriage = MANUAL_TRIAGE[id] ?? null;
+    const triageCategory = manualTriage?.category
+      ?? (service.classificationReason ? 'billing_or_non_lab_service' : 'unclassified_requires_manual_triage');
     return [{
+      triageCategory,
+      triageRationale: manualTriage?.rationale ?? service.classificationReason ?? 'No explicit evidence-based category assigned; inspect source service definition and billing context.',
       legacyServiceId: id,
       sourceCode: legacy.code ?? null,
       sourceDescription: legacy.description ?? null,
@@ -98,6 +127,10 @@ async function main() {
       elevated: queue.filter(item => item.priorityBand === 'elevated').length,
       standard: queue.filter(item => item.priorityBand === 'standard').length,
     },
+    triageCategoryCounts: queue.reduce((counts: Record<string, number>, item) => {
+      counts[item.triageCategory] = (counts[item.triageCategory] ?? 0) + 1;
+      return counts;
+    }, {}),
     totalHistoricalTransactions: queue.reduce((sum, item) => sum + item.transactionCount, 0),
     ranking: 'Risk flags first, then historical transaction count descending. Risk score is a triage aid only, not a clinical approval score.',
     queue,
@@ -110,8 +143,10 @@ async function main() {
     outputPath,
     existingMappingsAwaitingReview: queue.length,
     priorityBands: summary.priorityBands,
+    triageCategoryCounts: summary.triageCategoryCounts,
     totalHistoricalTransactions: summary.totalHistoricalTransactions,
     top20: queue.slice(0, 20).map(item => ({
+      triageCategory: item.triageCategory,
       id: item.legacyServiceId,
       code: item.sourceCode,
       service: item.sourceDescription,
