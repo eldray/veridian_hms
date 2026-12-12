@@ -1059,7 +1059,7 @@ useEffect(() => {
       />
 
       {/* ── PATIENT BANNER ────────────────────────────────────────────────── */}
-      {selectedPatient && currentAttendance && (
+      {selectedPatient && selectedAttendanceId && currentAttendance && (
         <PatientVisitHeader
           patient={selectedPatient}
           attendance={currentAttendance}
