@@ -10,6 +10,7 @@ const SOURCE_SCHEMA = 'dbo';
 const RUN_KEY = 'hospitalbooks-full-archive-2026-12-10';
 
 const TARGET_SERVICES = [
+  { id: 605, code: 'CDC', description: 'RETROSCREEN', expectedTemplateId: null },
   { id: 630, code: 'HINVES25', description: 'HELICOBACTER PYLOR TEST - STOOL', expectedTemplateId: '319' },
   { id: 1539, code: 'HSCAN007', description: 'FULL BLOOD COUNT (FBC)', expectedTemplateId: '933' },
   { id: 1535, code: 'HSCAN003', description: 'BF FOR MPS', expectedTemplateId: '937' },
@@ -302,12 +303,14 @@ async function main() {
       templateUsage,
       reviewDecision: rows.length === 0
         ? 'no_historical_result_rows_found_retain_service_and_history'
-        : service.id === 630 || service.id === 608 || service.id === 640
+        : service.id === 605 || service.id === 630 || service.id === 608 || service.id === 640
           ? 'manual_review_mapping_preserve_historical_results'
           : 'review_historical_result_evidence_before_mapping_changes',
       review: rows.length === 0
         ? 'No linked attendance_service_results rows were found in the completed archive. Retain the service and attendance history; absence of result rows is not approval to delete or remap the service.'
-        : service.id === 630
+        : service.id === 605
+          ? 'Review the exact service-owned template definition, result options, and historical values to identify which retroviral/retro-screening marker was recorded. Do not assume HIV, hepatitis, or another marker from the RETROSCREEN label alone; preserve all historical values unchanged until the marker and specimen are confirmed.'
+          : service.id === 630
           ? 'The service is explicitly named Helicobacter pylori stool, but its recorded results use a service-owned template labelled STOOL OCCULT BLOOD with only a generic POSITIVE option. Preserve historical result rows unchanged; do not convert them into H. pylori results.'
           : service.id === 608
             ? 'The administrator reports that this legacy MCH service was mainly used to enter haemoglobin results. Inspect the actual historical result-value distribution and template ownership against the Haemoglobin Estimation catalogue entry (INVE60D). Treat this operational explanation as review evidence, not proof that every historical value is haemoglobin; preserve original labels and values.'
