@@ -26,6 +26,11 @@ const DECISIONS = [
     targetCode: 'INVE07E',
     note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Electrolytes service HINVES39 to the existing Serum Electrolyte investigation INVE07E. Archived evidence contains Sodium, Potassium and Chloride result templates; preserve all raw historical values. Do not infer bicarbonate or other unrecorded analytes.',
   },
+  {
+    sourceCode: 'INVE64D',
+    targetCode: 'INVE64D',
+    note: 'EVIDENCE-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Hepatitis B Virus Profile (INVE64D) to the existing Hepatitis B Profile catalogue investigation (INVE64D). Archived results contain five distinct markers: HBsAg, HBsAb, HBeAg, HBeAb and HBcAb, matching the five target profile components. Preserve original historical result text and values; do not normalize reactive/non-reactive wording or infer absent results.',
+  },
 ] as const;
 
 async function main() {
