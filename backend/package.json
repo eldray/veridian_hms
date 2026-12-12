@@ -47,7 +47,8 @@
     "legacy:profile": "tsx src/scripts/profileLegacySqlServer.ts",
     "legacy:logical-profile": "tsx src/scripts/profileLegacyLogicalIntegrity.ts",
     "legacy:identity-payment-profile": "tsx src/scripts/profileLegacyIdentityAndPaymentLinks.ts",
-    "audit:legacy-result-templates": "tsx src/scripts/auditLegacyResultTemplateCompatibility.ts"
+    "audit:legacy-result-templates": "tsx src/scripts/auditLegacyResultTemplateCompatibility.ts",
+    "report:legacy-clinical-mapping": "tsx src/scripts/reportLegacyClinicalTemplateMappings.ts"
   },
   "keywords": [
     "hospital",
