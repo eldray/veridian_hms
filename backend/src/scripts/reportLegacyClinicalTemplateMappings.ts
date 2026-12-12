@@ -211,7 +211,7 @@ async function main() {
   const mappingById = new Map(mappings.map(m => [m.sourceServiceId, m]));
   const componentsByService = new Map<number, Array<{
     templateId: string; label: string; unit: string | null; normal: string | null;
-    fieldType: string | null; raw: Payload;
+    fieldType: string | null; options: string[]; raw: Payload;
   }>>();
   const templateIdsByService = new Map<number, Set<string>>();
   for (const row of templateRows) {
@@ -226,6 +226,8 @@ async function main() {
       unit: asText(first(p, ['units', 'Units', 'unit', 'Unit'])),
       normal: asText(first(p, ['normal', 'Normal', 'normal_range', 'NormalRange'])),
       fieldType: asText(first(p, ['field_type', 'FieldType', 'data_type', 'DataType', 'result_type', 'ResultType'])),
+      options: Array.isArray(first(p, ['options', 'option_values', 'allowed_values', 'Options']))
+        ? (first(p, ['options', 'option_values', 'allowed_values', 'Options']) as unknown[]).map(String) : [],
       raw: p,
     };
     const list = componentsByService.get(serviceId) ?? [];
@@ -307,7 +309,7 @@ async function main() {
         })),
         legacyComponents: sourceComponents.map(component => ({
           templateId: component.templateId, label: component.label, unit: component.unit,
-          normalRange: component.normal, fieldType: component.fieldType, raw: component.raw,
+          normalRange: component.normal, fieldType: component.fieldType, options: component.options, raw: component.raw,
         })),
         optionsLinkage: sourceOptions.length ? 'linked_by_matching_template_or_service_id' : 'no_linked_option_rows_found',
         mapping: mapping ? {
