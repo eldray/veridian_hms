@@ -49,7 +49,8 @@
     "legacy:identity-payment-profile": "tsx src/scripts/profileLegacyIdentityAndPaymentLinks.ts",
     "audit:legacy-result-templates": "tsx src/scripts/auditLegacyResultTemplateCompatibility.ts",
     "report:legacy-clinical-mapping": "tsx src/scripts/reportLegacyClinicalTemplateMappings.ts",
-    "audit:legacy-template-results": "tsx src/scripts/auditLegacyTemplateResultUsage.ts"
+    "audit:legacy-template-results": "tsx src/scripts/auditLegacyTemplateResultUsage.ts",
+    "review:legacy-hpylori-mapping": "tsx src/scripts/reviewLegacyHpyloriMapping.ts"
   },
   "keywords": [
     "hospital",
