@@ -36,7 +36,7 @@ async function main() {
         where: { code: decision.targetCode },
         select: { id: true, code: true, name: true, serviceType: true, isActive: true },
       }),
-    ]));
+    ]);
 
     if (!mapping) throw new Error(`Legacy mapping ${decision.sourceServiceId} (${decision.sourceCode}) does not exist. No changes made.`);
     if (mapping.sourceCode !== decision.sourceCode) {
