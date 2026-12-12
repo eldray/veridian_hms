@@ -21,6 +21,11 @@ const DECISIONS = [
     targetCode: 'INVE60D',
     note: 'USER-DIRECTED CLINICAL MAPPING (2026-12): Map legacy MCV service HINVES02 to Haemoglobin Estimation (INVE60D), as instructed by the facility administrator based on its historical use. Preserve the original legacy label and all recorded values; do not reinterpret or convert the values.',
   },
+  {
+    sourceCode: 'HINVES39',
+    targetCode: 'INVE07E',
+    note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Electrolytes service HINVES39 to the existing Serum Electrolyte investigation INVE07E. Archived evidence contains Sodium, Potassium and Chloride result templates; preserve all raw historical values. Do not infer bicarbonate or other unrecorded analytes.',
+  },
 ] as const;
 
 async function main() {
