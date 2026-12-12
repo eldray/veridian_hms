@@ -32,7 +32,7 @@ async function main() {
     if (!row.targetServiceCatalogId) throw new Error(`Mapping ${d.id} has no target ID; nothing changed.`);
     if (row.mappingStatus !== 'mapped' && row.mappingStatus !== 'review') throw new Error(`Unexpected status for ${d.id}: ${row.mappingStatus}; nothing changed.`);
     const notes = row.mappingNotes ?? '';
-    return { d, row, nextNotes: notes.includes(d.note) ? notes : [notes, d.note].filter(Boolean).join('\\n\\n') };
+    return { d, row, nextNotes: notes.includes(d.note) ? notes : [notes, d.note].filter(Boolean).join('\n\n') };
   });
 
   const results = await prisma.$transaction(prepared.map(({ d, row, nextNotes }) =>
