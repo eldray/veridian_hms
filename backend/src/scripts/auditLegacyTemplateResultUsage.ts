@@ -315,6 +315,7 @@ async function main() {
   for (const item of services) {
     lines.push(
       `${item.legacyService.code} | Service ID ${item.legacyService.id} | ${item.legacyService.description}`,
+      `Review decision: ${item.reviewDecision}`,
       `Attendance service rows: ${item.attendanceServiceRowCount}`,
       `Result rows: ${item.attendanceServiceResultRowCount}`,
       `Rows using the service's linked template ${item.legacyService.expectedTemplateId}: ${item.expectedTemplateResultRowCount}`,
