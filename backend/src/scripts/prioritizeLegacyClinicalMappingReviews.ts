@@ -112,9 +112,20 @@ async function main() {
         unmatchedLegacyComponents: candidate.unmatchedLegacyComponents,
       })),
     }];
-  }).sort((a, b) => b.riskScore - a.riskScore
-    || b.transactionCount - a.transactionCount
-    || a.legacyServiceId - b.legacyServiceId);
+  }).sort((a, b) => {
+    const categoryOrder: Record<string, number> = {
+      clinical_investigation_review: 0,
+      unclassified_requires_manual_triage: 1,
+      billing_or_non_lab_service: 2,
+      billing_only_clinical_service_charge: 3,
+      billing_only_facility_charge: 4,
+      billing_top_up_or_consumable: 5,
+    };
+    return (categoryOrder[a.triageCategory] ?? 1) - (categoryOrder[b.triageCategory] ?? 1)
+      || b.riskScore - a.riskScore
+      || b.transactionCount - a.transactionCount
+      || a.legacyServiceId - b.legacyServiceId;
+  });
 
   const summary = {
     generatedAt: new Date().toISOString(),
