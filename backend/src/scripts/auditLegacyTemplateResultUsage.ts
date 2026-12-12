@@ -13,6 +13,12 @@ const TARGET_SERVICES = [
   { id: 630, code: 'HINVES25', description: 'HELICOBACTER PYLOR TEST - STOOL', expectedTemplateId: '319' },
   { id: 1539, code: 'HSCAN007', description: 'FULL BLOOD COUNT (FBC)', expectedTemplateId: '933' },
   { id: 1535, code: 'HSCAN003', description: 'BF FOR MPS', expectedTemplateId: '937' },
+  { id: 698, code: 'INVE09D', description: 'B/F FOR MALARIA PARASITES', expectedTemplateId: null },
+  { id: 730, code: 'INVE52D', description: 'FULL BLOOD COUNT FBC (AUTOMATION)', expectedTemplateId: null },
+  { id: 728, code: 'INVE38E', description: 'WIDAL TEST', expectedTemplateId: null },
+  { id: 740, code: 'INVE99D', description: 'ROUTINE URINE EXAMINATION', expectedTemplateId: null },
+  { id: 1430, code: 'INVE62D', description: 'HELICOBACTER PYLORI TEST', expectedTemplateId: null },
+  { id: 614, code: 'HINVES09', description: 'HEPATITIS B SCREENING', expectedTemplateId: null },
 ] as const;
 
 type Payload = Record<string, unknown>;
@@ -154,24 +160,39 @@ async function main() {
     });
   }
 
-  const hPyloriOwnedTemplates = [...templateById.entries()]
-    .filter(([, template]) => template.serviceId === 630)
-    .map(([templateId, template]) => {
-      const linkedOptions = optionRows.flatMap(row => {
-        const payload = object(row.payload);
-        const linksToTemplate = Object.entries(payload).some(([key, value]) =>
-          /template.*id|result.*id|component.*id/i.test(key) && String(value) === templateId
-        );
-        return linksToTemplate ? [{ sourcePrimaryKey: row.sourcePrimaryKey, fields: payload }] : [];
-      });
-      return {
-        templateId,
-        definition: template.definition,
-        linkedOptionRowCount: linkedOptions.length,
-        linkedOptionRows: linkedOptions,
-      };
-    })
-    .sort((a, b) => a.templateId.localeCompare(b.templateId));
+  const optionsByTemplate = new Map<string, Array<{ sourcePrimaryKey: string | null; fields: Payload }>>();
+  for (const row of optionRows) {
+    const payload = object(row.payload);
+    const linkedTemplateIds = Object.entries(payload)
+      .filter(([key, value]) => /template.*id|result.*id|component.*id/i.test(key) && value !== null && value !== undefined)
+      .map(([, value]) => String(value));
+    for (const templateId of new Set(linkedTemplateIds)) {
+      const list = optionsByTemplate.get(templateId) ?? [];
+      list.push({ sourcePrimaryKey: row.sourcePrimaryKey, fields: payload });
+      optionsByTemplate.set(templateId, list);
+    }
+  }
+
+  const ownedTemplatesByService = new Map<number, Array<{
+    templateId: string;
+    definition: Payload;
+    linkedOptionRowCount: number;
+    linkedOptionRows: Array<{ sourcePrimaryKey: string | null; fields: Payload }>;
+  }>>();
+  for (const [templateId, template] of templateById.entries()) {
+    if (template.serviceId === null || !wantedIds.has(template.serviceId)) continue;
+    const linkedOptions = optionsByTemplate.get(templateId) ?? [];
+    const list = ownedTemplatesByService.get(template.serviceId) ?? [];
+    list.push({
+      templateId,
+      definition: template.definition,
+      linkedOptionRowCount: linkedOptions.length,
+      linkedOptionRows: linkedOptions,
+    });
+    ownedTemplatesByService.set(template.serviceId, list);
+  }
+  for (const list of ownedTemplatesByService.values()) list.sort((a, b) => a.templateId.localeCompare(b.templateId));
+  const hPyloriOwnedTemplates = ownedTemplatesByService.get(630) ?? [];
   const hPyloriServiceDefinition = serviceDefinitions.get(630) ?? null;
 
   const attendanceServiceToService = new Map<string, { serviceId: number; result: string | null; normal: string | null }>();
@@ -244,6 +265,8 @@ async function main() {
         templateOwnerServiceId: template?.serviceId ?? null,
         templateUnit: template?.unit ?? null,
         templateNormal: template?.normal ?? null,
+        linkedOptionRowCount: (optionsByTemplate.get(templateId) ?? []).length,
+        linkedOptions: (optionsByTemplate.get(templateId) ?? []).map(option => option.fields),
         resultRowCount: items.length,
         distinctResultValueCount: new Set(items.map(item => item.result).filter((value): value is string => Boolean(value))).size,
         resultValueCounts: summarizeValues(items.map(item => item.result)),
@@ -254,7 +277,9 @@ async function main() {
 
     const serviceDefinition = serviceDefinitions.get(service.id);
     const direct = directResults.get(service.id) ?? [];
-    const expectedTemplateResultRowCount = rows.filter(row => row.templateId === service.expectedTemplateId).length;
+    const expectedTemplateResultRowCount = service.expectedTemplateId
+      ? rows.filter(row => row.templateId === service.expectedTemplateId).length
+      : null;
     const unresolvedTemplateResultRowCount = rows.filter(row => !templateById.has(row.templateId)).length;
     return {
       legacyService: {
@@ -267,24 +292,22 @@ async function main() {
       attendanceServiceDirectResultValueCounts: summarizeValues(direct),
       attendanceServiceResultRowCount: rows.length,
       expectedTemplateResultRowCount,
-      otherTemplateResultRowCount: rows.length - expectedTemplateResultRowCount,
+      otherTemplateResultRowCount: service.expectedTemplateId === null
+        ? null
+        : rows.length - expectedTemplateResultRowCount!,
       unresolvedTemplateResultRowCount,
       distinctTemplateIdsUsed: grouped.size,
       templateUsage,
-      reviewDecision: rows.length === 0 && (service.id === 1539 || service.id === 1535)
-        ? 'skip_template_result_review_retain_service_and_history'
+      reviewDecision: rows.length === 0
+        ? 'no_historical_result_rows_found_retain_service_and_history'
         : service.id === 630
           ? 'manual_review_mapping_preserve_historical_results'
-          : rows.length === 0
-            ? 'no_historical_result_rows_found'
-            : 'review_historical_result_evidence',
-      review: rows.length === 0 && (service.id === 1539 || service.id === 1535)
-        ? 'No historical result rows exist in the completed archive. Retain the service and attendance history; skip this template-result conflict review. This is not approval to delete or remap the service.'
-        : rows.length === 0
-          ? 'No linked attendance_service_results rows found in the completed archive; the mapping cannot be validated from result values.'
-          : service.id === 630
-          ? 'The service is explicitly named Helicobacter pylori stool, but every recorded result uses a service-owned template labelled STOOL OCCULT BLOOD with only a generic POSITIVE option. Mark the existing service mapping for manual review; preserve all 40 historical result rows unchanged and do not convert them into H. pylori results.'
-          : 'Compare the actual template IDs and recorded values above with the service description and mapped target. This report is evidence only, not approval to change a mapping.',
+          : 'review_historical_result_evidence_before_mapping_changes',
+      review: rows.length === 0
+        ? 'No linked attendance_service_results rows were found in the completed archive. Retain the service and attendance history; absence of result rows is not approval to delete or remap the service.'
+        : service.id === 630
+          ? 'The service is explicitly named Helicobacter pylori stool, but its recorded results use a service-owned template labelled STOOL OCCULT BLOOD with only a generic POSITIVE option. Preserve historical result rows unchanged; do not convert them into H. pylori results.'
+          : 'Compare actual template definitions, options, ownership, and recorded values with the service description and target template. This is evidence for clinical review, not approval to change a mapping.',
     };
   });
 
@@ -299,12 +322,21 @@ async function main() {
       status: table!.status,
     })),
     services,
+    serviceOwnedTemplateEvidence: Object.fromEntries(TARGET_SERVICES.map(service => [
+      String(service.id),
+      {
+        legacyServiceId: service.id,
+        serviceDefinition: serviceDefinitions.get(service.id)?.definition ?? null,
+        serviceOwnedTemplateCount: (ownedTemplatesByService.get(service.id) ?? []).length,
+        serviceOwnedTemplates: ownedTemplatesByService.get(service.id) ?? [],
+      },
+    ])),
     hPyloriTemplateEvidence: {
       legacyServiceId: 630,
       serviceDefinition: hPyloriServiceDefinition?.definition ?? null,
       serviceOwnedTemplateCount: hPyloriOwnedTemplates.length,
       serviceOwnedTemplates: hPyloriOwnedTemplates,
-      conclusion: 'Service 630 is named HELICOBACTER PYLOR TEST - STOOL, but all 40 archived result rows use its service-owned template 319 labelled STOOL OCCULT BLOOD. Its only configured option is POSITIVE. This does not establish H. pylori-specific result meaning. Preserve source results unchanged and require manual review; do not convert values.',
+      conclusion: 'Service 630 is named HELICOBACTER PYLOR TEST - STOOL, but its recorded results use a service-owned template labelled STOOL OCCULT BLOOD with only a generic POSITIVE option. This does not establish H. pylori-specific result meaning. Preserve source results unchanged and require manual review; do not convert values.',
     },
   };
 
@@ -319,15 +351,23 @@ async function main() {
     `Generated: ${output.generatedAt}`,
     `Archive run: ${RUN_KEY}`,
     '',
-    'H. PYLORI SERVICE DEFINITION AND ALL SERVICE-OWNED TEMPLATES',
-    `Service definition: ${JSON.stringify(output.hPyloriTemplateEvidence.serviceDefinition)}`,
-    `Service-owned template count: ${output.hPyloriTemplateEvidence.serviceOwnedTemplateCount}`,
-    ...output.hPyloriTemplateEvidence.serviceOwnedTemplates.flatMap((template: { templateId: string; definition: Payload; linkedOptionRowCount: number; linkedOptionRows: Array<{ sourcePrimaryKey: string | null; fields: Payload }> }) => [
-      `Template ${template.templateId}: ${JSON.stringify(template.definition)}`,
-      `  Linked option rows: ${template.linkedOptionRowCount}`,
-      ...template.linkedOptionRows.map(row => `    Option ${row.sourcePrimaryKey ?? '(no key)'}: ${JSON.stringify(row.fields)}`),
-    ]),
-    `Conclusion: ${output.hPyloriTemplateEvidence.conclusion}`,
+    'SERVICE-OWNED TEMPLATE DEFINITIONS AND LINKED OPTIONS',
+    ...TARGET_SERVICES.flatMap(service => {
+      const evidence = (output.serviceOwnedTemplateEvidence as Record<string, {
+        serviceDefinition: Payload | null;
+        serviceOwnedTemplateCount: number;
+        serviceOwnedTemplates: Array<{ templateId: string; definition: Payload; linkedOptionRowCount: number; linkedOptionRows: Array<{ sourcePrimaryKey: string | null; fields: Payload }> }>;
+      }>)[String(service.id)];
+      return [
+        `Service ${service.id} (${service.code}) definition: ${JSON.stringify(evidence.serviceDefinition)}`,
+        `  Owned templates: ${evidence.serviceOwnedTemplateCount}`,
+        ...evidence.serviceOwnedTemplates.flatMap(template => [
+          `  Template ${template.templateId}: ${JSON.stringify(template.definition)}`,
+          `    Linked option rows: ${template.linkedOptionRowCount}`,
+          ...template.linkedOptionRows.map(row => `      Option ${row.sourcePrimaryKey ?? '(no key)'}: ${JSON.stringify(row.fields)}`),
+        ]),
+      ];
+    }),
     '',
   ];
   for (const item of services) {
@@ -336,14 +376,15 @@ async function main() {
       `Review decision: ${item.reviewDecision}`,
       `Attendance service rows: ${item.attendanceServiceRowCount}`,
       `Result rows: ${item.attendanceServiceResultRowCount}`,
-      `Rows using the service's linked template ${item.legacyService.expectedTemplateId}: ${item.expectedTemplateResultRowCount}`,
-      `Rows using other template IDs: ${item.otherTemplateResultRowCount}`,
+      `Rows using the service's linked template ${item.legacyService.expectedTemplateId ?? '(not pre-assigned)'}: ${item.expectedTemplateResultRowCount ?? 'not assessed'}`,
+      `Rows using other template IDs: ${item.otherTemplateResultRowCount ?? 'not assessed'}`,
       `Rows with unresolved template IDs: ${item.unresolvedTemplateResultRowCount}`,
       `Distinct template IDs used: ${item.distinctTemplateIdsUsed}`,
     );
     for (const template of item.templateUsage) {
       lines.push(
         `  Template ${template.templateId}: ${template.templateLabel ?? 'Unresolved template'} | rows=${template.resultRowCount} | template owner service ID=${template.templateOwnerServiceId ?? 'unknown'} | mismatched owner rows=${template.templateBelongsToDifferentServiceCount}`,
+        `    Options configured: ${template.linkedOptionRowCount}`,
         `    Values: ${template.resultValueCounts.map(value => `${value.value} (${value.count})`).join('; ') || 'none'}`,
       );
     }
@@ -369,8 +410,15 @@ async function main() {
       templateIds: item.templateUsage.map(template => ({
         templateId: template.templateId,
         label: template.templateLabel,
+        ownerServiceId: template.templateOwnerServiceId,
         resultRows: template.resultRowCount,
+        options: template.linkedOptionRowCount,
         mismatchedOwnerRows: template.templateBelongsToDifferentServiceCount,
+      })),
+      ownedTemplateIds: (ownedTemplatesByService.get(item.legacyService.id) ?? []).map(template => ({
+        templateId: template.templateId,
+        label: asText(first(template.definition, ['description', 'Description', 'name', 'Name'])),
+        options: template.linkedOptionRowCount,
       })),
     })),
   }, null, 2));
