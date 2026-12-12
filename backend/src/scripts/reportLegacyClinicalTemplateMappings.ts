@@ -120,7 +120,7 @@ async function main() {
     prisma.serviceCatalog.findMany({
       where: { isActive: true },
       select: {
-        id: true, code: true, name: true, serviceType: true, serviceCategory: true,
+        id: true, code: true, name: true, isActive: true, serviceType: true, serviceCategory: true,
         LabTestTemplate: { select: { name: true, investigationCode: true, specimenType: true, resultTemplate: true, normalRangeTemplate: true, isActive: true } },
       },
     }),
