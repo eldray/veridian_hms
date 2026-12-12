@@ -225,6 +225,8 @@ async function main() {
 
     const serviceDefinition = serviceDefinitions.get(service.id);
     const direct = directResults.get(service.id) ?? [];
+    const expectedTemplateResultRowCount = rows.filter(row => row.templateId === service.expectedTemplateId).length;
+    const unresolvedTemplateResultRowCount = rows.filter(row => !templateById.has(row.templateId)).length;
     return {
       legacyService: {
         id: service.id,
@@ -235,6 +237,9 @@ async function main() {
       attendanceServiceRowCount: attendanceServiceCounts.get(service.id) ?? 0,
       attendanceServiceDirectResultValueCounts: summarizeValues(direct),
       attendanceServiceResultRowCount: rows.length,
+      expectedTemplateResultRowCount,
+      otherTemplateResultRowCount: rows.length - expectedTemplateResultRowCount,
+      unresolvedTemplateResultRowCount,
       distinctTemplateIdsUsed: grouped.size,
       templateUsage,
       review: rows.length === 0
@@ -273,6 +278,9 @@ async function main() {
       `${item.legacyService.code} | Service ID ${item.legacyService.id} | ${item.legacyService.description}`,
       `Attendance service rows: ${item.attendanceServiceRowCount}`,
       `Result rows: ${item.attendanceServiceResultRowCount}`,
+      `Rows using the service's linked template ${item.legacyService.expectedTemplateId}: ${item.expectedTemplateResultRowCount}`,
+      `Rows using other template IDs: ${item.otherTemplateResultRowCount}`,
+      `Rows with unresolved template IDs: ${item.unresolvedTemplateResultRowCount}`,
       `Distinct template IDs used: ${item.distinctTemplateIdsUsed}`,
     );
     for (const template of item.templateUsage) {
@@ -296,6 +304,9 @@ async function main() {
       serviceId: item.legacyService.id,
       attendanceServiceRows: item.attendanceServiceRowCount,
       resultRows: item.attendanceServiceResultRowCount,
+      expectedTemplateResultRows: item.expectedTemplateResultRowCount,
+      otherTemplateResultRows: item.otherTemplateResultRowCount,
+      unresolvedTemplateResultRows: item.unresolvedTemplateResultRowCount,
       templateIds: item.templateUsage.map(template => ({
         templateId: template.templateId,
         label: template.templateLabel,
