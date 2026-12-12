@@ -1515,7 +1515,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
         serviceType: ServiceType.lab_test,
         serviceCategory: ServiceCategory.diagnostics,
         subType: template.category,
-        nhisServiceCode: code,
+        nhisServiceCode: (template as any).nhisServiceCode ?? code,
         labTestTemplateId: template.id,
         isActive: true,
         pricing,
