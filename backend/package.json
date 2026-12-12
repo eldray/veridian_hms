@@ -57,7 +57,8 @@
     "list:legacy-lab-mapping-issues": "tsx src/scripts/listLegacyLabMappingIssues.ts",
     "apply:legacy-cardiac-profile-mapping": "tsx src/scripts/applyLegacyCardiacProfileMapping.ts",
     "apply:legacy-hiv-screening-mapping": "tsx src/scripts/applyLegacyHivScreeningMapping.ts",
-    "apply:legacy-hpylori-stool-mapping": "tsx src/scripts/applyLegacyHpyloriStoolMapping.ts"
+    "apply:legacy-hpylori-stool-mapping": "tsx src/scripts/applyLegacyHpyloriStoolMapping.ts",
+    "apply:legacy-confirmed-lab-mappings": "tsx src/scripts/applyLegacyConfirmedLabMappings.ts"
   },
   "keywords": [
     "hospital",
