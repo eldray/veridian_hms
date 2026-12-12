@@ -33,11 +33,11 @@
     "migrate:legacy-services": "npm --prefix backend run migrate:legacy-services"
   },
   "dependencies": {
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.1.0"
   },
   "devDependencies": {
-    "baseline-browser-mapping": "^2.11.41",
-    "electron": "^45.5.0",
+    "baseline-browser-mapping": "^2.11.43",
+    "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "prisma": "^6.19.3"
   }
