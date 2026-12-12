@@ -60,6 +60,7 @@ async function main() {
     'Attendance_Service',
     'service_result_templates',
     'attendance_service_results',
+    'service_result_options',
   ];
 
   const tables = await prisma.legacyArchiveTable.findMany({
@@ -85,12 +86,14 @@ async function main() {
   const attendanceTable = tableFor('Attendance_Service');
   const templateTable = tableFor('service_result_templates');
   const resultTable = tableFor('attendance_service_results');
+  const optionTable = tableFor('service_result_options');
 
   const required = [
     ['Service_List', serviceTable],
     ['Attendance_Service', attendanceTable],
     ['service_result_templates', templateTable],
     ['attendance_service_results', resultTable],
+    ['service_result_options', optionTable],
   ] as const;
 
   const missing = required.filter(([, table]) => !table || table.status !== 'completed');
@@ -100,7 +103,7 @@ async function main() {
     );
   }
 
-  const [serviceRows, attendanceRows, templateRows, resultRows] = await Promise.all([
+  const [serviceRows, attendanceRows, templateRows, resultRows, optionRows] = await Promise.all([
     prisma.legacyArchiveRow.findMany({
       where: { tableId: serviceTable!.id },
       select: { payload: true },
@@ -116,6 +119,10 @@ async function main() {
     prisma.legacyArchiveRow.findMany({
       where: { tableId: resultTable!.id },
       select: { payload: true },
+    }),
+    prisma.legacyArchiveRow.findMany({
+      where: { tableId: optionTable!.id },
+      select: { sourcePrimaryKey: true, payload: true },
     }),
   ]);
 
@@ -144,6 +151,17 @@ async function main() {
       normal: asText(first(payload, ['normal', 'Normal', 'normal_range', 'NormalRange'])),
     });
   }
+
+  const hPyloriTemplate = templateRows.map(row => object(row.payload)).find(payload =>
+    asText(first(payload, ['template_id', 'Template_ID', 'TemplateId'])) === '319'
+  ) ?? null;
+  const hPyloriOptionRows = optionRows.flatMap(row => {
+    const payload = object(row.payload);
+    const linksToTemplate = Object.entries(payload).some(([key, value]) =>
+      /template.*id|result.*id|component.*id/i.test(key) && String(value) === '319'
+    );
+    return linksToTemplate ? [{ sourcePrimaryKey: row.sourcePrimaryKey, fields: payload }] : [];
+  });
 
   const attendanceServiceToService = new Map<string, { serviceId: number; result: string | null; normal: string | null }>();
   const attendanceServiceCounts = new Map<number, number>();
@@ -259,6 +277,13 @@ async function main() {
       status: table!.status,
     })),
     services,
+    hPyloriTemplateEvidence: {
+      legacyServiceId: 630,
+      templateId: '319',
+      templateDefinition: hPyloriTemplate,
+      linkedOptionRowCount: hPyloriOptionRows.length,
+      linkedOptionRows: hPyloriOptionRows,
+    },
   };
 
   const outDir = resolve(process.cwd(), 'tmp');
@@ -271,6 +296,11 @@ async function main() {
     'LEGACY TEMPLATE RESULT AUDIT (READ ONLY)',
     `Generated: ${output.generatedAt}`,
     `Archive run: ${RUN_KEY}`,
+    '',
+    'H. PYLORI TEMPLATE DEFINITION (TEMPLATE 319)',
+    `Definition: ${JSON.stringify(output.hPyloriTemplateEvidence.templateDefinition)}`,
+    `Linked option rows: ${output.hPyloriTemplateEvidence.linkedOptionRowCount}`,
+    ...output.hPyloriTemplateEvidence.linkedOptionRows.map((row: { sourcePrimaryKey: string | null; fields: Payload }) => `  Option ${row.sourcePrimaryKey ?? '(no key)'}: ${JSON.stringify(row.fields)}`),
     '',
   ];
   for (const item of services) {
