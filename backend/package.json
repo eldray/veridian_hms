@@ -51,7 +51,8 @@
     "report:legacy-clinical-mapping": "tsx src/scripts/reportLegacyClinicalTemplateMappings.ts",
     "audit:legacy-template-results": "tsx src/scripts/auditLegacyTemplateResultUsage.ts",
     "review:legacy-hpylori-mapping": "tsx src/scripts/reviewLegacyHpyloriMapping.ts",
-    "finalize:legacy-clinical-mappings": "tsx src/scripts/finalizeLegacyClinicalMappingReviews.ts"
+    "finalize:legacy-clinical-mappings": "tsx src/scripts/finalizeLegacyClinicalMappingReviews.ts",
+    "prioritize:legacy-clinical-mappings": "tsx src/scripts/prioritizeLegacyClinicalMappingReviews.ts"
   },
   "keywords": [
     "hospital",
