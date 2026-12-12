@@ -6236,7 +6236,6 @@
     "specimenType": "blood",
     "isActive": true,
     "isNHISCovered": false,
-    "nhisServiceCode": null,
     "resultTemplate": [
       {
         "fieldName": "ck_mb",
