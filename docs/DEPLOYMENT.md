@@ -18,6 +18,19 @@ Outputs land in `release/server`, `release/client` and `release/standalone`.
 4. Right-click the tray icon -> "Show address for other PCs", and "Secure connection code..." (see below). Give the server a fixed IP (router DHCP reservation) so the address never changes.
 5. Closing the window only hides it; use the tray's "Quit server" to stop it (other PCs lose access).
 
+### Unattended Server PC (after a power cut or reboot)
+The Server app starts with Windows **when a user signs in**, hidden in the tray, and brings the backend back. It restarts the backend by itself if it stops unexpectedly (after 3 s, 10 s, 30 s, 1 min, 2 min; if it keeps failing within 15 minutes it stops and shows the error). To have the server back with nobody at the keyboard:
+
+1. **BIOS/UEFI:** set "Restore on AC power loss" (or "After power failure") to **Power on**.
+2. **Windows sign-in:** use a dedicated Windows account for the server and sign it in automatically (Microsoft Sysinternals *Autologon* stores the password encrypted). Keep the PC in a locked room, because anyone who powers it on gets a signed-in session.
+3. **PostgreSQL:** make sure its Windows service start type is **Automatic**.
+4. **Power plan:** never sleep or hibernate (`powercfg /change standby-timeout-ac 0` and `hibernate-timeout-ac 0`).
+5. **Windows Update:** set active hours/automatic restart so updates do not reboot it in the middle of the day.
+6. Reserve the server's IP address on the router.
+7. **Test it:** pull the power plug, restore power, and confirm a client PC connects without touching the server.
+
+A true Windows service (running at boot with no one signed in) is not implemented: the stored database password and certificate keys are protected for the signed-in Windows user, so a service would need a separate secret-storage design and a Windows test machine.
+
 ## Workstations
 Install the **Client** installer and enter the server address once (for example `192.168.1.10:5000`). The client then shows a **code**: compare it with the one on the server PC (File -> Secure connection code) and only continue if they are identical. The address can be changed later under File -> Server address. Use the client app, not a browser: a browser cannot verify the server's private certificate.
 
