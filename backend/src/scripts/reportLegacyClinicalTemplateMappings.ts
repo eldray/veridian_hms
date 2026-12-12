@@ -35,7 +35,28 @@ function tokens(value: unknown): Set<string> {
   const stop = new Set(['and', 'the', 'for', 'of', 'with', 'test', 'result', 'level', 'count', 'routine', 'examination']);
   return new Set(normalize(value).split(/\s+/).filter(token => token.length > 1 && !stop.has(token)));
 }
+const CLINICAL_LABEL_SYNONYMS: Record<string, string> = {
+  'pus cells': 'white blood cells',
+  'pus cell': 'white blood cells',
+  'wbc': 'white blood cells',
+  'white blood cell': 'white blood cells',
+  'red blood cell': 'red blood cells',
+  'rbc': 'red blood cells',
+  'hgb': 'haemoglobin',
+  'hb': 'haemoglobin',
+  'haemoglobin': 'haemoglobin',
+  'hemoglobin': 'haemoglobin',
+  'plt': 'platelet count',
+  'platelets': 'platelet count',
+  'platelet': 'platelet count',
+};
+function clinicalLabelKey(value: unknown): string {
+  const key = normalize(value);
+  return CLINICAL_LABEL_SYNONYMS[key] ?? key;
+}
 function similarity(a: unknown, b: unknown): number {
+  const leftKey = clinicalLabelKey(a), rightKey = clinicalLabelKey(b);
+  if (leftKey && rightKey && leftKey === rightKey) return 1;
   const left = tokens(a), right = tokens(b);
   if (!left.size || !right.size) return 0;
   let overlap = 0;
@@ -94,13 +115,20 @@ function componentPairScore(source: { label: string; unit: string | null; normal
   if (normal !== null) evidence.push({ weight: 0.15, score: normal ? 1 : 0 });
   const weight = evidence.reduce((sum, item) => sum + item.weight, 0);
   const score = weight ? evidence.reduce((sum, item) => sum + item.weight * item.score, 0) / weight : 0;
-  return { score, nameSimilarity: Math.round(name * 100), unitMatch: unit, typeMatch: type,
+  return { score, nameSimilarity: Math.round(name * 100),
+    clinicalSynonymMatch: Boolean(clinicalLabelKey(source.label) && clinicalLabelKey(source.label) === clinicalLabelKey(target.label) && normalize(source.label) !== normalize(target.label)),
+    unitMatch: unit, typeMatch: type,
     optionSimilarity: options === null ? null : Math.round(options * 100), normalRangeMatch: normal };
 }
 
+function isJunkComponentLabel(value: unknown): boolean {
+  const label = normalize(value);
+  return !label || ['.', '..', '-', '--', 'na', 'n a', 'n a.', 'unknown', 'null'].includes(label);
+}
 function assignComponents(source: Array<{ label: string; templateId: string; unit: string | null; normal: string | null; fieldType: string | null; options?: string[] }>,
   target: Array<{ label: string; fieldName: string | null; fieldType: string | null; unit: string | null; normal?: string | null; options: string[] }>) {
-  const pairs = source.flatMap((item, sourceIndex) => target.map((field, targetIndex) => ({
+  const eligibleSource = source.map((item, sourceIndex) => ({ item, sourceIndex })).filter(entry => !isJunkComponentLabel(entry.item.label));
+  const pairs = eligibleSource.flatMap(({ item, sourceIndex }) => target.map((field, targetIndex) => ({
     sourceIndex, targetIndex, evidence: componentPairScore(item, field),
   }))).filter(pair => pair.evidence.score >= 0.45)
     .sort((a, b) => b.evidence.score - a.evidence.score);
@@ -115,13 +143,16 @@ function assignComponents(source: Array<{ label: string; templateId: string; uni
   const comparisons = source.map((item, index) => {
     const match = selected.get(index);
     const field = match ? target[match.targetIndex] : null;
+    const excludedAsJunk = isJunkComponentLabel(item.label);
     return {
       legacyComponent: item.label, legacyTemplateId: item.templateId,
+      matchStatus: excludedAsJunk ? 'excluded_invalid_or_junk_label' : match ? 'matched' : 'unmatched',
       legacyUnit: item.unit, legacyNormalRange: item.normal, legacyFieldType: item.fieldType,
       bestTargetComponent: field ? {
         label: field.label, fieldName: field.fieldName, fieldType: field.fieldType,
         unit: field.unit, options: field.options,
         nameSimilarity: match!.evidence.nameSimilarity,
+        clinicalSynonymMatch: match!.evidence.clinicalSynonymMatch,
         unitCompatible: match!.evidence.unitMatch,
         fieldTypeCompatible: match!.evidence.typeMatch,
         optionSimilarity: match!.evidence.optionSimilarity,
@@ -131,14 +162,18 @@ function assignComponents(source: Array<{ label: string; templateId: string; uni
     };
   });
   const matchedCount = selected.size;
-  const coverage = source.length ? matchedCount / source.length : 0;
-  const countRatio = source.length && target.length
-    ? Math.min(source.length, target.length) / Math.max(source.length, target.length) : 0;
+  const eligibleSourceCount = eligibleSource.length;
+  const excludedSourceComponents = source.filter(item => isJunkComponentLabel(item.label)).map(item => item.label);
+  const unmatchedSourceComponents = comparisons.filter(item => item.matchStatus === 'unmatched').map(item => item.legacyComponent);
+  const coverage = eligibleSourceCount ? matchedCount / eligibleSourceCount : 0;
+  const countRatio = eligibleSourceCount && target.length
+    ? Math.min(eligibleSourceCount, target.length) / Math.max(eligibleSourceCount, target.length) : 0;
   const average = matchedCount
     ? [...selected.values()].reduce((sum, item) => sum + item.evidence.score, 0) / matchedCount : 0;
   const score = Math.round((coverage * 0.55 + average * 0.30 + countRatio * 0.15) * 100);
-  return { comparisons, matchedCount, coverage, countRatio, score, unmatchedTargetComponents: target
-    .filter((_, index) => !usedTarget.has(index)).map(field => field.label) };
+  return { comparisons, matchedCount, eligibleSourceCount, excludedSourceComponents, unmatchedSourceComponents,
+    coverage, countRatio, score, unmatchedTargetComponents: target
+      .filter((_, index) => !usedTarget.has(index)).map(field => field.label) };
 }
 function optionLink(payload: Payload, templateIds: Set<string>, serviceId: number): string | null {
   for (const [key, raw] of Object.entries(payload)) {
@@ -146,6 +181,16 @@ function optionLink(payload: Payload, templateIds: Set<string>, serviceId: numbe
     const keyNorm = key.toLowerCase();
     if (/template.*id|result.*id|component.*id/.test(keyNorm) && templateIds.has(String(raw))) return key;
     if (/service.*id/.test(keyNorm) && String(raw) === String(serviceId)) return key;
+  }
+  return null;
+}
+function billingOnlyReason(description: string, code: string | null): string | null {
+  const text = normalize(description);
+  if (/consumables? per day|daily bundled consumables|consumables? daily|bed fee per day|ward fee per day/.test(text)) {
+    return 'Bundled or daily consumables/bed charge; billing-only and not an individual clinical investigation.';
+  }
+  if (/specialist consultation|consultation fee|doctor consultation|registration fee|admission fee/.test(text)) {
+    return 'Administrative or consultation charge; not a laboratory investigation.';
   }
   return null;
 }
@@ -280,26 +325,37 @@ async function main() {
       : null;
     const legacyOptionValues = [...new Set(sourceOptions.flatMap(item => item.values))];
 
-    const rankedCandidates = targetCandidates.map(candidate => {
+    const nonClinicalReason = billingOnlyReason(description, code);
+    const rankedCandidates = !nonClinicalReason && sourceComponents.length ? targetCandidates.map(candidate => {
       const assigned = assignComponents(sourceComponents, candidate.components);
       return {
         target: { serviceCatalogId: candidate.id, code: candidate.code, name: candidate.name, templateName: candidate.templateName, specimenType: candidate.specimenType, componentCount: candidate.components.length },
         score: assigned.score, coveragePercent: Math.round(assigned.coverage * 100),
         componentCountRatio: Math.round(assigned.countRatio * 100),
         matchedComponents: assigned.matchedCount, legacyComponentCount: sourceComponents.length,
+        eligibleLegacyComponentCount: assigned.eligibleSourceCount,
+        excludedLegacyComponents: assigned.excludedSourceComponents,
+        unmatchedLegacyComponents: assigned.unmatchedSourceComponents,
         componentComparisons: assigned.comparisons,
         unmatchedTargetComponents: assigned.unmatchedTargetComponents,
         targetNormalRangeTemplate: candidate.normalRangeTemplate,
       };
     }).filter(candidate => candidate.matchedComponents > 0)
-      .sort((a, b) => b.score - a.score).slice(0, 5);
+      .sort((a, b) => b.score - a.score).slice(0, 5) : [];
 
     const targetServiceType = target?.serviceType ?? null;
     const assessment = mapping?.mappingStatus === 'retired' ? 'retired_legacy_service'
+      : nonClinicalReason ? 'non_lab_service'
       : mapping?.mappingStatus === 'mapped' && targetServiceType && targetServiceType !== 'lab_test' ? 'non_lab_service'
       : mapping?.mappingStatus === 'mapped' ? 'existing_mapping_requires_review'
       : sourceComponents.length ? 'unmapped_with_result_components'
       : 'unmapped_without_result_components';
+    const reviewDecision = assessment === 'retired_legacy_service' ? 'retain_retired_status'
+      : assessment === 'non_lab_service' ? 'exclude_from_lab_template_mapping'
+      : assessment === 'existing_mapping_requires_review' ? 'verify_existing_service_and_template_mapping'
+      : rankedCandidates.length ? 'review_ranked_clinical_candidates_before_mapping'
+      : sourceComponents.length ? 'review_template_and_consider_new_catalogue_item'
+      : 'inspect_service_definition_before_classification';
     return [{
       legacyService: {
         id, code, description, transactionCount: usage.get(id) ?? 0,
@@ -326,7 +382,12 @@ async function main() {
         } : null,
       } : null,
       assessment,
-      candidateTargets: sourceComponents.length ? rankedCandidates : [],
+      reviewDecision,
+      classificationReason: nonClinicalReason,
+      historicalResultConversion: sourceComponents.length || sourceOptions.length
+        ? 'preserve_raw_values; assess component-by-component before any structured conversion'
+        : 'no_legacy_result_component_evidence_in_archive',
+      candidateTargets: sourceComponents.length && !nonClinicalReason ? rankedCandidates : [],
     }];
   }).sort((a, b) => b.legacyService.transactionCount - a.legacyService.transactionCount || a.legacyService.id - b.legacyService.id);
 
@@ -342,7 +403,7 @@ async function main() {
       resultTemplateRows: templateRows.length, resultOptionRows: optionRows.length,
       optionRowsNotSafelyLinked: unlinkedOptionRows,
     },
-    note: 'READ-ONLY clinical mapping review. Includes every archived Service_List definition, including unmapped services. Candidate ranking uses one-to-one component assignment: a legacy component can match only one target component and vice versa. Scores are based only on observed component evidence (label similarity, units, field types, embedded option values and normal-range agreement); component-count similarity contributes only after actual matches and cannot create a match by itself. Options linked at service level and raw legacy normal ranges remain available for reviewer inspection but are not guessed onto individual components. Candidate rankings are screening evidence only, not clinical approval; specimen type and clinical purpose require human review. No mappings, catalogue records, archived payloads or operational HMS records are changed.',
+    note: 'READ-ONLY clinical mapping review. Includes every archived Service_List definition. Candidate ranking uses one-to-one component assignment and a conservative clinical synonym dictionary (including PUS CELLS/WBC and RED BLOOD CELLS/RBC); synonym matches are explicitly labelled. Invalid placeholder component labels are excluded from coverage calculations but retained in the source evidence. Billing-only consultation/consumables charges are classified out of laboratory template matching. Unmatched legacy and target components are listed separately. Raw historical options/results are preserved as evidence only: no normalization or structured conversion is performed. Candidate rankings are screening evidence, not clinical approval; specimen type and clinical purpose require human review. No mappings, catalogue records, archived payloads or operational HMS records are changed.',
     serviceCount: services.length,
     assessmentCounts,
     services,
