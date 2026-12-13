@@ -109,8 +109,8 @@ describe('route authorization, route by route', () => {
   it('keeps dispensing actions limited to pharmacy staff and administrator overrides', () => {
     const source = fs.readFileSync(path.join(modulesDir, 'encounter', 'EncounterRoutes.ts'), 'utf8');
     expect(source).toContain("router.get('/worklist/pharmacy', requireRole(['admin', 'pharmacist'])");
-    expect(source).toContain("requireRole(['admin', 'super_admin', 'pharmacist']),\n    controller.startMedicationDispensing");
-    expect(source).toContain("requireRole(['admin', 'super_admin', 'pharmacist']),\n    controller.dispenseMedication");
+    expect(source).toMatch(/requireRole\(\['admin', 'super_admin', 'pharmacist'\]\),\s*controller\.startMedicationDispensing/);
+    expect(source).toMatch(/requireRole\(\['admin', 'super_admin', 'pharmacist'\]\),\s*controller\.dispenseMedication/);
   });
 
   it('scopes encounter list/detail and direct clinical subresource reads by staff role', () => {
