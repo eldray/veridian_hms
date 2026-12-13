@@ -3480,7 +3480,7 @@
     "duration": 40,
     "contrastRequired": true,
     "scanType": "contrast",
-    "tariffGhC": 98.96,
+    "tariffGhC": 107.98,
     "resultTemplate": [
       {
         "fieldName": "clinical_history",
@@ -3533,7 +3533,7 @@
     "duration": 45,
     "contrastRequired": true,
     "scanType": "contrast",
-    "tariffGhC": 120,
+    "tariffGhC": 170.4,
     "resultTemplate": [
       {
         "fieldName": "clinical_history",
