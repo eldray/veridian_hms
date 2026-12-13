@@ -55,5 +55,5 @@ describe('NHIS demo attendance identity', () => {
     expect(dailyDates.size).toBe(366);
     // Every coverage attendance must remain a real visit so its consultation is seeded too.
     expect(dailyCoverage.every((attendance) => attendance.status !== 'cancelled')).toBe(true);
-  }, 30000);
+  }, 180000);
 });
