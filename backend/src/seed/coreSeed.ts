@@ -176,6 +176,7 @@ const addSchemaDefaults = (data: any, type: string) => {
         ...baseDefaults,
         name: data.name || 'Unknown Procedure',
         procedureCode: data.procedureCode,
+        nhisServiceCode: data.nhisServiceCode || null,
         description: data.description || '',
         category: mappedCategory,
         department: data.department || 'general',
@@ -1474,6 +1475,11 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
     const scanTariffByCode = new Map<string, any>(
       (readJSON('scans.json') || []).map((row: any) => [String(row.scanCode || '').trim().toUpperCase(), row]),
     );
+    const nhisReference = readJSON('nhis.json');
+    const nhisInvestigationRows = nhisReference?.['Private Primary Care Hospital Tariffs']?.categories?.INVESTIGATION || [];
+    const nhisInvestigationByCode = new Map<string, any>(
+      nhisInvestigationRows.map((row: any) => [String(row.code || '').trim().toUpperCase(), row]),
+    );
     const positiveTariff = (value: unknown): number | null => {
       const amount = Number(value);
       return Number.isFinite(amount) && amount > 0 ? Math.round((amount + Number.EPSILON) * 100) / 100 : null;
@@ -1554,11 +1560,15 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
 
     for (const [code, template] of procedureTemplateMap) {
       const configured = pricingConfig.procedures?.[code] || {};
-      const officialTariff = positiveTariff(gdrgTariffByCode.get(String(code).trim().toUpperCase())?.tariffGhC);
+      const nhisInvestigationCode = String((template as any).nhisServiceCode || '').trim().toUpperCase();
+      const officialTariff = nhisInvestigationCode
+        ? positiveTariff(nhisInvestigationByCode.get(nhisInvestigationCode)?.price)
+        : positiveTariff(gdrgTariffByCode.get(String(code).trim().toUpperCase())?.tariffGhC);
       const pricing = {
         ...configured,
         cashPrice: configured.cashPrice ?? officialTariff ?? 0,
-        // Procedure NHIS prices come from the matching G-DRG, never the old local estimate.
+        // When a procedure has its own official NHIS investigation identifier, use that tariff;
+        // its separate G-DRG link remains available for clinical procedure classification.
         nhisPrice: officialTariff ?? positiveTariff(configured.nhisPrice) ?? 0,
       };
       serviceCatalogEntries.push({
@@ -1567,7 +1577,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
         serviceType: ServiceType.procedure,
         serviceCategory: ServiceCategory.ipd,
         subType: template.category,
-        nhisServiceCode: code,
+        nhisServiceCode: (template as any).nhisServiceCode || code,
         procedureTemplateId: template.id,
         isActive: true,
         pricing,
