@@ -4416,7 +4416,6 @@
   {
     "name": "Breast Tissue Biopsy",
     "procedureCode": "LOCAL-BREAST-TISSUE-BIOPSY",
-    "nhisServiceCode": "INVE140",
     "description": "Tissue sampling of a breast lesion for histopathological examination. NHIS investigation tariff: INVE140; clinical procedure G-DRG mapping: ASUR30A.",
     "category": "General Surgery",
     "department": "Surgery",
@@ -4430,7 +4429,6 @@
   {
     "name": "Ultrasound-Guided Incision & Drainage",
     "procedureCode": "LOCAL-US-GUIDED-I&D",
-    "nhisServiceCode": "INVE32E",
     "description": "Ultrasound-guided incision and drainage of a collection. NHIS investigation tariff: INVE32E; clinical procedure G-DRG mapping: ASUR14A.",
     "category": "Interventional Radiology",
     "department": "Radiology",
