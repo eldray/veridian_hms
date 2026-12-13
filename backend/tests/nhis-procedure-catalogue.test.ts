@@ -52,6 +52,15 @@ describe('NHIS procedure catalogue coverage', () => {
     }
   });
 
+  it('keeps NHIS investigation identifiers separate from procedure G-DRG codes', () => {
+    const breast = procedureByCode.get('LOCAL-BREAST-TISSUE-BIOPSY');
+    const drainage = procedureByCode.get('LOCAL-US-GUIDED-I&D');
+    expect(breast?.nhisServiceCode).toBe('INVE140');
+    expect(drainage?.nhisServiceCode).toBe('INVE32E');
+    expect(mappingByCode.get('LOCAL-BREAST-TISSUE-BIOPSY')?.gdrgCodes).toContain('ASUR30A');
+    expect(mappingByCode.get('LOCAL-US-GUIDED-I&D')?.gdrgCodes).toContain('ASUR14A');
+  });
+
   it('uses the canonical zero-padded RSUR codes instead of letter-O aliases', () => {
     expect(procedures.some((procedure) => procedure.procedureCode.includes('RSURO'))).toBe(false);
     expect(tariffData.gdrgTariffs.some((tariff) => tariff.gdrgCode.includes('RSURO'))).toBe(false);
