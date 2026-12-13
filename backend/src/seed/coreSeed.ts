@@ -1560,11 +1560,13 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
 
     const procedureNhisInvestigationCodes: Record<string, string> = {
       'LOCAL-FLUOROSCOPY-GUIDED-BIOPSY': 'INVE88D',
+      'LOCAL-BREAST-TISSUE-BIOPSY': 'INVE140',
+      'LOCAL-US-GUIDED-I&D': 'INVE32E',
     };
 
     for (const [code, template] of procedureTemplateMap) {
       const configured = pricingConfig.procedures?.[code] || {};
-      const nhisInvestigationCode = String(procedureNhisInvestigationCodes[String((template as any).procedureCode || code)] || (template as any).nhisServiceCode || '').trim().toUpperCase();
+      const nhisInvestigationCode = String(procedureNhisInvestigationCodes[String((template as any).procedureCode || code)] || '').trim().toUpperCase();
       const officialTariff = nhisInvestigationCode
         ? positiveTariff(nhisInvestigationByCode.get(nhisInvestigationCode)?.price)
         : positiveTariff(gdrgTariffByCode.get(String(code).trim().toUpperCase())?.tariffGhC);
