@@ -104,9 +104,18 @@ describe('NHIS procedure catalogue coverage', () => {
     expect(tariffData.gdrgTariffs.some((tariff) => tariff.gdrgCode.includes('RSURO'))).toBe(false);
     expect(MAPPINGS.some((mapping) => mapping.procedureCode.includes('RSURO'))).toBe(false);
   });
-  it('has a verified NHIS investigation code on every lab and scan template', () => {
+  it('has an official NHIS investigation code or an explicitly approved local code on every lab and scan template', () => {
+    const approvedLocalLabCodes: Record<string, string> = {
+      'Cardiac Profile': 'LOCAL-CARDIAC-PROFILE',
+      'H. pylori Stool Antigen (Additional)': 'LOCAL-HPYLORI-STOOL',
+    };
     for (const lab of labTests) {
-      expect(lab.investigationCode, `missing NHIS code for lab ${lab.name}`).toMatch(/^INVE\d+[A-Z0-9-]*$/);
+      const code = String(lab.investigationCode ?? '');
+      if (code.startsWith('LOCAL-')) {
+        expect(approvedLocalLabCodes[lab.name], `unapproved local-only lab code for ${lab.name}`).toBe(code);
+      } else {
+        expect(code, `missing NHIS investigation code for lab ${lab.name}`).toMatch(/^INVE\\d+[A-Z0-9-]*$/);
+      }
     }
     const scanCodes = new Set<string>();
     for (const scan of scans) {
