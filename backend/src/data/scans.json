@@ -2020,7 +2020,7 @@
   {
     "name": "MRI, 1 Region (With Contrast)",
     "scanCode": "scan36m",
-    "investigationCode": "INVE80D",
+    "investigationCode": "INVE8OD",
     "description": "Magnetic resonance imaging of single region with contrast",
     "category": "mri",
     "bodyPart": "other",
@@ -2490,7 +2490,7 @@
   {
     "name": "Ultrasound - 2 Regions",
     "scanCode": "scan46u",
-    "investigationCode": "INVE30E",
+    "investigationCode": "INVE31E",
     "description": "Ultrasound examination of two anatomical regions",
     "category": "ultrasound",
     "bodyPart": "chest",
@@ -2538,7 +2538,7 @@
   {
     "name": "Ultrasound Biomicroscopy",
     "scanCode": "scan47u",
-    "investigationCode": "INVE30E",
+    "investigationCode": "INVE129",
     "description": "High-resolution ultrasound of anterior eye segment",
     "category": "ultrasound",
     "bodyPart": "eye",
