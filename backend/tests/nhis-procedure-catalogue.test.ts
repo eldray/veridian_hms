@@ -114,7 +114,7 @@ describe('NHIS procedure catalogue coverage', () => {
       if (code.startsWith('LOCAL-')) {
         expect(approvedLocalLabCodes[lab.name], `unapproved local-only lab code for ${lab.name}`).toBe(code);
       } else {
-        expect(code, `missing NHIS investigation code for lab ${lab.name}`).toMatch(/^INVE\\d+[A-Z0-9-]*$/);
+        expect(code, `missing NHIS investigation code for lab ${lab.name}`).toMatch(/^INVE\d+[A-Z0-9-]*$/);
       }
     }
     const scanCodes = new Set<string>();
