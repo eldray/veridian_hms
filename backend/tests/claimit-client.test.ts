@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const post = vi.fn();
 vi.mock('axios', () => ({ default: { post } }));
 
+// These tests exercise environment-based configuration. Do not let a developer's
+// saved Hospital row override CLAIMIT_* values and make the result machine-dependent.
+vi.mock('../src/core/database/prisma.client', () => ({
+  default: { hospital: { findFirst: vi.fn().mockResolvedValue(null) } },
+}));
+
 /**
  * The three details of this API that a client written against a normal OAuth service gets wrong:
  * the credentials go in the query string, the token is sent bare in `Authorization`, and a bad
