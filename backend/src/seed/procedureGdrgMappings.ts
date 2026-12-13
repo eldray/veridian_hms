@@ -542,7 +542,7 @@ export const MAPPINGS: ProcedureGDRGMapping[] = [
     gdrgCodes: ['ASUR21A', 'ASUR28A', 'ZOOM04A'],
     isPrimaryGdrg: 'ASUR28A',
     notes: 'Suprapubic catheter → ASUR28A (genitourinary surgery) or ASUR21A (urethra). ZOOM04A for catheter change follow-up.'
-  },,
+  },
   {
     procedureCode: 'LOCAL-BREAST-TISSUE-BIOPSY',
     gdrgCodes: ['ASUR30A'],
