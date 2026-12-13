@@ -176,7 +176,6 @@ const addSchemaDefaults = (data: any, type: string) => {
         ...baseDefaults,
         name: data.name || 'Unknown Procedure',
         procedureCode: data.procedureCode,
-        nhisServiceCode: data.nhisServiceCode || null,
         description: data.description || '',
         category: mappedCategory,
         department: data.department || 'general',
