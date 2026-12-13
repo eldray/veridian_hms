@@ -52,6 +52,26 @@ describe('NHIS procedure catalogue coverage', () => {
     }
   });
 
+  it('includes the previously missing NHIS diagnostic scan services with exact tariff codes', () => {
+    const expected: Record<string, string> = {
+      'Barium Meal & Follow Through': 'INVE12D',
+      'Cystogram': 'INVE35D',
+      'Fistulogram': 'INVE47D',
+      'Gonioscopy': 'INVE155',
+      'Holter Monitoring': 'INVE143',
+      'IOPA Dental X-ray': 'INVE106',
+      'Keratometry': 'INVE124',
+      'Myelogram – 1 Region': 'INVE82D',
+      'Percutaneous Biopsy – Fluoroscopic Guide': 'INVE88D',
+      'Urethrogram': 'INVE33E',
+    };
+    for (const [name, code] of Object.entries(expected)) {
+      const scan = scans.find((item) => item.name === name);
+      expect(scan?.investigationCode, name).toBe(code);
+    }
+    expect(scans).toHaveLength(80);
+  });
+
   it('keeps NHIS investigation identifiers separate from procedure G-DRG codes', () => {
     const breast = procedureByCode.get('LOCAL-BREAST-TISSUE-BIOPSY');
     const drainage = procedureByCode.get('LOCAL-US-GUIDED-I&D');
