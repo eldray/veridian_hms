@@ -1385,7 +1385,7 @@ export default function EditNHISClaim() {
     } else {
       const attProcs = (attendance?.procedure ?? attendance?.Procedure ?? []).map((pr: any) => ({
         id: pr.id,
-        code: pr.procedureTemplate?.procedureCode || pr.ProcedureTemplate?.procedureCode || pr.serviceCatalog?.nhisServiceCode || pr.ServiceCatalog?.nhisServiceCode || '',
+        code: pr.serviceCatalog?.nhisServiceCode || pr.ServiceCatalog?.nhisServiceCode || pr.procedureTemplate?.procedureCode || pr.ProcedureTemplate?.procedureCode || '',
         description: pr.serviceCatalog?.name || pr.ServiceCatalog?.name || pr.procedureTemplate?.name || pr.ProcedureTemplate?.name || 'Procedure',
         date: (pr.performedAt || pr.scheduledDate || pr.createdAt || '').toString().split('T')[0],
       }));
