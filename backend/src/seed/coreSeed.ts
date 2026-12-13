@@ -1581,7 +1581,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
         serviceType: ServiceType.procedure,
         serviceCategory: ServiceCategory.ipd,
         subType: template.category,
-        nhisServiceCode: (template as any).nhisServiceCode || code,
+        nhisServiceCode: nhisInvestigationCode || code,
         procedureTemplateId: template.id,
         isActive: true,
         pricing,
