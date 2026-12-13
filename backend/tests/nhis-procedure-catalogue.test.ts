@@ -77,17 +77,20 @@ describe('NHIS procedure catalogue coverage', () => {
       'IOPA Dental X-ray': 'INVE106',
       'Keratometry': 'INVE124',
       'Myelogram – 1 Region': 'INVE82D',
-      'Percutaneous Biopsy – Fluoroscopic Guide': 'INVE88D',
       'Urethrogram': 'INVE33E',
     };
     for (const [name, code] of Object.entries(expected)) {
       const scan = scans.find((item) => item.name === name);
       expect(scan?.investigationCode, name).toBe(code);
     }
-    expect(scans).toHaveLength(80);
+    expect(scans).toHaveLength(79);
   });
 
   it('keeps NHIS investigation identifiers separate from procedure G-DRG codes', () => {
+    const guidedBiopsy = procedureByCode.get('LOCAL-FLUOROSCOPY-GUIDED-BIOPSY');
+    expect(guidedBiopsy).toBeDefined();
+    expect(guidedBiopsy?.procedureCode).toBe('LOCAL-FLUOROSCOPY-GUIDED-BIOPSY');
+    expect(mappingByCode.get('LOCAL-FLUOROSCOPY-GUIDED-BIOPSY')?.gdrgCodes).toContain('ASUR30A');
     const breast = procedureByCode.get('LOCAL-BREAST-TISSUE-BIOPSY');
     const drainage = procedureByCode.get('LOCAL-US-GUIDED-I&D');
     expect(breast?.nhisServiceCode).toBe('INVE140');
