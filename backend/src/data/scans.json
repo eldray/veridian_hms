@@ -1621,7 +1621,7 @@
   {
     "name": "Doppler Ultrasound, Lower Limb Veins",
     "scanCode": "scan28u",
-    "investigationCode": "INVE30E",
+    "investigationCode": "INVE39D",
     "description": "Assessment of deep vein thrombosis (DVT)",
     "category": "ultrasound",
     "bodyPart": "extremities",
@@ -1679,7 +1679,7 @@
   {
     "name": "Doppler Ultrasound, Carotid Arteries",
     "scanCode": "scan29u",
-    "investigationCode": "INVE30E",
+    "investigationCode": "INVE39D",
     "description": "Evaluation of neck artery stenosis",
     "category": "ultrasound",
     "bodyPart": "neck",
@@ -1790,7 +1790,7 @@
   {
     "name": "CT Scan, 2 Regions (No Contrast)",
     "scanCode": "scan31c",
-    "investigationCode": "INVE157D",
+    "investigationCode": "INVE157",
     "description": "CT imaging of two anatomical regions without contrast",
     "category": "ct_scan",
     "bodyPart": "chest",
@@ -1838,7 +1838,7 @@
   {
     "name": "CT Scan, 2 Regions (With 1 Contrast)",
     "scanCode": "scan32c",
-    "investigationCode": "INVE158D",
+    "investigationCode": "INVE158",
     "description": "CT imaging of two regions with single contrast dose",
     "category": "ct_scan",
     "bodyPart": "chest",
@@ -1886,7 +1886,7 @@
   {
     "name": "CT Scan, 2 Regions (With 2 Contrast)",
     "scanCode": "scan33c",
-    "investigationCode": "INVE159D",
+    "investigationCode": "INVE159",
     "description": "CT imaging of two regions with double contrast (IV and oral/barium)",
     "category": "ct_scan",
     "bodyPart": "chest",
@@ -2063,7 +2063,7 @@
   {
     "name": "MRI, 2 Regions (No Contrast)",
     "scanCode": "scan37m",
-    "investigationCode": "INVE160D",
+    "investigationCode": "INVE160",
     "description": "MRI of two anatomical regions without contrast",
     "category": "mri",
     "bodyPart": "chest",
@@ -2111,7 +2111,7 @@
   {
     "name": "MRI, 2 Regions (With Contrast)",
     "scanCode": "scan38m",
-    "investigationCode": "INVE161D",
+    "investigationCode": "INVE161",
     "description": "MRI of two regions with contrast enhancement",
     "category": "mri",
     "bodyPart": "chest",
@@ -2159,7 +2159,7 @@
   {
     "name": "A-scan (Ophthalmology)",
     "scanCode": "scan39o",
-    "investigationCode": "INVE30E",
+    "investigationCode": "INVE125",
     "description": "Ultrasound biometry for intraocular lens calculation",
     "category": "ultrasound",
     "bodyPart": "eye",
@@ -2212,7 +2212,7 @@
   {
     "name": "Bone Scan",
     "scanCode": "scan40n",
-    "investigationCode": "INVE139D",
+    "investigationCode": "INVE139",
     "description": "Nuclear medicine imaging of skeletal system",
     "category": "nuclear_medicine",
     "bodyPart": "skeleton",
@@ -2303,7 +2303,7 @@
   {
     "name": "Myocardial Perfusion Imaging",
     "scanCode": "scan42n",
-    "investigationCode": "INVE145D",
+    "investigationCode": "INVE145",
     "description": "Nuclear stress test for heart blood flow",
     "category": "nuclear_medicine",
     "bodyPart": "chest",
@@ -2447,7 +2447,7 @@
   {
     "name": "Transhepatic Cholangiography (PTC)",
     "scanCode": "scan45f",
-    "investigationCode": "INVE138D",
+    "investigationCode": "INVE138",
     "description": "Contrast X-ray of bile ducts via needle puncture",
     "category": "fluoroscopy",
     "bodyPart": "abdomen",
@@ -3247,7 +3247,7 @@
   {
     "name": "Doppler Ultrasound, Renal Arteries",
     "scanCode": "scan59u",
-    "investigationCode": "INVE30E",
+    "investigationCode": "INVE39D",
     "description": "Assessment of renal artery blood flow",
     "category": "ultrasound",
     "bodyPart": "abdomen",
@@ -3300,7 +3300,7 @@
   {
     "name": "Doppler Ultrasound, Upper Limb Veins",
     "scanCode": "scan60u",
-    "investigationCode": "INVE30E",
+    "investigationCode": "INVE39D",
     "description": "Assessment of upper limb DVT",
     "category": "ultrasound",
     "bodyPart": "extremities",
@@ -3358,7 +3358,7 @@
   {
     "name": "Obstetric Doppler (Umbilical/Fetal Vessels)",
     "scanCode": "scan61u",
-    "investigationCode": "INVE30E",
+    "investigationCode": "INVE39D",
     "description": "Doppler assessment of umbilical artery and fetal vessels",
     "category": "ultrasound",
     "bodyPart": "pelvis",
@@ -3469,7 +3469,7 @@
   {
     "name": "Barium Meal / Upper GI Series",
     "scanCode": "scan63f",
-    "investigationCode": "INVE13D",
+    "investigationCode": "INVE11D",
     "description": "Fluoroscopic contrast study of stomach and duodenum",
     "category": "fluoroscopy",
     "bodyPart": "abdomen",
@@ -3522,7 +3522,7 @@
   {
     "name": "Barium Enema",
     "scanCode": "scan64f",
-    "investigationCode": "INVE13D",
+    "investigationCode": "INVE10D",
     "description": "Fluoroscopic contrast study of the colon",
     "category": "fluoroscopy",
     "bodyPart": "abdomen",
@@ -3917,6 +3917,546 @@
         "fieldName": "bowel_transit",
         "fieldType": "textarea",
         "label": "Bowel Transit"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Barium Meal & Follow Through",
+    "scanCode": "scan71f",
+    "investigationCode": "INVE12D",
+    "description": "Fluoroscopic contrast examination of the stomach and small bowel with follow-through images.",
+    "category": "fluoroscopy",
+    "bodyPart": "abdomen",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Fasting as directed; follow radiology bowel preparation instructions.",
+    "duration": 60,
+    "contrastRequired": true,
+    "scanType": "contrast",
+    "tariffGhC": 116.58,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "stomach",
+        "fieldType": "textarea",
+        "label": "Stomach"
+      },
+      {
+        "fieldName": "duodenum",
+        "fieldType": "textarea",
+        "label": "Duodenum"
+      },
+      {
+        "fieldName": "small_bowel_transit",
+        "fieldType": "textarea",
+        "label": "Small Bowel / Follow Through"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Cystogram",
+    "scanCode": "scan72f",
+    "investigationCode": "INVE35D",
+    "description": "Fluoroscopic contrast imaging of the urinary bladder.",
+    "category": "fluoroscopy",
+    "bodyPart": "pelvis",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Explain catheterisation; check pregnancy and contrast history.",
+    "duration": 30,
+    "contrastRequired": true,
+    "scanType": "contrast",
+    "tariffGhC": 99.66,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "bladder_contour",
+        "fieldType": "textarea",
+        "label": "Bladder Contour"
+      },
+      {
+        "fieldName": "leak_or_extravasation",
+        "fieldType": "textarea",
+        "label": "Leak / Extravasation"
+      },
+      {
+        "fieldName": "voiding_phase",
+        "fieldType": "textarea",
+        "label": "Voiding Phase"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Fistulogram",
+    "scanCode": "scan73f",
+    "investigationCode": "INVE47D",
+    "description": "Contrast fluoroscopic study to define the course and connections of a fistula.",
+    "category": "fluoroscopy",
+    "bodyPart": "other",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Identify fistula site and assess contrast allergy.",
+    "duration": 30,
+    "contrastRequired": true,
+    "scanType": "contrast",
+    "tariffGhC": 138.03,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "fistula_site",
+        "fieldType": "textarea",
+        "label": "Fistula Site"
+      },
+      {
+        "fieldName": "tract_course",
+        "fieldType": "textarea",
+        "label": "Tract Course"
+      },
+      {
+        "fieldName": "communication",
+        "fieldType": "textarea",
+        "label": "Communication / Cavity"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Gonioscopy",
+    "scanCode": "scan74o",
+    "investigationCode": "INVE155",
+    "description": "Ophthalmic examination of the anterior chamber angle using a gonioscopy lens.",
+    "category": "other",
+    "bodyPart": "eye",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Explain examination; topical anaesthetic may be used.",
+    "duration": 15,
+    "contrastRequired": false,
+    "scanType": "ophthalmic_exam",
+    "tariffGhC": 12.94,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "right_eye_angle",
+        "fieldType": "textarea",
+        "label": "Right Eye Angle Findings"
+      },
+      {
+        "fieldName": "left_eye_angle",
+        "fieldType": "textarea",
+        "label": "Left Eye Angle Findings"
+      },
+      {
+        "fieldName": "angle_grading",
+        "fieldType": "text",
+        "label": "Angle Grade"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Holter Monitoring",
+    "scanCode": "scan75h",
+    "investigationCode": "INVE143",
+    "description": "Ambulatory ECG monitoring with review of recorded rhythm over the prescribed period.",
+    "category": "other",
+    "bodyPart": "chest",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Attach monitor securely; provide diary and return instructions.",
+    "duration": 1440,
+    "contrastRequired": false,
+    "scanType": "ambulatory_ecg",
+    "tariffGhC": 104.9,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "monitoring_period",
+        "fieldType": "text",
+        "label": "Monitoring Period"
+      },
+      {
+        "fieldName": "heart_rate_summary",
+        "fieldType": "textarea",
+        "label": "Heart Rate Summary"
+      },
+      {
+        "fieldName": "rhythm_findings",
+        "fieldType": "textarea",
+        "label": "Rhythm Findings"
+      },
+      {
+        "fieldName": "ectopy",
+        "fieldType": "textarea",
+        "label": "Ectopy / Events"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "IOPA Dental X-ray",
+    "scanCode": "scan76x",
+    "investigationCode": "INVE106",
+    "description": "Intraoral periapical dental radiograph.",
+    "category": "dental_xray",
+    "bodyPart": "head",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Remove removable objects from the imaging area; use appropriate radiation protection.",
+    "duration": 10,
+    "contrastRequired": false,
+    "scanType": "plain",
+    "tariffGhC": 18.48,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "tooth_or_region",
+        "fieldType": "text",
+        "label": "Tooth / Region"
+      },
+      {
+        "fieldName": "periapical_findings",
+        "fieldType": "textarea",
+        "label": "Periapical Findings"
+      },
+      {
+        "fieldName": "supporting_structures",
+        "fieldType": "textarea",
+        "label": "Supporting Structures"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Keratometry",
+    "scanCode": "scan77o",
+    "investigationCode": "INVE124",
+    "description": "Measurement of corneal curvature for ophthalmic assessment and lens planning.",
+    "category": "other",
+    "bodyPart": "eye",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "No special preparation; remove contact lenses if instructed.",
+    "duration": 10,
+    "contrastRequired": false,
+    "scanType": "ophthalmic_measurement",
+    "tariffGhC": 16.06,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "right_eye_k_readings",
+        "fieldType": "text",
+        "label": "Right Eye K Readings"
+      },
+      {
+        "fieldName": "left_eye_k_readings",
+        "fieldType": "text",
+        "label": "Left Eye K Readings"
+      },
+      {
+        "fieldName": "axis",
+        "fieldType": "text",
+        "label": "Axis"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Myelogram – 1 Region",
+    "scanCode": "scan78f",
+    "investigationCode": "INVE82D",
+    "description": "Fluoroscopic contrast imaging of the spinal canal and nerve root sleeves.",
+    "category": "fluoroscopy",
+    "bodyPart": "spine",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Review coagulation status, medications and contrast history; fasting as directed.",
+    "duration": 45,
+    "contrastRequired": true,
+    "scanType": "contrast",
+    "tariffGhC": 114.88,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "spinal_region",
+        "fieldType": "text",
+        "label": "Spinal Region"
+      },
+      {
+        "fieldName": "thecal_sac",
+        "fieldType": "textarea",
+        "label": "Thecal Sac"
+      },
+      {
+        "fieldName": "nerve_roots",
+        "fieldType": "textarea",
+        "label": "Nerve Roots"
+      },
+      {
+        "fieldName": "contrast_flow",
+        "fieldType": "textarea",
+        "label": "Contrast Flow"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Percutaneous Biopsy – Fluoroscopic Guide",
+    "scanCode": "scan79f",
+    "investigationCode": "INVE88D",
+    "description": "Fluoroscopy-guided percutaneous tissue sampling. Clinical biopsy procedure; listed here to retain its official NHIS investigation tariff identifier.",
+    "category": "fluoroscopy",
+    "bodyPart": "other",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Confirm consent, target site, coagulation status and imaging-guidance plan.",
+    "duration": 45,
+    "contrastRequired": false,
+    "scanType": "image_guided_biopsy",
+    "tariffGhC": 95.36,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "target_site",
+        "fieldType": "text",
+        "label": "Biopsy Target Site"
+      },
+      {
+        "fieldName": "guidance_and_approach",
+        "fieldType": "textarea",
+        "label": "Guidance and Approach"
+      },
+      {
+        "fieldName": "specimen_description",
+        "fieldType": "textarea",
+        "label": "Specimen Description"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Urethrogram",
+    "scanCode": "scan80f",
+    "investigationCode": "INVE33E",
+    "description": "Fluoroscopic contrast imaging of the urethra.",
+    "category": "fluoroscopy",
+    "bodyPart": "pelvis",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Explain catheterisation/contrast procedure; check pregnancy and contrast history.",
+    "duration": 30,
+    "contrastRequired": true,
+    "scanType": "contrast",
+    "tariffGhC": 78.67,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "urethral_anatomy",
+        "fieldType": "textarea",
+        "label": "Urethral Anatomy"
+      },
+      {
+        "fieldName": "stricture_or_leak",
+        "fieldType": "textarea",
+        "label": "Stricture / Leak"
+      },
+      {
+        "fieldName": "contrast_flow",
+        "fieldType": "textarea",
+        "label": "Contrast Flow"
       },
       {
         "fieldName": "impression",
