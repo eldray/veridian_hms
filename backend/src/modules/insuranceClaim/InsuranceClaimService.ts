@@ -1809,7 +1809,7 @@ ${claimsXml}
         : source === 'scan'
           ? String(record.ScanTemplate?.investigationCode ?? catalog.nhisServiceCode ?? '').trim().toUpperCase()
           : source === 'procedure'
-            ? String(record.ProcedureTemplate?.procedureCode ?? catalog.nhisServiceCode ?? '').trim().toUpperCase()
+            ? String(catalog.nhisServiceCode ?? record.ProcedureTemplate?.procedureCode ?? '').trim().toUpperCase()
             : source === 'medication'
               ? String(record.StockItem?.drugCode ?? catalog.code ?? '').trim().toUpperCase()
               : String(catalog.nhisServiceCode ?? catalog.code ?? type.toUpperCase()).trim().toUpperCase();
