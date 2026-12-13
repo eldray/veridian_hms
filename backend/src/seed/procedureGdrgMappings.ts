@@ -542,7 +542,19 @@ export const MAPPINGS: ProcedureGDRGMapping[] = [
     gdrgCodes: ['ASUR21A', 'ASUR28A', 'ZOOM04A'],
     isPrimaryGdrg: 'ASUR28A',
     notes: 'Suprapubic catheter → ASUR28A (genitourinary surgery) or ASUR21A (urethra). ZOOM04A for catheter change follow-up.'
+  },,
+  {
+    procedureCode: 'LOCAL-BREAST-TISSUE-BIOPSY',
+    gdrgCodes: ['ASUR30A'],
+    isPrimaryGdrg: 'ASUR30A',
+    notes: 'Breast tissue biopsy: NHIS investigation tariff INVE140; clinical procedure workflow linked to the general surgery excision-biopsy G-DRG ASUR30A.'
   },
+  {
+    procedureCode: 'LOCAL-US-GUIDED-I&D',
+    gdrgCodes: ['ASUR14A'],
+    isPrimaryGdrg: 'ASUR14A',
+    notes: 'Ultrasound-guided incision and drainage: NHIS investigation tariff INVE32E; clinical procedure workflow linked to percutaneous ultrasound-guided drainage G-DRG ASUR14A.'
+  }
 ];
 
 /**
