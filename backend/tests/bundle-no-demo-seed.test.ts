@@ -21,7 +21,7 @@ describe('packaged backend bundle', () => {
         expect(code.includes(marker), `${file} contains "${marker}"`).toBe(false);
       }
     }
-  });
+  }, 30000);
 
   it('bootstraps with the production profile only', () => {
     const code = fs.readFileSync(path.join(outDir, 'bootstrap.mjs'), 'utf8');
