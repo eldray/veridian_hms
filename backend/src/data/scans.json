@@ -4360,59 +4360,6 @@
     ]
   },
   {
-    "name": "Percutaneous Biopsy – Fluoroscopic Guide",
-    "scanCode": "scan79f",
-    "investigationCode": "INVE88D",
-    "description": "Fluoroscopy-guided percutaneous tissue sampling. Clinical biopsy procedure; listed here to retain its official NHIS investigation tariff identifier.",
-    "category": "fluoroscopy",
-    "bodyPart": "other",
-    "isPending": false,
-    "vatRate": 0,
-    "isTaxable": false,
-    "preparationInstructions": "Confirm consent, target site, coagulation status and imaging-guidance plan.",
-    "duration": 45,
-    "contrastRequired": false,
-    "scanType": "image_guided_biopsy",
-    "tariffGhC": 95.36,
-    "resultTemplate": [
-      {
-        "fieldName": "clinical_history",
-        "fieldType": "textarea",
-        "label": "Clinical History / Indication"
-      },
-      {
-        "fieldName": "technique",
-        "fieldType": "textarea",
-        "label": "Technique"
-      },
-      {
-        "fieldName": "comparison",
-        "fieldType": "textarea",
-        "label": "Comparison (Prior Studies)"
-      },
-      {
-        "fieldName": "target_site",
-        "fieldType": "text",
-        "label": "Biopsy Target Site"
-      },
-      {
-        "fieldName": "guidance_and_approach",
-        "fieldType": "textarea",
-        "label": "Guidance and Approach"
-      },
-      {
-        "fieldName": "specimen_description",
-        "fieldType": "textarea",
-        "label": "Specimen Description"
-      },
-      {
-        "fieldName": "impression",
-        "fieldType": "textarea",
-        "label": "Impression"
-      }
-    ]
-  },
-  {
     "name": "Urethrogram",
     "scanCode": "scan80f",
     "investigationCode": "INVE33E",
