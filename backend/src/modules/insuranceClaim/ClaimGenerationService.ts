@@ -205,7 +205,7 @@ export async function buildNHISClaimItems(
   // 3. Procedures
   for (const proc of att.Procedure) {
     const procedureCode = String(
-      proc.ProcedureTemplate?.procedureCode ?? proc.ServiceCatalog?.nhisServiceCode ?? '',
+      proc.ServiceCatalog?.nhisServiceCode ?? proc.ProcedureTemplate?.procedureCode ?? '',
     ).trim().toUpperCase();
     if (!procedureCode || /^PROC-/i.test(procedureCode)) {
       throw new ValidationError(
