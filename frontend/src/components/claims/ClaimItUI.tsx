@@ -39,7 +39,7 @@ export const ClaimItIssues: React.FC<{ issues: ClaimItIssue[] }> = ({ issues }) 
     <ul className="mt-1 space-y-1">
       {issues.map((issue, index) => (
         <li key={`${issue.code}-${index}`} className="text-[12px] leading-snug">
-          <span className={issue.level === 'warning' ? 'text-amber-700 font-medium' : 'text-red-700 font-medium'}>
+          <span className={issue.level === 'warning' ? 'text-[var(--icon-yellow-text)] font-medium' : 'text-[var(--icon-red-text)] font-medium'}>
             {issue.code ? `${issue.code}: ` : ''}
           </span>
           <span className="text-[var(--text-primary)]">{issue.info || issue.help || 'No detail returned.'}</span>
@@ -150,8 +150,8 @@ export const ClaimItHeldBack: React.FC<{ held: ClaimItBlockedClaim[] }> = ({ hel
       </p>
       <ul className="mt-1 space-y-2">
         {held.map((claim) => (
-          <li key={claim.claimId} className="text-[12px] border border-amber-200 bg-amber-50 p-2">
-            <span className="font-medium text-amber-900">{claim.claimNumber}</span>
+          <li key={claim.claimId} className="text-[12px] border border-[var(--icon-yellow-text)] bg-[var(--icon-yellow-bg)] p-2">
+            <span className="font-medium text-[var(--text-primary)]">{claim.claimNumber}</span>
             <ul className="mt-0.5 list-disc pl-5 text-[var(--text-secondary)]">
               {claim.reasons.map((reason, index) => (
                 <li key={`${reason.field ?? 'claim'}-${index}`}>
