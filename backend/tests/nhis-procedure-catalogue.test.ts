@@ -52,6 +52,21 @@ describe('NHIS procedure catalogue coverage', () => {
     }
   });
 
+  it('uses the exact official NHIS codes for specialist scan variants', () => {
+    const expected: Record<string, string> = {
+      'A-scan (Ophthalmology)': 'INVE125',
+      'Barium Meal / Upper GI Series': 'INVE11D',
+      'Barium Enema': 'INVE10D',
+      'Doppler Ultrasound, Lower Limb Veins': 'INVE39D',
+      'MRI, 1 Region (With Contrast)': 'INVE8OD',
+      'Ultrasound - 2 Regions': 'INVE31E',
+      'Ultrasound Biomicroscopy': 'INVE129',
+    };
+    for (const [name, code] of Object.entries(expected)) {
+      expect(scans.find((item) => item.name === name)?.investigationCode, name).toBe(code);
+    }
+  });
+
   it('includes the previously missing NHIS diagnostic scan services with exact tariff codes', () => {
     const expected: Record<string, string> = {
       'Barium Meal & Follow Through': 'INVE12D',
