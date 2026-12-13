@@ -55,6 +55,7 @@ Hospital, User, Calendar, DollarSign, Heart, Thermometer,
 Wind, Droplets, Gauge, Weight, Ruler, CheckCircle, XCircle, Shield,
 Printer, History, Eye, Edit, ClipboardList, Microscope, Image,
 ArrowRight, ChevronDown, ChevronUp, AlertTriangle, Moon, Sun, Bed, Package, Send,
+  MoreHorizontal,
 } from 'lucide-react';
 
 const getEntityId = (entity: { id?: string; _id?: string } | null): string | undefined =>
@@ -670,6 +671,16 @@ const { user, hasRole } = useAuthStore();
 const { hospital } = useHospitalStore();
 const [isLoading, setIsLoading] = useState(true);
 const [showAbscondmentModal, setShowAbscondmentModal] = useState(false);
+// Absconded / Death are rare, serious outcomes: they live behind one "Outcome" button instead of sitting next to Save.
+const [showOutcomeMenu, setShowOutcomeMenu] = useState(false);
+const outcomeMenuRef = useRef<HTMLDivElement>(null);
+useEffect(() => {
+if (!showOutcomeMenu) return;
+const onDown = (e: MouseEvent) => { if (outcomeMenuRef.current && !outcomeMenuRef.current.contains(e.target as Node)) setShowOutcomeMenu(false); };
+const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowOutcomeMenu(false); };
+document.addEventListener('mousedown', onDown); document.addEventListener('keydown', onKey);
+return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+}, [showOutcomeMenu]);
 const [abscondmentNotes, setAbscondmentNotes] = useState('');
 const [isRecordingAbscondment, setIsRecordingAbscondment] = useState(false);
 const [refreshing, setRefreshing] = useState(false);
@@ -2565,10 +2576,20 @@ className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-green-
 <CheckCircle className="w-3.5 h-3.5" /> {isClinicalFinalized ? 'Finalized' : 'Finalize & Sign'}
 </button>
 {currentAttendance?.status && !['discharged','referred','absconded','completed','cancelled','expired'].includes(currentAttendance.status) && currentAttendance?.patientId && (
-<>
-<button type="button" onClick={handleMarkAbsconded} className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-yellow-text)] px-3 py-1.5 text-xs font-semibold text-[var(--icon-yellow-text)] hover:bg-[var(--icon-yellow-bg)]">Mark as Absconded</button>
-{['admin','super_admin','doctor'].includes(String(user?.role || '').toLowerCase()) && <button type="button" onClick={handleRecordDeath} className="flex items-center gap-1.5 rounded-lg border border-[var(--icon-red-text)] px-3 py-1.5 text-xs font-semibold text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)]">Record Death / Expired</button>}
-</>
+<div ref={outcomeMenuRef} className="relative">
+<button type="button" onClick={() => setShowOutcomeMenu(v => !v)} aria-haspopup="menu" aria-expanded={showOutcomeMenu}
+className="flex items-center gap-1 rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-main)]">
+<MoreHorizontal className="w-3.5 h-3.5" /> Outcome
+</button>
+{showOutcomeMenu && (
+<div role="menu" className="absolute bottom-full right-0 z-40 mb-2 w-56 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-1" style={{ boxShadow: 'var(--shadow-md)' }}>
+<button type="button" role="menuitem" onClick={() => { setShowOutcomeMenu(false); handleMarkAbsconded(); }}
+className="block w-full rounded-md px-3 py-2 text-left text-xs font-semibold text-[var(--icon-yellow-text)] hover:bg-[var(--icon-yellow-bg)]">Mark as Absconded</button>
+{['admin','super_admin','doctor'].includes(String(user?.role || '').toLowerCase()) && <button type="button" role="menuitem" onClick={() => { setShowOutcomeMenu(false); handleRecordDeath(); }}
+className="block w-full rounded-md px-3 py-2 text-left text-xs font-semibold text-[var(--icon-red-text)] hover:bg-[var(--icon-red-bg)]">Record Death / Expired</button>}
+</div>
+)}
+</div>
 )}
 {currentAttendance?.encounterCategory === 'opd' && ['pending', 'in_progress'].includes(currentAttendance?.status) && isClinicalFinalized && (
 <button type="button" onClick={handleCompleteAttendance}
