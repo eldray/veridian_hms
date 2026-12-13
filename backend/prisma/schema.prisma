@@ -2032,7 +2032,6 @@ model ProcedureTemplate {
   id                     String            @id @default(cuid())
   name                   String
   procedureCode          String            @unique
-  nhisServiceCode        String?
   description            String?
   category               ProcedureCategory
   department             String
