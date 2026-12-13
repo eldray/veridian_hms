@@ -29,6 +29,6 @@ This standard changes scan/procedure service catalogue codes only. It does not r
 Some clinical procedures appear in the NHIS Investigation tariff list with an `INVE` code. Keep the identifiers separate:
 
 - `ProcedureTemplate.procedureCode` is the facility procedure workflow code and is linked to the appropriate G-DRG mapping.
-- `ProcedureTemplate.nhisServiceCode` stores the official NHIS `INVE` tariff identifier where the payer lists that procedure under Investigations.
+- Where a procedure is billed under an NHIS Investigation tariff, the identifier is stored only on its linked `ServiceCatalog.nhisServiceCode`; it is not a `ProcedureTemplate` field.
 - `ServiceCatalog.nhisServiceCode` receives the official NHIS identifier; it must not replace the procedure's G-DRG mapping.
-- Procedure pricing uses the official NHIS investigation tariff when `nhisServiceCode` is supplied; the G-DRG remains separately linked for clinical procedure classification.
+- Procedure pricing uses the official NHIS investigation tariff when a separate ServiceCatalog mapping supplies it; the procedure's `procedureCode` and G-DRG link remain the clinical procedure identifiers.
