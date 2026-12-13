@@ -4440,5 +4440,18 @@
     "requiresAuthorization": false,
     "vatRate": 0,
     "isTaxable": false
+  },
+  {
+    "name": "Percutaneous Biopsy – Fluoroscopic Guide",
+    "procedureCode": "LOCAL-FLUOROSCOPY-GUIDED-BIOPSY",
+    "description": "Fluoroscopy-guided percutaneous tissue sampling. NHIS investigation tariff INVE88D; clinical procedure G-DRG mapping ASUR30A.",
+    "category": "Interventional Radiology",
+    "department": "Radiology",
+    "duration": 45,
+    "tariffGhC": 95.36,
+    "isActive": true,
+    "requiresAuthorization": false,
+    "vatRate": 0,
+    "isTaxable": false
   }
 ]
