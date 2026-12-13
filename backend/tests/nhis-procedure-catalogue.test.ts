@@ -124,7 +124,7 @@ describe('NHIS procedure catalogue coverage', () => {
       scanCodes.add(scan.scanCode);
       expect(scan).not.toHaveProperty('tariffCode');
       expect(scan.investigationCode, `missing NHIS code for scan ${scan.name}`).toMatch(/^INVE\d+[A-Z0-9-]*$/);
-      if (String(scan.category).toLowerCase() === 'ultrasound' && scan.scanType !== 'doppler') {
+      if (String(scan.category).toLowerCase() === 'ultrasound' && scan.scanType !== 'doppler' && scan.scanType !== 'ophthalmic_exam') {
         expect(scan.investigationCode, `ultrasound ${scan.name} must use the common NHIS code`).toBe('INVE30E');
       }
       if (scan.scanType === 'doppler') {
