@@ -544,6 +544,12 @@ export const MAPPINGS: ProcedureGDRGMapping[] = [
     notes: 'Suprapubic catheter → ASUR28A (genitourinary surgery) or ASUR21A (urethra). ZOOM04A for catheter change follow-up.'
   },
   {
+    procedureCode: 'LOCAL-FLUOROSCOPY-GUIDED-BIOPSY',
+    gdrgCodes: ['ASUR30A'],
+    isPrimaryGdrg: 'ASUR30A',
+    notes: 'Percutaneous biopsy under fluoroscopic guidance: NHIS investigation tariff INVE88D; clinical procedure workflow linked to excision-biopsy G-DRG ASUR30A.'
+  },
+  {
     procedureCode: 'LOCAL-BREAST-TISSUE-BIOPSY',
     gdrgCodes: ['ASUR30A'],
     isPrimaryGdrg: 'ASUR30A',
