@@ -93,8 +93,9 @@ describe('NHIS procedure catalogue coverage', () => {
     expect(mappingByCode.get('LOCAL-FLUOROSCOPY-GUIDED-BIOPSY')?.gdrgCodes).toContain('ASUR30A');
     const breast = procedureByCode.get('LOCAL-BREAST-TISSUE-BIOPSY');
     const drainage = procedureByCode.get('LOCAL-US-GUIDED-I&D');
-    expect(breast?.nhisServiceCode).toBe('INVE140');
-    expect(drainage?.nhisServiceCode).toBe('INVE32E');
+    expect(breast).not.toHaveProperty('nhisServiceCode');
+    expect(drainage).not.toHaveProperty('nhisServiceCode');
+    expect(guidedBiopsy).not.toHaveProperty('nhisServiceCode');
     expect(mappingByCode.get('LOCAL-BREAST-TISSUE-BIOPSY')?.gdrgCodes).toContain('ASUR30A');
     expect(mappingByCode.get('LOCAL-US-GUIDED-I&D')?.gdrgCodes).toContain('ASUR14A');
   });
