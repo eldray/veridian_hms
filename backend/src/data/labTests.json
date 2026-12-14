@@ -6317,5 +6317,168 @@
         "label": "Comments"
       }
     ]
+  },
+  {
+    "name": "Urine Protein and Sugar (Dipstick)",
+    "investigationCode": "LOCAL-URINE-PROTEIN-SUGAR",
+    "category": "microbiology",
+    "subCategory": "urinalysis",
+    "description": "Facility-defined urine dipstick for protein and glucose, reserved for mapping the legacy HospitalBooks INVE02D service (27 historical results recorded as protein and glucose together).",
+    "specimenType": "urine",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "urine_protein",
+        "fieldType": "select",
+        "label": "Urine Protein",
+        "referenceRange": "Negative",
+        "options": [
+          "Negative",
+          "Trace",
+          "+1",
+          "+2",
+          "+3",
+          "+4"
+        ]
+      },
+      {
+        "fieldName": "urine_glucose",
+        "fieldType": "select",
+        "label": "Urine Glucose",
+        "referenceRange": "Negative",
+        "options": [
+          "Negative",
+          "Trace",
+          "+1",
+          "+2",
+          "+3",
+          "+4"
+        ]
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
+  },
+  {
+    "name": "Gonorrhoea Test",
+    "investigationCode": "LOCAL-GONORRHOEA",
+    "category": "microbiology",
+    "subCategory": "sexually-transmitted",
+    "description": "Facility-defined Neisseria gonorrhoeae test reserved for mapping the legacy HospitalBooks HINVES11 service.",
+    "specimenType": "swab",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "gonorrhoea",
+        "fieldType": "select",
+        "label": "Neisseria gonorrhoeae",
+        "referenceRange": "Negative",
+        "options": [
+          "Negative",
+          "Positive",
+          "Invalid"
+        ]
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
+  },
+  {
+    "name": "Urethral Discharge Culture and Sensitivity",
+    "investigationCode": "LOCAL-URETHRAL-DISCHARGE-CS",
+    "category": "microbiology",
+    "subCategory": "bacteriology",
+    "description": "Facility-defined urethral discharge culture and sensitivity reserved for mapping the legacy HospitalBooks HINVES68 service.",
+    "specimenType": "swab",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "culture_result",
+        "fieldType": "select",
+        "label": "Culture Result",
+        "referenceRange": "No growth",
+        "options": [
+          "No growth",
+          "Significant growth",
+          "Mixed growth",
+          "Contaminated"
+        ]
+      },
+      {
+        "fieldName": "organism",
+        "fieldType": "text",
+        "label": "Organism Identified",
+        "referenceRange": "None"
+      },
+      {
+        "fieldName": "sensitive_antibiotics",
+        "fieldType": "textarea",
+        "label": "Sensitive Antibiotics"
+      },
+      {
+        "fieldName": "resistant_antibiotics",
+        "fieldType": "textarea",
+        "label": "Resistant Antibiotics"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
+  },
+  {
+    "name": "Semen Culture and Sensitivity",
+    "investigationCode": "LOCAL-SEMEN-CS",
+    "category": "microbiology",
+    "subCategory": "bacteriology",
+    "description": "Facility-defined semen culture and sensitivity reserved for mapping the legacy HospitalBooks HINVES77 service. Separate from Semen Analysis (INVE113).",
+    "specimenType": "semen",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "culture_result",
+        "fieldType": "select",
+        "label": "Culture Result",
+        "referenceRange": "No growth",
+        "options": [
+          "No growth",
+          "Significant growth",
+          "Mixed growth",
+          "Contaminated"
+        ]
+      },
+      {
+        "fieldName": "organism",
+        "fieldType": "text",
+        "label": "Organism Identified",
+        "referenceRange": "None"
+      },
+      {
+        "fieldName": "sensitive_antibiotics",
+        "fieldType": "textarea",
+        "label": "Sensitive Antibiotics"
+      },
+      {
+        "fieldName": "resistant_antibiotics",
+        "fieldType": "textarea",
+        "label": "Resistant Antibiotics"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
   }
 ]

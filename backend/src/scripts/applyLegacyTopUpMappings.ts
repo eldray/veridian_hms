@@ -17,12 +17,14 @@ const prisma = new PrismaClient();
 type Decision = {
   sourceServiceId: number; sourceCode: string; sourceDescription: string;
   targetCode: string; mappingNotes: string; replaceExisting?: boolean;
+  /** Fallback when the exact code is not in the DB (e.g. facility-named wards): the single active service of this type whose name contains one of the words (tried in order). */
+  targetMatch?: { serviceType: string; nameContains: string[] };
 };
 
 const codeVariants = (code: string) => [code, `PROC-${code}`, `SCAN-${code}`, `SCAN-${code.toLowerCase()}`, code.toLowerCase()];
 
 async function main() {
-  const decisions = JSON.parse(await readFile(resolve(process.cwd(), 'src/scripts/legacyTopUpMappings.json'), 'utf8')) as Decision[];
+  const decisions = JSON.parse(await readFile(resolve(process.cwd(), process.argv.find(a => a.startsWith('--file='))?.slice(7) ?? 'src/scripts/legacyTopUpMappings.json'), 'utf8')) as Decision[];
   const apply = process.argv.includes('--apply');
   const targets = await prisma.serviceCatalog.findMany({
     where: { code: { in: [...new Set(decisions.flatMap(d => codeVariants(d.targetCode)))] }, isActive: true },
@@ -35,10 +37,27 @@ async function main() {
   });
   const existingById = new Map(existing.map(e => [e.sourceServiceId, e]));
 
+  const wardLike = new Map<string, Array<{ id: string; code: string; name: string }>>();
+  for (const d of decisions) {
+    if (!d.targetMatch || wardLike.has(d.targetMatch.serviceType)) continue;
+    wardLike.set(d.targetMatch.serviceType, await prisma.serviceCatalog.findMany({
+      where: { serviceType: d.targetMatch.serviceType as never, isActive: true }, select: { id: true, code: true, name: true },
+    }));
+  }
+  const matchTarget = (d: Decision) => {
+    if (!d.targetMatch) return undefined;
+    const pool = wardLike.get(d.targetMatch.serviceType) ?? [];
+    for (const word of d.targetMatch.nameContains) {
+      const hits = pool.filter(t => t.name.toUpperCase().includes(word.toUpperCase()));
+      if (hits.length === 1) return hits[0];
+    }
+    return undefined;
+  };
+
   const ready: Array<{ d: Decision; targetId: string }> = [];
   const missing: string[] = []; const conflicts: string[] = []; let already = 0;
   for (const d of decisions) {
-    const target = codeVariants(d.targetCode).map(c => byCode.get(c)).find(Boolean);
+    const target = codeVariants(d.targetCode).map(c => byCode.get(c)).find(Boolean) ?? matchTarget(d);
     if (!target) { missing.push(`${d.sourceServiceId} ${d.sourceCode} -> ${d.targetCode}`); continue; }
     const ex = existingById.get(d.sourceServiceId);
     if (ex?.mappingStatus === 'mapped' && ex.targetServiceCatalogId === target.id) { already++; continue; }
@@ -49,7 +68,7 @@ async function main() {
   }
   console.log(`${decisions.length} decisions: ${ready.length} to save, ${already} already mapped, ${conflicts.length} conflicts, ${missing.length} target not found.`);
   conflicts.forEach(c => console.log(`CONFLICT (skipped): ${c}`));
-  missing.forEach(m => console.log(`TARGET NOT FOUND (skipped): ${m}`));
+  missing.forEach(m => console.log(`TARGET NOT FOUND (skipped; create it first, then re-run): ${m}`));
   if (!apply) { console.log('Dry run: no database changes. Re-run with --apply to save.'); return; }
 
   await prisma.$transaction(ready.map(({ d, targetId }) => prisma.legacyServiceMapping.upsert({

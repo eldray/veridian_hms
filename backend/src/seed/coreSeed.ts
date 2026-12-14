@@ -1757,6 +1757,36 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
       console.log('ℹ️ Wards already exist, skipping ward creation');
     }
 
+    // ── STEP 14b: Facility billing services without a clinical template ──
+    // Legacy HospitalBooks bills these as services (consumables per day, theatre fee, daily doctor
+    // review). Created so the reviewed legacy mappings have a target. Prices are facility-specific:
+    // they are created at 0 only if no active price exists and are never overwritten on re-seed.
+    const facilityBillingServices = [
+      { code: 'MISC-CONSUMABLES-DAY', name: 'Consumables - Per Day', serviceCategory: ServiceCategory.ipd, unit: 'Day' },
+      { code: 'MISC-THEATRE-FEE', name: 'Theatre Fee', serviceCategory: ServiceCategory.ipd, unit: 'Each' },
+      { code: 'MISC-DOCTOR-REVIEW-DAILY', name: 'Daily Doctor Review', serviceCategory: ServiceCategory.ipd, unit: 'Day' },
+    ];
+    for (const svc of facilityBillingServices) {
+      try {
+        const data = addSchemaDefaults({
+          name: svc.name,
+          code: svc.code,
+          serviceType: ServiceType.miscellaneous,
+          serviceCategory: svc.serviceCategory,
+          unit: svc.unit,
+          createdById: adminId,
+          isActive: true,
+        }, 'serviceCatalog');
+        const catalog = await prisma.serviceCatalog.upsert({ where: { code: svc.code }, create: data, update: { name: svc.name, isActive: true } });
+        const hasPrice = await prisma.servicePricing.findFirst({ where: { serviceCatalogId: catalog.id, isActive: true, expiryDate: null } });
+        if (!hasPrice) await createServicePricing(catalog.id, { cashPrice: 0, nhisPrice: 0, insurancePrice: 0 });
+      } catch (error: any) {
+        seedFailures.push(`Facility billing service ${svc.code}: ${error.message}`);
+        console.error(`❌ Facility billing service ${svc.code}:`, error.message);
+      }
+    }
+    console.log(`✅ ${facilityBillingServices.length} facility billing services ensured (set their prices in Service Pricing)`);
+
     // ── STEP 15: Job grades + salary steps ────────────────────
     await seedJobGradesAndSteps();
 

@@ -109,6 +109,11 @@ describe('NHIS procedure catalogue coverage', () => {
     const approvedLocalLabCodes: Record<string, string> = {
       'Cardiac Profile': 'LOCAL-CARDIAC-PROFILE',
       'H. pylori Stool Antigen (Additional)': 'LOCAL-HPYLORI-STOOL',
+      // Facility-defined tests for legacy HospitalBooks services with no NHIS-listed equivalent.
+      'Urine Protein and Sugar (Dipstick)': 'LOCAL-URINE-PROTEIN-SUGAR',
+      'Gonorrhoea Test': 'LOCAL-GONORRHOEA',
+      'Urethral Discharge Culture and Sensitivity': 'LOCAL-URETHRAL-DISCHARGE-CS',
+      'Semen Culture and Sensitivity': 'LOCAL-SEMEN-CS',
     };
     for (const lab of labTests) {
       const code = String(lab.investigationCode ?? '');

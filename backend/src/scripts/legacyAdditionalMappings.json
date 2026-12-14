@@ -1,0 +1,187 @@
+[
+ {
+  "sourceServiceId": 741,
+  "sourceCode": "INVE02D",
+  "sourceDescription": "URINE FOR PROTEIN AND SUGAR",
+  "targetCode": "LOCAL-URINE-PROTEIN-SUGAR",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Results record urine protein and glucose together (e.g. \"protein - negative, glucose - negative\"); new dipstick test with both fields. Legacy template was mislabelled \"24HOURS URINE FOR PROTEIN\"."
+ },
+ {
+  "sourceServiceId": 5762,
+  "sourceCode": "COV19",
+  "sourceDescription": "SARS-CoV-2AG-FIA",
+  "targetCode": "INVE56M",
+  "mappingNotes": "Owner-confirmed 2026-12-14. COVID-19 antigen test (existing Veridian test)."
+ },
+ {
+  "sourceServiceId": 616,
+  "sourceCode": "HINVES11",
+  "sourceDescription": "GONORRHOEA",
+  "targetCode": "LOCAL-GONORRHOEA",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New Gonorrhoea test. Legacy template was mislabelled \"CPK (CK)\"."
+ },
+ {
+  "sourceServiceId": 673,
+  "sourceCode": "HINVES68",
+  "sourceDescription": "URETHRAL DISCHARGE C/S",
+  "targetCode": "LOCAL-URETHRAL-DISCHARGE-CS",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New urethral discharge culture and sensitivity test."
+ },
+ {
+  "sourceServiceId": 682,
+  "sourceCode": "HINVES77",
+  "sourceDescription": "SEMEN C/S",
+  "targetCode": "LOCAL-SEMEN-CS",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New semen culture and sensitivity test (separate from Semen Analysis)."
+ },
+ {
+  "sourceServiceId": 656,
+  "sourceCode": "HINVES51",
+  "sourceDescription": "FSH",
+  "targetCode": "INVE48D",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Exact name match."
+ },
+ {
+  "sourceServiceId": 1537,
+  "sourceCode": "HSCAN005",
+  "sourceDescription": "SICKLING CELL TEST",
+  "targetCode": "INVE16E",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Sickling test."
+ },
+ {
+  "sourceServiceId": 1470,
+  "sourceCode": "HMCP001",
+  "sourceDescription": "HEPITITIS C",
+  "targetCode": "INVE105",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Hepatitis C antibody."
+ },
+ {
+  "sourceServiceId": 5709,
+  "sourceCode": "FHCSVR003",
+  "sourceDescription": "CONSUMABLES - PER DAY",
+  "targetCode": "MISC-CONSUMABLES-DAY",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New billing service created for this line."
+ },
+ {
+  "sourceServiceId": 925,
+  "sourceCode": "THEATRE",
+  "sourceDescription": "THEATRE FEE",
+  "targetCode": "MISC-THEATRE-FEE",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New billing service created for this line."
+ },
+ {
+  "sourceServiceId": 1510,
+  "sourceCode": "HMISC020",
+  "sourceDescription": "DAILY DR. REVIEW",
+  "targetCode": "MISC-DOCTOR-REVIEW-DAILY",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New billing service created for this line."
+ },
+ {
+  "sourceServiceId": 5710,
+  "sourceCode": "FCHACC001",
+  "sourceDescription": "ACCOMMODATION - NORMAL",
+  "targetCode": "WARD-GENERAL_WARD_A",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Normal accommodation is the general ward daily rate."
+ },
+ {
+  "sourceServiceId": 928,
+  "sourceCode": "WARD",
+  "sourceDescription": "VIP WARD",
+  "targetCode": "WARD-VIP_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. VIP ward daily rate; resolved to the facility ward whose name contains VIP.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 5711,
+  "sourceCode": "FCHACC002",
+  "sourceDescription": "ACCOMMODATION - VIP",
+  "targetCode": "WARD-VIP_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. VIP accommodation = VIP ward daily rate.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 5712,
+  "sourceCode": "FCHACC003",
+  "sourceDescription": "ACCOMMODATION - VVIP",
+  "targetCode": "WARD-VVIP_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. VVIP accommodation: VVIP ward if it exists, otherwise the VIP ward.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "VVIP",
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 5758,
+  "sourceCode": "FCHACC004",
+  "sourceDescription": "ACCOMMODATION - EMERGENCY VIP",
+  "targetCode": "WARD-VIP_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Emergency VIP accommodation = VIP ward daily rate.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 1528,
+  "sourceCode": "WARD 2",
+  "sourceDescription": "VIP PRIVATE WARD",
+  "targetCode": "WARD-PRIVATE_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Private ward daily rate (falls back to VIP ward).",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "PRIVATE",
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 1511,
+  "sourceCode": "WARD 3",
+  "sourceDescription": "RECOVERY WARD",
+  "targetCode": "WARD-RECOVERY_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Recovery ward daily rate.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "RECOVERY"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 5706,
+  "sourceCode": "FCHSVR003",
+  "sourceDescription": "ULTRASOUND OBSTETRIC 1",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Obstetric ultrasound."
+ },
+ {
+  "sourceServiceId": 687,
+  "sourceCode": "HUSGOBST",
+  "sourceDescription": "ULTRASOUND-OBSTETRIC",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Obstetric ultrasound."
+ },
+ {
+  "sourceServiceId": 5707,
+  "sourceCode": "FCHSVR004",
+  "sourceDescription": "ULTRASOUND OBSTETRIC 2",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Obstetric ultrasound."
+ }
+]
