@@ -39,6 +39,7 @@
     "suggest:legacy-service-mappings": "tsx src/scripts/suggestLegacyServiceMappings.ts",
     "report:legacy-service-evidence": "tsx src/scripts/reportLegacyServiceEvidence.ts",
     "apply:legacy-service-mappings": "tsx src/scripts/applyReviewedLegacyServiceMappings.ts",
+    "apply:legacy-topup-mappings": "tsx src/scripts/applyLegacyTopUpMappings.ts",
     "migrate:legacy:preview": "tsx src/scripts/previewLegacySqlServer.ts",
     "migrate:legacy": "tsx src/scripts/importLegacySqlServer.ts",
     "migrate:legacy:verify": "tsx src/scripts/verifyLegacySqlServer.ts",
