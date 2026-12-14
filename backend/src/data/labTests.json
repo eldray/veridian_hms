@@ -5853,15 +5853,29 @@
     "price": 7.83
   },
   {
-    "name": "Urine Sugar",
+    "name": "Urine Protein and Sugar (Dipstick)",
     "investigationCode": "INVE116",
     "category": "microbiology",
     "subCategory": "nhis-listed",
-    "description": "Urine Sugar laboratory investigation.",
+    "description": "Urine dipstick for protein and glucose (NHIS-listed Urine Sugar, INVE116). Also used for legacy HospitalBooks service INVE02D, which recorded protein and glucose together.",
     "specimenType": "urine",
     "isActive": true,
     "isNHISCovered": true,
     "resultTemplate": [
+      {
+        "fieldName": "urine_protein",
+        "fieldType": "select",
+        "label": "Urine Protein",
+        "referenceRange": "Negative",
+        "options": [
+          "Negative",
+          "Trace",
+          "+1",
+          "+2",
+          "+3",
+          "+4"
+        ]
+      },
       {
         "fieldName": "urine_glucose",
         "fieldType": "select",
@@ -5873,7 +5887,8 @@
           "+2",
           "+3",
           "+4"
-        ]
+        ],
+        "referenceRange": "Negative"
       },
       {
         "fieldName": "comments",
@@ -6309,51 +6324,6 @@
           "Negative",
           "Positive",
           "Invalid"
-        ]
-      },
-      {
-        "fieldName": "comments",
-        "fieldType": "textarea",
-        "label": "Comments"
-      }
-    ]
-  },
-  {
-    "name": "Urine Protein and Sugar (Dipstick)",
-    "investigationCode": "LOCAL-URINE-PROTEIN-SUGAR",
-    "category": "microbiology",
-    "subCategory": "urinalysis",
-    "description": "Facility-defined urine dipstick for protein and glucose, reserved for mapping the legacy HospitalBooks INVE02D service (27 historical results recorded as protein and glucose together).",
-    "specimenType": "urine",
-    "isActive": true,
-    "isNHISCovered": false,
-    "resultTemplate": [
-      {
-        "fieldName": "urine_protein",
-        "fieldType": "select",
-        "label": "Urine Protein",
-        "referenceRange": "Negative",
-        "options": [
-          "Negative",
-          "Trace",
-          "+1",
-          "+2",
-          "+3",
-          "+4"
-        ]
-      },
-      {
-        "fieldName": "urine_glucose",
-        "fieldType": "select",
-        "label": "Urine Glucose",
-        "referenceRange": "Negative",
-        "options": [
-          "Negative",
-          "Trace",
-          "+1",
-          "+2",
-          "+3",
-          "+4"
         ]
       },
       {

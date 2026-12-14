@@ -3,8 +3,8 @@
   "sourceServiceId": 741,
   "sourceCode": "INVE02D",
   "sourceDescription": "URINE FOR PROTEIN AND SUGAR",
-  "targetCode": "LOCAL-URINE-PROTEIN-SUGAR",
-  "mappingNotes": "Owner-confirmed 2026-12-14. Results record urine protein and glucose together (e.g. \"protein - negative, glucose - negative\"); new dipstick test with both fields. Legacy template was mislabelled \"24HOURS URINE FOR PROTEIN\"."
+  "targetCode": "INVE116",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Results record urine protein and glucose together; INVE116 (NHIS Urine Sugar) now carries both Urine Protein and Urine Glucose fields as the Urine Protein and Sugar (Dipstick) test, so no duplicate test is created. Legacy template was mislabelled \"24HOURS URINE FOR PROTEIN\"."
  },
  {
   "sourceServiceId": 5762,

@@ -110,7 +110,6 @@ describe('NHIS procedure catalogue coverage', () => {
       'Cardiac Profile': 'LOCAL-CARDIAC-PROFILE',
       'H. pylori Stool Antigen (Additional)': 'LOCAL-HPYLORI-STOOL',
       // Facility-defined tests for legacy HospitalBooks services with no NHIS-listed equivalent.
-      'Urine Protein and Sugar (Dipstick)': 'LOCAL-URINE-PROTEIN-SUGAR',
       'Gonorrhoea Test': 'LOCAL-GONORRHOEA',
       'Urethral Discharge Culture and Sensitivity': 'LOCAL-URETHRAL-DISCHARGE-CS',
       'Semen Culture and Sensitivity': 'LOCAL-SEMEN-CS',
