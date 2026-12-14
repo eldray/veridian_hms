@@ -635,5 +635,15 @@
     "targetCategory": "diagnostics",
     "targetType": "lab_test",
     "mappingNotes": "User-confirmed mapping for all 1,632 historical transactions: map legacy service 1430 to the blood-antigen catalogue service LAB-INVE621D, not the separate stool-antigen service LAB-INVE62D. The active blood test uses the h_pylori_antigen result field with Positive/Negative options. Legacy qualitative options positive/positeve/positve correspond to Positive; non- reactive (neg) corresponds to Negative. This interpretation equivalence applies to this H. pylori assay only. Preserve original archived result values; this service mapping does not rewrite historical archive rows or result payloads."
+  },
+  {
+    "sourceServiceId": 614,
+    "sourceCode": "HINVES09",
+    "sourceDescription": "HEPATITIS B SCREENING",
+    "targetCode": "INVE63D",
+    "targetName": "Hepatitis B Surface Antigen",
+    "targetCategory": "diagnostics",
+    "targetType": "lab_test",
+    "mappingNotes": "User-confirmed: Hepatitis B Screening is mapped to Hepatitis B Surface Antigen (HBsAg). The legacy result template is mislabelled 'URIC ACID' but all 219 historical results are 'reactive' / 'non-reactive' (serology), so no uric acid template is used. Result conversion rule for import: 'non-reactive' -> 'Negative', 'reactive' -> 'Positive' on the target select field; the original legacy text is always preserved alongside the structured value."
   }
 ]
