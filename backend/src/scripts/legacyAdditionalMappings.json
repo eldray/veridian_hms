@@ -345,5 +345,12 @@
   "sourceDescription": "RBC",
   "targetCode": "INVE60D",
   "mappingNotes": "Owner-confirmed 2026-12-15: same decision as legacy MCV (607) and MCH (608): staff used this legacy field to enter haemoglobin results, so it maps to INVE60D Haemoglobin Estimation (HB). Preserve the legacy service identity and original values exactly; no standalone MCHC/RBC test is created."
+ },
+ {
+  "sourceServiceId": 678,
+  "sourceCode": "HINVES73",
+  "sourceDescription": "VIRAL LOAD",
+  "targetCode": "LOCAL-HIV-VIRAL-LOAD",
+  "mappingNotes": "Owner-confirmed 2026-12-15: the archived template has one untyped VIRAL LOAD component and no result values, so the virus cannot be determined; mapped to HIV viral load (1 transaction). Hepatitis B and C viral load tests also exist in the catalogue."
  }
 ]
