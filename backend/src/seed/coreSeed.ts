@@ -117,7 +117,8 @@ const addSchemaDefaults = (data: any, type: string) => {
         ...baseDefaults,
         name: data.name || 'Unknown Lab Test',
         investigationCode: data.investigationCode,
-        loincCode: data.loincCode || null,
+        // International (LOINC) code only for facility tests that have no NHIS INVE code; omitted otherwise
+        ...(data.loincCode ? { loincCode: data.loincCode } : {}),
         category: mappedCategory,
         subCategory: data.subCategory || null,
         description: data.description || '',
