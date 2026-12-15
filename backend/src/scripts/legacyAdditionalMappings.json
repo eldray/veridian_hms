@@ -352,5 +352,12 @@
   "sourceDescription": "VIRAL LOAD",
   "targetCode": "LOCAL-HIV-VIRAL-LOAD",
   "mappingNotes": "Owner-confirmed 2026-12-15: the archived template has one untyped VIRAL LOAD component and no result values, so the virus cannot be determined; mapped to HIV viral load (1 transaction). Hepatitis B and C viral load tests also exist in the catalogue."
+ },
+ {
+  "sourceServiceId": 924,
+  "sourceCode": "HSURGHYD",
+  "sourceDescription": "SARS-COV2-PCR",
+  "targetCode": "ASUR22A",
+  "mappingNotes": "Owner-confirmed 2026-12-15: the service code (HSURGHYD) and archived result template (HYDROCELECTOMY (NHIS)) show this is a hydrocelectomy line whose description was mislabelled 'SARS-COV2-PCR'. Mapped to Surgery on scrotum & tunica vaginalis (ASUR22A). Real SARS-CoV-2 PCR tests use INVE55M COVID-19 PCR."
  }
 ]

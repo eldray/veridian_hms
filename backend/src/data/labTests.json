@@ -1332,7 +1332,8 @@
         ]
       }
     ],
-    "isNHISCovered": false
+    "isNHISCovered": false,
+    "loincCode": "94558-4"
   },
   {
     "name": "COVID-19 PCR",
@@ -1362,7 +1363,8 @@
         "unit": "cycles"
       }
     ],
-    "isNHISCovered": false
+    "isNHISCovered": false,
+    "loincCode": "94500-6"
   },
   {
     "name": "Creatine Kinase (CK)",
