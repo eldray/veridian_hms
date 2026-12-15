@@ -4542,5 +4542,37 @@
   "targetCode": "OBGY38A",
   "mappingNotes": "Top-up line mapped to the test/procedure it tops up.  Billing top-up only; historical charges preserved, not a separate clinical item.",
   "replaceExisting": false
+ },
+ {
+  "sourceServiceId": 1715,
+  "sourceCode": "TPINVE30E",
+  "sourceDescription": "TOP-UP ULTRASOUND",
+  "targetCode": "scan81u",
+  "mappingNotes": "Top-up line mapped to the test/procedure it tops up.  General ultrasound top-up. Billing top-up only; historical charges preserved, not a separate clinical item.",
+  "replaceExisting": false
+ },
+ {
+  "sourceServiceId": 1719,
+  "sourceCode": "TPINVE33D",
+  "sourceDescription": "TOP-UP CT SCAN1 REGION+2 IV CONSTRAST",
+  "targetCode": "scan51c",
+  "mappingNotes": "Top-up line mapped to the test/procedure it tops up.  Mapped by the legacy code INVE33D (NHIS CT 1 region + 1 IV contrast); the legacy name says +2 contrast, which is scan34c / INVE32D. Billing top-up only; historical charges preserved, not a separate clinical item.",
+  "replaceExisting": false
+ },
+ {
+  "sourceServiceId": 2246,
+  "sourceCode": "TPINVE39D",
+  "sourceDescription": "TOP-UP DOPPLER SCAN",
+  "targetCode": "scan82u",
+  "mappingNotes": "Top-up line mapped to the test/procedure it tops up.  General Doppler scan top-up. Billing top-up only; historical charges preserved, not a separate clinical item.",
+  "replaceExisting": false
+ },
+ {
+  "sourceServiceId": 2280,
+  "sourceCode": "TPINVE89D",
+  "sourceDescription": "TOP-UP X-RAY ONE REGION",
+  "targetCode": "scan83x",
+  "mappingNotes": "Top-up line mapped to the test/procedure it tops up.  General X-ray, one region top-up. Billing top-up only; historical charges preserved, not a separate clinical item.",
+  "replaceExisting": false
  }
 ]

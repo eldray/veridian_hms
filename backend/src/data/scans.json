@@ -4411,5 +4411,119 @@
         "label": "Impression"
       }
     ]
+  },
+  {
+    "name": "Ultrasound (General, One Region)",
+    "scanCode": "scan81u",
+    "investigationCode": "INVE30E",
+    "description": "General NHIS ultrasound (one region), used when the region is not itemised; also the target for legacy ultrasound top-up lines.",
+    "category": "ultrasound",
+    "bodyPart": "general",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "As advised for the region scanned",
+    "duration": 30,
+    "contrastRequired": false,
+    "scanType": "plain",
+    "tariffGhC": 38.57,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "findings",
+        "fieldType": "textarea",
+        "label": "Findings"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Doppler Scan (General)",
+    "scanCode": "scan82u",
+    "investigationCode": "INVE39D",
+    "description": "General NHIS Doppler scan, used when the vessel is not itemised; also the target for legacy Doppler top-up lines.",
+    "category": "ultrasound",
+    "bodyPart": "general",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "As advised for the vessel scanned",
+    "duration": 40,
+    "contrastRequired": false,
+    "scanType": "doppler",
+    "tariffGhC": 37.93,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "findings",
+        "fieldType": "textarea",
+        "label": "Findings"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "X-ray, One Region",
+    "scanCode": "scan83x",
+    "investigationCode": "INVE89D",
+    "description": "General NHIS X-ray, one region, used when the region is not itemised; also the target for legacy X-ray top-up lines.",
+    "category": "xray",
+    "bodyPart": "general",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Remove metal objects and jewelry",
+    "duration": 10,
+    "contrastRequired": false,
+    "scanType": "plain",
+    "tariffGhC": 34.8,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "findings",
+        "fieldType": "textarea",
+        "label": "Findings"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
   }
 ]
