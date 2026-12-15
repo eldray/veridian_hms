@@ -6450,5 +6450,121 @@
         "label": "Comments"
       }
     ]
+  },
+  {
+    "name": "Chlamydia Test",
+    "investigationCode": "LOCAL-CHLAMYDIA",
+    "category": "microbiology",
+    "subCategory": "sexually-transmitted",
+    "description": "Facility-defined Chlamydia trachomatis test reserved for mapping legacy HospitalBooks service HINVES71.",
+    "specimenType": "swab",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "chlamydia",
+        "fieldType": "select",
+        "label": "Chlamydia trachomatis",
+        "referenceRange": "Negative",
+        "options": [
+          "Negative",
+          "Positive",
+          "Invalid"
+        ]
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
+  },
+  {
+    "name": "Mean Corpuscular Haemoglobin Concentration (MCHC)",
+    "investigationCode": "LOCAL-MCHC",
+    "category": "haematology",
+    "subCategory": "red-cell-indices",
+    "description": "Facility-defined standalone MCHC reserved for mapping legacy HospitalBooks service HINVES04 (also reported within the full blood count).",
+    "specimenType": "blood",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "mchc",
+        "fieldType": "number",
+        "label": "MCHC",
+        "unit": "g/dL",
+        "referenceRange": "32 - 36"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
+  },
+  {
+    "name": "Blood Genotype",
+    "investigationCode": "LOCAL-BLOOD-GENOTYPE",
+    "category": "haematology",
+    "subCategory": "haemoglobinopathy",
+    "description": "Facility-defined haemoglobin genotype test reserved for mapping legacy HospitalBooks service GENO.",
+    "specimenType": "blood",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "genotype",
+        "fieldType": "select",
+        "label": "Haemoglobin Genotype",
+        "options": [
+          "AA",
+          "AS",
+          "SS",
+          "AC",
+          "SC",
+          "CC",
+          "AF",
+          "Other"
+        ]
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
+  },
+  {
+    "name": "Urethral Discharge for GNID",
+    "investigationCode": "LOCAL-URETHRAL-DISCHARGE-GNID",
+    "category": "microbiology",
+    "subCategory": "bacteriology",
+    "description": "Facility-defined urethral discharge microscopy for Gram-negative intracellular diplococci, reserved for mapping legacy HospitalBooks service HINVES69.",
+    "specimenType": "swab",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "gnid",
+        "fieldType": "select",
+        "label": "Gram-negative intracellular diplococci (GNID)",
+        "referenceRange": "Not seen",
+        "options": [
+          "Not seen",
+          "Seen"
+        ]
+      },
+      {
+        "fieldName": "pus_cells",
+        "fieldType": "text",
+        "label": "Pus Cells"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
   }
 ]
