@@ -203,10 +203,10 @@
     "sourceDescription": "URINE SUGAR",
     "targetServiceCatalogId": "cmxchp85r07k5u87k5x2wa1jq",
     "targetCode": "INVE116",
-    "targetName": "Urine Sugar",
+    "targetName": "Urine Protein and Sugar (Dipstick)",
     "targetCategory": "diagnostics",
     "targetType": "lab_test",
-    "mappingNotes": "Evidence-reviewed: 1 historical transaction; exact legacy code and matching urine sugar result template. This is distinct from routine urinalysis."
+    "mappingNotes": "Evidence-reviewed: 1 historical transaction; exact legacy code and matching urine sugar result template. This is distinct from routine urinalysis. Target renamed to Urine Protein and Sugar (Dipstick); the Urine Glucose field is unchanged."
   },
   {
     "sourceServiceId": 1355,

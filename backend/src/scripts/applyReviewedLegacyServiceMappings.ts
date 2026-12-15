@@ -19,6 +19,9 @@ type Decision = {
   mappingNotes: string;
 };
 
+// Procedure/scan catalogue codes lost their PROC-/SCAN- prefix in the catalogue seed; decisions may use either form.
+const normalizeCode = (code: string) => String(code || '').replace(/^(PROC|SCAN)-/i, '').toUpperCase();
+
 async function main() {
   const raw = await readFile(resolve(process.cwd(), 'src/scripts/legacyServiceMappingDecisions.json'), 'utf8');
   const decisions = JSON.parse(raw) as Decision[];
@@ -33,15 +36,18 @@ async function main() {
           where: { id: decision.targetServiceCatalogId },
           select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
         })
-      : await prisma.serviceCatalog.findUnique({
-          where: { code: decision.targetCode },
+      : await prisma.serviceCatalog.findFirst({
+          where: { code: { in: [decision.targetCode, normalizeCode(decision.targetCode)] } },
           select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
         });
 
-    if (!target || target.isActive !== true || target.code !== decision.targetCode ||
+    if (!target || target.isActive !== true || normalizeCode(target.code) !== normalizeCode(decision.targetCode) ||
         target.name !== decision.targetName || target.serviceCategory !== decision.targetCategory ||
         target.serviceType !== decision.targetType) {
-      throw new Error(`Target validation failed for legacy service ${decision.sourceServiceId}; no changes applied.`);
+      throw new Error(`Target validation failed for legacy service ${decision.sourceServiceId} (${decision.sourceCode}); ` +
+        `expected ${decision.targetCode} "${decision.targetName}" ${decision.targetCategory}/${decision.targetType} but found ` +
+        (target ? `${target.code} "${target.name}" ${target.serviceCategory}/${target.serviceType} active=${target.isActive}` : 'nothing') +
+        '; no changes applied.');
     }
 
     const existing = await prisma.legacyServiceMapping.findUnique({
