@@ -183,5 +183,13 @@
   "sourceDescription": "ULTRASOUND OBSTETRIC 2",
   "targetCode": "scan04u",
   "mappingNotes": "Owner-confirmed 2026-12-14. Obstetric ultrasound."
+ },
+ {
+  "sourceServiceId": 742,
+  "sourceCode": "INVES34E",
+  "sourceDescription": "URINE SUGAR/E",
+  "targetCode": "INVE116",
+  "mappingNotes": "Owner-confirmed 2026-12-15: URINE SUGAR/E maps to INVE116 Urine Protein and Sugar (Dipstick). Review note: the archived template also records appearance, colour, pH, specific gravity, blood, ketones, nitrite, leucocytes, bilirubin, urobilinogen and urine microscopy; the legacy results are preserved exactly as archived in the legacy archive, and those extra fields are not present on the dipstick template. Previously mapped to INVE99D Urinalysis (Routine).",
+  "replaceExisting": true
  }
 ]
