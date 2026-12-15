@@ -338,5 +338,12 @@
   "sourceDescription": "URETHRAL DISCHARGE FOR GNID",
   "targetCode": "LOCAL-URETHRAL-DISCHARGE-GNID",
   "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. New GNID test."
+ },
+ {
+  "sourceServiceId": 610,
+  "sourceCode": "HINVES05",
+  "sourceDescription": "RBC",
+  "targetCode": "LOCAL-RBC-COUNT",
+  "mappingNotes": "Owner-confirmed 2026-12-15: new standalone RBC count test (LOINC 789-8)."
  }
 ]

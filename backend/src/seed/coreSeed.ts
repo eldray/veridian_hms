@@ -117,6 +117,7 @@ const addSchemaDefaults = (data: any, type: string) => {
         ...baseDefaults,
         name: data.name || 'Unknown Lab Test',
         investigationCode: data.investigationCode,
+        loincCode: data.loincCode || null,
         category: mappedCategory,
         subCategory: data.subCategory || null,
         description: data.description || '',
