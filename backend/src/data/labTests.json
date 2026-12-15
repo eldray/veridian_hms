@@ -6482,33 +6482,6 @@
     ]
   },
   {
-    "name": "Mean Corpuscular Haemoglobin Concentration (MCHC)",
-    "investigationCode": "LOCAL-MCHC",
-    "category": "haematology",
-    "subCategory": "red-cell-indices",
-    "description": "Facility-defined standalone MCHC reserved for mapping legacy HospitalBooks service HINVES04 (also reported within the full blood count).",
-    "specimenType": "blood",
-    "isActive": true,
-    "isNHISCovered": false,
-    "resultTemplate": [
-      {
-        "fieldName": "mchc",
-        "fieldType": "number",
-        "label": "MCHC",
-        "unit": "g/dL",
-        "referenceRange": "32–36",
-        "lowThreshold": 32,
-        "highThreshold": 36
-      },
-      {
-        "fieldName": "comments",
-        "fieldType": "textarea",
-        "label": "Comments"
-      }
-    ],
-    "loincCode": "786-4"
-  },
-  {
     "name": "Blood Genotype",
     "investigationCode": "LOCAL-BLOOD-GENOTYPE",
     "category": "haematology",
@@ -6572,32 +6545,5 @@
       }
     ],
     "loincCode": "6474-1"
-  },
-  {
-    "name": "Red Blood Cell Count (RBC)",
-    "investigationCode": "LOCAL-RBC-COUNT",
-    "loincCode": "789-8",
-    "category": "haematology",
-    "subCategory": "red-cell-indices",
-    "description": "Facility-defined standalone red blood cell count reserved for mapping legacy HospitalBooks service HINVES05 (also reported within the full blood count).",
-    "specimenType": "blood",
-    "isActive": true,
-    "isNHISCovered": false,
-    "resultTemplate": [
-      {
-        "fieldName": "rbc",
-        "fieldType": "number",
-        "label": "Red Blood Cell Count",
-        "unit": "x 10^12/L",
-        "referenceRange": "4.5–5.9",
-        "lowThreshold": 4.5,
-        "highThreshold": 5.9
-      },
-      {
-        "fieldName": "comments",
-        "fieldType": "textarea",
-        "label": "Comments"
-      }
-    ]
   }
 ]

@@ -322,8 +322,8 @@
   "sourceServiceId": 609,
   "sourceCode": "HINVES04",
   "sourceDescription": "MCHC",
-  "targetCode": "LOCAL-MCHC",
-  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. New standalone MCHC test."
+  "targetCode": "INVE60D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: same decision as legacy MCV (607) and MCH (608): staff used this legacy field to enter haemoglobin results, so it maps to INVE60D Haemoglobin Estimation (HB). Preserve the legacy service identity and original values exactly; no standalone MCHC/RBC test is created."
  },
  {
   "sourceServiceId": 5760,
@@ -343,7 +343,7 @@
   "sourceServiceId": 610,
   "sourceCode": "HINVES05",
   "sourceDescription": "RBC",
-  "targetCode": "LOCAL-RBC-COUNT",
-  "mappingNotes": "Owner-confirmed 2026-12-15: new standalone RBC count test (LOINC 789-8)."
+  "targetCode": "INVE60D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: same decision as legacy MCV (607) and MCH (608): staff used this legacy field to enter haemoglobin results, so it maps to INVE60D Haemoglobin Estimation (HB). Preserve the legacy service identity and original values exactly; no standalone MCHC/RBC test is created."
  }
 ]
