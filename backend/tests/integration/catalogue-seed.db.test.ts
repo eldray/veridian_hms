@@ -122,7 +122,16 @@ describeDb('clinical and NHIS catalogue seeding against PostgreSQL', () => {
       ? row.nhisServiceCode === null
       : expectedLabCodes.has(String(row.nhisServiceCode)))).toBe(true);
     expect(scanCodes.every((row) => validInvestigationCode(row.nhisServiceCode) && expectedScanCodes.has(String(row.nhisServiceCode)))).toBe(true);
-    expect(procedureCodes.every((row) => expectedProcedureCodes.has(String(row.nhisServiceCode)))).toBe(true);
+    // Three facility-defined procedures are deliberately billed under official NHIS investigation codes
+    // (see procedureNhisInvestigationCodes in coreSeed.ts); every other procedure keeps its own code.
+    const procedureInvestigationCodes: Record<string, string> = {
+      'LOCAL-FLUOROSCOPY-GUIDED-BIOPSY': 'INVE88D',
+      'LOCAL-BREAST-TISSUE-BIOPSY': 'INVE140',
+      'LOCAL-US-GUIDED-I&D': 'INVE32E',
+    };
+    expect(procedureCodes.every((row) => procedureInvestigationCodes[row.code]
+      ? row.nhisServiceCode === procedureInvestigationCodes[row.code]
+      : expectedProcedureCodes.has(String(row.nhisServiceCode)))).toBe(true);
 
     // Facility-facing catalogue codes are the short template codes. NHIS
     // investigation/tariff identifiers remain stored separately.
