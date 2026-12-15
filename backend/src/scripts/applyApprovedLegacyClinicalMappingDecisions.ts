@@ -83,7 +83,7 @@ async function main() {
     const previousNotes = mapping.mappingNotes ?? '';
     const mappingNotes = previousNotes.includes(decision.note)
       ? previousNotes
-      : [previousNotes, note].filter(Boolean).join('\\n\\n');
+      : [previousNotes, note].filter(Boolean).join('\n\n');
 
     return { decision, mapping, target, mappingNotes };
   }));
