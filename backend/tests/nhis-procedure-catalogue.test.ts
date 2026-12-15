@@ -112,6 +112,12 @@ describe('NHIS procedure catalogue coverage', () => {
       'H. pylori Stool Antigen (Additional)': 'LOCAL-HPYLORI-STOOL',
       // Facility-defined tests for legacy HospitalBooks services with no NHIS-listed equivalent.
       'Gonorrhoea Test': 'LOCAL-GONORRHOEA',
+      'Chlamydia Test': 'LOCAL-CHLAMYDIA',
+      'Blood Genotype': 'LOCAL-BLOOD-GENOTYPE',
+      'HIV Viral Load': 'LOCAL-HIV-VIRAL-LOAD',
+      'Hepatitis B Viral Load (HBV DNA)': 'LOCAL-HBV-VIRAL-LOAD',
+      'Hepatitis C Viral Load (HCV RNA)': 'LOCAL-HCV-VIRAL-LOAD',
+      'Urethral Discharge for GNID': 'LOCAL-URETHRAL-DISCHARGE-GNID',
       'Urethral Discharge Culture and Sensitivity': 'LOCAL-URETHRAL-DISCHARGE-CS',
       'Semen Culture and Sensitivity': 'LOCAL-SEMEN-CS',
     };

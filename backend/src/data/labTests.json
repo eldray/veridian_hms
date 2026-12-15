@@ -1332,7 +1332,8 @@
         ]
       }
     ],
-    "isNHISCovered": false
+    "isNHISCovered": false,
+    "loincCode": "94558-4"
   },
   {
     "name": "COVID-19 PCR",
@@ -1362,7 +1363,8 @@
         "unit": "cycles"
       }
     ],
-    "isNHISCovered": false
+    "isNHISCovered": false,
+    "loincCode": "94500-6"
   },
   {
     "name": "Creatine Kinase (CK)",
@@ -6338,11 +6340,21 @@
     "investigationCode": "LOCAL-GONORRHOEA",
     "category": "microbiology",
     "subCategory": "sexually-transmitted",
-    "description": "Facility-defined Neisseria gonorrhoeae test reserved for mapping the legacy HospitalBooks HINVES11 service.",
+    "description": "Facility-defined Neisseria gonorrhoeae test reserved for mapping legacy HospitalBooks service HINVES11. LOINC 43305-2 is the nucleic-acid (PCR) code; other methods: culture 691-6 (genital specimen), antigen immunoassay 6487-3 (genital specimen) / 31906-1 (any specimen).",
     "specimenType": "swab",
     "isActive": true,
     "isNHISCovered": false,
     "resultTemplate": [
+      {
+        "fieldName": "method",
+        "fieldType": "select",
+        "label": "Method",
+        "options": [
+          "Culture",
+          "Antigen / Rapid",
+          "PCR / NAAT"
+        ]
+      },
       {
         "fieldName": "gonorrhoea",
         "fieldType": "select",
@@ -6359,7 +6371,8 @@
         "fieldType": "textarea",
         "label": "Comments"
       }
-    ]
+    ],
+    "loincCode": "43305-2"
   },
   {
     "name": "Urethral Discharge Culture and Sensitivity",
@@ -6404,7 +6417,8 @@
         "fieldType": "textarea",
         "label": "Comments"
       }
-    ]
+    ],
+    "loincCode": "10354-9"
   },
   {
     "name": "Semen Culture and Sensitivity",
@@ -6443,6 +6457,218 @@
         "fieldName": "resistant_antibiotics",
         "fieldType": "textarea",
         "label": "Resistant Antibiotics"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ],
+    "loincCode": "53558-3"
+  },
+  {
+    "name": "Chlamydia Test",
+    "investigationCode": "LOCAL-CHLAMYDIA",
+    "category": "microbiology",
+    "subCategory": "sexually-transmitted",
+    "description": "Facility-defined Chlamydia trachomatis test reserved for mapping legacy HospitalBooks service HINVES71. LOINC 43304-5 is the nucleic-acid (PCR) code; other methods: culture 45095-7 (genital specimen).",
+    "specimenType": "swab",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "method",
+        "fieldType": "select",
+        "label": "Method",
+        "options": [
+          "Culture",
+          "Antigen / Rapid",
+          "PCR / NAAT"
+        ]
+      },
+      {
+        "fieldName": "chlamydia",
+        "fieldType": "select",
+        "label": "Chlamydia trachomatis",
+        "referenceRange": "Negative",
+        "options": [
+          "Negative",
+          "Positive",
+          "Invalid"
+        ]
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ],
+    "loincCode": "43304-5"
+  },
+  {
+    "name": "Blood Genotype",
+    "investigationCode": "LOCAL-BLOOD-GENOTYPE",
+    "category": "hematology",
+    "subCategory": "haemoglobinopathy",
+    "description": "Facility-defined haemoglobin genotype test reserved for mapping legacy HospitalBooks service GENO.",
+    "specimenType": "blood",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "genotype",
+        "fieldType": "text",
+        "label": "Haemoglobin Genotype (e.g. AA, AS, SS, AC, SC)"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
+  },
+  {
+    "name": "Urethral Discharge for GNID",
+    "investigationCode": "LOCAL-URETHRAL-DISCHARGE-GNID",
+    "category": "microbiology",
+    "subCategory": "bacteriology",
+    "description": "Facility-defined urethral discharge microscopy for Gram-negative intracellular diplococci, reserved for mapping legacy HospitalBooks service HINVES69.",
+    "specimenType": "swab",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "gnid",
+        "fieldType": "select",
+        "label": "Gram-negative intracellular diplococci (GNID)",
+        "referenceRange": "Not seen",
+        "options": [
+          "Not seen",
+          "Seen"
+        ]
+      },
+      {
+        "fieldName": "pus_cells",
+        "fieldType": "text",
+        "label": "Pus Cells"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ],
+    "loincCode": "6474-1"
+  },
+  {
+    "name": "HIV Viral Load",
+    "investigationCode": "LOCAL-HIV-VIRAL-LOAD",
+    "loincCode": "20447-9",
+    "category": "molecular",
+    "subCategory": "viral-load",
+    "description": "Facility-defined quantitative HIV-1 RNA viral load. Target for legacy HospitalBooks service HINVES73 (VIRAL LOAD, one transaction; no result evidence of which virus, mapped to HIV).",
+    "specimenType": "blood",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "result",
+        "fieldType": "select",
+        "label": "Result",
+        "options": [
+          "Detected",
+          "Not detected"
+        ]
+      },
+      {
+        "fieldName": "viral_load",
+        "fieldType": "number",
+        "label": "Viral Load",
+        "unit": "copies/mL"
+      },
+      {
+        "fieldName": "log10",
+        "fieldType": "number",
+        "label": "Log10 Viral Load",
+        "unit": "log10"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
+  },
+  {
+    "name": "Hepatitis B Viral Load (HBV DNA)",
+    "investigationCode": "LOCAL-HBV-VIRAL-LOAD",
+    "loincCode": "29615-2",
+    "category": "molecular",
+    "subCategory": "viral-load",
+    "description": "Facility-defined quantitative hepatitis B virus DNA viral load.",
+    "specimenType": "blood",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "result",
+        "fieldType": "select",
+        "label": "Result",
+        "options": [
+          "Detected",
+          "Not detected"
+        ]
+      },
+      {
+        "fieldName": "viral_load",
+        "fieldType": "number",
+        "label": "Viral Load",
+        "unit": "IU/mL"
+      },
+      {
+        "fieldName": "log10",
+        "fieldType": "number",
+        "label": "Log10 Viral Load",
+        "unit": "log10"
+      },
+      {
+        "fieldName": "comments",
+        "fieldType": "textarea",
+        "label": "Comments"
+      }
+    ]
+  },
+  {
+    "name": "Hepatitis C Viral Load (HCV RNA)",
+    "investigationCode": "LOCAL-HCV-VIRAL-LOAD",
+    "loincCode": "11011-4",
+    "category": "molecular",
+    "subCategory": "viral-load",
+    "description": "Facility-defined quantitative hepatitis C virus RNA viral load.",
+    "specimenType": "blood",
+    "isActive": true,
+    "isNHISCovered": false,
+    "resultTemplate": [
+      {
+        "fieldName": "result",
+        "fieldType": "select",
+        "label": "Result",
+        "options": [
+          "Detected",
+          "Not detected"
+        ]
+      },
+      {
+        "fieldName": "viral_load",
+        "fieldType": "number",
+        "label": "Viral Load",
+        "unit": "IU/mL"
+      },
+      {
+        "fieldName": "log10",
+        "fieldType": "number",
+        "label": "Log10 Viral Load",
+        "unit": "log10"
       },
       {
         "fieldName": "comments",
