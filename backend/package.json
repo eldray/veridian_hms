@@ -62,6 +62,7 @@
     "apply:legacy-hiv-screening-mapping": "tsx src/scripts/applyLegacyHivScreeningMapping.ts",
     "apply:legacy-hpylori-stool-mapping": "tsx src/scripts/applyLegacyHpyloriStoolMapping.ts",
     "apply:legacy-confirmed-lab-mappings": "tsx src/scripts/applyLegacyConfirmedLabMappings.ts",
+    "apply:approved-legacy-clinical-decisions": "tsx src/scripts/applyApprovedLegacyClinicalMappingDecisions.ts",
     "audit:legacy-lab-decision-evidence": "tsx src/scripts/auditLegacyLabDecisionEvidence.ts"
   },
   "keywords": [
