@@ -83,7 +83,8 @@ describe('NHIS procedure catalogue coverage', () => {
       const scan = scans.find((item) => item.name === name);
       expect(scan?.investigationCode, name).toBe(code);
     }
-    expect(scans).toHaveLength(79);
+    // 79 itemised scans + 3 general NHIS scans (ultrasound, Doppler, X-ray one region) used for legacy top-up lines.
+    expect(scans).toHaveLength(82);
   });
 
   it('keeps NHIS investigation identifiers separate from procedure G-DRG codes', () => {
