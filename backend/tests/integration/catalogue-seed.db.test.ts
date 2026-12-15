@@ -116,9 +116,22 @@ describeDb('clinical and NHIS catalogue seeding against PostgreSQL', () => {
     expect(procedureCodes.every((row) => String(row.code || '').trim() === row.code)).toBe(true);
     expect(new Set(normalizedCodes(scanCodes)).size).toBe(scanCodes.length);
     expect(new Set(normalizedCodes(procedureCodes)).size).toBe(procedureCodes.length);
-    expect(labCodes.every((row) => expectedLabCodes.has(String(row.nhisServiceCode)))).toBe(true);
+    // Facility-defined (non-NHIS) tests such as LOCAL-* keep no NHIS code; every other lab carries its own.
+    const labsWithoutNhisCode = new Set(labTests.filter((item) => item.isNHISCovered === false).map((item) => item.investigationCode));
+    expect(labCodes.every((row) => labsWithoutNhisCode.has(row.code)
+      ? row.nhisServiceCode === null
+      : expectedLabCodes.has(String(row.nhisServiceCode)))).toBe(true);
     expect(scanCodes.every((row) => validInvestigationCode(row.nhisServiceCode) && expectedScanCodes.has(String(row.nhisServiceCode)))).toBe(true);
-    expect(procedureCodes.every((row) => expectedProcedureCodes.has(String(row.nhisServiceCode)))).toBe(true);
+    // Three facility-defined procedures are deliberately billed under official NHIS investigation codes
+    // (see procedureNhisInvestigationCodes in coreSeed.ts); every other procedure keeps its own code.
+    const procedureInvestigationCodes: Record<string, string> = {
+      'LOCAL-FLUOROSCOPY-GUIDED-BIOPSY': 'INVE88D',
+      'LOCAL-BREAST-TISSUE-BIOPSY': 'INVE140',
+      'LOCAL-US-GUIDED-I&D': 'INVE32E',
+    };
+    expect(procedureCodes.every((row) => procedureInvestigationCodes[row.code]
+      ? row.nhisServiceCode === procedureInvestigationCodes[row.code]
+      : expectedProcedureCodes.has(String(row.nhisServiceCode)))).toBe(true);
 
     // Facility-facing catalogue codes are the short template codes. NHIS
     // investigation/tariff identifiers remain stored separately.
