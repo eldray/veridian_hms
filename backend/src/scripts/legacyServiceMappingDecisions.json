@@ -644,6 +644,6 @@
     "targetName": "Hepatitis B Surface Antigen",
     "targetCategory": "diagnostics",
     "targetType": "lab_test",
-    "mappingNotes": "User-confirmed: Hepatitis B Screening is mapped to Hepatitis B Surface Antigen (HBsAg). The legacy result template is mislabelled 'URIC ACID' but all 219 historical results are 'reactive' / 'non-reactive' (serology), so no uric acid template is used. Result conversion rule for import: 'non-reactive' -> 'Negative', 'reactive' -> 'Positive' on the target select field; the original legacy text is always preserved alongside the structured value."
+    "mappingNotes": "User-confirmed: Hepatitis B Screening is mapped to Hepatitis B Surface Antigen (HBsAg). The legacy result template is mislabelled 'URIC ACID' but all 219 historical results are 'reactive' / 'non-reactive' (serology), so no uric acid template is used. Preserve the historical result values exactly as archived (same rule as legacy HIV screening): do not convert reactive/non-reactive to Positive/Negative, infer confirmatory status, or create diagnoses from these results."
   }
 ]
