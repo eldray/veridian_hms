@@ -63,7 +63,8 @@
     "apply:legacy-hpylori-stool-mapping": "tsx src/scripts/applyLegacyHpyloriStoolMapping.ts",
     "apply:legacy-confirmed-lab-mappings": "tsx src/scripts/applyLegacyConfirmedLabMappings.ts",
     "apply:approved-legacy-clinical-decisions": "tsx src/scripts/applyApprovedLegacyClinicalMappingDecisions.ts",
-    "audit:legacy-lab-decision-evidence": "tsx src/scripts/auditLegacyLabDecisionEvidence.ts"
+    "audit:legacy-lab-decision-evidence": "tsx src/scripts/auditLegacyLabDecisionEvidence.ts",
+    "legacy:archive-drift": "tsx src/scripts/profileLegacyArchiveDrift.ts"
   },
   "keywords": [
     "hospital",
