@@ -506,5 +506,19 @@
   "sourceDescription": "TOP-UP AAAA",
   "targetCode": "HEPB-VACCINE",
   "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of Hepatitis B vaccine (INVE156, description \"AAAA\"); mapped to the Hepatitis B Vaccine stock item."
+ },
+ {
+  "sourceServiceId": 1474,
+  "sourceCode": "DRGTPUP",
+  "sourceDescription": "MEDICATION TOP-UPS",
+  "targetCode": "MISC-LEGACY-MEDICATION-TOPUP",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Generic historical medication top-up billing line; no specific drug identified, so mapped to a non-clinical billing service to keep history together."
+ },
+ {
+  "sourceServiceId": 5703,
+  "sourceCode": "BILTP",
+  "sourceDescription": "BILLS TOP-UP",
+  "targetCode": "MISC-LEGACY-BILLS-TOPUP",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Generic historical bills top-up/adjustment; not a clinical service, mapped to a non-clinical billing service."
  }
 ]
