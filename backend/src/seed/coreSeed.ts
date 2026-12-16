@@ -1244,6 +1244,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
       { code: 'ROTA', name: 'Rotavirus Vaccine', stockCode: 'ROTA-VACCINE', diseaseTargets: ['Rotavirus gastroenteritis'] },
       { code: 'MR', name: 'Measles-Rubella Vaccine (MR)', stockCode: 'MR-VACCINE', diseaseTargets: ['Measles', 'Rubella'] },
       { code: 'YF', name: 'Yellow Fever Vaccine', stockCode: 'YF-VACCINE', diseaseTargets: ['Yellow fever'] },
+      { code: 'HEPB', name: 'Hepatitis B Vaccine', stockCode: 'HEPB-VACCINE', diseaseTargets: ['Hepatitis B'] },
     ];
     for (const item of standardVaccines) {
       const stockItem = stockItemMap.get(item.stockCode);

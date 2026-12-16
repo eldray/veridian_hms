@@ -443,5 +443,68 @@
   "sourceDescription": "ULTRASOUND",
   "targetCode": "scan04u",
   "mappingNotes": "Owner-confirmed 2026-12-16. Generic ultrasound line mapped to Obstetric Ultrasound."
+ },
+ {
+  "sourceServiceId": 635,
+  "sourceCode": "HINVES30",
+  "sourceDescription": "CSF C/S",
+  "targetCode": "INVE26D",
+  "mappingNotes": "Owner-confirmed 2026-12-16. CSF culture and sensitivity mapped to the existing Cerebrospinal Fluid for C/S test."
+ },
+ {
+  "sourceServiceId": 716,
+  "sourceCode": "INVE26D",
+  "sourceDescription": "CEREBROSPINAL FLUID FOR C/S",
+  "targetCode": "INVE26D",
+  "mappingNotes": "Owner-confirmed 2026-12-16. CSF culture and sensitivity mapped to the existing Cerebrospinal Fluid for C/S test."
+ },
+ {
+  "sourceServiceId": 1629,
+  "sourceCode": "TPHINVES30",
+  "sourceDescription": "TOP-UP CSF C/S",
+  "targetCode": "INVE26D",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of CSF C/S; mapped to the same test."
+ },
+ {
+  "sourceServiceId": 1710,
+  "sourceCode": "TPINVE26D",
+  "sourceDescription": "TOP-UP CEREBROSPINAL FLUID FOR C/S",
+  "targetCode": "INVE26D",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of CSF C/S; mapped to the same test."
+ },
+ {
+  "sourceServiceId": 2052,
+  "sourceCode": "TPSUR12C",
+  "sourceDescription": "APPENDICECTOMY",
+  "targetCode": "PSUR12C",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of laparotomy with appendicectomy; legacy component states <12 yrs, so mapped to Laparotomy with Appendicectomy (Paediatric)."
+ },
+ {
+  "sourceServiceId": 1908,
+  "sourceCode": "TPOBGY16A",
+  "sourceDescription": "IMPLANT INSERION/REMOVAL",
+  "targetCode": "ZOOM11A",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up billed as implant insertion/removal; legacy component text says vaginal pessary insertion but the description names implant, so mapped to Implant Insertion."
+ },
+ {
+  "sourceServiceId": 1389,
+  "sourceCode": "INVE156",
+  "sourceDescription": "HEPATITIS B VACCINE",
+  "targetCode": "HEPB-VACCINE",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Hepatitis B vaccine; legacy template was mislabelled Hematocrit. Mapped to the Hepatitis B Vaccine stock item (now in the immunization catalogue)."
+ },
+ {
+  "sourceServiceId": 5195,
+  "sourceCode": "TPDRG3225",
+  "sourceDescription": "HEPATITIS B VACCINES",
+  "targetCode": "HEPB-VACCINE",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of Hepatitis B vaccine; mapped to the Hepatitis B Vaccine stock item."
+ },
+ {
+  "sourceServiceId": 2219,
+  "sourceCode": "TPINVE156",
+  "sourceDescription": "TOP-UP AAAA",
+  "targetCode": "HEPB-VACCINE",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of Hepatitis B vaccine (INVE156, description \"AAAA\"); mapped to the Hepatitis B Vaccine stock item."
  }
 ]
