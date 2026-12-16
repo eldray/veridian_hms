@@ -1244,6 +1244,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
       { code: 'ROTA', name: 'Rotavirus Vaccine', stockCode: 'ROTA-VACCINE', diseaseTargets: ['Rotavirus gastroenteritis'] },
       { code: 'MR', name: 'Measles-Rubella Vaccine (MR)', stockCode: 'MR-VACCINE', diseaseTargets: ['Measles', 'Rubella'] },
       { code: 'YF', name: 'Yellow Fever Vaccine', stockCode: 'YF-VACCINE', diseaseTargets: ['Yellow fever'] },
+      { code: 'HEPB', name: 'Hepatitis B Vaccine', stockCode: 'HEPB-VACCINE', diseaseTargets: ['Hepatitis B'] },
     ];
     for (const item of standardVaccines) {
       const stockItem = stockItemMap.get(item.stockCode);
@@ -1812,6 +1813,8 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
       { code: 'MISC-CONSUMABLES-DAY', name: 'Consumables - Per Day', serviceCategory: ServiceCategory.ipd, unit: 'Day' },
       { code: 'MISC-THEATRE-FEE', name: 'Theatre Fee', serviceCategory: ServiceCategory.ipd, unit: 'Each' },
       { code: 'MISC-DOCTOR-REVIEW-DAILY', name: 'Daily Doctor Review', serviceCategory: ServiceCategory.ipd, unit: 'Day' },
+      { code: 'MISC-LEGACY-MEDICATION-TOPUP', name: 'Legacy Medication Top-up', serviceCategory: ServiceCategory.pharmacy, unit: 'Each' },
+      { code: 'MISC-LEGACY-BILLS-TOPUP', name: 'Legacy Bills Top-up', serviceCategory: ServiceCategory.other, unit: 'Each' },
     ];
     for (const svc of facilityBillingServices) {
       try {
