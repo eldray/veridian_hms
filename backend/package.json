@@ -64,7 +64,8 @@
     "apply:legacy-confirmed-lab-mappings": "tsx src/scripts/applyLegacyConfirmedLabMappings.ts",
     "apply:approved-legacy-clinical-decisions": "tsx src/scripts/applyApprovedLegacyClinicalMappingDecisions.ts",
     "audit:legacy-lab-decision-evidence": "tsx src/scripts/auditLegacyLabDecisionEvidence.ts",
-    "legacy:archive-drift": "tsx src/scripts/profileLegacyArchiveDrift.ts"
+    "legacy:archive-drift": "tsx src/scripts/profileLegacyArchiveDrift.ts",
+    "legacy:archive-key-reconcile": "tsx src/scripts/reconcileLegacyArchiveKeys.ts"
   },
   "keywords": [
     "hospital",
