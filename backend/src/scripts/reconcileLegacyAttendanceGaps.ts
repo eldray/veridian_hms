@@ -80,7 +80,6 @@ async function main() {
     const cards = missing.get('AttendanceCards')!;
     const allThree = [...att].filter(k => visits.has(k) && cards.has(k)).length;
     const attendanceUnion = new Set([...att, ...visits, ...cards]).size;
-    const attendanceIntersection = [...att].filter(k => visits.has(k) && cards.has(k)).filter(k => att.has(k)).length;
 
     const fkMeta = await pool.request().query<{ columnName: string; referencedColumn: string }>(`
       SELECT pc.name AS columnName, rc.name AS referencedColumn
@@ -107,7 +106,6 @@ async function main() {
     let diagnosisMissingWithNullLink: number | null = null;
     let diagnosisLinkColumnConfirmedByFk = fkMeta.recordset.length > 0;
     if (diagnosisLinkColumn) {
-      const diagnosisTable = TABLES.find(t => t.table === 'Attendance_Diagnosis')!;
       const state = await prisma.legacyArchiveTable.findUnique({
         where: { runId_sourceSchema_sourceTable: { runId: run.id, sourceSchema: 'dbo', sourceTable: 'Attendance_Diagnosis' } },
         select: { id: true },
