@@ -130,6 +130,22 @@ async function main() {
     };
   });
   const mappedCount = mappingRows.filter(row => row.mappingStatus === 'mapped').length;
+  const reviewMappings = mappingRows.filter(row => row.mappingStatus === 'review');
+  const registeredServiceIds = new Set(mappings.map(mapping => mapping.sourceServiceId));
+  const sourceServicesWithoutMapping = [...snapshot.services.entries()]
+    .filter(([serviceId]) => !registeredServiceIds.has(serviceId))
+    .sort(([a], [b]) => a - b)
+    .map(([sourceServiceId, service]) => {
+      const templateItems = snapshot.templates.get(sourceServiceId) ?? [];
+      return {
+        sourceServiceId,
+        sourceCode: service.code,
+        sourceDescription: service.description,
+        archivedTemplateCount: templateItems.length,
+        archivedTemplateIds: templateItems.map(item => item.id),
+        status: 'no_saved_mapping_record',
+      };
+    });
   const report = {
     generatedAt: new Date().toISOString(),
     source: { sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceSchema: SOURCE_SCHEMA },
@@ -138,13 +154,17 @@ async function main() {
     summary: {
       savedMappingCount: mappings.length,
       mappedCount,
-      validMappings: mappingRows.filter(row => row.status === 'valid').length,
-      mappingsNeedingReview: mappingRows.filter(row => row.status === 'needs_review').length,
+      reviewMappings: reviewMappings.length,
+      mappingsNeedingReview: reviewMappings.length,
+      validRegistryRows: mappingRows.filter(row => row.status === 'valid').length,
+      technicalValidationIssues: issues.length,
       issues: issues.length,
+      sourceServicesWithoutMappingRecord: sourceServicesWithoutMapping.length,
       templateChanges: mappingRows.filter(row => row.templateChange).length,
     },
     issues,
     mappings: mappingRows,
+    sourceServicesWithoutMapping,
     safety: 'Read-only validation. Does not alter archive rows, mapping decisions, catalogue entries, historical results or operational HMS records.',
   };
   const outputPath = resolve(process.cwd(), arg('output') ?? `tmp/legacy-mapping-validation-${runKey}.json`);
@@ -156,7 +176,7 @@ async function main() {
     console.error('Mapping validation found issues. Review the report before using this snapshot for historical service/result conversion.');
     process.exitCode = 2;
   } else {
-    console.log('All saved mappings resolve to source services and active Veridian catalogue targets.');
+    console.log(`All ${mappings.length} saved mapping records pass technical validation; ${reviewMappings.length} remain marked for review; ${sourceServicesWithoutMapping.length} source services have no saved mapping record.`);
   }
 }
 
