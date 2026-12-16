@@ -359,5 +359,47 @@
   "sourceDescription": "SARS-COV2-PCR",
   "targetCode": "ASUR22A",
   "mappingNotes": "Owner-confirmed 2026-12-15: the service code (HSURGHYD) and archived result template (HYDROCELECTOMY (NHIS)) show this is a hydrocelectomy line whose description was mislabelled 'SARS-COV2-PCR'. Mapped to Surgery on scrotum & tunica vaginalis (ASUR22A). Real SARS-CoV-2 PCR tests use INVE55M COVID-19 PCR."
+ },
+ {
+  "sourceServiceId": 5663,
+  "sourceCode": "OAH SCAN",
+  "sourceDescription": "PELVIC SCAN",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 688,
+  "sourceCode": "HUSGPEL1",
+  "sourceDescription": "PELVIC ULTRASOUND SCAN",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 1482,
+  "sourceCode": "HMCP013",
+  "sourceDescription": "ULTRASOUND PELVIC SCAN",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 5782,
+  "sourceCode": "GYNAESCN",
+  "sourceDescription": "PELVIC SCAN -GYNAE",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 900,
+  "sourceCode": "HADMINSN",
+  "sourceDescription": "ADMISSIONS/DETENTION",
+  "targetCode": "ZOOM02A",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Admissions/detention billing line mapped to the admission service ZOOM02A."
+ },
+ {
+  "sourceServiceId": 921,
+  "sourceCode": "HSPECRVW",
+  "sourceDescription": "SPECIALIST REVIEW",
+  "targetCode": "CONS-SPEC",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Specialist review billing line mapped to Specialist Consultation."
  }
 ]
