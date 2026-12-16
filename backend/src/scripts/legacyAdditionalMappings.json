@@ -359,5 +359,89 @@
   "sourceDescription": "SARS-COV2-PCR",
   "targetCode": "ASUR22A",
   "mappingNotes": "Owner-confirmed 2026-12-15: the service code (HSURGHYD) and archived result template (HYDROCELECTOMY (NHIS)) show this is a hydrocelectomy line whose description was mislabelled 'SARS-COV2-PCR'. Mapped to Surgery on scrotum & tunica vaginalis (ASUR22A). Real SARS-CoV-2 PCR tests use INVE55M COVID-19 PCR."
+ },
+ {
+  "sourceServiceId": 5663,
+  "sourceCode": "OAH SCAN",
+  "sourceDescription": "PELVIC SCAN",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 688,
+  "sourceCode": "HUSGPEL1",
+  "sourceDescription": "PELVIC ULTRASOUND SCAN",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 1482,
+  "sourceCode": "HMCP013",
+  "sourceDescription": "ULTRASOUND PELVIC SCAN",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 5782,
+  "sourceCode": "GYNAESCN",
+  "sourceDescription": "PELVIC SCAN -GYNAE",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 900,
+  "sourceCode": "HADMINSN",
+  "sourceDescription": "ADMISSIONS/DETENTION",
+  "targetCode": "ZOOM02A",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Admissions/detention billing line mapped to the admission service ZOOM02A."
+ },
+ {
+  "sourceServiceId": 921,
+  "sourceCode": "HSPECRVW",
+  "sourceDescription": "SPECIALIST REVIEW",
+  "targetCode": "CONS-SPEC",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Specialist review billing line mapped to Specialist Consultation."
+ },
+ {
+  "sourceServiceId": 684,
+  "sourceCode": "HUSGABD2",
+  "sourceDescription": "ULTRASOUND-ABDOMEN/PELVIC",
+  "targetCode": "scan84u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Abdomen/pelvic ultrasound mapped to Abdominopelvic Ultrasound."
+ },
+ {
+  "sourceServiceId": 5748,
+  "sourceCode": "HMCP015",
+  "sourceDescription": "ABDOMINO-PELVIC SCAN",
+  "targetCode": "scan84u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Abdomino-pelvic scan mapped to Abdominopelvic Ultrasound."
+ },
+ {
+  "sourceServiceId": 686,
+  "sourceCode": "HUSGMPEL",
+  "sourceDescription": "ULTRASOUND-MALE PELVIC",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Male pelvic ultrasound mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 5738,
+  "sourceCode": "FCHRBS002",
+  "sourceDescription": "OBSTETRIC SCAN 1",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Obstetric scan mapped to Obstetric Ultrasound."
+ },
+ {
+  "sourceServiceId": 5739,
+  "sourceCode": "FCHRBS003",
+  "sourceDescription": "OBSTETRIC SCAN 2",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Obstetric scan mapped to Obstetric Ultrasound."
+ },
+ {
+  "sourceServiceId": 721,
+  "sourceCode": "INVE30E",
+  "sourceDescription": "ULTRASOUND",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Generic ultrasound line mapped to Obstetric Ultrasound."
  }
 ]
