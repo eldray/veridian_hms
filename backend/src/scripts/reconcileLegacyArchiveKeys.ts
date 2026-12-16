@@ -218,7 +218,7 @@ async function main() {
       '- Duplicate, null, or malformed keys require separate review.',
       '- Raw identifiers and patient/clinical/payment values are not exported.',
       '- No source, archive, or operational Veridian records are modified.', '',
-    ].join('\\n');
+    ].join('\n');
     await writeFile(mdPath, markdown, 'utf8');
     console.log('KEY RECONCILIATION COMPLETE');
     console.log('JSON report: ' + path.relative(process.cwd(), jsonPath));
