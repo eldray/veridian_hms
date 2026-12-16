@@ -163,7 +163,7 @@ export default function NursingPatientWorkspace() {
   useEffect(() => {
     if (!attendanceId) return;
 
-    void fetchDoses({ attendanceId, limit: 500 }).catch(() => {});
+    void fetchDoses({ attendanceId }).catch(() => {});
     void fetchTasks({ attendanceId }).catch(() => {});
 
     getVitalsByAttendance(attendanceId)

@@ -30,7 +30,7 @@ const CorporateAccounts = lazy(() => import('./pages/CorporateAccounts'));
 const Billing = lazy(() => import('./pages/Billing'));
 const ScansEntry = lazy(() => import('./pages/ScansEntry'));
 const FamilyPlanning = lazy(() => import('./pages/FamilyPlanning'));
-const FamilyPlanningEntryPage = lazy(() => import('./pages/FamilyPlanning').then(module => ({ default: module.FamilyPlanningEntryPage })));
+const FamilyPlanningEntryPage = lazy(() => import('./pages/FamilyPlanningEntry'));
 const ImmunizationWorkspace = lazy(() => import('./pages/ImmunizationWorkspace'));
 const ImmunizationDueWorklist = lazy(() => import('./pages/ImmunizationDueWorklist'));
 const VaccineCatalogue = lazy(() => import('./pages/VaccineCatalogue'));
