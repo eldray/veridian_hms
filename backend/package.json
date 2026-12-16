@@ -67,7 +67,8 @@
     "legacy:archive-drift": "tsx src/scripts/profileLegacyArchiveDrift.ts",
     "legacy:archive-key-reconcile": "tsx src/scripts/reconcileLegacyArchiveKeys.ts",
     "legacy:attendance-gap-profile": "tsx src/scripts/reconcileLegacyAttendanceGaps.ts",
-    "legacy:attendance-gap-dates": "tsx src/scripts/profileLegacyAttendanceArchiveGapDates.ts"
+    "legacy:attendance-gap-dates": "tsx src/scripts/profileLegacyAttendanceArchiveGapDates.ts",
+    "validate:legacy-mapping-registry": "tsx src/scripts/validateLegacyMappingRegistry.ts"
   },
   "keywords": [
     "hospital",
