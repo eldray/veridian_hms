@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sql from 'mssql';
@@ -26,9 +25,6 @@ function required(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error('Missing required environment variable: ' + name);
   return value;
-}
-function fingerprint(value: string): string {
-  return createHash('sha256').update(value).digest('hex').slice(0, 16);
 }
 
 async function main() {
