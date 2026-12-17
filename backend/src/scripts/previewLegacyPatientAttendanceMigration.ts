@@ -69,10 +69,28 @@ async function main() {
   console.log('Archive snapshot: ' + run.runKey);
   console.log('Loading archived patient and attendance rows; output contains aggregate counts only.');
 
-  const [patientsArchive, attendanceArchive] = await Promise.all([
+  const [patientsArchive, attendanceArchive, patientCardsArchive] = await Promise.all([
     loadTable('Patients'),
     loadTable('Attendance'),
+    loadTable('Patient_Cards'),
   ]);
+  const genderTableMetadata = await prisma.legacyArchiveTable.findMany({
+    where: { runId: run.id, sourceSchema: 'dbo' },
+    select: { id: true, sourceTable: true, archivedCount: true, status: true },
+  });
+  const genderLookupTables = await Promise.all(genderTableMetadata
+    .filter(table => /(gender|sex)/i.test(table.sourceTable) && table.status === 'completed')
+    .map(async table => {
+      const sample = await prisma.legacyArchiveRow.findFirst({
+        where: { tableId: table.id },
+        select: { payload: true },
+      });
+      return {
+        table: table.sourceTable,
+        archivedRows: Number(table.archivedCount),
+        columns: Object.keys((sample?.payload ?? {}) as Row).sort(),
+      };
+    }));
   const patientPk = Array.isArray(patientsArchive.table.primaryKey)
     ? patientsArchive.table.primaryKey.map(String)
     : [];
@@ -84,6 +102,7 @@ async function main() {
 
   const sourcePatients = patientsArchive.rows;
   const sourceAttendances = attendanceArchive.rows;
+  const sourcePatientCards = patientCardsArchive.rows;
   const patientIdAlias = [patientPk[0], 'Patient_ID', 'PatientId', 'PatientID'];
   const folderAlias = ['Folder_No', 'FolderNo', 'Folder_Number', 'FolderNumber', 'OPDNo', 'NewOPDID'];
   const nhisAlias = ['NHIS_No', 'NHISNo', 'NHIS_Number', 'NHISNumber', 'Card_No'];
@@ -188,7 +207,9 @@ async function main() {
     sourceColumnDiagnostics: {
       patientsColumns: Object.keys(sourcePatients[0]?.payload ?? {}).sort(),
       attendanceColumns: Object.keys(sourceAttendances[0]?.payload ?? {}).sort(),
-      note: 'Column names only; no patient values are included. Use these names to validate identity-field mappings before interpreting zero-match counts.',
+      patientCardsColumns: Object.keys(sourcePatientCards[0]?.payload ?? {}).sort(),
+      genderLookupTables,
+      note: 'Column names and aggregate table counts only; no patient values are included. Use these names to validate identity and lookup mappings before interpreting zero-match counts.',
     },
     summary: {
       archivedPatients: sourcePatients.length,
@@ -248,6 +269,8 @@ async function main() {
     '', '## Source column names (diagnostic)', '',
     '- Patients: ' + report.sourceColumnDiagnostics.patientsColumns.join(', '),
     '- Attendance: ' + report.sourceColumnDiagnostics.attendanceColumns.join(', '),
+    '- Patient_Cards: ' + report.sourceColumnDiagnostics.patientCardsColumns.join(', '),
+    ...report.sourceColumnDiagnostics.genderLookupTables.map(table => '- Gender lookup ' + table.table + ' (' + table.archivedRows.toLocaleString('en-US') + ' rows): ' + table.columns.join(', ')),
     '', '## Patient identity candidates', '',
     ...Object.entries(report.patientIdentity).filter(([key]) => key !== 'note').map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
     '', String(report.patientIdentity.note),
