@@ -17,6 +17,7 @@ type Decision = {
   targetCategory: string;
   targetType: string;
   mappingNotes: string;
+  ageRouting?: { strategy: string; rules: Array<{ condition: string; targetCode: string }> };
 };
 
 // Procedure/scan catalogue codes lost their PROC-/SCAN- prefix in the catalogue seed; decisions may use either form.
@@ -29,6 +30,10 @@ async function main() {
   const validated: Array<{ decision: Decision; target: {
     id: string; code: string; name: string; serviceCategory: string; serviceType: string; isActive: boolean;
   } }> = [];
+  const notesFor = (decision: Decision) => [
+    decision.mappingNotes,
+    decision.ageRouting ? `AGE_ROUTING_JSON=${JSON.stringify(decision.ageRouting)}` : null,
+  ].filter(Boolean).join('\\n\\n');
 
   for (const decision of decisions) {
     const target = decision.targetServiceCatalogId
@@ -78,13 +83,13 @@ async function main() {
       sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE,
       sourceServiceId: decision.sourceServiceId, sourceCode: decision.sourceCode,
       sourceDescription: decision.sourceDescription, targetServiceCatalogId: target.id,
-      mappingStatus: 'mapped', mappingNotes: decision.mappingNotes,
+      mappingStatus: 'mapped', mappingNotes: notesFor(decision),
       reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
     },
     update: {
       sourceCode: decision.sourceCode, sourceDescription: decision.sourceDescription,
       targetServiceCatalogId: target.id, mappingStatus: 'mapped',
-      mappingNotes: decision.mappingNotes, reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
+      mappingNotes: notesFor(decision), reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
     },
   })));
 
