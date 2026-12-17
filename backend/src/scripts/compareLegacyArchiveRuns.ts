@@ -144,12 +144,18 @@ async function main() {
   const usageBefore = usage(beforeAttendance);
   const usageAfter = usage(afterAttendance);
   const usageChanges = [...new Set([...usageBefore.keys(), ...usageAfter.keys()])]
-    .map(serviceId => ({
-      serviceId,
-      olderTransactions: usageBefore.get(serviceId) ?? 0,
-      newerTransactions: usageAfter.get(serviceId) ?? 0,
-      difference: (usageAfter.get(serviceId) ?? 0) - (usageBefore.get(serviceId) ?? 0),
-    }))
+    .map(serviceId => {
+      const sourceRow = (serviceAfter.get(String(serviceId)) ?? serviceBefore.get(String(serviceId)) ?? [])[0];
+      const sourcePayload = sourceRow ? object(sourceRow.payload) : {};
+      return {
+        serviceId,
+        code: textValue(first(sourcePayload, ['Service_Code', 'ServiceCode', 'Code', 'code', 'service_code'])),
+        description: textValue(first(sourcePayload, ['Service_Description', 'Service_Name', 'Description', 'Name', 'service_description'])),
+        olderTransactions: usageBefore.get(serviceId) ?? 0,
+        newerTransactions: usageAfter.get(serviceId) ?? 0,
+        difference: (usageAfter.get(serviceId) ?? 0) - (usageBefore.get(serviceId) ?? 0),
+      };
+    })
     .filter(item => item.difference !== 0)
     .sort((a, b) => b.difference - a.difference || a.serviceId - b.serviceId);
   const newlyUsedServiceIds = usageChanges.filter(item => item.olderTransactions === 0 && item.newerTransactions > 0).map(item => item.serviceId);
