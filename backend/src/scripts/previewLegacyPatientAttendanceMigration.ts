@@ -92,6 +92,12 @@ async function main() {
         columns: Object.keys((sample?.payload ?? {}) as Row).sort(),
       };
     }));
+  const paymentModeLookupTables = await Promise.all(genderTableMetadata
+    .filter(table => /(payment|paymode|mode)/i.test(table.sourceTable) && table.status === 'completed')
+    .map(async table => {
+      const sample = await prisma.legacyArchiveRow.findFirst({ where: { tableId: table.id }, select: { payload: true } });
+      return { table: table.sourceTable, archivedRows: Number(table.archivedCount), columns: Object.keys((sample?.payload ?? {}) as Row).sort() };
+    }));
   const patientPk = Array.isArray(patientsArchive.table.primaryKey)
     ? patientsArchive.table.primaryKey.map(String)
     : [];
@@ -109,9 +115,9 @@ async function main() {
   const canonicalGender = (value: unknown): string | null => {
     const description = genderDescriptions.get(norm(value)) ?? norm(value);
     if (!description) return null;
-    if (/^(M|MALE|MAN)$/i.test(description)) return 'male';
-    if (/^(F|FEMALE|WOMAN)$/i.test(description)) return 'female';
-    if (/^(O|OTHER)$/i.test(description)) return 'other';
+    if (/^(M|MALE|MAN)$/i.test(description)) return 'MALE';
+    if (/^(F|FEMALE|WOMAN)$/i.test(description)) return 'FEMALE';
+    if (/^(O|OTHER)$/i.test(description)) return 'OTHER';
     return null;
   };
   const patientIdAlias = [patientPk[0], 'Patient_ID', 'PatientId', 'PatientID'];
@@ -157,10 +163,13 @@ async function main() {
   const sourceCardNumbers = new Map<string, number>();
   const sourceCardIds = new Map<string, string | null>();
   let cardRowsWithoutPatientId = 0;
+  const cardPaymentModeCounts = new Map<string, number>();
   for (const card of sourcePatientCards) {
     const patientId = norm(first(card.payload, ['Patient_ID', 'PatientId', 'PatientID']));
     const cardId = norm(first(card.payload, ['Card_ID', 'CardId', 'CardID']));
     const cardNo = norm(first(card.payload, ['Card_No', 'CardNo', 'CardNumber']));
+    const paymentModeId = norm(first(card.payload, ['Payment_Mode_ID', 'PaymentModeID', 'PaymentModeId']));
+    if (paymentModeId) cardPaymentModeCounts.set(paymentModeId, (cardPaymentModeCounts.get(paymentModeId) || 0) + 1);
     if (!patientId) cardRowsWithoutPatientId++;
     if (cardId) sourceCardIds.set(cardId, patientId);
     if (cardNo) sourceCardNumbers.set(cardNo, (sourceCardNumbers.get(cardNo) || 0) + 1);
@@ -238,6 +247,8 @@ async function main() {
       attendanceColumns: Object.keys(sourceAttendances[0]?.payload ?? {}).sort(),
       patientCardsColumns: Object.keys(sourcePatientCards[0]?.payload ?? {}).sort(),
       genderLookupTables,
+      paymentModeLookupTables,
+      patientCardPaymentModeIdCounts: [...cardPaymentModeCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([paymentModeId, rows]) => ({ paymentModeId, rows })),
       genderIdDescriptions: [...genderDescriptions.entries()].filter(([id, description]) => id && description).map(([id, description]) => ({ id, description })),
       note: 'Column names and aggregate table counts only; no patient values are included. Use these names to validate identity and lookup mappings before interpreting zero-match counts.',
     },
@@ -258,7 +269,6 @@ async function main() {
       sourceDistinctGhanaCardNumbersFromPatientsTable: sourceGhanaDistinct.size,
       sourceGhanaCardNumbersMatchingOperationalPatients: ghanaMatches,
       sourceDistinctPatientCardNumbers: sourceCardDistinct.size,
-      patientCardNumbersMatchingOperationalNhisNumbers: countMatchingDistinct(sourceCardNumbers, targetCardNumbers),
       archivedPatientCardRows: sourcePatientCards.length,
       patientCardRowsWithoutPatientId: cardRowsWithoutPatientId,
       sourcePatientRowsWithExactNameDobGenderCompositeMatch: demographicMatches,
@@ -306,6 +316,8 @@ async function main() {
     '- Attendance: ' + report.sourceColumnDiagnostics.attendanceColumns.join(', '),
     '- Patient_Cards: ' + report.sourceColumnDiagnostics.patientCardsColumns.join(', '),
     ...report.sourceColumnDiagnostics.genderLookupTables.map(table => '- Gender lookup ' + table.table + ' (' + table.archivedRows.toLocaleString('en-US') + ' rows): ' + table.columns.join(', ')),
+    ...report.sourceColumnDiagnostics.paymentModeLookupTables.map(table => '- Payment-mode lookup ' + table.table + ' (' + table.archivedRows.toLocaleString('en-US') + ' rows): ' + table.columns.join(', ')),
+    ...report.sourceColumnDiagnostics.patientCardPaymentModeIdCounts.map(item => '- Patient card Payment_Mode_ID ' + item.paymentModeId + ': ' + item.rows.toLocaleString('en-US') + ' rows'),
     '', '## Patient identity candidates', '',
     ...Object.entries(report.patientIdentity).filter(([key]) => key !== 'note').map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
     '', String(report.patientIdentity.note),
