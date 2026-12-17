@@ -71,7 +71,8 @@
     "legacy:attendance-gap-dates": "tsx src/scripts/profileLegacyAttendanceArchiveGapDates.ts",
     "validate:legacy-mapping-registry": "tsx src/scripts/validateLegacyMappingRegistry.ts",
     "legacy:patient-attendance-preview": "tsx src/scripts/previewLegacyPatientAttendanceMigration.ts",
-    "legacy:patient-attendance-archive-preview": "tsx src/scripts/previewLegacyPatientAttendanceArchive.ts"
+    "legacy:patient-attendance-archive-preview": "tsx src/scripts/previewLegacyPatientAttendanceArchive.ts",
+    "legacy:patient-attendance-plan": "tsx src/scripts/planLegacyPatientAttendanceMigration.ts"
   },
   "keywords": [
     "hospital",
