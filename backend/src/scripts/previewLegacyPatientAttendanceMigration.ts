@@ -69,10 +69,11 @@ async function main() {
   console.log('Archive snapshot: ' + run.runKey);
   console.log('Loading archived patient and attendance rows; output contains aggregate counts only.');
 
-  const [patientsArchive, attendanceArchive, patientCardsArchive] = await Promise.all([
+  const [patientsArchive, attendanceArchive, patientCardsArchive, genderArchive] = await Promise.all([
     loadTable('Patients'),
     loadTable('Attendance'),
     loadTable('Patient_Cards'),
+    loadTable('Gender'),
   ]);
   const genderTableMetadata = await prisma.legacyArchiveTable.findMany({
     where: { runId: run.id, sourceSchema: 'dbo' },
@@ -103,14 +104,25 @@ async function main() {
   const sourcePatients = patientsArchive.rows;
   const sourceAttendances = attendanceArchive.rows;
   const sourcePatientCards = patientCardsArchive.rows;
+  const sourceGenders = genderArchive.rows;
+  const genderDescriptions = new Map(sourceGenders.map(row => [norm(first(row.payload, ['Gender_ID'])), norm(first(row.payload, ['Description']))]));
+  const canonicalGender = (value: unknown): string | null => {
+    const description = genderDescriptions.get(norm(value)) ?? norm(value);
+    if (!description) return null;
+    if (/^(M|MALE|MAN)$/i.test(description)) return 'male';
+    if (/^(F|FEMALE|WOMAN)$/i.test(description)) return 'female';
+    if (/^(O|OTHER)$/i.test(description)) return 'other';
+    return null;
+  };
   const patientIdAlias = [patientPk[0], 'Patient_ID', 'PatientId', 'PatientID'];
   const folderAlias = ['Folder_No', 'FolderNo', 'Folder_Number', 'FolderNumber', 'OPDNo', 'NewOPDID'];
   const nhisAlias = ['NHIS_No', 'NHISNo', 'NHIS_Number', 'NHISNumber', 'Card_No'];
   const ghanaCardAlias = ['Ghana_Card_No', 'GhanaCardNo', 'Ghana_Card_Number', 'GhanaCardNumber'];
-  const dobAlias = ['DOB', 'DateOfBirth', 'Date_of_Birth', 'BirthDate'];
-  const genderAlias = ['Gender', 'Sex'];
-  const surnameAlias = ['Surname', 'LastName', 'Last_Name'];
-  const otherNamesAlias = ['OtherNames', 'Other_Names', 'FirstName', 'First_Name', 'Name'];
+  const dobAlias = ['Birth_Dt', 'DOB', 'DateOfBirth', 'Date_of_Birth', 'BirthDate'];
+  const genderAlias = ['Gender_ID', 'Gender', 'Sex'];
+  const surnameAlias = ['Last_Name', 'Surname', 'LastName'];
+  const firstNamesAlias = ['First_Name', 'FirstName'];
+  const middleNamesAlias = ['Middle_Name', 'MiddleName'];
 
   const sourceIdCounts = new Map<string, number>();
   const sourceFolderCounts = new Map<string, number>();
@@ -138,8 +150,20 @@ async function main() {
     else { patientsWithFolder++; sourceFolderCounts.set(folder, (sourceFolderCounts.get(folder) || 0) + 1); }
     if (nhis) { patientsWithNhis++; sourceNhisCounts.set(nhis, (sourceNhisCounts.get(nhis) || 0) + 1); }
     if (ghana) { patientsWithGhanaCard++; sourceGhanaCounts.set(ghana, (sourceGhanaCounts.get(ghana) || 0) + 1); }
-    if (dateKey(first(item.payload, dobAlias)) && norm(first(item.payload, genderAlias)) &&
-        norm(first(item.payload, surnameAlias)) && norm(first(item.payload, otherNamesAlias))) patientsWithUsableDemographics++;
+    if (dateKey(first(item.payload, dobAlias)) && canonicalGender(first(item.payload, genderAlias)) &&
+        norm(first(item.payload, surnameAlias)) && norm([first(item.payload, firstNamesAlias), first(item.payload, middleNamesAlias)].filter(Boolean).join(' '))) patientsWithUsableDemographics++;
+  }
+
+  const sourceCardNumbers = new Map<string, number>();
+  const sourceCardIds = new Map<string, string | null>();
+  let cardRowsWithoutPatientId = 0;
+  for (const card of sourcePatientCards) {
+    const patientId = norm(first(card.payload, ['Patient_ID', 'PatientId', 'PatientID']));
+    const cardId = norm(first(card.payload, ['Card_ID', 'CardId', 'CardID']));
+    const cardNo = norm(first(card.payload, ['Card_No', 'CardNo', 'CardNumber']));
+    if (!patientId) cardRowsWithoutPatientId++;
+    if (cardId) sourceCardIds.set(cardId, patientId);
+    if (cardNo) sourceCardNumbers.set(cardNo, (sourceCardNumbers.get(cardNo) || 0) + 1);
   }
 
   const [targetPatients, operationalAttendanceCount] = await Promise.all([
@@ -160,15 +184,17 @@ async function main() {
   const sourceFolderDistinct = new Set(sourceFolderCounts.keys());
   const sourceNhisDistinct = new Set(sourceNhisCounts.keys());
   const sourceGhanaDistinct = new Set(sourceGhanaCounts.keys());
+  const sourceCardDistinct = new Set(sourceCardNumbers.keys());
+  const targetCardNumbers = targetNhis;
   const folderMatches = countMatchingDistinct(sourceFolderCounts, targetFolder);
   const nhisMatches = countMatchingDistinct(sourceNhisCounts, targetNhis);
   const ghanaMatches = countMatchingDistinct(sourceGhanaCounts, targetGhana);
   const demographicMatches = sourcePatients.filter(item => {
     const key = [
       dateKey(first(item.payload, dobAlias)),
-      norm(first(item.payload, genderAlias)),
+      canonicalGender(first(item.payload, genderAlias)),
       norm(first(item.payload, surnameAlias)),
-      norm(first(item.payload, otherNamesAlias)),
+      norm([first(item.payload, firstNamesAlias), first(item.payload, middleNamesAlias)].filter(Boolean).join(' ')),
     ].join('|');
     return !key.startsWith('null|') && !key.includes('|null') && targetDemographic.has(key);
   }).length;
@@ -177,6 +203,7 @@ async function main() {
   const attendanceIdAlias = [attendancePk[0], 'Attendance_ID', 'AttendanceId', 'AttendanceID'];
   const sourcePatientIds = new Set(sourcePatients.map(item => norm(first(item.payload, patientIdAlias))).filter((v): v is string => Boolean(v)));
   const attendanceIds = new Map<string, number>();
+  let attendanceCardPatientMismatches = 0;
   let attendanceRowsWithPatientId = 0;
   let attendanceRowsWithoutPatientId = 0;
   let attendanceRowsLinkedToSourcePatient = 0;
@@ -187,6 +214,8 @@ async function main() {
   for (const item of sourceAttendances) {
     const attendanceId = norm(first(item.payload, attendanceIdAlias));
     const patientId = norm(first(item.payload, attendancePatientAlias));
+    const cardId = norm(first(item.payload, ['Card_ID', 'CardId', 'CardID']));
+    if (cardId && sourceCardIds.has(cardId) && sourceCardIds.get(cardId) !== patientId) attendanceCardPatientMismatches++;
     if (!attendanceId) attendanceRowsWithoutAttendanceId++;
     else attendanceIds.set(attendanceId, (attendanceIds.get(attendanceId) || 0) + 1);
     if (!patientId) { attendanceRowsWithoutPatientId++; continue; }
@@ -209,6 +238,7 @@ async function main() {
       attendanceColumns: Object.keys(sourceAttendances[0]?.payload ?? {}).sort(),
       patientCardsColumns: Object.keys(sourcePatientCards[0]?.payload ?? {}).sort(),
       genderLookupTables,
+      genderIdDescriptions: [...genderDescriptions.entries()].filter(([id, description]) => id && description).map(([id, description]) => ({ id, description })),
       note: 'Column names and aggregate table counts only; no patient values are included. Use these names to validate identity and lookup mappings before interpreting zero-match counts.',
     },
     summary: {
@@ -227,6 +257,10 @@ async function main() {
       sourceNhisNumbersMatchingOperationalPatients: nhisMatches,
       sourceDistinctGhanaCardNumbersFromPatientsTable: sourceGhanaDistinct.size,
       sourceGhanaCardNumbersMatchingOperationalPatients: ghanaMatches,
+      sourceDistinctPatientCardNumbers: sourceCardDistinct.size,
+      patientCardNumbersMatchingOperationalNhisNumbers: countMatchingDistinct(sourceCardNumbers, targetCardNumbers),
+      archivedPatientCardRows: sourcePatientCards.length,
+      patientCardRowsWithoutPatientId: cardRowsWithoutPatientId,
       sourcePatientRowsWithExactNameDobGenderCompositeMatch: demographicMatches,
       duplicateSourcePatientIds: duplicateGroups(sourceIdCounts),
       duplicateSourceFolderNumbers: duplicateGroups(sourceFolderCounts),
@@ -243,6 +277,7 @@ async function main() {
       rowsLinkedToPatientWithoutOperationalFolderMatch: attendanceRowsWithUnmatchedOperationalPatient,
       rowsWithoutAttendanceId: attendanceRowsWithoutAttendanceId,
       duplicateAttendanceIds: duplicateGroups(attendanceIds),
+      attendanceCardPatientMismatches,
       note: 'Attendance matching is evaluated through the source patient link and folder-number candidate only; no attendance records are matched or changed in Veridian.',
     },
     safety: [
