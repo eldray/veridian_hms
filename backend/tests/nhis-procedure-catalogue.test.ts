@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import procedures from '../src/data/procedures.json';
 import tariffData from '../src/data/gdrgTariffs.json';
-import { MAPPINGS } from '../src/seed/procedureGdrgMappings';
+import { MAPPINGS, NON_BILLABLE_PROCEDURE_CODES } from '../src/seed/procedureGdrgMappings';
 import labTests from '../src/data/labTests.json';
 import scans from '../src/data/scans.json';
 import medications1 from '../src/data/medications1.json';
@@ -16,6 +16,7 @@ const mappingByCode = new Map(MAPPINGS.map((mapping) => [mapping.procedureCode, 
 describe('NHIS procedure catalogue coverage', () => {
   it('has a G-DRG mapping and matching tariff for every procedure template', () => {
     for (const procedure of procedures) {
+      if (NON_BILLABLE_PROCEDURE_CODES.includes(procedure.procedureCode)) continue;
       const mapping = mappingByCode.get(procedure.procedureCode);
       expect(mapping, `missing G-DRG mapping for ${procedure.procedureCode}`).toBeDefined();
       expect(mapping?.gdrgCodes).toContain(mapping?.isPrimaryGdrg);
