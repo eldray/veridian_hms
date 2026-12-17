@@ -184,7 +184,7 @@ async function main() {
 
   const [targetPatients, operationalAttendanceCount] = await Promise.all([
     prisma.patient.findMany({
-      select: { folderNumber: true, nhisNumber: true, ghanaCardNumber: true, dateOfBirth: true, gender: true, surname: true, otherNames: true },
+      select: { id: true, registeredBy: true, folderNumber: true, nhisNumber: true, ghanaCardNumber: true, dateOfBirth: true, gender: true, surname: true, otherNames: true },
     }),
     prisma.attendance.count(),
   ]);
@@ -224,6 +224,8 @@ async function main() {
     if (surname && otherNames && targetSurnameOtherNames.has([surname, otherNames].join('|'))) demographicOverlap.surnameAndOtherNames++;
   }
   const targetGenderCounts = new Map<string, number>();
+  const targetSeedMarkerCount = targetPatients.filter(row => row.id.startsWith('seedpat-')).length;
+  const targetRegisteredByDistinctCount = new Set(targetPatients.map(row => norm(row.registeredBy)).filter((v): v is string => Boolean(v))).size;
   const targetDobValid = targetPatients.filter(row => dateKey(row.dateOfBirth)).length;
   const targetSurnameValid = targetPatients.filter(row => norm(row.surname)).length;
   const targetOtherNamesValid = targetPatients.filter(row => norm(row.otherNames)).length;
@@ -307,6 +309,9 @@ async function main() {
       patientRowsWithoutSourceId: patientsWithoutSourceId,
       patientRowsWithoutFolderNumber: patientsWithoutFolder,
       patientsWithUsableDemographicComposite: patientsWithUsableDemographics,
+      operationalPatientsWithSeedIdMarker: targetSeedMarkerCount,
+      operationalPatientsWithoutSeedIdMarker: targetPatients.length - targetSeedMarkerCount,
+      operationalRegisteredByDistinctCount: targetRegisteredByDistinctCount,
     },
     demographicOverlap,
     patientIdentity: {
