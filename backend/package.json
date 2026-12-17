@@ -70,15 +70,12 @@
     "legacy:attendance-gap-profile": "tsx src/scripts/reconcileLegacyAttendanceGaps.ts",
     "legacy:attendance-gap-dates": "tsx src/scripts/profileLegacyAttendanceArchiveGapDates.ts",
     "validate:legacy-mapping-registry": "tsx src/scripts/validateLegacyMappingRegistry.ts",
-<<<<<<< HEAD
     "legacy:patient-attendance-preview": "tsx src/scripts/previewLegacyPatientAttendanceMigration.ts",
     "legacy:patient-attendance-archive-preview": "tsx src/scripts/previewLegacyPatientAttendanceArchive.ts",
     "legacy:patient-attendance-plan": "tsx src/scripts/planLegacyPatientAttendanceMigration.ts",
-    "legacy:patient-attendance-identity": "tsx src/scripts/assessLegacyPatientAttendanceIdentity.ts"
-=======
+    "legacy:patient-attendance-identity": "tsx src/scripts/assessLegacyPatientAttendanceIdentity.ts",
     "license:keygen": "tsx src/scripts/licenseTool.ts keygen",
     "license:issue": "tsx src/scripts/licenseTool.ts issue"
->>>>>>> 05feec3e (Add one-time module licensing: signed offline keys, activation screen, module gating, dev test switch)
   },
   "keywords": [
     "hospital",
