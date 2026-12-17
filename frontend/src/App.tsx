@@ -11,7 +11,9 @@ import {
   Link,
   useLocation,
 } from 'react-router-dom';
-import { hasPermission } from './config/access';
+import { hasPermission, lockedModuleFor } from './config/access';
+import { useLicenseStore } from './store/licenseStore';
+import Activation from './pages/Activation';
 
 import './App.css';
 
@@ -101,6 +103,23 @@ const LeaveManagement = lazy(() => import('./pages/LeaveManagement'));
 // ─────────────────────────────────────────────────────────────────────────────
 const AccessDenied = () => {
   const { user } = useAuthStore();
+  const { pathname } = useLocation();
+  const locked = lockedModuleFor(pathname);
+  if (locked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
+        <div className="text-center bg-[var(--bg-card)] p-8 rounded-xl border border-[var(--border-color)] max-w-md">
+          <h2 className="text-xl font-bold text-[var(--text-primary)] mb-2">Module not included</h2>
+          <p className="text-sm text-[var(--text-secondary)] mb-4">
+            This part of Veridian is not part of your licence. Contact your supplier to add it.
+          </p>
+          <Link to="/dashboard" className="inline-block px-4 py-2 bg-[var(--icon-cyan-text)] text-white rounded-lg hover:opacity-90 transition-all text-sm font-semibold">
+            Back to dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
       <div className="text-center bg-[var(--bg-card)] p-8 rounded-xl border border-[var(--border-color)] max-w-md">
@@ -146,10 +165,13 @@ const DashboardLayoutWrapper = () => {
 function App() {
   const { checkAuth, user, isInitialized } = useAuthStore();
   const [appLoading, setAppLoading] = useState(true);
+  const licenseStatus = useLicenseStore(s => s.status);
 
   useEffect(() => {
     const init = async () => {
       try {
+        // The licence comes first: an unactivated copy shows the activation screen and nothing else.
+        await useLicenseStore.getState().load();
         if (!isInitialized) {
           console.log('🔄 Running initial auth check...');
           await checkAuth();
@@ -174,6 +196,11 @@ function App() {
         </div>
       </div>
     );
+  }
+
+  // Production copy without a valid licence: only the activation screen is available.
+  if (licenseStatus && !licenseStatus.active) {
+    return <><Activation /><ToastContainer /></>;
   }
 
   return (

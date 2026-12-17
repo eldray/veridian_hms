@@ -228,6 +228,11 @@ api.interceptors.response.use(
     // blank box said nothing about the box.
     annotateApiError(error);
 
+    // 402: this copy is not activated. Tell the licence store so the activation screen opens.
+    if (error.response?.status === 402 && error.response?.data?.code === 'LICENSE_REQUIRED' && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('license:required'));
+    }
+
     const isAuthEndpoint =
       originalRequest?.url?.includes('/auth/login') ||
       originalRequest?.url?.includes('/auth/logout') ||

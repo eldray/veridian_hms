@@ -11,6 +11,7 @@ import { ConfirmationModal } from '../components/ConfirmationModal';
 import { QuickAccessFab } from '../components/QuickAccessFab';
 import VeridianLogo from '../components/VeridianLogo';
 import { navGroupsFor } from '../config/access';
+import { useLicenseStore } from '../store/licenseStore';
 import {
   LogOut, Menu, X, User, ChevronDown, Settings, Bell, Heart,
   ChevronLeft, ChevronRight, Sun, Moon, Eye, Trash2,
@@ -41,6 +42,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, hasRole } = useAuthStore();
+  useLicenseStore(st => st.status); // the sidebar is filtered by licensed modules
   const {
     notifications, unreadCount,
     getNotifications,

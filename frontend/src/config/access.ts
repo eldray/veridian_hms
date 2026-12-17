@@ -152,6 +152,37 @@ export const NAV_GROUP_ORDER = ['Core', 'Clinical', 'Diagnostics', 'Pharmacy', '
 const ADMIN_ROLES: Role[] = ['admin', 'super_admin'];
 const byKey = new Map<PageKey, PageDef>(PAGES.map(p => [p.key, p]));
 
+// ── Licensed modules ─────────────────────────────────────────────────────────
+// A facility buys OPD plus any of these. The licence store tells this file what was bought; until it has
+// loaded (null) nothing is hidden, and the API still refuses what is not licensed.
+export type LicenseModule = 'opd' | 'ipd' | 'nhis' | 'insurance' | 'claimsVetting';
+let licensedModules: ReadonlySet<LicenseModule> | null = null;
+export function setLicensedModules(modules: LicenseModule[] | null): void {
+  licensedModules = modules ? new Set(modules) : null;
+}
+/** True when ANY of the given modules is licensed (or nothing is restricted yet). */
+export function moduleLicensed(...modules: LicenseModule[]): boolean {
+  return licensedModules === null || modules.length === 0 || modules.some(m => licensedModules!.has(m));
+}
+/** Pages that belong to a licensed module. Anything not listed is part of the base OPD product. */
+const PAGE_MODULES: Partial<Record<PageKey, LicenseModule[]>> = {
+  admissions: ['ipd'], wards: ['ipd'], theatre: ['ipd'], nursing: ['ipd'],
+  insurance_claims: ['nhis', 'insurance'], insurance_providers: ['nhis', 'insurance'], corporate: ['insurance'],
+};
+/** The module a URL needs, when it is narrower than its page (the insurance family is in the path). */
+export function modulesForPath(pathname: string): LicenseModule[] | null {
+  if (/^\/dashboard\/insurance\/nhis(\/|$)/.test(pathname)) return ['nhis'];
+  if (/^\/dashboard\/insurance\/(private|corporate)(\/|$)/.test(pathname) || /^\/dashboard\/corporate-accounts/.test(pathname)) return ['insurance'];
+  const page = resolvePage(pathname);
+  return (page && PAGE_MODULES[page.key]) || null;
+}
+/** The module that is blocking a URL, or null when the URL is allowed by the licence. */
+export function lockedModuleFor(pathname: string): LicenseModule | null {
+  const needed = modulesForPath(pathname);
+  if (!needed || moduleLicensed(...needed)) return null;
+  return needed[0];
+}
+
 /**
  * The two administrator roles, for per-button gates that are narrower than a whole page.
  *
@@ -165,6 +196,9 @@ export function isAdminLike(role: string | undefined): boolean {
 
 export function canAccessPage(role: string | undefined, key: PageKey): boolean {
   if (!role) return false;
+  // The licence limits everyone, administrators included.
+  const needed = PAGE_MODULES[key];
+  if (needed && !moduleLicensed(...needed)) return false;
   if (ADMIN_ROLES.includes(role as Role)) return true;
   return byKey.get(key)?.roles.includes(role as Role) ?? false;
 }
@@ -195,6 +229,7 @@ function matchPattern(pattern: string, pathname: string): boolean {
 export function hasPermission(role: string | undefined, pathname: string): boolean {
   const page = resolvePage(pathname);
   if (!page) return false;
+  if (lockedModuleFor(pathname)) return false;
   return canAccessPage(role, page.key);
 }
 
@@ -209,6 +244,7 @@ export interface NavItem {
 export function navGroupsFor(role: string | undefined): { label: string; items: NavItem[] }[] {
   const visible: NavItem[] = PAGES
     .filter(page => page.label && page.icon && page.group)
+    .filter(page => { const needed = PAGE_MODULES[page.key]; return !needed || moduleLicensed(...needed); })
     .filter(page => {
       if (ADMIN_ROLES.includes(role as Role)) return true;
       return (page.navRoles ?? page.roles).includes(role as Role);

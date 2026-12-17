@@ -79,6 +79,11 @@ import { createAuditRoutes } from './audit/AuditRoutes';
 import { createBackupRoutes } from './backup/BackupRoutes';
 import { createDocumentRoutes } from './document/DocumentRoutes';
 
+// Licensing (which modules this facility has bought)
+import { LicenseManager } from './license/LicenseService';
+import { createLicenseGuard } from './license/LicenseGuard';
+import { createLicenseRoutes } from './license/LicenseRoutes';
+
 // ============================================
 // MODULE REGISTRATION FUNCTION
 // ============================================
@@ -89,6 +94,14 @@ export function registerModules(app: Express, prisma: PrismaClient): void {
 
   // Real-time: every successful write announces "<topic> changed"; screens subscribe via GET /events
   app.use(apiRateLimiter);
+
+  // Licensing: an unactivated production copy answers 402 to everything except /license and /health, and a
+  // module the facility has not bought answers 403. Development is fully open unless LICENSE_DEV_MODULES (or the
+  // Settings > Licence test switch) narrows it, so each module can be tried on its own.
+  const licenseManager = new LicenseManager(async () => (await prisma.hospital.findFirst({ select: { nhisFacilityCode: true } }))?.nhisFacilityCode ?? null);
+  app.use('/license', createLicenseRoutes(licenseManager, prisma));
+  app.use(createLicenseGuard(licenseManager));
+  console.log('✅ Licence checks active; status at /license/status');
   app.use(['/reports', '/ghs-reports', '/clinical-reports'], reportRangeGuard);
   app.use(realtimeBroadcast);
   app.use(auditWrites(prisma)); // every successful write by a logged-in user goes into the audit log

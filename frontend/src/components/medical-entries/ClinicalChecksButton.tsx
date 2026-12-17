@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ShieldCheck, X } from 'lucide-react';
 import { getEncounterClinicalChecks, type ClinicalChecks, type ClinicalFinding } from '../../api';
+import { useLicenseStore } from '../../store/licenseStore';
 
 const SEV: Record<ClinicalFinding['severity'], { label: string; text: string; bg: string }> = {
   high: { label: 'Resolve', text: 'text-[var(--icon-red-text)]', bg: 'bg-[var(--icon-red-bg)]' },
@@ -20,9 +21,11 @@ export default function ClinicalChecksButton({ attendanceId, refreshKey }: Props
   const [data, setData] = useState<ClinicalChecks | null>(null);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Claims vetting is a licensed module; without it the checks are neither requested nor shown.
+  const vettingLicensed = useLicenseStore(s => s.has('claimsVetting'));
 
   useEffect(() => {
-    if (!attendanceId) return;
+    if (!attendanceId || !vettingLicensed) return;
     let cancelled = false;
     const t = setTimeout(() => {
       getEncounterClinicalChecks(attendanceId)
@@ -30,7 +33,7 @@ export default function ClinicalChecksButton({ attendanceId, refreshKey }: Props
         .catch(() => { if (!cancelled) setFailed(true); });
     }, 500);
     return () => { cancelled = true; clearTimeout(t); };
-  }, [attendanceId, refreshKey]);
+  }, [attendanceId, refreshKey, vettingLicensed]);
 
   useEffect(() => {
     if (!open) return;
@@ -39,7 +42,7 @@ export default function ClinicalChecksButton({ attendanceId, refreshKey }: Props
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  if (failed || !data) return null;
+  if (!vettingLicensed || failed || !data) return null;
   const { high, med, low } = data.counts;
   const total = high + med + low;
   const tone = high ? SEV.high : med ? SEV.med : SEV.low;
