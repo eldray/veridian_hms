@@ -98,6 +98,7 @@ async function main() {
     created: { earliest: null as Date | null, latest: null as Date | null, futureRows: 0 },
   };
   let futureStartDates = 0, futureEndDates = 0, reversedDateRanges = 0;
+  const futureEndDateGroups = new Map<string, { count: number; startDates: Set<string>; rawTypes: Map<string, number> }>();
   let earliestAttendance: Date | null = null, latestAttendance: Date | null = null;
   const cardReference = { withCardId: 0, withoutCardId: 0, linkedToArchivedCard: 0, orphanCardId: 0 };
   const attendancePaymentMode = { withPaymentMode: 0, withoutPaymentMode: 0, knownPaymentMode: 0, unknownPaymentMode: 0 };
@@ -116,6 +117,16 @@ async function main() {
     const endDate = validDate(value(a, attendanceDateFields.end));
     if (startDate && startDate.getTime() > Date.now()) futureStartDates++;
     if (endDate && endDate.getTime() > Date.now()) futureEndDates++;
+    if (endDate && endDate.getTime() > Date.now()) {
+      const rawEnd = value(a, attendanceDateFields.end);
+      const rawKey = String(rawEnd);
+      const group = futureEndDateGroups.get(rawKey) || { count: 0, startDates: new Set<string>(), rawTypes: new Map<string, number>() };
+      group.count++;
+      if (startDate) group.startDates.add(startDate.toISOString());
+      const rawType = rawEnd instanceof Date ? 'Date' : typeof rawEnd;
+      group.rawTypes.set(rawType, (group.rawTypes.get(rawType) || 0) + 1);
+      futureEndDateGroups.set(rawKey, group);
+    }
     if (startDate && endDate && endDate < startDate) reversedDateRanges++;
     const cardId = key(value(a, ['Card_ID', 'CardId', 'CardID']));
     if (cardId) { cardReference.withCardId++; if (cardIds.has(cardId)) cardReference.linkedToArchivedCard++; else cardReference.orphanCardId++; }
@@ -206,6 +217,16 @@ async function main() {
         futureStartDateRows: futureStartDates,
         futureEndDateRows: futureEndDates,
         endBeforeStartRows: reversedDateRanges,
+        futureEndDatePatterns: [...futureEndDateGroups.entries()]
+          .map(([endValue, group]) => ({
+            endValue,
+            rows: group.count,
+            distinctStartDates: group.startDates.size,
+            earliestStartDate: [...group.startDates].sort()[0] ?? null,
+            latestStartDate: [...group.startDates].sort().at(-1) ?? null,
+            rawValueTypes: Object.fromEntries(group.rawTypes),
+          }))
+          .sort((a, b) => b.rows - a.rows || a.endValue.localeCompare(b.endValue)),
         perField: Object.fromEntries(Object.entries(attendanceDateStats).map(([field, stats]) => [field, {
           earliest: stats.earliest?.toISOString() ?? null,
           latest: stats.latest?.toISOString() ?? null,
