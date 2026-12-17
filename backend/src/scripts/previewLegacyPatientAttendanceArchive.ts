@@ -92,7 +92,12 @@ async function main() {
   const attendanceIdCounts = new Map<string, number>();
   let attendanceWithPatientId = 0, attendanceWithoutPatientId = 0, attendanceLinkedToPatient = 0, attendanceOrphanPatientLink = 0, attendanceWithoutId = 0;
   const attendanceDateCoverage = { start: 0, end: 0, created: 0 };
-  let futureStartDates = 0, reversedDateRanges = 0;
+  const attendanceDateStats = {
+    start: { earliest: null as Date | null, latest: null as Date | null, futureRows: 0 },
+    end: { earliest: null as Date | null, latest: null as Date | null, futureRows: 0 },
+    created: { earliest: null as Date | null, latest: null as Date | null, futureRows: 0 },
+  };
+  let futureStartDates = 0, futureEndDates = 0, reversedDateRanges = 0;
   let earliestAttendance: Date | null = null, latestAttendance: Date | null = null;
   const cardReference = { withCardId: 0, withoutCardId: 0, linkedToArchivedCard: 0, orphanCardId: 0 };
   const attendancePaymentMode = { withPaymentMode: 0, withoutPaymentMode: 0, knownPaymentMode: 0, unknownPaymentMode: 0 };
@@ -110,6 +115,7 @@ async function main() {
     const startDate = validDate(value(a, attendanceDateFields.start));
     const endDate = validDate(value(a, attendanceDateFields.end));
     if (startDate && startDate.getTime() > Date.now()) futureStartDates++;
+    if (endDate && endDate.getTime() > Date.now()) futureEndDates++;
     if (startDate && endDate && endDate < startDate) reversedDateRanges++;
     const cardId = key(value(a, ['Card_ID', 'CardId', 'CardID']));
     if (cardId) { cardReference.withCardId++; if (cardIds.has(cardId)) cardReference.linkedToArchivedCard++; else cardReference.orphanCardId++; }
@@ -123,6 +129,10 @@ async function main() {
         attendanceDateCoverage[field]++;
         if (!earliestAttendance || d < earliestAttendance) earliestAttendance = d;
         if (!latestAttendance || d > latestAttendance) latestAttendance = d;
+        const stats = attendanceDateStats[field];
+        if (!stats.earliest || d < stats.earliest) stats.earliest = d;
+        if (!stats.latest || d > stats.latest) stats.latest = d;
+        if (d.getTime() > Date.now()) stats.futureRows++;
       }
     }
   }
@@ -194,7 +204,13 @@ async function main() {
         earliestRecognizedDate: earliestAttendance?.toISOString() ?? null,
         latestRecognizedDate: latestAttendance?.toISOString() ?? null,
         futureStartDateRows: futureStartDates,
+        futureEndDateRows: futureEndDates,
         endBeforeStartRows: reversedDateRanges,
+        perField: Object.fromEntries(Object.entries(attendanceDateStats).map(([field, stats]) => [field, {
+          earliest: stats.earliest?.toISOString() ?? null,
+          latest: stats.latest?.toISOString() ?? null,
+          futureRows: stats.futureRows,
+        }])),
       },
       cardReference,
       paymentModeReference: attendancePaymentMode,
@@ -236,10 +252,10 @@ async function main() {
     ...Object.entries(report.patients).filter(([k]) => k !== 'demographicCoverage').map(([k, v]) => '- ' + k + ': ' + v.toLocaleString('en-US')),
     ...Object.entries(report.patients.demographicCoverage).map(([k, v]) => '- ' + k + ': ' + v.toLocaleString('en-US')),
     '', '## Archived attendance checks', '',
-    ...Object.entries(report.attendances).filter(([k]) => k !== 'dateCoverage').map(([k, v]) => '- ' + k + ': ' + v.toLocaleString('en-US')),
+    ...Object.entries(report.attendances).filter(([k]) => k !== 'dateCoverage').map(([k, v]) => '- ' + k + ': ' + (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v))),
     '- date coverage: ' + JSON.stringify(report.attendances.dateCoverage),
     '', '## Patient card relationships', '',
-    ...Object.entries(report.patientCards).map(([k, v]) => '- ' + k + ': ' + v.toLocaleString('en-US')),
+    ...Object.entries(report.patientCards).map(([k, v]) => '- ' + k + ': ' + (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v))),
     '', '## Source columns', '',
     ...tableSummary.map(t => '- ' + t.table + ': ' + t.archivedColumns.join(', ')),
     '', '## Safety', '', ...report.safety.map(v => '- ' + v), '',
