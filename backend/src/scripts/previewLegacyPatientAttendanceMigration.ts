@@ -69,11 +69,12 @@ async function main() {
   console.log('Archive snapshot: ' + run.runKey);
   console.log('Loading archived patient and attendance rows; output contains aggregate counts only.');
 
-  const [patientsArchive, attendanceArchive, patientCardsArchive, genderArchive] = await Promise.all([
+  const [patientsArchive, attendanceArchive, patientCardsArchive, genderArchive, paymentModesArchive] = await Promise.all([
     loadTable('Patients'),
     loadTable('Attendance'),
     loadTable('Patient_Cards'),
     loadTable('Gender'),
+    loadTable('Payment_Modes'),
   ]);
   const genderTableMetadata = await prisma.legacyArchiveTable.findMany({
     where: { runId: run.id, sourceSchema: 'dbo' },
@@ -111,6 +112,8 @@ async function main() {
   const sourceAttendances = attendanceArchive.rows;
   const sourcePatientCards = patientCardsArchive.rows;
   const sourceGenders = genderArchive.rows;
+  const sourcePaymentModes = paymentModesArchive.rows;
+  const paymentModeDescriptions = new Map(sourcePaymentModes.map(row => [norm(first(row.payload, ['Payment_Mode_ID'])), norm(first(row.payload, ['Description', 'Desciption', 'Shortname']))]));
   const genderDescriptions = new Map(sourceGenders.map(row => [norm(first(row.payload, ['Gender_ID'])), norm(first(row.payload, ['Description']))]));
   const canonicalGender = (value: unknown): string | null => {
     const description = genderDescriptions.get(norm(value)) ?? norm(value);
@@ -141,6 +144,10 @@ async function main() {
   let patientsWithNhis = 0;
   let patientsWithGhanaCard = 0;
   let patientsWithUsableDemographics = 0;
+  const sourceDobValid = sourcePatients.filter(item => dateKey(first(item.payload, dobAlias))).length;
+  const sourceGenderValid = sourcePatients.filter(item => canonicalGender(first(item.payload, genderAlias))).length;
+  const sourceSurnameValid = sourcePatients.filter(item => norm(first(item.payload, surnameAlias))).length;
+  const sourceOtherNamesValid = sourcePatients.filter(item => norm([first(item.payload, firstNamesAlias), first(item.payload, middleNamesAlias)].filter(Boolean).join(' '))).length;
 
   for (const item of sourcePatients) {
     const id = norm(first(item.payload, patientIdAlias));
@@ -187,6 +194,14 @@ async function main() {
   const targetDemographic = new Set(targetPatients.map(row => [
     dateKey(row.dateOfBirth), norm(row.gender), norm(row.surname), norm(row.otherNames),
   ].join('|')).filter(value => !value.startsWith('null|') && !value.includes('|null')));
+  const targetGenderCounts = new Map<string, number>();
+  const targetDobValid = targetPatients.filter(row => dateKey(row.dateOfBirth)).length;
+  const targetSurnameValid = targetPatients.filter(row => norm(row.surname)).length;
+  const targetOtherNamesValid = targetPatients.filter(row => norm(row.otherNames)).length;
+  for (const patient of targetPatients) {
+    const gender = norm(patient.gender) ?? 'NULL';
+    targetGenderCounts.set(gender, (targetGenderCounts.get(gender) || 0) + 1);
+  }
 
   const countMatchingDistinct = (values: Map<string, number>, target: Set<string>) =>
     [...values.keys()].filter(value => target.has(value)).length;
@@ -247,7 +262,11 @@ async function main() {
       patientCardsColumns: Object.keys(sourcePatientCards[0]?.payload ?? {}).sort(),
       genderLookupTables,
       paymentModeLookupTables,
-      patientCardPaymentModeIdCounts: [...cardPaymentModeCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([paymentModeId, rows]) => ({ paymentModeId, rows })),
+      patientCardPaymentModeIdCounts: [...cardPaymentModeCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([paymentModeId, rows]) => ({ paymentModeId, rows, description: paymentModeDescriptions.get(paymentModeId) ?? 'UNRESOLVED' })),
+      demographicFieldCoverage: {
+        source: { validDateOfBirth: sourceDobValid, validGender: sourceGenderValid, validSurname: sourceSurnameValid, validOtherNames: sourceOtherNamesValid },
+        operational: { validDateOfBirth: targetDobValid, validGender: targetPatients.length, validSurname: targetSurnameValid, validOtherNames: targetOtherNamesValid, genderCounts: [...targetGenderCounts.entries()].map(([gender, rows]) => ({ gender, rows })) },
+      },
       genderIdDescriptions: [...genderDescriptions.entries()].filter(([id, description]) => id && description).map(([id, description]) => ({ id, description })),
       note: 'Column names and aggregate table counts only; no patient values are included. Use these names to validate identity and lookup mappings before interpreting zero-match counts.',
     },
@@ -316,7 +335,9 @@ async function main() {
     '- Patient_Cards: ' + report.sourceColumnDiagnostics.patientCardsColumns.join(', '),
     ...report.sourceColumnDiagnostics.genderLookupTables.map(table => '- Gender lookup ' + table.table + ' (' + table.archivedRows.toLocaleString('en-US') + ' rows): ' + table.columns.join(', ')),
     ...report.sourceColumnDiagnostics.paymentModeLookupTables.map(table => '- Payment-mode lookup ' + table.table + ' (' + table.archivedRows.toLocaleString('en-US') + ' rows): ' + table.columns.join(', ')),
-    ...report.sourceColumnDiagnostics.patientCardPaymentModeIdCounts.map(item => '- Patient card Payment_Mode_ID ' + item.paymentModeId + ': ' + item.rows.toLocaleString('en-US') + ' rows'),
+    ...report.sourceColumnDiagnostics.patientCardPaymentModeIdCounts.map(item => '- Patient card Payment_Mode_ID ' + item.paymentModeId + ' (' + item.description + '): ' + item.rows.toLocaleString('en-US') + ' rows'),
+    '- Demographic field coverage (source): ' + JSON.stringify(report.sourceColumnDiagnostics.demographicFieldCoverage.source),
+    '- Demographic field coverage (operational): ' + JSON.stringify(report.sourceColumnDiagnostics.demographicFieldCoverage.operational),
     '', '## Patient identity candidates', '',
     ...Object.entries(report.patientIdentity).filter(([key]) => key !== 'note').map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
     '', String(report.patientIdentity.note),
