@@ -152,6 +152,21 @@ async function main() {
     duplicateGroups.set(signature, group);
   }
   const possibleDuplicateUsernameGroups = [...duplicateGroups.values()].filter(group => group.length > 1);
+  const possibleDuplicateUsernamePairs: Array<{ usernames: string[]; reason: string }> = [];
+  for (let i = 0; i < manifest.length; i++) {
+    for (let j = i + 1; j < manifest.length; j++) {
+      const left = new Set(usernameTokens(manifest[i].legacyUsername));
+      const right = new Set(usernameTokens(manifest[j].legacyUsername));
+      const smaller = left.size <= right.size ? left : right;
+      const larger = left.size <= right.size ? right : left;
+      if (smaller.size >= 2 && [...smaller].every(token => larger.has(token))) {
+        possibleDuplicateUsernamePairs.push({
+          usernames: [manifest[i].legacyUsername, manifest[j].legacyUsername],
+          reason: left.size === right.size ? 'same normalized name tokens; order or case differs' : 'one username token set is contained in the other; manual identity check required',
+        });
+      }
+    }
+  }
 
   const output = {
     generatedAt: new Date().toISOString(),
@@ -166,9 +181,11 @@ async function main() {
       targetAccountsCreated: 0,
       accountsRequestedActive: manifest.filter(item => item.requestedAccountActive).length,
       possibleDuplicateUsernameGroups: possibleDuplicateUsernameGroups.length,
+      possibleDuplicateUsernamePairs: possibleDuplicateUsernamePairs.length,
     },
     manifest,
     possibleDuplicateUsernameGroups,
+    possibleDuplicateUsernamePairs,
     physicianReferenceSummary: physicianRows,
     safety: [
       'Reads only the completed copied archive snapshot; does not connect to the operational HospitalBooks SQL Server.',
