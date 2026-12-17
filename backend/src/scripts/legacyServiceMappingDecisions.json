@@ -645,5 +645,144 @@
     "targetCategory": "diagnostics",
     "targetType": "lab_test",
     "mappingNotes": "User-confirmed: Hepatitis B Screening is mapped to Hepatitis B Surface Antigen (HBsAg). The legacy result template is mislabelled 'URIC ACID' but all 219 historical results are 'reactive' / 'non-reactive' (serology), so no uric acid template is used. Preserve the historical result values exactly as archived (same rule as legacy HIV screening): do not convert reactive/non-reactive to Positive/Negative, infer confirmatory status, or create diagnoses from these results."
+  },
+  {
+    "sourceServiceId": 1536,
+    "sourceCode": "HSCAN004",
+    "sourceDescription": "HEPATITIS B",
+    "targetCode": "INVE63D",
+    "targetName": "Hepatitis B Surface Antigen",
+    "targetCategory": "diagnostics",
+    "targetType": "lab_test",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Map the legacy Hepatitis B service to the existing standalone HBsAg laboratory investigation (INVE63D). Preserve all original historical result values."
+  },
+  {
+    "sourceServiceId": 1475,
+    "sourceCode": "HMCP006",
+    "sourceDescription": "MINOR SURGERY/PROCEDURES",
+    "targetCode": "ZOOM07A",
+    "targetName": "Dressing And Minor Suturing",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Map this legacy minor surgery/procedures service to the existing Dressing And Minor Suturing procedure. Apply age routing using patient age at the service date: under 12 years -> ZOOM07C; age 12 years and above -> ZOOM07A. Do not create a separate generic minor-surgery charge when the suturing procedure is recorded.",
+    "ageRouting": {
+      "strategy": "patient_age_at_service_date",
+      "rules": [
+        {
+          "condition": "age_years < 12",
+          "targetCode": "ZOOM07C"
+        },
+        {
+          "condition": "age_years >= 12",
+          "targetCode": "ZOOM07A"
+        }
+      ]
+    }
+  },
+  {
+    "sourceServiceId": 1479,
+    "sourceCode": "HMCP010",
+    "sourceDescription": "MINOR SURGERY/PROCEDURE",
+    "targetCode": "ZOOM07A",
+    "targetName": "Dressing And Minor Suturing",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Map this legacy minor surgery/procedure service to the existing Dressing And Minor Suturing procedure. Apply age routing using patient age at the service date: under 12 years -> ZOOM07C; age 12 years and above -> ZOOM07A. Do not create a separate generic minor-surgery charge when the suturing procedure is recorded.",
+    "ageRouting": {
+      "strategy": "patient_age_at_service_date",
+      "rules": [
+        {
+          "condition": "age_years < 12",
+          "targetCode": "ZOOM07C"
+        },
+        {
+          "condition": "age_years >= 12",
+          "targetCode": "ZOOM07A"
+        }
+      ]
+    }
+  },
+  {
+    "sourceServiceId": 1484,
+    "sourceCode": "SUTURING",
+    "sourceDescription": "MAJOR SUTURING AND DRESSING",
+    "targetCode": "ZOOM07A",
+    "targetName": "Dressing And Minor Suturing",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Map the legacy suturing and dressing service to the existing Dressing And Minor Suturing procedure. Apply age routing using patient age at the service date: under 12 years -> ZOOM07C; age 12 years and above -> ZOOM07A. The source wording 'major' does not create a separate target because the administrator explicitly directed this mapping.",
+    "ageRouting": {
+      "strategy": "patient_age_at_service_date",
+      "rules": [
+        {
+          "condition": "age_years < 12",
+          "targetCode": "ZOOM07C"
+        },
+        {
+          "condition": "age_years >= 12",
+          "targetCode": "ZOOM07A"
+        }
+      ]
+    }
+  },
+  {
+    "sourceServiceId": 920,
+    "sourceCode": "VAGSPC",
+    "sourceDescription": "VAGINAL SPECULUM",
+    "targetCode": "VAGINAL-SPECULUM",
+    "targetName": "Vaginal Speculum",
+    "targetCategory": "pharmacy",
+    "targetType": "medication",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Added as a non-medication consumable stock item (isMedication=false), linked to the consumable catalogue entry. Opening quantity and prices are zero until configured by the facility."
+  },
+  {
+    "sourceServiceId": 5439,
+    "sourceCode": "PLAS",
+    "sourceDescription": "ABSORBENT PLASTER",
+    "targetCode": "ABSORBENT-PLASTER",
+    "targetName": "Absorbent Plaster",
+    "targetCategory": "pharmacy",
+    "targetType": "medication",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Added as a non-medication consumable stock item (isMedication=false), linked to the consumable catalogue entry. Opening quantity and prices are zero until configured by the facility."
+  },
+  {
+    "sourceServiceId": 5747,
+    "sourceCode": "HMCP014",
+    "sourceDescription": "ANAESTHESIA ASSESSMENT",
+    "targetCode": "LOCAL-ANAESTHESIA-ASSESSMENT",
+    "targetName": "Anaesthesia Assessment",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Added as a procedure template for the doctor to document the anaesthesia assessment within the associated procedure workflow. It is included in the associated procedure and is configured with zero price and no separate NHIS code; do not bill it as an additional procedure."
+  },
+  {
+    "sourceServiceId": 5715,
+    "sourceCode": "FCHCCOO3",
+    "sourceDescription": "MATERNAL HEALTH RECORD BOOK",
+    "targetCode": "MISC-MATERNAL-HEALTH-RECORD-BOOK",
+    "targetName": "Maternal Health Record Book",
+    "targetCategory": "other",
+    "targetType": "miscellaneous",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Map as a separate facility service for the maternal health record book. Facility sets the price."
+  },
+  {
+    "sourceServiceId": 1494,
+    "sourceCode": "MEDLR",
+    "sourceDescription": "MEDICAL REPORT",
+    "targetCode": "MISC-MEDICAL-REPORT",
+    "targetName": "Medical Report",
+    "targetCategory": "other",
+    "targetType": "miscellaneous",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Map as a separate facility service for issuing a medical report. Facility sets the price."
+  },
+  {
+    "sourceServiceId": 1474,
+    "sourceCode": "DRGTPUP",
+    "sourceDescription": "MEDICATION TOP-UPS",
+    "targetCode": "MISC-LEGACY-MEDICATION-TOPUP",
+    "targetName": "Medication Top-up",
+    "targetCategory": "pharmacy",
+    "targetType": "miscellaneous",
+    "mappingNotes": "FACILITY-DIRECTED MAPPING: Map medication top-ups to the separate Medication Top-up facility service. Do not treat this as a medicine or stock item."
   }
 ]
