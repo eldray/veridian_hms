@@ -1,6 +1,7 @@
 // src/components/AttendanceTypeSelector.tsx - UPDATED WITH RESPONSIVE DESIGN
 import { Stethoscope, User, Activity, AlertTriangle, Scan, Baby, Home, Syringe } from 'lucide-react';
 import type { AttendanceType } from '../types';
+import { useLicenseStore } from '../store/licenseStore';
 
 interface AttendanceTypeSelectorProps {
   attendanceType: AttendanceType;
@@ -82,6 +83,8 @@ export default function AttendanceTypeSelector({
   onAttendanceTypeChange,
   disabled = false
 }: AttendanceTypeSelectorProps) {
+  // Inpatient visits need the IPD module; an OPD-only facility is not offered them.
+  const ipdLicensed = useLicenseStore(s => s.has('ipd'));
   const getColorClasses = (type: { color: AttendanceColor }, isSelected: boolean) => {
     const colors: Record<AttendanceColor, string> = {
       blue: isSelected ? 'border-[var(--icon-cyan-text)] bg-[var(--icon-cyan-bg)]' : 'hover:border-[var(--icon-cyan-text)]',
@@ -114,7 +117,7 @@ export default function AttendanceTypeSelector({
         Attendance Type *
       </label>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {attendanceTypes.map((type) => {
+        {attendanceTypes.filter((type) => String(type.value) !== 'inpatient' || ipdLicensed).map((type) => {
           const Icon = type.icon;
           const isSelected = attendanceType === type.value;
           
