@@ -223,7 +223,7 @@ async function main() {
             rows: group.count,
             distinctStartDates: group.startDates.size,
             earliestStartDate: [...group.startDates].sort()[0] ?? null,
-            latestStartDate: [...group.startDates].sort().at(-1) ?? null,
+            latestStartDate: [...group.startDates].sort().slice(-1)[0] ?? null,
             rawValueTypes: Object.fromEntries(group.rawTypes),
           }))
           .sort((a, b) => b.rows - a.rows || a.endValue.localeCompare(b.endValue)),
