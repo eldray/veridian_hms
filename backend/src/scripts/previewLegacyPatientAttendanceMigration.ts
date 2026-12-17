@@ -194,6 +194,35 @@ async function main() {
   const targetDemographic = new Set(targetPatients.map(row => [
     dateKey(row.dateOfBirth), norm(row.gender), norm(row.surname), norm(row.otherNames),
   ].join('|')).filter(value => !value.startsWith('null|') && !value.includes('|null')));
+  const targetDob = new Set(targetPatients.map(row => dateKey(row.dateOfBirth)).filter((v): v is string => Boolean(v)));
+  const targetGender = new Set(targetPatients.map(row => norm(row.gender)).filter((v): v is string => Boolean(v)));
+  const targetSurname = new Set(targetPatients.map(row => norm(row.surname)).filter((v): v is string => Boolean(v)));
+  const targetOtherNames = new Set(targetPatients.map(row => norm(row.otherNames)).filter((v): v is string => Boolean(v)));
+  const targetDobGender = new Set(targetPatients.map(row => [dateKey(row.dateOfBirth), norm(row.gender)].join('|')).filter(value => !value.startsWith('null|') && !value.endsWith('|null')));
+  const targetDobSurname = new Set(targetPatients.map(row => [dateKey(row.dateOfBirth), norm(row.surname)].join('|')).filter(value => !value.startsWith('null|') && !value.endsWith('|null')));
+  const targetDobOtherNames = new Set(targetPatients.map(row => [dateKey(row.dateOfBirth), norm(row.otherNames)].join('|')).filter(value => !value.startsWith('null|') && !value.endsWith('|null')));
+  const targetGenderSurname = new Set(targetPatients.map(row => [norm(row.gender), norm(row.surname)].join('|')).filter(value => !value.startsWith('null|') && !value.endsWith('|null')));
+  const targetSurnameOtherNames = new Set(targetPatients.map(row => [norm(row.surname), norm(row.otherNames)].join('|')).filter(value => !value.startsWith('null|') && !value.endsWith('|null')));
+  const demographicOverlap = {
+    dob: 0, gender: 0, surname: 0, otherNames: 0,
+    dobAndGender: 0, dobAndSurname: 0, dobAndOtherNames: 0,
+    genderAndSurname: 0, surnameAndOtherNames: 0,
+  };
+  for (const item of sourcePatients) {
+    const dob = dateKey(first(item.payload, dobAlias));
+    const gender = canonicalGender(first(item.payload, genderAlias));
+    const surname = norm(first(item.payload, surnameAlias));
+    const otherNames = norm([first(item.payload, firstNamesAlias), first(item.payload, middleNamesAlias)].filter(Boolean).join(' '));
+    if (dob && targetDob.has(dob)) demographicOverlap.dob++;
+    if (gender && targetGender.has(gender)) demographicOverlap.gender++;
+    if (surname && targetSurname.has(surname)) demographicOverlap.surname++;
+    if (otherNames && targetOtherNames.has(otherNames)) demographicOverlap.otherNames++;
+    if (dob && gender && targetDobGender.has([dob, gender].join('|'))) demographicOverlap.dobAndGender++;
+    if (dob && surname && targetDobSurname.has([dob, surname].join('|'))) demographicOverlap.dobAndSurname++;
+    if (dob && otherNames && targetDobOtherNames.has([dob, otherNames].join('|'))) demographicOverlap.dobAndOtherNames++;
+    if (gender && surname && targetGenderSurname.has([gender, surname].join('|'))) demographicOverlap.genderAndSurname++;
+    if (surname && otherNames && targetSurnameOtherNames.has([surname, otherNames].join('|'))) demographicOverlap.surnameAndOtherNames++;
+  }
   const targetGenderCounts = new Map<string, number>();
   const targetDobValid = targetPatients.filter(row => dateKey(row.dateOfBirth)).length;
   const targetSurnameValid = targetPatients.filter(row => norm(row.surname)).length;
@@ -279,6 +308,7 @@ async function main() {
       patientRowsWithoutFolderNumber: patientsWithoutFolder,
       patientsWithUsableDemographicComposite: patientsWithUsableDemographics,
     },
+    demographicOverlap,
     patientIdentity: {
       sourceDistinctFolderNumbers: sourceFolderDistinct.size,
       sourceFolderNumbersMatchingOperationalPatients: folderMatches,
@@ -338,6 +368,8 @@ async function main() {
     ...report.sourceColumnDiagnostics.patientCardPaymentModeIdCounts.map(item => '- Patient card Payment_Mode_ID ' + item.paymentModeId + ' (' + item.description + '): ' + item.rows.toLocaleString('en-US') + ' rows'),
     '- Demographic field coverage (source): ' + JSON.stringify(report.sourceColumnDiagnostics.demographicFieldCoverage.source),
     '- Demographic field coverage (operational): ' + JSON.stringify(report.sourceColumnDiagnostics.demographicFieldCoverage.operational),
+    '', '## Independent demographic overlap (source patient rows matching operational values)', '',
+    ...Object.entries(report.demographicOverlap).map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
     '', '## Patient identity candidates', '',
     ...Object.entries(report.patientIdentity).filter(([key]) => key !== 'note').map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
     '', String(report.patientIdentity.note),
