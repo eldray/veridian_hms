@@ -38,3 +38,13 @@ Exit codes: `0` means no detected mapping issues; `2` means the report found map
 - New HospitalBooks service IDs remain unmapped until reviewed and explicitly approved.
 - Do not import or convert historical result values merely because the service-level mapping validates. Component/result conversion needs its own reviewed rules.
 - Keep every archive run under a unique run key so prior snapshots remain available for comparison.
+
+## Compare two completed archive snapshots
+
+Use the read-only snapshot comparator when you need to compare more than mapped result-template fingerprints. It compares `Service_List`, `service_result_templates`, `service_result_options`, and service-usage counts from `Attendance_Service`. It does not export patient or attendance identifiers, individual clinical results, or modify any records.
+
+```bash
+npm run legacy:archive-compare -- --from-run-key=hospitalbooks-full-archive-2026-12-10 --to-run-key=hospitalbooks-recopy-2026-12-17
+```
+
+The JSON report is written under `tmp/`. Review added, removed, and changed service definitions; template IDs; result-option row changes; and services whose historical transaction counts changed. A newly used service is not automatically approved for mapping. Confirm its service definition and intended catalogue destination before adding a reviewed mapping.
