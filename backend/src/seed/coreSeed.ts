@@ -1567,6 +1567,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
     };
 
     for (const [code, template] of procedureTemplateMap) {
+      const includedAnaesthesiaAssessment = String((template as any).procedureCode || code) === 'LOCAL-ANAESTHESIA-ASSESSMENT';
       const configured = pricingConfig.procedures?.[code] || {};
       const nhisInvestigationCode = String(procedureNhisInvestigationCodes[String((template as any).procedureCode || code)] || '').trim().toUpperCase();
       const officialTariff = nhisInvestigationCode
@@ -1585,10 +1586,15 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
         serviceType: ServiceType.procedure,
         serviceCategory: ServiceCategory.ipd,
         subType: template.category,
-        nhisServiceCode: nhisInvestigationCode || code,
+        nhisServiceCode: includedAnaesthesiaAssessment ? null : (nhisInvestigationCode || code),
         procedureTemplateId: template.id,
         isActive: true,
-        pricing,
+        pricing: includedAnaesthesiaAssessment
+          ? { cashPrice: 0, nhisPrice: 0, insurancePrice: 0, corporatePrice: 0 }
+          : pricing,
+        metadata: includedAnaesthesiaAssessment
+          ? { includedInAssociatedProcedure: true, noSeparateCharge: true }
+          : undefined,
       });
     }
 
@@ -1813,7 +1819,9 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
       { code: 'MISC-CONSUMABLES-DAY', name: 'Consumables - Per Day', serviceCategory: ServiceCategory.ipd, unit: 'Day' },
       { code: 'MISC-THEATRE-FEE', name: 'Theatre Fee', serviceCategory: ServiceCategory.ipd, unit: 'Each' },
       { code: 'MISC-DOCTOR-REVIEW-DAILY', name: 'Daily Doctor Review', serviceCategory: ServiceCategory.ipd, unit: 'Day' },
-      { code: 'MISC-LEGACY-MEDICATION-TOPUP', name: 'Legacy Medication Top-up', serviceCategory: ServiceCategory.pharmacy, unit: 'Each' },
+      { code: 'MISC-LEGACY-MEDICATION-TOPUP', name: 'Medication Top-up', serviceCategory: ServiceCategory.pharmacy, unit: 'Each' },
+      { code: 'MISC-MATERNAL-HEALTH-RECORD-BOOK', name: 'Maternal Health Record Book', serviceCategory: ServiceCategory.other, unit: 'Each' },
+      { code: 'MISC-MEDICAL-REPORT', name: 'Medical Report', serviceCategory: ServiceCategory.other, unit: 'Each' },
       { code: 'MISC-LEGACY-BILLS-TOPUP', name: 'Legacy Bills Top-up', serviceCategory: ServiceCategory.other, unit: 'Each' },
     ];
     for (const svc of facilityBillingServices) {
