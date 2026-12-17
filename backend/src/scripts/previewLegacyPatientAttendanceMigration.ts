@@ -185,6 +185,11 @@ async function main() {
     generatedAt: new Date().toISOString(),
     source: { server: run.sourceServer, database: run.sourceDatabase, archiveRunKey: run.runKey },
     mode: 'read-only comparison of archived source rows with current Veridian operational patients',
+    sourceColumnDiagnostics: {
+      patientsColumns: Object.keys(sourcePatients[0]?.payload ?? {}).sort(),
+      attendanceColumns: Object.keys(sourceAttendances[0]?.payload ?? {}).sort(),
+      note: 'Column names only; no patient values are included. Use these names to validate identity-field mappings before interpreting zero-match counts.',
+    },
     summary: {
       archivedPatients: sourcePatients.length,
       operationalPatients: targetPatients.length,
@@ -197,9 +202,9 @@ async function main() {
     patientIdentity: {
       sourceDistinctFolderNumbers: sourceFolderDistinct.size,
       sourceFolderNumbersMatchingOperationalPatients: folderMatches,
-      sourceDistinctNhisNumbers: sourceNhisDistinct.size,
+      sourceDistinctNhisNumbersFromPatientsTable: sourceNhisDistinct.size,
       sourceNhisNumbersMatchingOperationalPatients: nhisMatches,
-      sourceDistinctGhanaCardNumbers: sourceGhanaDistinct.size,
+      sourceDistinctGhanaCardNumbersFromPatientsTable: sourceGhanaDistinct.size,
       sourceGhanaCardNumbersMatchingOperationalPatients: ghanaMatches,
       sourcePatientRowsWithExactNameDobGenderCompositeMatch: demographicMatches,
       duplicateSourcePatientIds: duplicateGroups(sourceIdCounts),
@@ -240,6 +245,9 @@ async function main() {
     '- Mode: read-only aggregate comparison', '',
     '## Summary', '',
     ...Object.entries(report.summary).map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
+    '', '## Source column names (diagnostic)', '',
+    '- Patients: ' + report.sourceColumnDiagnostics.patientsColumns.join(', '),
+    '- Attendance: ' + report.sourceColumnDiagnostics.attendanceColumns.join(', '),
     '', '## Patient identity candidates', '',
     ...Object.entries(report.patientIdentity).filter(([key]) => key !== 'note').map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
     '', String(report.patientIdentity.note),
