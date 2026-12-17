@@ -26,12 +26,12 @@ const clean = (value: unknown): string | null =>
 const usernameAliases = ['SysUser_Name', 'Sys_User_Name', 'UserName', 'Username', 'LoginName', 'Login_ID', 'User_ID', 'Create_By', 'Created_By'];
 const nameAliases = ['FullName', 'Full_Name', 'StaffName', 'Staff_Name', 'EmployeeName', 'Employee_Name', 'DisplayName', 'Name', 'Physician_Name', 'Doctor_Name'];
 const proposedNameFromUsername = (username: string): string | null => {
-  const parts = username.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[._\\s-]+/).filter(Boolean);
+  const parts = username.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[._\s-]+/).filter(Boolean);
   if (parts.length < 2) return null;
   return parts.map(part => part.toLowerCase() === 'dr' ? 'Dr.' : part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()).join(' ');
 };
 const usernameTokens = (username: string): string[] =>
-  username.toLowerCase().split(/[._\\s-]+/).filter(Boolean).sort();
+  username.toLowerCase().split(/[._\s-]+/).filter(Boolean).sort();
 const proposedRoleFromLegacyEvidence = (roles: Array<{ id: string; description: string | null }>): string | null => {
   const labels = roles.map(role => (role.description ?? '').toLowerCase());
   if (labels.some(label => label.includes('doctor'))) return 'doctor';
