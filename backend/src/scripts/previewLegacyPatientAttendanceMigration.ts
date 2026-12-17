@@ -194,7 +194,6 @@ async function main() {
   const sourceNhisDistinct = new Set(sourceNhisCounts.keys());
   const sourceGhanaDistinct = new Set(sourceGhanaCounts.keys());
   const sourceCardDistinct = new Set(sourceCardNumbers.keys());
-  const targetCardNumbers = targetNhis;
   const folderMatches = countMatchingDistinct(sourceFolderCounts, targetFolder);
   const nhisMatches = countMatchingDistinct(sourceNhisCounts, targetNhis);
   const ghanaMatches = countMatchingDistinct(sourceGhanaCounts, targetGhana);
