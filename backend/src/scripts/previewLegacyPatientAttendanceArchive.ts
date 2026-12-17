@@ -24,7 +24,7 @@ const validDate = (v: unknown): Date | null => {
   const d = new Date(String(v));
   return Number.isNaN(d.getTime()) ? null : d;
 };
-const dateAliases = ['Attendance_Date', 'AttendanceDate', 'Date', 'Visit_Date', 'VisitDate', 'BeginDate', 'Start_Date', 'StartDate'];
+const attendanceDateFields = { start: ['Start_Dt', 'StartDate', 'Start_Date', 'BeginDate'], end: ['End_Dt', 'EndDate', 'End_Date'], created: ['Create_Dt', 'CreateDate', 'CreatedAt'] };
 
 async function main() {
   const runKey = process.argv.find(v => v.startsWith('--run-key='))?.slice('--run-key='.length) || DEFAULT_RUN_KEY;
@@ -74,13 +74,13 @@ async function main() {
     if (key(value(p, ['Gender_ID', 'Gender', 'Sex']))) patientsWithGender++;
     if (key(value(p, ['Last_Name', 'Surname', 'LastName']))) patientsWithSurname++;
     if (key([value(p, ['First_Name', 'FirstName']), value(p, ['Middle_Name', 'MiddleName'])].filter(Boolean).join(' '))) patientsWithOtherNames++;
-    if (key(value(p, ['Phone', 'PhoneNo', 'Phone_No', 'Contact', 'Mobile']))) patientsWithPhone++;
+    if (key(value(p, ['Mobile_No', 'MobileNo', 'Phone', 'PhoneNo', 'Phone_No', 'Contact', 'Mobile']))) patientsWithPhone++;
     if (key(value(p, ['Address', 'Residential_Address', 'Location']))) patientsWithAddress++;
   }
   const sourcePatientIds = new Set(patientIdCounts.keys());
   const attendanceIdCounts = new Map<string, number>();
   let attendanceWithPatientId = 0, attendanceWithoutPatientId = 0, attendanceLinkedToPatient = 0, attendanceOrphanPatientLink = 0, attendanceWithoutId = 0;
-  let earliestAttendance: Date | null = null, latestAttendance: Date | null = null;
+  const attendanceDateCoverage = { start: 0, end: 0, created: 0 };\n  let earliestAttendance: Date | null = null, latestAttendance: Date | null = null;
   for (const item of attendances.rows) {
     const a = item.payload;
     const patientId = key(value(a, attendancePatientAliases));
@@ -92,9 +92,14 @@ async function main() {
     } else attendanceWithoutPatientId++;
     if (attendanceId) attendanceIdCounts.set(attendanceId, (attendanceIdCounts.get(attendanceId) || 0) + 1);
     else attendanceWithoutId++;
-    const d = validDate(value(a, dateAliases));
-    if (d && (!earliestAttendance || d < earliestAttendance)) earliestAttendance = d;
-    if (d && (!latestAttendance || d > latestAttendance)) latestAttendance = d;
+    for (const [field, aliases] of Object.entries(attendanceDateFields) as Array<[keyof typeof attendanceDateCoverage, string[]]>) {
+      const d = validDate(value(a, aliases));
+      if (d) {
+        attendanceDateCoverage[field]++;
+        if (!earliestAttendance || d < earliestAttendance) earliestAttendance = d;
+        if (!latestAttendance || d > latestAttendance) latestAttendance = d;
+      }
+    }
   }
   let cardRowsWithPatientId = 0, cardRowsWithoutPatientId = 0, cardRowsLinkedToPatient = 0, cardRowsWithOrphanPatientLink = 0;
   for (const item of cards.rows) {
@@ -152,9 +157,11 @@ async function main() {
       rowsLinkedToArchivedPatient: attendanceLinkedToPatient,
       rowsWithOrphanPatientLink: attendanceOrphanPatientLink,
       dateCoverage: {
-        rowsWithRecognizedDate: earliestAttendance && latestAttendance ? attendances.rows.filter(r => validDate(value(r.payload, dateAliases))).length : 0,
-        earliest: earliestAttendance?.toISOString() ?? null,
-        latest: latestAttendance?.toISOString() ?? null,
+        startDateRows: attendanceDateCoverage.start,
+        endDateRows: attendanceDateCoverage.end,
+        createdDateRows: attendanceDateCoverage.created,
+        earliestRecognizedDate: earliestAttendance?.toISOString() ?? null,
+        latestRecognizedDate: latestAttendance?.toISOString() ?? null,
       },
     },
     patientCards: {
