@@ -123,9 +123,12 @@ async function main() {
         norm(first(item.payload, surnameAlias)) && norm(first(item.payload, otherNamesAlias))) patientsWithUsableDemographics++;
   }
 
-  const targetPatients = await prisma.patient.findMany({
-    select: { folderNumber: true, nhisNumber: true, ghanaCardNumber: true, dateOfBirth: true, gender: true, surname: true, otherNames: true },
-  });
+  const [targetPatients, operationalAttendanceCount] = await Promise.all([
+    prisma.patient.findMany({
+      select: { folderNumber: true, nhisNumber: true, ghanaCardNumber: true, dateOfBirth: true, gender: true, surname: true, otherNames: true },
+    }),
+    prisma.attendance.count(),
+  ]);
   const targetFolder = new Set(targetPatients.map(row => norm(row.folderNumber)).filter((v): v is string => Boolean(v)));
   const targetNhis = new Set(targetPatients.map(row => norm(row.nhisNumber)).filter((v): v is string => Boolean(v)));
   const targetGhana = new Set(targetPatients.map(row => norm(row.ghanaCardNumber)).filter((v): v is string => Boolean(v)));
@@ -185,6 +188,7 @@ async function main() {
     summary: {
       archivedPatients: sourcePatients.length,
       operationalPatients: targetPatients.length,
+      operationalAttendances: operationalAttendanceCount,
       archivedAttendances: sourceAttendances.length,
       patientRowsWithoutSourceId: patientsWithoutSourceId,
       patientRowsWithoutFolderNumber: patientsWithoutFolder,
