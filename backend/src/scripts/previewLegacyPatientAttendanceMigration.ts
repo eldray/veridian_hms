@@ -1,0 +1,260 @@
+import 'dotenv/config';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+const DEFAULT_RUN_KEY = 'hospitalbooks-recopy-2026-12-17';
+type Row = Record<string, unknown>;
+const norm = (value: unknown): string | null => {
+  if (value === null || value === undefined) return null;
+  const result = String(value).trim().toUpperCase();
+  return result.length ? result : null;
+};
+const first = (row: Row, aliases: string[]): unknown => {
+  const keys = new Map(Object.keys(row).map(key => [key.toLowerCase(), key]));
+  for (const alias of aliases) {
+    const key = keys.get(alias.toLowerCase());
+    if (key !== undefined && row[key] !== null && row[key] !== undefined && String(row[key]).trim() !== '') return row[key];
+  }
+  return null;
+};
+const dateKey = (value: unknown): string | null => {
+  if (value === null || value === undefined || value === '') return null;
+  const date = new Date(String(value));
+  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+};
+const canonicalKey = (value: unknown): string | null => {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const parsed = JSON.parse(value) as Row;
+    const keys = Object.keys(parsed).sort();
+    return JSON.stringify(keys.map(key => [key, norm(parsed[key])]));
+  } catch {
+    return null;
+  }
+};
+function requiredString(value: string | undefined, name: string): string {
+  if (!value) throw new Error('Missing ' + name);
+  return value;
+}
+async function main() {
+  const runKey = process.argv.find(value => value.startsWith('--run-key='))?.slice('--run-key='.length) || DEFAULT_RUN_KEY;
+  const database = requiredString(process.env.LEGACY_SQLSERVER_DATABASE, 'LEGACY_SQLSERVER_DATABASE');
+  const run = await prisma.legacyArchiveRun.findUnique({
+    where: { sourceSystem_sourceDatabase_runKey: { sourceSystem: 'sqlserver', sourceDatabase: database, runKey } },
+    select: { id: true, runKey: true, status: true, sourceServer: true, sourceDatabase: true },
+  });
+  if (!run) throw new Error('Archive run not found for ' + database + ' / ' + runKey);
+  if (run.status !== 'completed') throw new Error('Archive run is not completed: ' + run.status);
+
+  const loadTable = async (tableName: string) => {
+    const table = await prisma.legacyArchiveTable.findUnique({
+      where: { runId_sourceSchema_sourceTable: { runId: run.id, sourceSchema: 'dbo', sourceTable: tableName } },
+      select: { id: true, status: true, expectedCount: true, archivedCount: true, primaryKey: true },
+    });
+    if (!table || table.status !== 'completed') throw new Error('Archive table missing or incomplete: dbo.' + tableName);
+    const rows = await prisma.legacyArchiveRow.findMany({
+      where: { tableId: table.id },
+      select: { sourcePrimaryKey: true, payload: true },
+    });
+    if (BigInt(rows.length) !== table.archivedCount) throw new Error('Archived row count does not match metadata for dbo.' + tableName);
+    return { table, rows: rows.map(row => ({
+      pk: canonicalKey(row.sourcePrimaryKey),
+      payload: row.payload as Row,
+    })) };
+  };
+
+  console.log('READ-ONLY PATIENT / ATTENDANCE MIGRATION PREVIEW');
+  console.log('Archive snapshot: ' + run.runKey);
+  console.log('Loading archived patient and attendance rows; output contains aggregate counts only.');
+
+  const [patientsArchive, attendanceArchive] = await Promise.all([
+    loadTable('Patients'),
+    loadTable('Attendance'),
+  ]);
+  const patientPk = Array.isArray(patientsArchive.table.primaryKey)
+    ? patientsArchive.table.primaryKey.map(String)
+    : [];
+  const attendancePk = Array.isArray(attendanceArchive.table.primaryKey)
+    ? attendanceArchive.table.primaryKey.map(String)
+    : [];
+  if (patientPk.length !== 1) throw new Error('Patients must have a single-column archived primary key for this preview; found ' + patientPk.length);
+  if (attendancePk.length !== 1) throw new Error('Attendance must have a single-column archived primary key for this preview; found ' + attendancePk.length);
+
+  const sourcePatients = patientsArchive.rows;
+  const sourceAttendances = attendanceArchive.rows;
+  const patientIdAlias = [patientPk[0], 'Patient_ID', 'PatientId', 'PatientID'];
+  const folderAlias = ['Folder_No', 'FolderNo', 'Folder_Number', 'FolderNumber', 'OPDNo', 'NewOPDID'];
+  const nhisAlias = ['NHIS_No', 'NHISNo', 'NHIS_Number', 'NHISNumber', 'Card_No'];
+  const ghanaCardAlias = ['Ghana_Card_No', 'GhanaCardNo', 'Ghana_Card_Number', 'GhanaCardNumber'];
+  const dobAlias = ['DOB', 'DateOfBirth', 'Date_of_Birth', 'BirthDate'];
+  const genderAlias = ['Gender', 'Sex'];
+  const surnameAlias = ['Surname', 'LastName', 'Last_Name'];
+  const otherNamesAlias = ['OtherNames', 'Other_Names', 'FirstName', 'First_Name', 'Name'];
+
+  const sourceIdCounts = new Map<string, number>();
+  const sourceFolderCounts = new Map<string, number>();
+  const sourceNhisCounts = new Map<string, number>();
+  const sourceGhanaCounts = new Map<string, number>();
+  const sourceIdToFolder = new Map<string, string | null>();
+  let patientsWithoutSourceId = 0;
+  let patientsWithoutFolder = 0;
+  let patientsWithFolder = 0;
+  let patientsWithNhis = 0;
+  let patientsWithGhanaCard = 0;
+  let patientsWithUsableDemographics = 0;
+
+  for (const item of sourcePatients) {
+    const id = norm(first(item.payload, patientIdAlias));
+    const folder = norm(first(item.payload, folderAlias));
+    const nhis = norm(first(item.payload, nhisAlias));
+    const ghana = norm(first(item.payload, ghanaCardAlias));
+    if (!id) patientsWithoutSourceId++;
+    else {
+      sourceIdCounts.set(id, (sourceIdCounts.get(id) || 0) + 1);
+      sourceIdToFolder.set(id, folder);
+    }
+    if (!folder) patientsWithoutFolder++;
+    else { patientsWithFolder++; sourceFolderCounts.set(folder, (sourceFolderCounts.get(folder) || 0) + 1); }
+    if (nhis) { patientsWithNhis++; sourceNhisCounts.set(nhis, (sourceNhisCounts.get(nhis) || 0) + 1); }
+    if (ghana) { patientsWithGhanaCard++; sourceGhanaCounts.set(ghana, (sourceGhanaCounts.get(ghana) || 0) + 1); }
+    if (dateKey(first(item.payload, dobAlias)) && norm(first(item.payload, genderAlias)) &&
+        norm(first(item.payload, surnameAlias)) && norm(first(item.payload, otherNamesAlias))) patientsWithUsableDemographics++;
+  }
+
+  const targetPatients = await prisma.patient.findMany({
+    select: { folderNumber: true, nhisNumber: true, ghanaCardNumber: true, dateOfBirth: true, gender: true, surname: true, otherNames: true },
+  });
+  const targetFolder = new Set(targetPatients.map(row => norm(row.folderNumber)).filter((v): v is string => Boolean(v)));
+  const targetNhis = new Set(targetPatients.map(row => norm(row.nhisNumber)).filter((v): v is string => Boolean(v)));
+  const targetGhana = new Set(targetPatients.map(row => norm(row.ghanaCardNumber)).filter((v): v is string => Boolean(v)));
+  const targetDemographic = new Set(targetPatients.map(row => [
+    dateKey(row.dateOfBirth), norm(row.gender), norm(row.surname), norm(row.otherNames),
+  ].join('|')).filter(value => !value.startsWith('null|') && !value.includes('|null')));
+
+  const countMatchingDistinct = (values: Map<string, number>, target: Set<string>) =>
+    [...values.keys()].filter(value => target.has(value)).length;
+  const sourceFolderDistinct = new Set(sourceFolderCounts.keys());
+  const sourceNhisDistinct = new Set(sourceNhisCounts.keys());
+  const sourceGhanaDistinct = new Set(sourceGhanaCounts.keys());
+  const folderMatches = countMatchingDistinct(sourceFolderCounts, targetFolder);
+  const nhisMatches = countMatchingDistinct(sourceNhisCounts, targetNhis);
+  const ghanaMatches = countMatchingDistinct(sourceGhanaCounts, targetGhana);
+  const demographicMatches = sourcePatients.filter(item => {
+    const key = [
+      dateKey(first(item.payload, dobAlias)),
+      norm(first(item.payload, genderAlias)),
+      norm(first(item.payload, surnameAlias)),
+      norm(first(item.payload, otherNamesAlias)),
+    ].join('|');
+    return !key.startsWith('null|') && !key.includes('|null') && targetDemographic.has(key);
+  }).length;
+
+  const attendancePatientAlias = ['Patient_ID', 'PatientId', 'PatientID'];
+  const attendanceIdAlias = [attendancePk[0], 'Attendance_ID', 'AttendanceId', 'AttendanceID'];
+  const sourcePatientIds = new Set(sourcePatients.map(item => norm(first(item.payload, patientIdAlias))).filter((v): v is string => Boolean(v)));
+  const attendanceIds = new Map<string, number>();
+  let attendanceRowsWithPatientId = 0;
+  let attendanceRowsWithoutPatientId = 0;
+  let attendanceRowsLinkedToSourcePatient = 0;
+  let attendanceRowsWithOrphanPatientLink = 0;
+  let attendanceRowsWithFolderMatchedToOperationalPatient = 0;
+  let attendanceRowsWithUnmatchedOperationalPatient = 0;
+  let attendanceRowsWithoutAttendanceId = 0;
+  for (const item of sourceAttendances) {
+    const attendanceId = norm(first(item.payload, attendanceIdAlias));
+    const patientId = norm(first(item.payload, attendancePatientAlias));
+    if (!attendanceId) attendanceRowsWithoutAttendanceId++;
+    else attendanceIds.set(attendanceId, (attendanceIds.get(attendanceId) || 0) + 1);
+    if (!patientId) { attendanceRowsWithoutPatientId++; continue; }
+    attendanceRowsWithPatientId++;
+    if (sourcePatientIds.has(patientId)) {
+      attendanceRowsLinkedToSourcePatient++;
+      const folder = sourceIdToFolder.get(patientId);
+      if (folder && targetFolder.has(folder)) attendanceRowsWithFolderMatchedToOperationalPatient++;
+      else attendanceRowsWithUnmatchedOperationalPatient++;
+    } else attendanceRowsWithOrphanPatientLink++;
+  }
+
+  const duplicateGroups = (counts: Map<string, number>) => [...counts.values()].filter(count => count > 1).length;
+  const report = {
+    generatedAt: new Date().toISOString(),
+    source: { server: run.sourceServer, database: run.sourceDatabase, archiveRunKey: run.runKey },
+    mode: 'read-only comparison of archived source rows with current Veridian operational patients',
+    summary: {
+      archivedPatients: sourcePatients.length,
+      operationalPatients: targetPatients.length,
+      archivedAttendances: sourceAttendances.length,
+      patientRowsWithoutSourceId: patientsWithoutSourceId,
+      patientRowsWithoutFolderNumber: patientsWithoutFolder,
+      patientsWithUsableDemographicComposite: patientsWithUsableDemographics,
+    },
+    patientIdentity: {
+      sourceDistinctFolderNumbers: sourceFolderDistinct.size,
+      sourceFolderNumbersMatchingOperationalPatients: folderMatches,
+      sourceDistinctNhisNumbers: sourceNhisDistinct.size,
+      sourceNhisNumbersMatchingOperationalPatients: nhisMatches,
+      sourceDistinctGhanaCardNumbers: sourceGhanaDistinct.size,
+      sourceGhanaCardNumbersMatchingOperationalPatients: ghanaMatches,
+      sourcePatientRowsWithExactNameDobGenderCompositeMatch: demographicMatches,
+      duplicateSourcePatientIds: duplicateGroups(sourceIdCounts),
+      duplicateSourceFolderNumbers: duplicateGroups(sourceFolderCounts),
+      duplicateSourceNhisNumbers: duplicateGroups(sourceNhisCounts),
+      duplicateSourceGhanaCardNumbers: duplicateGroups(sourceGhanaCounts),
+      note: 'Identifier overlaps and demographic composites are candidate matches only. No automatic patient merge or identity decision is made.',
+    },
+    attendanceLinks: {
+      rowsWithPatientId: attendanceRowsWithPatientId,
+      rowsWithoutPatientId: attendanceRowsWithoutPatientId,
+      rowsLinkedToArchivedSourcePatient: attendanceRowsLinkedToSourcePatient,
+      rowsWithOrphanPatientLink: attendanceRowsWithOrphanPatientLink,
+      rowsLinkedToPatientWhoseFolderMatchesOperationalPatient: attendanceRowsWithFolderMatchedToOperationalPatient,
+      rowsLinkedToPatientWithoutOperationalFolderMatch: attendanceRowsWithUnmatchedOperationalPatient,
+      rowsWithoutAttendanceId: attendanceRowsWithoutAttendanceId,
+      duplicateAttendanceIds: duplicateGroups(attendanceIds),
+      note: 'Attendance matching is evaluated through the source patient link and folder-number candidate only; no attendance records are matched or changed in Veridian.',
+    },
+    safety: [
+      'No SQL Server source records were read or modified by this preview; it reads the completed archive snapshot.',
+      'No operational Veridian records were written or modified.',
+      'Only aggregate counts are exported; patient identifiers, names, dates of birth, phone numbers and clinical values are not written to the report.',
+      'This preview does not import, merge, create, update or delete patients or attendances.',
+    ],
+  };
+
+  const outputDir = path.resolve(process.cwd(), 'tmp');
+  await mkdir(outputDir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const base = path.join(outputDir, 'legacy-patient-attendance-preview-' + stamp);
+  await writeFile(base + '.json', JSON.stringify(report, null, 2), 'utf8');
+  const lines = [
+    '# Legacy patient and attendance migration preview', '',
+    '- Source: ' + run.sourceServer + '/' + run.sourceDatabase,
+    '- Archive snapshot: ' + run.runKey,
+    '- Generated: ' + report.generatedAt,
+    '- Mode: read-only aggregate comparison', '',
+    '## Summary', '',
+    ...Object.entries(report.summary).map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
+    '', '## Patient identity candidates', '',
+    ...Object.entries(report.patientIdentity).filter(([key]) => key !== 'note').map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
+    '', String(report.patientIdentity.note),
+    '', '## Attendance relationship checks', '',
+    ...Object.entries(report.attendanceLinks).filter(([key]) => key !== 'note').map(([key, value]) => '- ' + key + ': ' + value.toLocaleString('en-US')),
+    '', String(report.attendanceLinks.note),
+    '', '## Safety', '',
+    ...report.safety.map(value => '- ' + value), '',
+  ];
+  await writeFile(base + '.md', lines.join('\n'), 'utf8');
+  console.log('LEGACY PATIENT / ATTENDANCE PREVIEW COMPLETE');
+  console.log(JSON.stringify(report, null, 2));
+  console.log('Markdown report: ' + path.relative(process.cwd(), base + '.md'));
+  console.log('JSON report: ' + path.relative(process.cwd(), base + '.json'));
+  console.log('READ-ONLY: no source or operational Veridian records were modified.');
+}
+main().catch(error => {
+  console.error('Legacy patient/attendance preview failed:', error);
+  process.exitCode = 1;
+}).finally(async () => {
+  await prisma.$disconnect();
+});
