@@ -563,6 +563,12 @@ export const MAPPINGS: ProcedureGDRGMapping[] = [
   }
 ];
 
+// These templates are clinical documentation components of another procedure,
+// not independently billable procedures. They intentionally have no G-DRG link.
+export const NON_BILLABLE_PROCEDURE_CODES: string[] = [
+  'LOCAL-ANAESTHESIA-ASSESSMENT',
+];
+
 /**
  * Whether every one of these procedures has a ZOOM day-procedure code, which is what lets a visit
  * be written as a day case. A tonsillectomy or a laparotomy has none: the payer bills that work as
