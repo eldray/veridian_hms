@@ -1,5 +1,6 @@
-// The vendor's Ed25519 PUBLIC key, used only to check licence keys. It is safe to commit.
-// Generate the pair with `npm run license:keygen`; that command rewrites this file with the public key
-// and saves the private key outside the repository. Never commit the private key.
-// Until a key is set, a production build cannot be activated (development still works).
-export const LICENSE_PUBLIC_KEY_PEM: string | null = null;
+// The vendor's Ed25519 PUBLIC keys, used only to check licence keys. They are safe to commit.
+// Index 0 is the main key used for everyday issuing; index 1 is the RECOVERY key, kept offline and used only
+// if the main private key is ever lost or leaked. The app accepts a licence signed by either.
+// Generate both pairs with `npm run license:keygen`; that command rewrites this file. Never commit a private key.
+// Until keys are set, a production build cannot be activated (development still works).
+export const LICENSE_PUBLIC_KEYS_PEM: readonly string[] = [];

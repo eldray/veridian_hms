@@ -19,22 +19,25 @@ export function signLicense(payload: LicensePayload, privateKeyPem: string): str
 }
 
 export type VerifyResult =
-  | { ok: true; payload: LicensePayload }
+  | { ok: true; payload: LicensePayload; /** Which trusted public key signed it (0 = main, 1 = recovery). */ signedBy: number }
   | { ok: false; reason: 'malformed' | 'bad_signature' | 'bad_payload' };
 
-export function verifyLicense(key: string, publicKeyPem: string): VerifyResult {
+export function verifyLicense(key: string, publicKeys: string | readonly string[]): VerifyResult {
   const parts = String(key || '').replace(/\s+/g, '').split('.');
   if (parts.length !== 3 || parts[0] !== 'VRD1') return { ok: false, reason: 'malformed' };
   const [, body, sig] = parts;
-  try {
-    const valid = verify(null, Buffer.from(body, 'utf8'), createPublicKey(publicKeyPem), Buffer.from(sig, 'base64url'));
-    if (!valid) return { ok: false, reason: 'bad_signature' };
-  } catch {
-    return { ok: false, reason: 'bad_signature' };
-  }
+  const keys = typeof publicKeys === 'string' ? [publicKeys] : publicKeys;
+  let signedBy = -1;
+  keys.forEach((pem, index) => {
+    if (signedBy >= 0) return;
+    try {
+      if (verify(null, Buffer.from(body, 'utf8'), createPublicKey(pem), Buffer.from(sig, 'base64url'))) signedBy = index;
+    } catch { /* try the next key */ }
+  });
+  if (signedBy < 0) return { ok: false, reason: 'bad_signature' };
   try {
     const payload = normalisePayload(JSON.parse(Buffer.from(body, 'base64url').toString('utf8')));
-    return payload ? { ok: true, payload } : { ok: false, reason: 'bad_payload' };
+    return payload ? { ok: true, payload, signedBy } : { ok: false, reason: 'bad_payload' };
   } catch {
     return { ok: false, reason: 'bad_payload' };
   }

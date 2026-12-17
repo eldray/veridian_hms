@@ -1,13 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LICENSE_MODULES, MODULE_LABELS, type LicenseModule, type LicensePayload, type LicenseState, type LicenseStatus } from './LicenseTypes';
 import { verifyLicense } from './LicenseCrypto';
-import { LICENSE_PUBLIC_KEY_PEM } from './licensePublicKey';
+import { LICENSE_PUBLIC_KEYS_PEM } from './licensePublicKey';
 
 export interface LicenseEnv {
   production: boolean;
   appMajorVersion: number;
-  publicKeyPem: string | null;
+  /** Trusted vendor public keys (main, recovery). Empty means this build cannot verify anything. */
+  publicKeysPem: readonly string[];
   /** The key text currently installed, if any. */
   installedKey: string | null;
   /** Development only: modules chosen for testing; null means "all". */
@@ -45,14 +47,14 @@ export function computeLicenseStatus(env: LicenseEnv): LicenseStatus {
       : done('development', true, 'Development mode: all modules are on.', { modules: [...LICENSE_MODULES] });
   }
 
-  if (!env.publicKeyPem) {
+  if (env.publicKeysPem.length === 0) {
     // A production build with no vendor key cannot check anything; never accept an unchecked key.
     return env.production
       ? done('not_configured', false, 'This build has no vendor licence key configured. Contact the supplier.')
       : done('development', true, 'No vendor public key in this build; all modules are on for development.', { modules: [...LICENSE_MODULES] });
   }
 
-  const result = verifyLicense(env.installedKey, env.publicKeyPem);
+  const result = verifyLicense(env.installedKey, env.publicKeysPem);
   if (!result.ok) return done('invalid', false, 'The licence key is not valid. Check it was copied completely, or ask the supplier for a new one.');
   const p = result.payload;
   const withPayload = (state: LicenseState, active: boolean, message: string) => ({ ...fromPayload(p, base), state, active, message });
@@ -92,8 +94,8 @@ export function parseDevModules(raw: string | undefined | null): LicenseModule[]
 
 export function appMajorVersion(): number {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const major = parseInt(String(require('../../../package.json').version).split('.')[0], 10);
+    const pkg = JSON.parse(fs.readFileSync(fileURLToPath(new URL('../../../package.json', import.meta.url)), 'utf8'));
+    const major = parseInt(String(pkg.version).split('.')[0], 10);
     return Number.isInteger(major) && major > 0 ? major : 1;
   } catch { return 1; }
 }
@@ -103,7 +105,7 @@ export class LicenseManager {
   private devModules: LicenseModule[] | null;
   constructor(
     private readonly getHospitalCode: () => Promise<string | null>,
-    private readonly opts: { production?: boolean; publicKeyPem?: string | null; file?: string } = {},
+    private readonly opts: { production?: boolean; publicKeysPem?: readonly string[]; file?: string } = {},
   ) {
     this.devModules = parseDevModules(process.env.LICENSE_DEV_MODULES);
   }
@@ -119,7 +121,7 @@ export class LicenseManager {
     this.cache = computeLicenseStatus({
       production: this.production,
       appMajorVersion: appMajorVersion(),
-      publicKeyPem: this.opts.publicKeyPem === undefined ? LICENSE_PUBLIC_KEY_PEM : this.opts.publicKeyPem,
+      publicKeysPem: this.opts.publicKeysPem ?? LICENSE_PUBLIC_KEYS_PEM,
       installedKey: readInstalledKey(this.file),
       devModules: this.production ? null : this.devModules,
       hospitalFacilityCode: code,

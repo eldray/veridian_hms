@@ -75,7 +75,8 @@
     "legacy:patient-attendance-plan": "tsx src/scripts/planLegacyPatientAttendanceMigration.ts",
     "legacy:patient-attendance-identity": "tsx src/scripts/assessLegacyPatientAttendanceIdentity.ts",
     "license:keygen": "tsx src/scripts/licenseTool.ts keygen",
-    "license:issue": "tsx src/scripts/licenseTool.ts issue"
+    "license:issue": "tsx src/scripts/licenseTool.ts issue",
+    "license:check": "tsx src/scripts/licenseTool.ts check"
   },
   "keywords": [
     "hospital",

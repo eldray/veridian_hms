@@ -15,7 +15,7 @@ const payload = (over: Partial<LicensePayload> = {}): LicensePayload => ({
   issuedAt: '2026-12-17', licenseId: 'VRD-TEST0001', ...over,
 });
 const env = (over: any = {}) => ({
-  production: true, appMajorVersion: 1, publicKeyPem: pair.publicKeyPem, installedKey: null as string | null,
+  production: true, appMajorVersion: 1, publicKeysPem: [pair.publicKeyPem], installedKey: null as string | null,
   devModules: null, hospitalFacilityCode: null, ...over,
 });
 
@@ -40,6 +40,22 @@ describe('licence keys', () => {
   });
 });
 
+describe('main and recovery keys', () => {
+  const recovery = generateLicenseKeyPair();
+  const trusted = [pair.publicKeyPem, recovery.publicKeyPem];
+  it('accepts a licence signed by either the main key or the recovery key, and says which', () => {
+    const main = verifyLicense(signLicense(payload(), pair.privateKeyPem), trusted);
+    const rec = verifyLicense(signLicense(payload(), recovery.privateKeyPem), trusted);
+    expect(main).toMatchObject({ ok: true, signedBy: 0 });
+    expect(rec).toMatchObject({ ok: true, signedBy: 1 });
+  });
+  it('after losing the main key, recovery-signed licences still activate and a stranger\'s do not', () => {
+    const e = (installedKey: string) => computeLicenseStatus({ production: true, appMajorVersion: 1, publicKeysPem: trusted, installedKey, devModules: null, hospitalFacilityCode: null });
+    expect(e(signLicense(payload(), recovery.privateKeyPem)).state).toBe('licensed');
+    expect(e(signLicense(payload(), other.privateKeyPem)).state).toBe('invalid');
+  });
+});
+
 describe('licence status', () => {
   const key = (over: Partial<LicensePayload> = {}) => signLicense(payload(over), pair.privateKeyPem);
   it('production without a key is locked', () => {
@@ -52,7 +68,7 @@ describe('licence status', () => {
     expect(s.modules).toEqual(['opd', 'ipd', 'nhis']);
   });
   it('production never trusts a key when the build has no vendor key', () => {
-    expect(computeLicenseStatus(env({ installedKey: key(), publicKeyPem: null }))).toMatchObject({ state: 'not_configured', active: false });
+    expect(computeLicenseStatus(env({ installedKey: key(), publicKeysPem: [] }))).toMatchObject({ state: 'not_configured', active: false });
   });
   it('rejects a forged key, a newer major version and another facility', () => {
     expect(computeLicenseStatus(env({ installedKey: signLicense(payload(), other.privateKeyPem) })).state).toBe('invalid');
@@ -100,7 +116,7 @@ describe('module routing', () => {
 
 describe('licence manager', () => {
   const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'veridian-lic-'));
-  const mk = (file: string, over: any = {}) => new LicenseManager(async () => null, { production: true, publicKeyPem: pair.publicKeyPem, file, ...over });
+  const mk = (file: string, over: any = {}) => new LicenseManager(async () => null, { production: true, publicKeysPem: [pair.publicKeyPem], file, ...over });
   it('activates a good key, persists it, and refuses a bad one without losing the old key', async () => {
     const file = path.join(dir(), 'veridian.license');
     const m = mk(file);
@@ -121,7 +137,7 @@ describe('licence manager', () => {
     expect((await mk(file).status()).modules).toEqual(['opd', 'ipd', 'nhis']);
   });
   it('lets development switch modules but refuses in production', async () => {
-    const dev = new LicenseManager(async () => null, { production: false, publicKeyPem: null, file: path.join(dir(), 'x') });
+    const dev = new LicenseManager(async () => null, { production: false, publicKeysPem: [], file: path.join(dir(), 'x') });
     dev.setDevModules(['nhis']);
     expect((await dev.status(true)).modules).toEqual(['opd', 'nhis']);
     dev.setDevModules(null);
