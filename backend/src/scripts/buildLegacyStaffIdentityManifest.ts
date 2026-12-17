@@ -37,7 +37,7 @@ const proposedRoleFromLegacyEvidence = (roles: Array<{ id: string; description: 
   if (labels.some(label => label.includes('doctor'))) return 'doctor';
   if (labels.some(label => label.includes('nurse'))) return 'nurse';
   if (labels.some(label => label.includes('wid-wife') || label.includes('midwife'))) return 'midwife';
-  if (labels.some(label => label.includes('clearing officer'))) return 'accounts';
+  if (labels.some(label => label.includes('clearing officer'))) return 'admin';
   return null;
 };
 
