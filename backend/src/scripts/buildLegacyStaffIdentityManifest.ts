@@ -157,12 +157,10 @@ async function main() {
     for (let j = i + 1; j < manifest.length; j++) {
       const left = new Set(usernameTokens(manifest[i].legacyUsername));
       const right = new Set(usernameTokens(manifest[j].legacyUsername));
-      const smaller = left.size <= right.size ? left : right;
-      const larger = left.size <= right.size ? right : left;
-      if (smaller.size >= 2 && [...smaller].every(token => larger.has(token))) {
+      if (left.size >= 2 && left.size === right.size && [...left].every(token => right.has(token))) {
         possibleDuplicateUsernamePairs.push({
           usernames: [manifest[i].legacyUsername, manifest[j].legacyUsername],
-          reason: left.size === right.size ? 'same normalized name tokens; order or case differs' : 'one username token set is contained in the other; manual identity check required',
+          reason: 'same complete normalized name tokens; order or case differs; manual identity check required',
         });
       }
     }
