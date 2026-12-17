@@ -75,7 +75,8 @@
     "legacy:patient-attendance-plan": "tsx src/scripts/planLegacyPatientAttendanceMigration.ts",
     "legacy:patient-attendance-identity": "tsx src/scripts/assessLegacyPatientAttendanceIdentity.ts",
     "legacy:user-crosswalk": "tsx src/scripts/assessLegacyUserCrosswalk.ts",
-    "legacy:auth-schema-inspect": "tsx src/scripts/inspectLegacyAuthenticationSchema.ts"
+    "legacy:auth-schema-inspect": "tsx src/scripts/inspectLegacyAuthenticationSchema.ts",
+    "legacy:staff-manifest": "tsx src/scripts/buildLegacyStaffIdentityManifest.ts"
   },
   "keywords": [
     "hospital",
