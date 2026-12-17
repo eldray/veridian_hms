@@ -33,7 +33,7 @@ async function main() {
   const notesFor = (decision: Decision) => [
     decision.mappingNotes,
     decision.ageRouting ? `AGE_ROUTING_JSON=${JSON.stringify(decision.ageRouting)}` : null,
-  ].filter(Boolean).join('\\n\\n');
+  ].filter(Boolean).join('\n\n');
 
   for (const decision of decisions) {
     const target = decision.targetServiceCatalogId
@@ -45,6 +45,19 @@ async function main() {
           where: { code: { in: [decision.targetCode, normalizeCode(decision.targetCode)] } },
           select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
         });
+
+    if (decision.ageRouting) {
+      for (const rule of decision.ageRouting.rules) {
+        const routedTarget = await prisma.serviceCatalog.findUnique({
+          where: { code: rule.targetCode },
+          select: { code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
+        });
+        if (!routedTarget || !routedTarget.isActive || routedTarget.serviceType !== decision.targetType ||
+            routedTarget.serviceCategory !== decision.targetCategory) {
+          throw new Error(`Age-routing target validation failed for legacy service ${decision.sourceServiceId}: ${rule.targetCode} is missing, inactive or has the wrong catalogue type/category; no changes applied.`);
+        }
+      }
+    }
 
     if (!target || target.isActive !== true || normalizeCode(target.code) !== normalizeCode(decision.targetCode) ||
         target.name !== decision.targetName || target.serviceCategory !== decision.targetCategory ||
