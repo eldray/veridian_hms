@@ -78,10 +78,24 @@ async function main() {
     if (key(value(p, ['Address', 'Residential_Address', 'Location']))) patientsWithAddress++;
   }
   const sourcePatientIds = new Set(patientIdCounts.keys());
+  const genderRows = loaded.get('Gender')!.rows;
+  const paymentModeRows = loaded.get('Payment_Modes')!.rows;
+  const genderIds = new Set(genderRows.map(r => key(value(r.payload, ['Gender_ID']))).filter((v): v is string => Boolean(v)));
+  const paymentModeIds = new Set(paymentModeRows.map(r => key(value(r.payload, ['Payment_Mode_ID'])).filter((v): v is string => Boolean(v)));
+  const cardIds = new Set(cards.rows.map(r => key(value(r.payload, ['Card_ID'])).filter((v): v is string => Boolean(v)));
+  let patientsWithKnownGender = 0, patientsWithUnknownGender = 0;
+  for (const item of patients.rows) {
+    const genderId = key(value(item.payload, ['Gender_ID']));
+    if (genderId && genderIds.has(genderId)) patientsWithKnownGender++;
+    else patientsWithUnknownGender++;
+  }
   const attendanceIdCounts = new Map<string, number>();
   let attendanceWithPatientId = 0, attendanceWithoutPatientId = 0, attendanceLinkedToPatient = 0, attendanceOrphanPatientLink = 0, attendanceWithoutId = 0;
   const attendanceDateCoverage = { start: 0, end: 0, created: 0 };
+  let futureStartDates = 0, reversedDateRanges = 0;
   let earliestAttendance: Date | null = null, latestAttendance: Date | null = null;
+  const cardReference = { withCardId: 0, withoutCardId: 0, linkedToArchivedCard: 0, orphanCardId: 0 };
+  const attendancePaymentMode = { withPaymentMode: 0, withoutPaymentMode: 0, knownPaymentMode: 0, unknownPaymentMode: 0 };
   for (const item of attendances.rows) {
     const a = item.payload;
     const patientId = key(value(a, attendancePatientAliases));
@@ -93,6 +107,16 @@ async function main() {
     } else attendanceWithoutPatientId++;
     if (attendanceId) attendanceIdCounts.set(attendanceId, (attendanceIdCounts.get(attendanceId) || 0) + 1);
     else attendanceWithoutId++;
+    const startDate = validDate(value(a, attendanceDateFields.start));
+    const endDate = validDate(value(a, attendanceDateFields.end));
+    if (startDate && startDate.getTime() > Date.now()) futureStartDates++;
+    if (startDate && endDate && endDate < startDate) reversedDateRanges++;
+    const cardId = key(value(a, ['Card_ID', 'CardId', 'CardID']));
+    if (cardId) { cardReference.withCardId++; if (cardIds.has(cardId)) cardReference.linkedToArchivedCard++; else cardReference.orphanCardId++; }
+    else cardReference.withoutCardId++;
+    const paymentModeId = key(value(a, ['payment_mode_id', 'Payment_Mode_ID']));
+    if (paymentModeId) { attendancePaymentMode.withPaymentMode++; if (paymentModeIds.has(paymentModeId)) attendancePaymentMode.knownPaymentMode++; else attendancePaymentMode.unknownPaymentMode++; }
+    else attendancePaymentMode.withoutPaymentMode++;
     for (const [field, aliases] of Object.entries(attendanceDateFields) as Array<[keyof typeof attendanceDateCoverage, string[]]>) {
       const d = validDate(value(a, aliases));
       if (d) {
@@ -103,7 +127,11 @@ async function main() {
     }
   }
   let cardRowsWithPatientId = 0, cardRowsWithoutPatientId = 0, cardRowsLinkedToPatient = 0, cardRowsWithOrphanPatientLink = 0;
+  const cardPaymentMode = { withPaymentMode: 0, withoutPaymentMode: 0, knownPaymentMode: 0, unknownPaymentMode: 0 };
   for (const item of cards.rows) {
+    const paymentModeId = key(value(item.payload, ['Payment_Mode_ID', 'PaymentModeId']));
+    if (paymentModeId) { cardPaymentMode.withPaymentMode++; if (paymentModeIds.has(paymentModeId)) cardPaymentMode.knownPaymentMode++; else cardPaymentMode.unknownPaymentMode++; }
+    else cardPaymentMode.withoutPaymentMode++;
     const patientId = key(value(item.payload, patientIdAliases));
     if (!patientId) cardRowsWithoutPatientId++;
     else {
@@ -142,6 +170,8 @@ async function main() {
       demographicCoverage: {
         dateOfBirth: patientsWithDob,
         gender: patientsWithGender,
+        knownGenderReference: patientsWithKnownGender,
+        unknownOrMissingGenderReference: patientsWithUnknownGender,
         surname: patientsWithSurname,
         otherNames: patientsWithOtherNames,
         phone: patientsWithPhone,
@@ -163,7 +193,11 @@ async function main() {
         createdDateRows: attendanceDateCoverage.created,
         earliestRecognizedDate: earliestAttendance?.toISOString() ?? null,
         latestRecognizedDate: latestAttendance?.toISOString() ?? null,
+        futureStartDateRows: futureStartDates,
+        endBeforeStartRows: reversedDateRanges,
       },
+      cardReference,
+      paymentModeReference: attendancePaymentMode,
     },
     patientCards: {
       archivedRows: cards.rows.length,
@@ -171,6 +205,11 @@ async function main() {
       rowsWithoutPatientId: cardRowsWithoutPatientId,
       rowsLinkedToArchivedPatient: cardRowsLinkedToPatient,
       rowsWithOrphanPatientLink: cardRowsWithOrphanPatientLink,
+      paymentModeReference: cardPaymentMode,
+    },
+    referenceLookups: {
+      genders: genderRows.map(r => ({ id: value(r.payload, ['Gender_ID']), description: value(r.payload, ['Description']) })),
+      paymentModes: paymentModeRows.map(r => ({ id: value(r.payload, ['Payment_Mode_ID']), description: value(r.payload, ['Description', 'Desciption']), shortName: value(r.payload, ['Shortname']), active: value(r.payload, ['Active']) })),
     },
     safety: [
       'Reads only the completed copied archive snapshot in Veridian.',
