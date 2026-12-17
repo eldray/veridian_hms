@@ -81,8 +81,8 @@ async function main() {
   const genderRows = loaded.get('Gender')!.rows;
   const paymentModeRows = loaded.get('Payment_Modes')!.rows;
   const genderIds = new Set(genderRows.map(r => key(value(r.payload, ['Gender_ID']))).filter((v): v is string => Boolean(v)));
-  const paymentModeIds = new Set(paymentModeRows.map(r => key(value(r.payload, ['Payment_Mode_ID']))).filter((v): v is string => Boolean(v));
-  const cardIds = new Set(cards.rows.map(r => key(value(r.payload, ['Card_ID']))).filter((v): v is string => Boolean(v));
+  const paymentModeIds = new Set(paymentModeRows.map(r => key(value(r.payload, ['Payment_Mode_ID']))).filter((v): v is string => Boolean(v)));
+  const cardIds = new Set(cards.rows.map(r => key(value(r.payload, ['Card_ID']))).filter((v): v is string => Boolean(v)));
   let patientsWithKnownGender = 0, patientsWithUnknownGender = 0;
   for (const item of patients.rows) {
     const genderId = key(value(item.payload, ['Gender_ID']));
