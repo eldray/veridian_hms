@@ -72,7 +72,8 @@
     "validate:legacy-mapping-registry": "tsx src/scripts/validateLegacyMappingRegistry.ts",
     "legacy:patient-attendance-preview": "tsx src/scripts/previewLegacyPatientAttendanceMigration.ts",
     "legacy:patient-attendance-archive-preview": "tsx src/scripts/previewLegacyPatientAttendanceArchive.ts",
-    "legacy:patient-attendance-plan": "tsx src/scripts/planLegacyPatientAttendanceMigration.ts"
+    "legacy:patient-attendance-plan": "tsx src/scripts/planLegacyPatientAttendanceMigration.ts",
+    "legacy:patient-attendance-identity": "tsx src/scripts/assessLegacyPatientAttendanceIdentity.ts"
   },
   "keywords": [
     "hospital",
