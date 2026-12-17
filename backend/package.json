@@ -73,7 +73,8 @@
     "legacy:patient-attendance-preview": "tsx src/scripts/previewLegacyPatientAttendanceMigration.ts",
     "legacy:patient-attendance-archive-preview": "tsx src/scripts/previewLegacyPatientAttendanceArchive.ts",
     "legacy:patient-attendance-plan": "tsx src/scripts/planLegacyPatientAttendanceMigration.ts",
-    "legacy:patient-attendance-identity": "tsx src/scripts/assessLegacyPatientAttendanceIdentity.ts"
+    "legacy:patient-attendance-identity": "tsx src/scripts/assessLegacyPatientAttendanceIdentity.ts",
+    "legacy:user-crosswalk": "tsx src/scripts/assessLegacyUserCrosswalk.ts"
   },
   "keywords": [
     "hospital",
