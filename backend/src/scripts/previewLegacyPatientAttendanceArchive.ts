@@ -80,7 +80,8 @@ async function main() {
   const sourcePatientIds = new Set(patientIdCounts.keys());
   const attendanceIdCounts = new Map<string, number>();
   let attendanceWithPatientId = 0, attendanceWithoutPatientId = 0, attendanceLinkedToPatient = 0, attendanceOrphanPatientLink = 0, attendanceWithoutId = 0;
-  const attendanceDateCoverage = { start: 0, end: 0, created: 0 };\n  let earliestAttendance: Date | null = null, latestAttendance: Date | null = null;
+  const attendanceDateCoverage = { start: 0, end: 0, created: 0 };
+  let earliestAttendance: Date | null = null, latestAttendance: Date | null = null;
   for (const item of attendances.rows) {
     const a = item.payload;
     const patientId = key(value(a, attendancePatientAliases));
