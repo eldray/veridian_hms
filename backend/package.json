@@ -65,6 +65,7 @@
     "apply:approved-legacy-clinical-decisions": "tsx src/scripts/applyApprovedLegacyClinicalMappingDecisions.ts",
     "audit:legacy-lab-decision-evidence": "tsx src/scripts/auditLegacyLabDecisionEvidence.ts",
     "legacy:archive-drift": "tsx src/scripts/profileLegacyArchiveDrift.ts",
+    "legacy:archive-compare": "tsx src/scripts/compareLegacyArchiveRuns.ts",
     "legacy:archive-key-reconcile": "tsx src/scripts/reconcileLegacyArchiveKeys.ts",
     "legacy:attendance-gap-profile": "tsx src/scripts/reconcileLegacyAttendanceGaps.ts",
     "legacy:attendance-gap-dates": "tsx src/scripts/profileLegacyAttendanceArchiveGapDates.ts",
