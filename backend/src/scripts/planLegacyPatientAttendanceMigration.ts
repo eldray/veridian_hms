@@ -74,6 +74,36 @@ async function main() {
   };
 
   const [patients, attendances, cards, genders, paymentModes] = await Promise.all(requiredNames.map(load));
+  const loadOptional = async (name: string) => {
+    const table = byName.get(name);
+    if (!table || table.status !== 'completed') return { available: false, rows: [] as Row[], archivedRows: table ? Number(table.archivedCount) : null };
+    const rows = await prisma.legacyArchiveRow.findMany({ where: { tableId: table.id }, select: { payload: true } });
+    if (BigInt(rows.length) !== table.archivedCount) throw new Error('Archived count mismatch for dbo.' + name);
+    return { available: true, rows: rows.map(row => row.payload as Row), archivedRows: rows.length };
+  };
+  const [attendanceTypes, opdIpd, attendanceStatuses, attendanceCards] = await Promise.all([
+    loadOptional('Attendance_Types'),
+    loadOptional('OPD_IPD'),
+    loadOptional('Attendance_Status'),
+    loadOptional('AttendanceCards'),
+  ]);
+  const wardTables = tableMetadata.filter(table => table.status === 'completed' && /ward/i.test(table.sourceTable));
+  const wardLookupProfiles = await Promise.all(wardTables.map(async table => {
+    const rows = await prisma.legacyArchiveRow.findMany({ where: { tableId: table.id }, select: { payload: true } });
+    return {
+      table: table.sourceTable,
+      archivedRows: rows.length,
+      values: rows.slice(0, 100).map(item => {
+        const row = item.payload as Row;
+        return {
+          id: norm(matches(row, ['ward_id', 'Ward_ID', 'wardId', 'id', 'WardID'])),
+          description: norm(matches(row, ['description', 'ward_name', 'name', 'WardName'])),
+          status: norm(matches(row, ['status_id', 'Status_ID', 'is_active', 'Active'])),
+        };
+      }),
+      valuesTruncated: rows.length > 100,
+    };
+  }));
   const attendanceFields = Object.keys(attendances.rows[0] ?? {});
   const categoricalFields = attendanceFields.filter(field =>
     /(status|type|mode|opd|ipd|class|category|disposition|payment|ward|admission)/i.test(field)
@@ -116,6 +146,28 @@ async function main() {
   }).length;
   const missingStartDates = attendances.rows.filter(row => !dateValue(matches(row, ['Start_Dt', 'StartDate', 'Start_Date', 'BeginDate']))).length;
 
+  const summarizeLookup = (rows: Row[], idAliases: string[], descriptionAliases: string[], extraAliases: string[] = []) =>
+    rows.map(row => ({
+      id: norm(matches(row, idAliases)),
+      description: norm(matches(row, descriptionAliases)),
+      extra: norm(matches(row, extraAliases)),
+    }));
+  const attendanceTypeLookup = summarizeLookup(attendanceTypes.rows,
+    ['Attendance_Type_ID', 'AttendanceTypeID'], ['Description', 'sp_desc', 'ShortDesc'], ['sp_code']);
+  const opdIpdLookup = summarizeLookup(opdIpd.rows,
+    ['OPD_IPD_ID', 'OPDIPDID'], ['Description', 'Code']);
+  const attendanceStatusLookup = summarizeLookup(attendanceStatuses.rows,
+    ['Status_ID', 'StatusID'], ['Description'], ['Allow_Update']);
+  const attendanceCardPatientIds = attendanceCards.rows.map(row => norm(matches(row, ['Attendance_ID', 'AttendanceID'])));
+  const attendanceCardIds = attendanceCards.rows.map(row => norm(matches(row, ['Card_ID', 'CardID'])));
+  const attendanceCardMissingAttendance = attendanceCardPatientIds.filter(value => !value).length;
+  const attendanceCardUniqueAttendance = new Set(attendanceCardPatientIds.filter((value): value is string => Boolean(value))).size;
+  const attendanceCardPaymentModes = countValues(attendanceCards.rows, 'Payment_Mode_ID');
+  const attendanceCardEndDateFuture = attendanceCards.rows.filter(row => {
+    const date = dateValue(matches(row, ['End_Dt', 'EndDate', 'End_Date']));
+    return Boolean(date && date.getTime() > Date.now());
+  }).length;
+
   const paymentModeSummary = paymentModes.rows.map(row => ({
     id: norm(matches(row, ['Payment_Mode_ID', 'PaymentModeID', 'PaymentModeId'])),
     description: norm(matches(row, ['Description', 'Desciption'])),
@@ -143,6 +195,7 @@ async function main() {
       patientCards: cards.rows.length,
       genderLookupRows: genders.rows.length,
       paymentModeLookupRows: paymentModes.rows.length,
+      attendanceCardRows: attendanceCards.archivedRows ?? 0,
     },
     relationshipChecks: {
       distinctSourcePatientIds: patientIds.size,
@@ -152,9 +205,17 @@ async function main() {
       duplicateFolderNumberGroups: duplicateFolderGroups,
       missingAttendanceStartDates: missingStartDates,
       futureAttendanceEndDatesForReview: futureEndDates,
+      attendanceCardRowsWithMissingAttendanceId: attendanceCardMissingAttendance,
+      distinctAttendanceIdsInAttendanceCards: attendanceCardUniqueAttendance,
+      attendanceCardRowsWithFutureEndDate: attendanceCardEndDateFuture,
     },
     sourcePaymentModes: paymentModeSummary,
     sourceGenders: genderSummary,
+    attendanceTypeLookup: { available: attendanceTypes.available, values: attendanceTypeLookup },
+    opdIpdLookup: { available: opdIpd.available, values: opdIpdLookup },
+    attendanceStatusLookup: { available: attendanceStatuses.available, values: attendanceStatusLookup },
+    attendanceCardPaymentModeProfile: attendanceCardPaymentModes,
+    wardLookupProfiles,
     attendanceCategoricalProfiles: attendanceProfiles,
     candidateLookupTables: lookupProfiles,
     targetSchemaConstraints: {
@@ -211,6 +272,25 @@ async function main() {
     '',
     '## Gender lookup',
     ...genderSummary.map(item => '- ' + [item.id, item.description].filter(Boolean).join(' | ')),
+    '',
+    '## Attendance type lookup',
+    ...attendanceTypeLookup.map(item => '- ' + [item.id, item.description, item.extra].filter(Boolean).join(' | ')),
+    '',
+    '## OPD / IPD lookup',
+    ...opdIpdLookup.map(item => '- ' + [item.id, item.description, item.extra].filter(Boolean).join(' | ')),
+    '',
+    '## Attendance status lookup',
+    ...attendanceStatusLookup.map(item => '- ' + [item.id, item.description, item.extra].filter(Boolean).join(' | ')),
+    '',
+    '## Attendance card reconciliation',
+    '- Archived card rows: ' + (attendanceCards.archivedRows ?? 0),
+    '- Distinct attendance IDs: ' + attendanceCardUniqueAttendance,
+    '- Rows without attendance ID: ' + attendanceCardMissingAttendance,
+    '- Rows with future end date: ' + attendanceCardEndDateFuture,
+    '- Payment mode profile: ' + JSON.stringify(attendanceCardPaymentModes),
+    '',
+    '## Ward lookup candidates',
+    ...wardLookupProfiles.map(table => '- dbo.' + table.table + ': ' + table.archivedRows + ' rows; ' + JSON.stringify(table.values) + (table.valuesTruncated ? ' (first 100 only)' : '')),
     '',
     '## Attendance categorical profiles',
     ...attendanceProfiles.map(profile => '- ' + profile.field + ': ' + profile.distinctValues + ' distinct; ' + profile.missingRows + ' missing; ' + (profile.valuesSuppressed ? 'values suppressed (high cardinality)' : JSON.stringify(profile.values))),
