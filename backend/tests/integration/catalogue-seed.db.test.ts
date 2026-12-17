@@ -13,7 +13,7 @@ import medications1 from '../../src/data/medications1.json';
 import medications2 from '../../src/data/medications2.json';
 import nhisMedicines from '../../src/data/nhismedicines.json';
 import consumables from '../../src/data/consumables.json';
-import { MAPPINGS } from '../../src/seed/procedureGdrgMappings';
+import { MAPPINGS, NON_BILLABLE_PROCEDURE_CODES } from '../../src/seed/procedureGdrgMappings';
 
 const enabled = process.env.RUN_DB_TESTS === '1';
 const describeDb = enabled ? describe : describe.skip;
@@ -129,9 +129,12 @@ describeDb('clinical and NHIS catalogue seeding against PostgreSQL', () => {
       'LOCAL-BREAST-TISSUE-BIOPSY': 'INVE140',
       'LOCAL-US-GUIDED-I&D': 'INVE32E',
     };
-    expect(procedureCodes.every((row) => procedureInvestigationCodes[row.code]
-      ? row.nhisServiceCode === procedureInvestigationCodes[row.code]
-      : expectedProcedureCodes.has(String(row.nhisServiceCode)))).toBe(true);
+    // Non-billable documentation templates (included anaesthesia assessment) carry no NHIS code.
+    expect(procedureCodes.every((row) => NON_BILLABLE_PROCEDURE_CODES.includes(row.code)
+      ? row.nhisServiceCode === null
+      : procedureInvestigationCodes[row.code]
+        ? row.nhisServiceCode === procedureInvestigationCodes[row.code]
+        : expectedProcedureCodes.has(String(row.nhisServiceCode)))).toBe(true);
 
     // Facility-facing catalogue codes are the short template codes. NHIS
     // investigation/tariff identifiers remain stored separately.
