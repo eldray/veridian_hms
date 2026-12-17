@@ -25,6 +25,21 @@ const clean = (value: unknown): string | null =>
   value === null || value === undefined || !String(value).trim() ? null : String(value).trim();
 const usernameAliases = ['SysUser_Name', 'Sys_User_Name', 'UserName', 'Username', 'LoginName', 'Login_ID', 'User_ID', 'Create_By', 'Created_By'];
 const nameAliases = ['FullName', 'Full_Name', 'StaffName', 'Staff_Name', 'EmployeeName', 'Employee_Name', 'DisplayName', 'Name', 'Physician_Name', 'Doctor_Name'];
+const proposedNameFromUsername = (username: string): string | null => {
+  const parts = username.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[._\s-]+/).filter(Boolean);
+  if (parts.length < 2) return null;
+  return parts.map(part => part.toLowerCase() === 'dr' ? 'Dr.' : part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()).join(' ');
+};
+const usernameTokens = (username: string): string[] =>
+  username.toLowerCase().split(/[._\s-]+/).filter(Boolean).sort();
+const proposedRoleFromLegacyEvidence = (roles: Array<{ id: string; description: string | null }>): string | null => {
+  const labels = roles.map(role => (role.description ?? '').toLowerCase());
+  if (labels.some(label => label.includes('doctor'))) return 'doctor';
+  if (labels.some(label => label.includes('nurse'))) return 'nurse';
+  if (labels.some(label => label.includes('wid-wife') || label.includes('midwife'))) return 'midwife';
+  if (labels.some(label => label.includes('clearing officer'))) return 'admin';
+  return null;
+};
 
 async function main() {
   const runKey = process.argv.find(value => value.startsWith('--run-key='))?.slice('--run-key='.length) || DEFAULT_RUN_KEY;
@@ -116,14 +131,40 @@ async function main() {
       },
       legacyRoles: roles,
       physicianCodeMatches: physicianMatches.map(physician => ({ physicianId: physician.id, name: physician.name, referencedByAttendance: physician.referenced })),
+      proposedFullName: [...(identity?.names ?? [])][0] ?? proposedNameFromUsername(activity.username),
+      proposedFullNameIsVerified: Boolean(identity?.names.size),
+      proposedVeridianRole: proposedRoleFromLegacyEvidence(roles),
       targetAccountDecision: 'NOT_CREATED',
+      requestedAccountActive: true,
+      accountProvisioningStatus: 'PENDING_VALIDATED_IDENTITY_ROLE_AND_PASSWORD',
       reviewStatus: 'REQUIRES_HUMAN_IDENTITY_AND_ROLE_REVIEW',
       approvedVeridianUsername: '',
       approvedVeridianRole: '',
-      activateAccount: '',
       reviewerNotes: '',
     };
   }).sort((a, b) => b.activity.totalAttributedActions - a.activity.totalAttributedActions || a.legacyUsername.localeCompare(b.legacyUsername));
+
+  const duplicateGroups = new Map<string, string[]>();
+  for (const item of manifest) {
+    const signature = usernameTokens(item.legacyUsername).join('|');
+    const group = duplicateGroups.get(signature) ?? [];
+    group.push(item.legacyUsername);
+    duplicateGroups.set(signature, group);
+  }
+  const possibleDuplicateUsernameGroups = [...duplicateGroups.values()].filter(group => group.length > 1);
+  const possibleDuplicateUsernamePairs: Array<{ usernames: string[]; reason: string }> = [];
+  for (let i = 0; i < manifest.length; i++) {
+    for (let j = i + 1; j < manifest.length; j++) {
+      const left = new Set(usernameTokens(manifest[i].legacyUsername));
+      const right = new Set(usernameTokens(manifest[j].legacyUsername));
+      if (left.size >= 2 && left.size === right.size && [...left].every(token => right.has(token))) {
+        possibleDuplicateUsernamePairs.push({
+          usernames: [manifest[i].legacyUsername, manifest[j].legacyUsername],
+          reason: 'same complete normalized name tokens; order or case differs; manual identity check required',
+        });
+      }
+    }
+  }
 
   const output = {
     generatedAt: new Date().toISOString(),
@@ -136,16 +177,23 @@ async function main() {
       legacyPhysicianRows: physicians.length,
       physicianIdsReferencedByAttendance: physicianIdsUsed.size,
       targetAccountsCreated: 0,
+      accountsRequestedActive: manifest.filter(item => item.requestedAccountActive).length,
+      possibleDuplicateUsernameGroups: possibleDuplicateUsernameGroups.length,
+      possibleDuplicateUsernamePairs: possibleDuplicateUsernamePairs.length,
     },
     manifest,
+    possibleDuplicateUsernameGroups,
+    possibleDuplicateUsernamePairs,
     physicianReferenceSummary: physicianRows,
     safety: [
       'Reads only the completed copied archive snapshot; does not connect to the operational HospitalBooks SQL Server.',
       'Does not read target Veridian users or modify target records.',
       'Does not read, export, or migrate passwords, hashes, salts, tokens, or other credentials.',
-      'No Veridian accounts are created, activated, assigned roles, or granted permissions.',
-      'Legacy role labels are evidence only; no automatic mapping to Veridian roles is made.',
-      'Blank approval columns are intentionally reserved for human review before any account creation.',
+      'No Veridian accounts are created or modified by this report.',
+      'All 69 account records are marked as requested active, but activation is not applied until provisioning.',
+      'Proposed names derived from usernames are unverified; source identity names take precedence only when present.',
+      'Legacy role labels are evidence only; proposed Veridian roles are suggestions and require approval.',
+      'No passwords or credentials are generated; a valid password or password-setup flow is required before sign-in.',
     ],
   };
 
