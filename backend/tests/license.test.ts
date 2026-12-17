@@ -107,6 +107,21 @@ describe('module routing', () => {
     expect(requiredModulesFor('GET', '/insurance-claims/audit/missing-items')).toEqual(['claimsVetting']);
     expect(requiredModulesFor('GET', '/encounters/abc123/clinical-checks')).toEqual(['claimsVetting']);
   });
+  it('puts admissions, detention, day cases, bed use and ward charges behind IPD', () => {
+    for (const [m, p] of [['POST', '/encounters/admissions'], ['GET', '/encounters/admissions/stats'], ['GET', '/encounters/detention'],
+      ['GET', '/encounters/daycase'], ['POST', '/encounters/abc/convert-to-ipd'], ['POST', '/encounters/abc/convert-detention-to-ipd'],
+      ['GET', '/encounters/formal-ipd'], ['GET', '/encounters/bed-occupancy'], ['POST', '/encounters/ward-charges/generate'], ['GET', '/encounters/abc/ward-charges']]) {
+      expect(requiredModulesFor(m, p), `${m} ${p}`).toEqual(['ipd']);
+    }
+  });
+  it('puts a visit or patient for an insurance payer, or as an inpatient, behind the matching module', () => {
+    expect(requiredModulesFor('POST', '/encounters', { paymentMode: 'nhis' })).toEqual(['nhis']);
+    expect(requiredModulesFor('PUT', '/patients/1', { paymentMode: 'private_insurance' })).toEqual(['insurance']);
+    expect(requiredModulesFor('POST', '/encounters', { paymentMode: 'corporate' })).toEqual(['insurance']);
+    expect(requiredModulesFor('POST', '/encounters', { category: 'ipd' })).toEqual(['ipd']);
+    expect(requiredModulesFor('POST', '/encounters', { paymentMode: 'cash', category: 'opd' })).toBeNull();
+    expect(requiredModulesFor('GET', '/patients', { paymentMode: 'nhis' })).toBeNull(); // reading is not blocked
+  });
   it('leaves everything else in the base OPD product', () => {
     for (const p of ['/patients', '/encounters/worklist/waiting', '/lab-tests', '/stock-items', '/bills', '/appointments', '/insurance-claims']) {
       expect(requiredModulesFor('GET', p), p).toBeNull();

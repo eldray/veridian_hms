@@ -92,3 +92,17 @@ Development builds (`NODE_ENV` not `production`) start with every module on.
   edited keys, a key issued for a different NHIS facility code, and an app major version newer than the licence covers.
 * Shown but **not enforced**: the number of computers (`maxWorkstations`) and the support end date. The software keeps working after support ends.
 * The licence is an honest-user control, not copy protection: a determined person with the source could remove it. The contract is the real protection.
+
+## Testing every module before you sell (no key needed)
+
+In development all modules are on. Go to **Settings > Licence**, untick modules in the "Development modules" box, save, and refresh. Check each bundle below.
+
+| Bundle (tick only) | Must be hidden / blocked | Must still work |
+|---|---|---|
+| OPD only (cash) | Payment mode: NHIS, Private Insurance, Corporate gone from New Attendance and the patient payment tab. Wards, Beds, Admissions, Nursing, Insurance Claims, G-DRG, Corporate in the sidebar. Admit (IPD), Detain/Observe, Day Surgery buttons in Medical Entries. "Inpatient" visit type. NHIS and G-DRG tabs in Settings. | Register, attend, consult, lab, scan, pharmacy, billing and cash payment |
+| OPD + IPD | NHIS / Private / Corporate payment modes and all claims pages | Everything in OPD, plus Admit, Detain, Day Surgery, wards, beds, nursing, ward charges |
+| OPD + NHIS | IPD buttons and pages; Private and Corporate modes and families | NHIS payment mode, NHIS claims, G-DRG |
+| OPD + NHIS + Insurance | IPD buttons and pages; Claims vetting | NHIS, Private, Corporate modes and claims |
+| Add Claims vetting | (needs NHIS or Insurance) | Clinical checks button, claims audit |
+
+The server enforces the same rules, so even a hacked screen cannot get around them. These return **403 MODULE_NOT_LICENSED**: any `/encounters/admissions`, `detention`, `daycase`, `formal-ipd`, `bed-occupancy`, `ward-charges`, `convert-to-ipd` call without IPD; and creating or changing a visit or patient with `paymentMode` nhis (without NHIS) or private_insurance / corporate (without Insurance). Reading old records is never blocked.
