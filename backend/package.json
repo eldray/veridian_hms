@@ -79,7 +79,8 @@
     "legacy:staff-manifest": "tsx src/scripts/buildLegacyStaffIdentityManifest.ts",
     "license:keygen": "tsx src/scripts/licenseTool.ts keygen",
     "license:issue": "tsx src/scripts/licenseTool.ts issue",
-    "license:check": "tsx src/scripts/licenseTool.ts check"
+    "license:check": "tsx src/scripts/licenseTool.ts check",
+    "legacy:staff-full-reconciliation": "tsx src/scripts/buildLegacyStaffFullAccountReconciliation.ts"
   },
   "keywords": [
     "hospital",
