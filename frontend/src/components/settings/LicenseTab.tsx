@@ -7,12 +7,20 @@ import type { LicenseModule } from '../../api/license';
 const CARD = 'bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-4';
 
 export default function LicenseTab() {
-  const { status, activate, setDevModules } = useLicenseStore();
+  const { status, activate, setDevModules, load, loadError, loaded } = useLicenseStore();
   const { success, error } = useToast();
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (!status) return <div className={CARD}>Loading licence…</div>;
+  if (!status) {
+    if (!loaded) return <div className={CARD}>Loading licence…</div>;
+    return (
+      <div className={CARD}>
+        <p className="text-sm text-[var(--text-primary)]">{loadError || 'The licence status could not be loaded.'}</p>
+        <button type="button" onClick={() => { void load(); }} className="mt-3 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-color)]">Try again</button>
+      </div>
+    );
+  }
   const catalogue = status.catalogue ?? [];
   const dev = status.mode === 'development';
 

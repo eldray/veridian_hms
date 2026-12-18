@@ -5,6 +5,7 @@ import { setLicensedModules } from '../config/access';
 interface LicenseState {
   status: LicenseStatus | null;
   loaded: boolean;
+  loadError: string | null;
   load: () => Promise<void>;
   activate: (key: string) => Promise<void>;
   setDevModules: (modules: LicenseModule[] | null) => Promise<void>;
@@ -19,14 +20,18 @@ const apply = (status: LicenseStatus | null) => {
 export const useLicenseStore = create<LicenseState>((set, get) => ({
   status: null,
   loaded: false,
+  loadError: null,
   load: async () => {
     try {
       const status = await getLicenseStatus();
       apply(status);
-      set({ status, loaded: true });
-    } catch {
+      set({ status, loaded: true, loadError: null });
+    } catch (e: any) {
       apply(null);
-      set({ loaded: true });
+      const code = e?.response?.status;
+      set({ loaded: true, loadError: code === 404
+        ? 'The server does not have the licence feature (404). Pull the latest code and restart the backend.'
+        : code ? `The server answered ${code} when asked for the licence status.` : 'Could not reach the server to read the licence status. Is the backend running?' });
     }
   },
   activate: async (key) => {
