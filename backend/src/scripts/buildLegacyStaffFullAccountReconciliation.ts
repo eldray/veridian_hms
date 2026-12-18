@@ -102,8 +102,7 @@ const confirmedNameOrderVariantGroups = [
   ["ken.kuleke", "kuleke.ken"],
   ["manu.rose", "ROSE.MANU"],
   ["Muffick.Rufai", "Rufai.Muffick"],
-  ["OPOKU.SARAH", "SARAH.OPOKU"],
-  ["Pharmacy User", "Pharmacy.User"]
+  ["OPOKU.SARAH", "SARAH.OPOKU"]
 ];
 
 const confirmedDepartmentalAccountGroups = [
