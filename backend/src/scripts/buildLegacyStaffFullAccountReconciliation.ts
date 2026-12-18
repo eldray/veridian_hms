@@ -88,7 +88,22 @@ const manualRoles: Record<string, string> = {
   "asumakai.margaret": "midwife",
   "fatawu7": "lab_tech",
   "pharmacy user": "pharmacist",
-  "pharmacy.user": "pharmacist"
+  "pharmacy.user": "pharmacist",
+  "kumi.freda": "accounts",
+  "rita.anane": "pharmacist",
+  "mary.adongo": "lab_tech",
+  "velda.agriwie": "midwife",
+  "rufai.muffick": "midwife",
+  "adane.joseph": "lab_tech",
+  "enock.fuonin": "pharmacist",
+  "salmatu.mumin": "pharmacist",
+  "priscilla.owusuaa": "lab_tech",
+  "ayisha.alhassan": "accounts",
+  "anthony.moasan": "lab_tech",
+  "obed.jeremiah": "lab_tech",
+  "nayan.kenneth": "doctor",
+  "henrietta.adu": "nurse",
+  "rebecca.quarshie": "nurse"
 };
 
 const confirmedNameOrderVariantGroups = [
