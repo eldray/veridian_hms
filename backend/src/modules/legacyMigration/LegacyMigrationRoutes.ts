@@ -141,6 +141,12 @@ export function createLegacyMigrationRoutes(): Router {
       return res.status(409).json({ success: false, message: 'This archive run is already running.' });
     }
 
+    await prisma.legacyArchiveRun.upsert({
+      where: { sourceSystem_sourceDatabase_runKey: { sourceSystem: 'sqlserver', sourceDatabase: source.database, runKey } },
+      create: { sourceSystem: 'sqlserver', sourceServer: source.server, sourceDatabase: source.database, runKey, status: 'starting' },
+      update: { sourceServer: source.server, status: 'starting', errorMessage: null, completedAt: null },
+    });
+
     const cli = path.resolve(process.cwd(), 'node_modules', 'tsx', 'dist', 'cli.mjs');
     const script = path.resolve(process.cwd(), 'src', 'scripts', 'archiveLegacySqlServer.ts');
     const child = spawn(process.execPath, [cli, script, '--execute', '--run-key=' + runKey], {
@@ -160,8 +166,22 @@ export function createLegacyMigrationRoutes(): Router {
       stdio: 'ignore',
     });
     activeArchives.set(activeKey, child);
-    child.once('exit', () => activeArchives.delete(activeKey));
-    child.once('error', () => activeArchives.delete(activeKey));
+    child.once('exit', (code) => {
+      activeArchives.delete(activeKey);
+      if (code !== 0) {
+        void prisma.legacyArchiveRun.updateMany({
+          where: { sourceSystem: 'sqlserver', sourceDatabase: source.database, runKey, status: { not: 'completed' } },
+          data: { status: 'failed', errorMessage: `Archive process exited with code ${code}.` },
+        });
+      }
+    });
+    child.once('error', (error) => {
+      activeArchives.delete(activeKey);
+      void prisma.legacyArchiveRun.updateMany({
+        where: { sourceSystem: 'sqlserver', sourceDatabase: source.database, runKey },
+        data: { status: 'failed', errorMessage: error.message },
+      });
+    });
     return res.status(202).json({
       success: true,
       data: { runKey, sourceDatabase: source.database, status: 'starting' },
