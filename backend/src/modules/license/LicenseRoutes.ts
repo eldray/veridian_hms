@@ -36,6 +36,15 @@ export function createLicenseRoutes(manager: LicenseManager, _prisma: PrismaClie
     res.json({ success: true, data: status });
   });
 
+  // Computers using this licence, so an administrator can free a seat (e.g. after replacing a PC).
+  router.get('/workstations', protect, requireRole(['admin', 'super_admin']), (_req, res) => {
+    res.json({ success: true, data: manager.workstations.list() });
+  });
+  router.delete('/workstations/:id', protect, requireRole(['admin', 'super_admin']), (req, res) => {
+    const ok = manager.workstations.release(String(req.params.id));
+    res.status(ok ? 200 : 404).json({ success: ok, message: ok ? 'Computer released.' : 'Computer not found.' });
+  });
+
   // Development only: choose which modules are on, to test each one. Absent in production.
   router.put('/dev-modules', protect, requireRole(['admin', 'super_admin']), (req, res) => {
     if (process.env.NODE_ENV === 'production') {
