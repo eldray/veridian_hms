@@ -2,6 +2,7 @@ import { formatDate } from '../../utils/dateFormat';
 import React from 'react';
 import { Edit2, Trash2, Weight, Ruler } from 'lucide-react';
 import type { Vitals } from '../../types';
+import { evaluateVitals, toReading, type VitalKey } from '../../utils/vitalFlags';
 
 interface VitalsHistoryProps {
   vitals: Vitals[];
@@ -44,40 +45,26 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
     return (weight / Math.pow(heightCm / 100, 2)).toFixed(1);
   };
 
+  // Colours come from the same thresholds as the nursing workspace and the Vital Signs page, so a reading
+  // is never "red" in one place and normal in another. Only abnormal values are tinted.
+  const FLAG_FOR: Record<string, { key: VitalKey; field: string }> = {
+    bloodPressure: { key: 'bp', field: 'bloodPressure' },
+    temperature: { key: 'temp', field: 'temperature' },
+    pulse: { key: 'pulse', field: 'pulse' },
+    spo2: { key: 'spo2', field: 'spo2' },
+  };
   const getStatusColor = (type: string, value: any): string => {
-    if (!value) return 'text-[var(--text-secondary)]';
-    
-    switch (type) {
-      case 'bloodPressure':
-        if (typeof value === 'string') {
-          const [systolic, diastolic] = value.split('/').map(Number);
-          if (systolic >= 90 && systolic <= 120 && diastolic >= 60 && diastolic <= 80) {
-            return 'text-[var(--vital-ok)]';
-          } else {
-            return 'text-[var(--vital-bad)]';
-          }
-        }
-        return 'text-[var(--vital-info)]';
-      
-      case 'pulse':
-        if (value >= 60 && value <= 100) return 'text-[var(--vital-ok)]';
-        return 'text-[var(--vital-bad)]';
-      
-      case 'temperature':
-        if (value >= 36.1 && value <= 37.2) return 'text-[var(--vital-ok)]';
-        return 'text-[var(--vital-bad)]';
-      
-      case 'spo2':
-        if (value >= 95) return 'text-[var(--vital-ok)]';
-        return 'text-[var(--vital-bad)]';
-      
-      case 'respiration':
-        if (value >= 12 && value <= 20) return 'text-[var(--vital-ok)]';
-        return 'text-[var(--vital-bad)]';
-      
-      default:
-        return 'text-[var(--text-secondary)]';
+    if (value === null || value === undefined || value === '') return 'text-[var(--text-secondary)]';
+    if (type === 'respiration') {
+      const n = toReading(value);
+      return n !== null && (n < 12 || n > 20) ? 'font-bold text-[var(--icon-yellow-text)]' : 'text-[var(--text-primary)]';
     }
+    const target = FLAG_FOR[type];
+    if (!target) return 'text-[var(--text-secondary)]';
+    const level = evaluateVitals({ [target.field]: value }).flags[target.key];
+    if (level === 'critical') return 'font-bold text-[var(--icon-red-text)]';
+    if (level === 'warning') return 'font-bold text-[var(--icon-yellow-text)]';
+    return 'text-[var(--text-primary)]';
   };
 
   if (vitals.length === 0) {
@@ -143,7 +130,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
 
                 {/* Temperature */}
                 <td className="px-3 py-3 whitespace-nowrap">
-                  {vitalsRecord.temperature !== undefined ? (
+                  {vitalsRecord.temperature != null ? (
                     <div className={`text-sm font-medium ${getStatusColor('temperature', vitalsRecord.temperature)}`}>
                       {vitalsRecord.temperature}°C
                     </div>
@@ -154,7 +141,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
 
                 {/* Pulse */}
                 <td className="px-3 py-3 whitespace-nowrap">
-                  {vitalsRecord.pulse !== undefined ? (
+                  {vitalsRecord.pulse != null ? (
                     <div className={`text-sm font-medium ${getStatusColor('pulse', vitalsRecord.pulse)}`}>
                       {vitalsRecord.pulse}
                     </div>
@@ -165,7 +152,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
 
                 {/* Respiration */}
                 <td className="px-3 py-3 whitespace-nowrap">
-                  {vitalsRecord.respiration !== undefined ? (
+                  {vitalsRecord.respiration != null ? (
                     <div className={`text-sm font-medium ${getStatusColor('respiration', vitalsRecord.respiration)}`}>
                       {vitalsRecord.respiration}
                     </div>
@@ -176,7 +163,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
 
                 {/* SpO2 */}
                 <td className="px-3 py-3 whitespace-nowrap">
-                  {vitalsRecord.spo2 !== undefined ? (
+                  {vitalsRecord.spo2 != null ? (
                     <div className={`text-sm font-medium ${getStatusColor('spo2', vitalsRecord.spo2)}`}>
                       {vitalsRecord.spo2}%
                     </div>
@@ -187,7 +174,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
 
                 {/* Weight */}
                 <td className="px-3 py-3 whitespace-nowrap">
-                  {vitalsRecord.weight !== undefined ? (
+                  {vitalsRecord.weight != null ? (
                     <div className="flex items-center gap-1 text-sm text-[var(--text-primary)]">
                       <Weight className="w-3 h-3 text-[var(--text-tertiary)]" />
                       {vitalsRecord.weight} kg
@@ -199,7 +186,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({
 
                 {/* Height */}
                 <td className="px-3 py-3 whitespace-nowrap">
-                  {vitalsRecord.height !== undefined ? (
+                  {vitalsRecord.height != null ? (
                     <div className="flex items-center gap-1 text-sm text-[var(--text-primary)]">
                       <Ruler className="w-3 h-3 text-[var(--text-tertiary)]" />
                       {vitalsRecord.height} cm

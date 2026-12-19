@@ -1,6 +1,6 @@
 import { formatDate, formatDateTime } from '../utils/dateFormat';
 import { evaluateVitals } from '../utils/vitalFlags';
-import { VitalsStrip } from '../components/medical-entries/VitalsStrip';
+import { VitalsSummaryCard } from '../components/vitals/VitalsSummaryCard';
 // src/pages/NursingPatientWorkspace.tsx
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -328,8 +328,6 @@ export default function NursingPatientWorkspace() {
     }
   };
 
-  // ── Derived: alerts and per-reading severity (null-safe, shared with the vitals tiles) ──
-  const { flags: vitalFlags, alerts } = useMemo(() => evaluateVitals(latestVitals), [latestVitals]);
 
   const dosesDueNow = useMemo(
     () => doses.filter((d) => d.status === 'due' || d.status === 'scheduled'),
@@ -380,7 +378,6 @@ export default function NursingPatientWorkspace() {
     : null;
   const wardName = getWardName(selectedAtt, activeAdmission);
   const bedNumber = getBedNumber(selectedAtt, activeAdmission);
-  const hasCritical = alerts.some((a) => a.level === 'critical');
 
   return (
     <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
@@ -461,71 +458,7 @@ export default function NursingPatientWorkspace() {
             <div className="space-y-4">
 
               {/* Vitals and alerts together: the alerts are derived from the latest vitals */}
-              <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
-                  <Heart className="w-4 h-4 text-[var(--icon-purple-text)]" />
-                  <h3 className="text-xs font-semibold text-[var(--text-primary)]">Current vitals</h3>
-                  {latestVitals?.recordedAt && (
-                    <span className="text-[11px] text-[var(--text-tertiary)]">
-                      {formatDateTime(latestVitals.recordedAt)} · {latestVitals.User?.fullName || latestVitals.recordedBy?.fullName || '—'}
-                    </span>
-                  )}
-                  <div className="ml-auto flex flex-wrap items-center gap-2">
-                    {latestVitals && (alerts.length > 0 ? (
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        hasCritical ? 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]' : 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]'
-                      }`}>
-                        <AlertTriangle className="w-3 h-3" />
-                        {alerts.length} alert{alerts.length !== 1 ? 's' : ''}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)]">
-                        <CheckCircle className="w-3.5 h-3.5 text-[var(--icon-green-text)]" /> No alerts
-                      </span>
-                    ))}
-                    {latestVitals && (
-                      <button
-                        onClick={() => setActiveTab('vitals')}
-                        className="flex items-center gap-0.5 text-[11px] font-semibold text-[var(--icon-cyan-text)] hover:underline"
-                      >
-                        History <ChevronRight className="w-3 h-3" />
-                      </button>
-                    )}
-                    <Button variant="soft" accent="cyan" size="sm" icon={Plus} onClick={() => setShowVitalsModal(true)}>Record</Button>
-                  </div>
-                </div>
-
-                <div className="space-y-3 p-3 sm:p-4">
-                  {latestVitals ? (
-                    <VitalsStrip embedded vitals={latestVitals} flags={vitalFlags} />
-                  ) : (
-                    <div className="flex items-center justify-center gap-2 py-3 text-xs text-[var(--text-secondary)]">
-                      <Activity className="w-4 h-4 text-[var(--text-tertiary)]" />
-                      No vitals recorded yet.
-                      <button onClick={() => setShowVitalsModal(true)} className="font-semibold text-[var(--icon-cyan-text)] hover:underline">
-                        Record the first vitals
-                      </button>
-                    </div>
-                  )}
-                  {alerts.length > 0 && (
-                    <ul className="flex flex-wrap gap-1.5" aria-label="Clinical alerts">
-                      {alerts.map((a, i) => (
-                        <li
-                          key={i}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                            a.level === 'critical'
-                              ? 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]'
-                              : 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]'
-                          }`}
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                          {a.message}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </section>
+              <VitalsSummaryCard vitals={latestVitals} onRecord={() => setShowVitalsModal(true)} onHistory={() => setActiveTab('vitals')} />
 
               {/* Medications due | Today's tasks: side by side, each only as tall as its own list */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
@@ -850,6 +783,7 @@ export default function NursingPatientWorkspace() {
         isOpen={showVitalsModal}
         onClose={() => setShowVitalsModal(false)}
         onSubmit={handleSubmitVitals}
+        previous={latestVitals}
         isLoading={false}
         isAntenatal={isAntenatal}
         attendanceId={attendanceId || null}
