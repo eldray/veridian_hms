@@ -33,6 +33,8 @@ import { getScanDisplayName, humanScanModality } from '../utils/scan';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { AllergyBanner } from '../components/patients/AllergyBanner';
 
+import { moduleLicensed } from '../config/access';
+import { useLicenseStore } from '../store/licenseStore';
 import {
   ChevronLeft, RefreshCw, X, Stethoscope, Pill, FlaskConical, Scissors,
   Scan, FileText, Activity, AlertCircle, Plus, Trash2, Edit, User, Calendar,
@@ -867,7 +869,7 @@ useEffect(() => {
       );
     }
 
-    if (status !== 'discharged' && status !== 'completed') {
+    if (status !== 'discharged' && status !== 'completed' && moduleLicensed('ipd')) {
       if (currentAttendance?.attendanceType === 'antenatal') {
         return <button onClick={handleAdmitForObservation}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)] hover:opacity-90 transition-all">

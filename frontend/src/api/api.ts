@@ -25,6 +25,18 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+/** A stable id for this computer/browser, so the licence can count computers. Made once, kept locally. */
+function workstationId(): string {
+  try {
+    let id = localStorage.getItem('workstation_id');
+    if (!id) {
+      id = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9-]/g, '');
+      localStorage.setItem('workstation_id', id);
+    }
+    return id;
+  } catch { return 'unknown'; }
+}
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
   headers: { 'Content-Type': 'application/json' },
@@ -211,6 +223,7 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    config.headers['X-Workstation-Id'] = workstationId();
     return config;
   },
   (error) => Promise.reject(error)

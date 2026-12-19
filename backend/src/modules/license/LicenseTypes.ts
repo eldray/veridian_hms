@@ -18,7 +18,7 @@ export interface LicensePayload {
   /** Optional NHIS facility code; when set it must match the hospital record if one exists. */
   nhisFacilityCode?: string;
   modules: LicenseModule[];
-  /** Computers included in the price. Shown to the facility; not enforced by the software. */
+  /** Computers included in the price. New computers beyond this are refused until one is released or goes idle for 30 days. */
   maxWorkstations?: number;
   /** Highest major version of the app this licence covers (1 = 1.x). Later majors are a paid upgrade. */
   maxMajorVersion: number;
@@ -48,6 +48,9 @@ export interface LicenseStatus {
   nhisFacilityCode: string | null;
   maxWorkstations: number | null;
   supportUntil: string | null;
+  /** Support window: null without a date, otherwise active, expiring (30 days or less) or expired. Never blocks use. */
+  supportState: 'active' | 'expiring' | 'expired' | null;
+  supportDaysLeft: number | null;
   licenseId: string | null;
   issuedAt: string | null;
   appMajorVersion: number;

@@ -106,3 +106,9 @@ In development all modules are on. Go to **Settings > Licence**, untick modules 
 | Add Claims vetting | (needs NHIS or Insurance) | Clinical checks button, claims audit |
 
 The server enforces the same rules, so even a hacked screen cannot get around them. These return **403 MODULE_NOT_LICENSED**: any `/encounters/admissions`, `detention`, `daycase`, `formal-ipd`, `bed-occupancy`, `ward-charges`, `convert-to-ipd` call without IPD; and creating or changing a visit or patient with `paymentMode` nhis (without NHIS) or private_insurance / corporate (without Insurance). Reading old records is never blocked.
+
+## Computers and support dates
+
+- **Computers:** each browser or desktop window makes itself an id and sends it with every request. The first N computers (N = the number on the key) are admitted. A further one gets a message saying the licence is full. A computer unused for 30 days frees its place on its own. To free one at once (a replaced PC), an administrator opens **Settings > Licence > Computers using this licence** and clicks Release. The list is kept in `veridian.workstations.json` beside the licence file. Development copies and keys with no computer count are never limited.
+- **Support date:** this never stops the app. Administrators see a banner in the last 30 days and after the date, and the Licence tab shows the days left. It marks the end of the free fixes and updates period.
+- **Quote calculator:** open `tools/veridian-quote-calculator.html` in any browser. Edit your prices, tick what the facility bought, and print or save as PDF.

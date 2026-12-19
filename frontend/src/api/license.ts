@@ -11,6 +11,8 @@ export interface LicenseStatus {
   nhisFacilityCode: string | null;
   maxWorkstations: number | null;
   supportUntil: string | null;
+  supportState: 'active' | 'expiring' | 'expired' | null;
+  supportDaysLeft: number | null;
   licenseId: string | null;
   issuedAt: string | null;
   appMajorVersion: number;
@@ -28,3 +30,9 @@ export const activateLicense = (key: string): Promise<LicenseStatus> =>
 /** Development only. Pass null to switch every module back on. */
 export const setDevLicenseModules = (modules: LicenseModule[] | null): Promise<LicenseStatus> =>
   api.put('/license/dev-modules', { modules }).then(r => r.data?.data ?? r.data);
+
+export interface Workstation { id: string; name: string; firstSeen: string; lastSeen: string }
+export const listWorkstations = (): Promise<Workstation[]> =>
+  api.get('/license/workstations').then(r => r.data?.data ?? []);
+export const releaseWorkstation = (id: string): Promise<void> =>
+  api.delete(`/license/workstations/${encodeURIComponent(id)}`).then(() => undefined);

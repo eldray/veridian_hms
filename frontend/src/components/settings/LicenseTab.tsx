@@ -1,8 +1,8 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { CheckCircle2, KeyRound, Lock } from 'lucide-react';
 import { useLicenseStore } from '../../store/licenseStore';
 import { useToast } from '../../store/toastStore';
-import type { LicenseModule } from '../../api/license';
+import { listWorkstations, releaseWorkstation, type LicenseModule, type Workstation } from '../../api/license';
 
 const CARD = 'bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-4';
 
@@ -11,6 +11,9 @@ export default function LicenseTab() {
   const { success, error } = useToast();
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
+  const [machines, setMachines] = useState<Workstation[]>([]);
+  const refreshMachines = () => listWorkstations().then(setMachines).catch(() => setMachines([]));
+  useEffect(() => { if (status?.mode === 'production') void refreshMachines(); }, [status?.mode, status?.licenseId]);
 
   if (!status) {
     if (!loaded) return <div className={CARD}>Loading licence…</div>;
@@ -52,7 +55,7 @@ export default function LicenseTab() {
           <div><dt className="text-[var(--text-tertiary)]">Licensed to</dt><dd className="font-medium">{status.facilityName ?? (dev ? 'Development copy (no key installed)' : '—')}</dd></div>
           <div><dt className="text-[var(--text-tertiary)]">Licence number</dt><dd className="font-medium">{status.licenseId ?? '—'}</dd></div>
           <div><dt className="text-[var(--text-tertiary)]">Computers included</dt><dd className="font-medium">{status.maxWorkstations ?? '—'}</dd></div>
-          <div><dt className="text-[var(--text-tertiary)]">Support and updates until</dt><dd className="font-medium">{status.supportUntil ?? '—'}</dd></div>
+          <div><dt className="text-[var(--text-tertiary)]">Support and updates until</dt><dd className="font-medium">{status.supportUntil ?? '—'}{status.supportState === 'expired' ? ' (ended)' : status.supportState === 'expiring' ? ` (${status.supportDaysLeft} days left)` : ''}</dd></div>
         </dl>
         <p className="mt-3 text-xs text-[var(--text-secondary)]">{status.message}</p>
       </div>
@@ -80,6 +83,23 @@ export default function LicenseTab() {
           </div>
         )}
       </div>
+
+      {!dev && (
+        <div className={CARD}>
+          <h3 className="text-sm font-bold text-[var(--text-primary)] mb-1">Computers using this licence ({machines.length}{status.maxWorkstations ? ` of ${status.maxWorkstations}` : ''})</h3>
+          <p className="text-xs text-[var(--text-secondary)] mb-2">A computer that is not used for 30 days frees its place automatically. Replaced a PC? Release the old one here.</p>
+          {machines.length === 0 ? <p className="text-xs text-[var(--text-tertiary)]">None recorded yet.</p> : (
+            <ul className="divide-y divide-[var(--border-color)] text-sm">
+              {machines.map(m => (
+                <li key={m.id} className="flex items-center justify-between py-1.5">
+                  <span>{m.name || m.id.slice(0, 8)} <span className="text-xs text-[var(--text-tertiary)]">last used {new Date(m.lastSeen).toLocaleDateString()}</span></span>
+                  <button type="button" className="text-xs underline" onClick={async () => { await releaseWorkstation(m.id).catch(() => undefined); void refreshMachines(); }}>Release</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {!dev && (
         <form onSubmit={submit} className={CARD}>

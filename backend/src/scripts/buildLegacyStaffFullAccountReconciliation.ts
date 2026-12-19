@@ -320,7 +320,7 @@ async function main() {
   .filter(x => x.roleAssignmentBasis === 'DEFAULT_BASIC_RECORDS_ROLE')
   .sort((a, b) => b.activity.totalAttributedRecords - a.activity.totalAttributedRecords || a.legacyUsername.localeCompare(b.legacyUsername))
   .map(x => {
-    const topCategory = Object.entries(x.activity.byCategory).sort((a, b) => b[1] - a[1])[0];
+    const topCategory = (Object.entries(x.activity.byCategory) as [string, number][]).sort((a, b) => b[1] - a[1])[0];
     const topSource = x.activity.bySourceField[0];
     return '| ' + x.legacyUsername.replace(/\|/g, '/') + ' | ' + x.activity.totalAttributedRecords + ' | ' +
       (topCategory ? topCategory[0] + ' (' + topCategory[1] + ')' : 'No attributed activity') + ' | ' +

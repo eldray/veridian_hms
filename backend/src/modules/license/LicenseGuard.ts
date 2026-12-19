@@ -59,6 +59,17 @@ export function createLicenseGuard(manager: LicenseManager) {
     if (!status.active) {
       return res.status(402).json({ success: false, code: 'LICENSE_REQUIRED', state: status.state, message: status.message });
     }
+    // Computers: only a real, signed licence with a computer count limits them. Development and
+    // requests with no id (scripts, health checks) are never counted.
+    const wsId = req.header('x-workstation-id');
+    if (wsId && status.state === 'licensed' && status.mode === 'production') {
+      if (!manager.workstations.admit(wsId, status.maxWorkstations, String(req.header('x-workstation-name') || ''))) {
+        return res.status(403).json({
+          success: false, code: 'WORKSTATION_LIMIT',
+          message: `This licence includes ${status.maxWorkstations} computer(s) and they are all in use. Ask an administrator to release one in Settings > Licence, or contact your supplier to add more.`,
+        });
+      }
+    }
     const body: any = req.body && typeof req.body === 'object' ? req.body : {};
     const family = String((req.query?.family as string) || body.family || '').toLowerCase() || undefined;
     const needed = requiredModulesFor(req.method, req.path, {

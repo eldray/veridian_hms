@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { LICENSE_MODULES, MODULE_LABELS, type LicenseModule, type LicensePayload, type LicenseState, type LicenseStatus } from './LicenseTypes';
 import { verifyLicense } from './LicenseCrypto';
 import { LICENSE_PUBLIC_KEYS_PEM } from './licensePublicKey';
+import { WorkstationRegistry } from './WorkstationRegistry';
 
 export interface LicenseEnv {
   production: boolean;
@@ -16,16 +17,29 @@ export interface LicenseEnv {
   devModules: LicenseModule[] | null;
   /** NHIS facility code on the hospital record, if one exists. */
   hospitalFacilityCode: string | null;
+  /** Clock for support-window checks; defaults to now. */
+  now?: Date;
 }
 
 const blank = (mode: 'production' | 'development', appMajorVersion: number): LicenseStatus => ({
   state: 'unlicensed', active: false, mode, modules: [], facilityName: null, nhisFacilityCode: null,
-  maxWorkstations: null, supportUntil: null, licenseId: null, issuedAt: null, appMajorVersion, message: '', devOverride: false,
+  maxWorkstations: null, supportUntil: null, supportState: null, supportDaysLeft: null, licenseId: null, issuedAt: null, appMajorVersion, message: '', devOverride: false,
 });
 
-const fromPayload = (p: LicensePayload, base: LicenseStatus): LicenseStatus => ({
+/** Days from now to the end of the support date (inclusive of that day); negative once passed. */
+export function supportWindow(supportUntil: string | null | undefined, now = new Date()): Pick<LicenseStatus, 'supportState' | 'supportDaysLeft'> {
+  if (!supportUntil) return { supportState: null, supportDaysLeft: null };
+  const end = new Date(`${supportUntil.slice(0, 10)}T23:59:59.999Z`).getTime();
+  if (Number.isNaN(end)) return { supportState: null, supportDaysLeft: null };
+  const left = end - now.getTime();
+  const days = Math.ceil(left / 86_400_000);
+  return { supportState: left < 0 ? 'expired' : days <= 30 ? 'expiring' : 'active', supportDaysLeft: left < 0 ? Math.min(days, -1) : days };
+}
+
+const fromPayload = (p: LicensePayload, base: LicenseStatus, now?: Date): LicenseStatus => ({
   ...base, modules: p.modules, facilityName: p.facilityName, nhisFacilityCode: p.nhisFacilityCode ?? null,
-  maxWorkstations: p.maxWorkstations ?? null, supportUntil: p.supportUntil ?? null, licenseId: p.licenseId, issuedAt: p.issuedAt || null,
+  maxWorkstations: p.maxWorkstations ?? null, supportUntil: p.supportUntil ?? null, ...supportWindow(p.supportUntil, now),
+  licenseId: p.licenseId, issuedAt: p.issuedAt || null,
 });
 
 /** Pure: works out what the facility may use. Everything the app decides about licensing goes through here. */
@@ -57,7 +71,7 @@ export function computeLicenseStatus(env: LicenseEnv): LicenseStatus {
   const result = verifyLicense(env.installedKey, env.publicKeysPem);
   if (!result.ok) return done('invalid', false, 'The licence key is not valid. Check it was copied completely, or ask the supplier for a new one.');
   const p = result.payload;
-  const withPayload = (state: LicenseState, active: boolean, message: string) => ({ ...fromPayload(p, base), state, active, message });
+  const withPayload = (state: LicenseState, active: boolean, message: string) => ({ ...fromPayload(p, base, env.now), state, active, message });
 
   if (env.appMajorVersion > p.maxMajorVersion) {
     return withPayload('version_not_covered', false, `This licence covers version ${p.maxMajorVersion}.x. Contact the supplier to upgrade to version ${env.appMajorVersion}.`);
@@ -111,6 +125,7 @@ export class LicenseManager {
   }
   private get production() { return this.opts.production ?? process.env.NODE_ENV === 'production'; }
   private get file() { return this.opts.file ?? licenseFilePath(); }
+  readonly workstations = new WorkstationRegistry(() => path.join(path.dirname(this.file), 'veridian.workstations.json'));
   private cache: LicenseStatus | null = null;
   private cachedAt = 0;
 

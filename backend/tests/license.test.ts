@@ -3,8 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { generateLicenseKeyPair, signLicense, verifyLicense } from '../src/modules/license/LicenseCrypto';
-import { computeLicenseStatus, LicenseManager, parseDevModules } from '../src/modules/license/LicenseService';
-import { requiredModulesFor } from '../src/modules/license/LicenseGuard';
+import { computeLicenseStatus, LicenseManager, parseDevModules, supportWindow } from '../src/modules/license/LicenseService';
+import { requiredModulesFor, createLicenseGuard } from '../src/modules/license/LicenseGuard';
+import { WorkstationRegistry } from '../src/modules/license/WorkstationRegistry';
 import { BUNDLES, validateModules } from '../src/scripts/licenseTool';
 import type { LicensePayload } from '../src/modules/license/LicenseTypes';
 
@@ -168,5 +169,66 @@ describe('issuing rules', () => {
     expect(BUNDLES['hospital-plus']).toHaveLength(5);
     for (const modules of Object.values(BUNDLES)) expect(validateModules(modules)).toBeNull();
     expect(validateModules(['opd', 'claimsVetting'])).toMatch(/nhis or insurance/);
+  });
+});
+
+describe('support window', () => {
+  const now = new Date('2026-12-19T10:00:00Z');
+  it('is active, expiring (30 days or less) or expired, and never blocks use', () => {
+    expect(supportWindow(undefined, now)).toEqual({ supportState: null, supportDaysLeft: null });
+    expect(supportWindow('2027-12-19', now).supportState).toBe('active');
+    expect(supportWindow('2027-01-10', now).supportState).toBe('expiring');
+    expect(supportWindow('2026-12-18', now).supportState).toBe('expired');
+    const key = signLicense(payload({ supportUntil: '2026-01-01' }), pair.privateKeyPem);
+    const st = computeLicenseStatus(env({ installedKey: key, now }));
+    expect(st.supportState).toBe('expired');
+    expect(st.active).toBe(true);
+  });
+});
+
+describe('computer limit', () => {
+  const mk = () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-'));
+    let t = Date.parse('2026-12-19T10:00:00Z');
+    const reg = new WorkstationRegistry(() => path.join(dir, 'w.json'), () => t);
+    return { dir, reg, advance: (days: number) => { t += days * 86_400_000; } };
+  };
+  it('admits up to the limit, refuses a new one, lets known ones back in', () => {
+    const { reg } = mk();
+    expect(reg.admit('pc-1', 2)).toBe(true);
+    expect(reg.admit('pc-2', 2)).toBe(true);
+    expect(reg.admit('pc-3', 2)).toBe(false);
+    expect(reg.admit('pc-1', 2)).toBe(true);
+    expect(reg.list()).toHaveLength(2);
+  });
+  it('frees a seat when released or after 30 idle days, and survives a restart', () => {
+    const { dir, reg, advance } = mk();
+    reg.admit('pc-1', 1);
+    expect(reg.admit('pc-2', 1)).toBe(false);
+    expect(reg.release('pc-1')).toBe(true);
+    expect(reg.admit('pc-2', 1)).toBe(true);
+    advance(31);
+    expect(reg.admit('pc-3', 1)).toBe(true);
+    const again = new WorkstationRegistry(() => path.join(dir, 'w.json'));
+    expect(again.list().map((r) => r.id)).toContain('pc-3');
+  });
+  it('does not limit when the licence has no count', () => {
+    const { reg } = mk();
+    for (let i = 0; i < 5; i++) expect(reg.admit(`pc-${i}`, null)).toBe(true);
+  });
+  it('the guard answers 403 WORKSTATION_LIMIT only for a signed production licence', async () => {
+    const { reg } = mk();
+    const run = async (status: any, id = 'pc-9') => {
+      const guard = createLicenseGuard({ status: async () => status, workstations: reg } as any);
+      let code: any = null; let nexted = false;
+      const res: any = { status: (c: number) => ({ json: (b: any) => { code = [c, b.code]; } }) };
+      const req: any = { path: '/patients', method: 'GET', query: {}, body: {}, header: (n: string) => (n === 'x-workstation-id' ? id : undefined) };
+      await guard(req, res, () => { nexted = true; });
+      return { code, nexted };
+    };
+    const licensed = { active: true, state: 'licensed', mode: 'production', modules: ['opd'], maxWorkstations: 1 };
+    expect((await run(licensed, 'pc-1')).nexted).toBe(true);
+    expect((await run(licensed, 'pc-2')).code).toEqual([403, 'WORKSTATION_LIMIT']);
+    expect((await run({ ...licensed, state: 'development', mode: 'development' }, 'pc-3')).nexted).toBe(true);
   });
 });
