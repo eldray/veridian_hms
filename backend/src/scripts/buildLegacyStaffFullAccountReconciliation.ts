@@ -149,6 +149,7 @@ const manualRoles: Record<string, string> = {
   "sijaabom.lazarus": "doctor",
   "amidu.yakubu": "nurse",
   "gabriel.opoku": "doctor",
+  "opoku.gabriel": "doctor",
   "billa.aziz": "lab_tech",
   "dr.haruna": "lab_tech",
   "lariba": "lab_tech",
