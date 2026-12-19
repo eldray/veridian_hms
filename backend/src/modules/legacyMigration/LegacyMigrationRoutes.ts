@@ -206,7 +206,7 @@ export function createLegacyMigrationRoutes(): Router {
       success: true,
       data: {
         runKey: run.runKey, sourceServer: run.sourceServer, sourceDatabase: run.sourceDatabase,
-        status: run.status, startedAt: run.startedAt, completedAt: run.completedAt,
+        status: run.status, startedAt: run.startedAt, completedAt: run.completedAt, errorMessage: run.errorMessage,
         totalTables, completedTables, failedTables, archivedRows: archivedRows.toString(),
       },
     });
