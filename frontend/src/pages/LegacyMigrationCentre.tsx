@@ -34,6 +34,7 @@ type RunStatus = {
   completedTables: number;
   failedTables: number;
   archivedRows: string;
+  errorMessage?: string | null;
 };
 
 const initialForm: SourceForm = {
@@ -225,7 +226,7 @@ export default function LegacyMigrationCentre() {
           <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--bg-main)' }}><div className="h-full rounded-full" style={{ width: `${run.totalTables ? run.completedTables / run.totalTables * 100 : 0}%`, background: 'var(--icon-cyan-text)' }} /></div>
           <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Archived rows: {Number(run.archivedRows).toLocaleString()} · Failed tables: {run.failedTables}</p>
           {run.status === 'completed' && <p className="text-xs" style={{ color: 'var(--icon-green-text)' }}>Raw archive completed. Operational migration is a separate, not-yet-available workflow.</p>}
-          {run.status === 'failed' && <p className="text-xs" style={{ color: 'var(--icon-red-text)' }}>Archive failed or has incomplete tables. Review the archive records before retrying.</p>}
+          {run.status === 'failed' && <p className="text-xs" style={{ color: 'var(--icon-red-text)' }}>Archive failed or has incomplete tables. {run.errorMessage || 'Review the archive records before retrying.'}</p>}
         </div>
       )}
 
