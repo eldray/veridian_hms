@@ -81,15 +81,18 @@ async function streamTable(pool: sql.ConnectionPool, table: TableMeta, tableId: 
       chain.then(() => request.resume()).catch(error => { streamError = error as Error; request.cancel(); });
     }
   });
-  const finished = new Promise<void>((resolve, reject) => {
-    request.on('error', reject);
+  let requestError: Error | undefined;
+  const finished = new Promise<void>((resolve) => {
+    request.on('error', (error: Error) => { requestError = error; resolve(); });
     request.on('done', resolve);
   });
   request.query(select);
   await finished;
-  flush();
+  // Finish pending Prisma writes before the caller retries and clears this table.
+  if (!requestError) flush();
   await chain;
   if (streamError) throw streamError;
+  if (requestError) throw requestError;
   return ordinal;
 }
 
@@ -168,7 +171,6 @@ async function main() {
       update:{status:'running',errorMessage:null,completedAt:null},
     });
     for (const table of tables) {
-      const sourceCountBefore = BigInt((await pool.request().query<{total:string}>(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`)).recordset[0].total);
       const tableKey = {
         runId_sourceSchema_sourceTable: {
           runId: run.id,
@@ -176,72 +178,119 @@ async function main() {
           sourceTable: table.tableName,
         },
       };
-      // Never refresh expectedCount on a completed archive row. Doing so before the
-      // completed-status check can overwrite the count that was originally verified,
-      // making a later source change look like a successfully archived table.
-      const existingState = await prisma.legacyArchiveTable.findUnique({ where: tableKey });
-      const state = existingState ?? await prisma.legacyArchiveTable.create({
-        data: {
-          runId: run.id,
-          sourceSchema: table.schemaName,
-          sourceTable: table.tableName,
-          category: table.category,
-          hasPrimaryKey: table.primaryKey.length > 0,
-          primaryKey: table.primaryKey,
-          expectedCount: sourceCountBefore,
-          status: 'pending',
-        },
-      });
-if (state.status === 'completed') {
-  const archivedCount = BigInt(state.archivedCount);
-  const recordedExpectedCount =
-    state.expectedCount == null ? null : BigInt(state.expectedCount);
+      let completed = false;
+      let lastError: unknown;
 
-  if (recordedExpectedCount === null) {
-    console.warn(
-      `WARN ${table.schemaName}.${table.tableName}: completed archive has no recorded expected count; archived=${archivedCount.toString()}. Preserving existing archive.`,
-    );
-  } else if (archivedCount !== recordedExpectedCount) {
-    console.warn(
-      `WARN ${table.schemaName}.${table.tableName}: completed archive metadata does not reconcile; expected=${recordedExpectedCount.toString()} archived=${archivedCount.toString()}. Preserving existing archive.`,
-    );
-  }
+      // Use a fresh SQL Server connection for each table. If the legacy server
+      // resets a long-lived connection, retry only this table; completed tables
+      // remain untouched and an incomplete table is cleared before each retry.
+      for (let attempt = 1; attempt <= 3 && !completed; attempt += 1) {
+        let tablePool: sql.ConnectionPool | undefined;
+        let state: { id: string; status: string; archivedCount: bigint; expectedCount: bigint | null } | null = null;
+        let phase = 'connect';
+        try {
+          console.log(`TABLE ${table.schemaName}.${table.tableName}: attempt ${attempt}/3; connecting`);
+          tablePool = await new sql.ConnectionPool({
+            server, port: Number(process.env.LEGACY_SQLSERVER_PORT || 1433),
+            user: required('LEGACY_SQLSERVER_USER'), password: required('LEGACY_SQLSERVER_PASSWORD'), database,
+            options: {
+              encrypt: (process.env.LEGACY_SQLSERVER_ENCRYPT || 'false').toLowerCase() === 'true',
+              trustServerCertificate: (process.env.LEGACY_SQLSERVER_TRUST_CERT || 'true').toLowerCase() === 'true',
+            },
+            connectionTimeout: 30000, requestTimeout: 0,
+          }).connect();
 
-  if (sourceCountBefore !== archivedCount) {
-    console.warn(
-      `SOURCE COUNT DRIFT ${table.schemaName}.${table.tableName}: archived=${archivedCount.toString()} current-source=${sourceCountBefore.toString()}. The completed archive is unchanged; investigate separately.`,
-    );
-  } else {
-    console.log(
-      `SKIP ${table.schemaName}.${table.tableName}: completed archive verified; no changes made`,
-    );
-  }
+          phase = 'count-before';
+          console.log(`  COUNT ${table.schemaName}.${table.tableName}`);
+          const sourceCountBefore = BigInt((await tablePool.request()
+            .query<{total:string}>(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`))
+            .recordset[0].total);
 
-  continue;
-}
-      // Refresh the expected count only for a new or incomplete table that will be archived now.
-      await prisma.legacyArchiveTable.update({
-        where: { id: state.id },
-        data: { expectedCount: sourceCountBefore },
-      });
-      // Restart an incomplete table from zero. The row ordinal is a run-local locator, not a business key.
-      await prisma.legacyArchiveRow.deleteMany({where:{tableId:state.id}});
-      await prisma.legacyArchiveTable.update({where:{id:state.id},data:{status:'archiving',archivedCount:0n,startedAt:new Date(),completedAt:null,errorMessage:null}});
-      try {
-        const endOrdinal = await streamTable(pool,table,state.id,0n);
-        const actual = endOrdinal;
-        const sourceCount = BigInt((await pool.request().query<{total:string}>(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`)).recordset[0].total);
-        const ok = actual === sourceCountBefore && actual === sourceCount;
-        await prisma.legacyArchiveTable.update({where:{id:state.id},data:{
-          archivedCount:actual,status:ok?'completed':'failed',completedAt:ok?new Date():null,
-          errorMessage:ok?null:`Streamed ${actual.toString()} rows; source before=${sourceCountBefore.toString()}, after=${sourceCount.toString()}`,
-        }});
-        console.log(`${ok?'PASS':'FAIL'} ${table.schemaName}.${table.tableName}: archived=${actual.toString()} source-before=${sourceCountBefore.toString()} source-after=${sourceCount.toString()}`);
-        if (!ok) throw new Error(`Row count changed or did not reconcile for ${table.schemaName}.${table.tableName}`);
-      } catch (error) {
-        await prisma.legacyArchiveTable.update({where:{id:state.id},data:{status:'failed',errorMessage:String(error)}});
-        throw error;
+          phase = 'archive-state';
+          const existingState = await prisma.legacyArchiveTable.findUnique({ where: tableKey });
+          state = existingState ?? await prisma.legacyArchiveTable.create({
+            data: {
+              runId: run.id,
+              sourceSchema: table.schemaName,
+              sourceTable: table.tableName,
+              category: table.category,
+              hasPrimaryKey: table.primaryKey.length > 0,
+              primaryKey: table.primaryKey,
+              expectedCount: sourceCountBefore,
+              status: 'pending',
+            },
+          });
+
+          if (state.status === 'completed') {
+            const archivedCount = BigInt(state.archivedCount);
+            const recordedExpectedCount = state.expectedCount == null ? null : BigInt(state.expectedCount);
+            if (recordedExpectedCount === null) {
+              console.warn(`WARN ${table.schemaName}.${table.tableName}: completed archive has no recorded expected count; archived=${archivedCount.toString()}. Preserving existing archive.`);
+            } else if (archivedCount !== recordedExpectedCount) {
+              console.warn(`WARN ${table.schemaName}.${table.tableName}: completed archive metadata does not reconcile; expected=${recordedExpectedCount.toString()} archived=${archivedCount.toString()}. Preserving existing archive.`);
+            }
+            if (sourceCountBefore !== archivedCount) {
+              console.warn(`SOURCE COUNT DRIFT ${table.schemaName}.${table.tableName}: archived=${archivedCount.toString()} current-source=${sourceCountBefore.toString()}. The completed archive is unchanged; investigate separately.`);
+            } else {
+              console.log(`SKIP ${table.schemaName}.${table.tableName}: completed archive verified; no changes made`);
+            }
+            completed = true;
+            continue;
+          }
+
+          phase = 'prepare-table';
+          await prisma.legacyArchiveTable.update({
+            where: { id: state.id },
+            data: { expectedCount: sourceCountBefore },
+          });
+          await prisma.legacyArchiveRow.deleteMany({ where: { tableId: state.id } });
+          await prisma.legacyArchiveTable.update({
+            where: { id: state.id },
+            data: { status: 'archiving', archivedCount: 0n, startedAt: new Date(), completedAt: null, errorMessage: null },
+          });
+
+          phase = 'stream';
+          console.log(`  STREAM ${table.schemaName}.${table.tableName}: expected=${sourceCountBefore.toString()}`);
+          const actual = await streamTable(tablePool, table, state.id, 0n);
+
+          phase = 'count-after';
+          console.log(`  VERIFY COUNT ${table.schemaName}.${table.tableName}`);
+          const sourceCountAfter = BigInt((await tablePool.request()
+            .query<{total:string}>(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`))
+            .recordset[0].total);
+          const ok = actual === sourceCountBefore && actual === sourceCountAfter;
+          await prisma.legacyArchiveTable.update({
+            where: { id: state.id },
+            data: {
+              archivedCount: actual,
+              status: ok ? 'completed' : 'failed',
+              completedAt: ok ? new Date() : null,
+              errorMessage: ok ? null : `Streamed ${actual.toString()} rows; source before=${sourceCountBefore.toString()}, after=${sourceCountAfter.toString()}`,
+            },
+          });
+          console.log(`${ok ? 'PASS' : 'FAIL'} ${table.schemaName}.${table.tableName}: archived=${actual.toString()} source-before=${sourceCountBefore.toString()} source-after=${sourceCountAfter.toString()}`);
+          if (!ok) throw new Error(`Row count changed or did not reconcile for ${table.schemaName}.${table.tableName}`);
+          completed = true;
+        } catch (error) {
+          lastError = error;
+          if (state?.id) {
+            await prisma.legacyArchiveTable.update({
+              where: { id: state.id },
+              data: { status: 'failed', errorMessage: `${phase}: ${String(error)}` },
+            }).catch(() => undefined);
+          }
+          const detail = error as { code?: string; originalError?: { code?: string } };
+          const code = detail?.code || detail?.originalError?.code || '';
+          const retryable = /ECONNRESET|ESOCKET|ETIMEOUT|ENOTOPEN|ECANCEL/i.test(`${code} ${String(error)}`);
+          console.error(`ERROR ${table.schemaName}.${table.tableName} during ${phase} (attempt ${attempt}/3):`, error);
+          if (!retryable || attempt === 3) throw error;
+          console.warn(`RETRY ${table.schemaName}.${table.tableName}: reconnecting after transient SQL Server connection failure`);
+          await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+        } finally {
+          if (tablePool) await tablePool.close().catch(() => undefined);
+        }
       }
+      if (!completed) throw lastError instanceof Error ? lastError : new Error(String(lastError || `Could not archive ${table.schemaName}.${table.tableName}`));
     }
     const states = await prisma.legacyArchiveTable.findMany({where:{runId:run.id},select:{status:true}});
     const failed = states.filter(x=>x.status!=='completed').length;
