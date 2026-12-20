@@ -1,0 +1,184 @@
+[
+ {
+  "sourceServiceId": 5646,
+  "sourceCode": "TPDRG3014",
+  "sourceDescription": "WOUND DRESSING (DAILY)",
+  "targetCode": "ZOOM05A",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. Dressing procedure."
+ },
+ {
+  "sourceServiceId": 5380,
+  "sourceCode": "TPDRG3009",
+  "sourceDescription": "OBSTETRIC SCAN",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. Obstetric ultrasound."
+ },
+ {
+  "sourceServiceId": 5015,
+  "sourceCode": "TPDRG3126",
+  "sourceDescription": "DELIVERY SVD FEE",
+  "targetCode": "OBGY34A",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. Spontaneous vaginal delivery."
+ },
+ {
+  "sourceServiceId": 5147,
+  "sourceCode": "TPDRG2942",
+  "sourceDescription": "STERILIZED GAUZE ROLL",
+  "targetCode": "STERILE-GAUZE-ROLL",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. New consumable."
+ },
+ {
+  "sourceServiceId": 5146,
+  "sourceCode": "TPDRG2943",
+  "sourceDescription": "STERILIZED GAUZE BANDAGE",
+  "targetCode": "STERILE-GAUZE-BANDAGE",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. New consumable."
+ },
+ {
+  "sourceServiceId": 5003,
+  "sourceCode": "TPDRG2931",
+  "sourceDescription": "NEBULIZER MASK",
+  "targetCode": "NEBULIZER-MASK",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. New consumable."
+ },
+ {
+  "sourceServiceId": 5010,
+  "sourceCode": "TPDRG2825",
+  "sourceDescription": "CYTOTEC TABLET",
+  "targetCode": "MISOPROST-TAB-200",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. New item: misoprostol 200 micrograms (Cytotec)."
+ },
+ {
+  "sourceServiceId": 5398,
+  "sourceCode": "TPDRG2671",
+  "sourceDescription": "OXYTOCIN INJECTION, 10 UNITS/ML",
+  "targetCode": "OXYTOCIN2",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. 10 units/mL strength (5 units/mL is OXYTOCIN1)."
+ },
+ {
+  "sourceServiceId": 5397,
+  "sourceCode": "TPDRG2899",
+  "sourceDescription": "OXYTOCIN (SYNTOCINOM), INJECTION 10 UNITS/ML..",
+  "targetCode": "OXYTOCIN2",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. 10 units/mL strength (5 units/mL is OXYTOCIN1)."
+ },
+ {
+  "sourceServiceId": 5195,
+  "sourceCode": "TPDRG3225",
+  "sourceDescription": "HEPATITIS B VACCINES",
+  "targetCode": "HEPB-VACCINE",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. New vaccine item."
+ },
+ {
+  "sourceServiceId": 5257,
+  "sourceCode": "TPDRG2871",
+  "sourceDescription": "TOP-UP LIDOCAINE INJECTION",
+  "targetCode": "LIDOCAINE-INJ-2",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. New item: lidocaine injection 2%."
+ },
+ {
+  "sourceServiceId": 5311,
+  "sourceCode": "TPDRG2630",
+  "sourceDescription": "TOP-UP METOCLOPRAMIDE INJECTION, 5 MG/ML IN 2 ML",
+  "targetCode": "METOCLIN1",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5489,
+  "sourceCode": "TPDRG2732",
+  "sourceDescription": "TOP-UP RINGER’S LACTATE SOLUTION, 500 ML",
+  "targetCode": "RINLACSO1",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5528,
+  "sourceCode": "TPDRG2760",
+  "sourceDescription": "TOP-UP SODIUM CHLORIDE INFUSION, 0.9% (500 ML)",
+  "targetCode": "SODCHLIN3",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5529,
+  "sourceCode": "TPDRG3096",
+  "sourceDescription": "TOP-UP SODIUM CHLORIDE INFUSION, 0.9% (500 ML) CASH",
+  "targetCode": "SODCHLIN3",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. Cash variant of the same item."
+ },
+ {
+  "sourceServiceId": 5025,
+  "sourceCode": "TPDRG2448",
+  "sourceDescription": "TOP-UP DEXTROSE IN SODIUM CHLORIDE INTRAVENOUS INFUSION, 5% IN 0.9% (500 ML)",
+  "targetCode": "DESOCHIN2",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5042,
+  "sourceCode": "TPDRG2461",
+  "sourceDescription": "TOP-UP DICLOFENAC SUPPOSITORY, 100 MG",
+  "targetCode": "DICLOFRE2",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5317,
+  "sourceCode": "TPDRG2634",
+  "sourceDescription": "TOP-UP METRONIDAZOLE INJECTION, 5 MG/ML IN 100 ML",
+  "targetCode": "METRONIN1",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5321,
+  "sourceCode": "TPDRG2638",
+  "sourceDescription": "TOP-UP METRONIDAZOLE TABLET, 200 MG",
+  "targetCode": "METRONTA1",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5403,
+  "sourceCode": "TPDRG2989",
+  "sourceDescription": "TOP-UP PARACETAMOL INTRAVENOUS INFUSION (10ML)",
+  "targetCode": "PARA-INF1",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. Paracetamol IV 10 mg/mL (1 g/100 mL)."
+ },
+ {
+  "sourceServiceId": 4785,
+  "sourceCode": "TPDRG2303",
+  "sourceDescription": "TOP-UP AMOXICILLIN + CLAVULANIC ACID INJECTION, 1.2G",
+  "targetCode": "COAMOXIN2",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 4914,
+  "sourceCode": "TPDRG3029",
+  "sourceDescription": "TOP-UP CEFTRIAXONE INJ. 1GM (ROCEPHIN) CASH",
+  "targetCode": "CEFTRIIN3",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved. Catalogue spells it Ceftriazone Injection, 1g."
+ },
+ {
+  "sourceServiceId": 5118,
+  "sourceCode": "TPDRG2510",
+  "sourceDescription": "TOP-UP FLUCONAZOLE CAPSULE, 150 MG",
+  "targetCode": "FLUCONCA1",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5255,
+  "sourceCode": "TPDRG2590",
+  "sourceDescription": "TOP-UP LIDOCAINE CREAM, 2%",
+  "targetCode": "LIDOCACR1",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5256,
+  "sourceCode": "TPDRG2591",
+  "sourceDescription": "TOP-UP LIDOCAINE GEL, 4%",
+  "targetCode": "LIDOCAGE1",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ },
+ {
+  "sourceServiceId": 5325,
+  "sourceCode": "TPDRG2641",
+  "sourceDescription": "TOP-UP MICONAZOLE CREAM, 2%",
+  "targetCode": "MICONACR1",
+  "mappingNotes": "Owner-confirmed 2026-12-15. Top-up billing line mapped to the item it tops up; historical charges preserved."
+ }
+]
