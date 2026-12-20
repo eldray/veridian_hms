@@ -41,7 +41,7 @@ Do not run `license:keygen` again once customers hold licences: their keys would
 2. Run, from `backend/`:
 
 ```bash
-npm run license:issue -- --facility "Fuo Community Hospital" --bundle hospital-plus --workstations 10 --code <NHIS facility code>
+npm run license:issue -- --facility "Fuo Community Hospital" --bundle hospital-plus --workstations 25 --code <NHIS facility code>
 ```
 
    | Option | Meaning |
@@ -112,3 +112,7 @@ The server enforces the same rules, so even a hacked screen cannot get around th
 - **Computers:** each browser or desktop window makes itself an id and sends it with every request. The first N computers (N = the number on the key) are admitted. A further one gets a message saying the licence is full. A computer unused for 30 days frees its place on its own. To free one at once (a replaced PC), an administrator opens **Settings > Licence > Computers using this licence** and clicks Release. The list is kept in `veridian.workstations.json` beside the licence file. Development copies and keys with no computer count are never limited.
 - **Support date:** this never stops the app. Administrators see a banner in the last 30 days and after the date, and the Licence tab shows the days left. It marks the end of the free fixes and updates period.
 - **Quote calculator:** open `tools/veridian-quote-calculator.html` in any browser. Edit your prices, tick what the facility bought, and print or save as PDF.
+
+### How many computers to put on a key
+
+Sell generously: a facility needs records, vitals, consulting rooms, lab and pharmacy from day one. The standard is **8 computers** for packages without wards and **25** with wards (extra computers GHS 500 each). Set it with `--workstations <n>`. **Leave `--workstations` out and the key has no limit at all**, which is the right choice for a facility you do not want to count. Raising the number later means issuing a new key (they paste it in Settings > Licence).

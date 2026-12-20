@@ -43,7 +43,7 @@ button{padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#f
 <div class="row"><span>Extra computer</span><input type="number" id="c_pc" value="500"></div>
 <div class="row"><span>Second site %</span><input type="number" id="c_site" value="60"></div>
 <div class="row"><span>Support plan %/yr</span><input type="number" id="c_sup" value="15"></div>
-<p class="note">Included computers: 3 for OPD-only, 10 once IPD is bought.</p>
+<p class="note">Included computers: 8 for packages without wards, 25 with wards.</p>
 </div></div>
 <div class="card" style="margin-top:14px"><h2>Quote <span id="qfac"></span></h2>
 <table id="lines"></table>
@@ -59,7 +59,7 @@ function calc(){
  const L=[['OPD (cash)',n('c_opd')]];
  if(ipd)L.push(['IPD, wards and nursing',n('c_ipd')]);if(nhis)L.push(['NHIS',n('c_nhis')]);
  if(ins)L.push(['Private and corporate insurance',n('c_ins')]);if(vet)L.push(['Claims vetting',n('c_vet')]);
- const base=L.reduce((a,l)=>a+l[1],0);const incl=ipd?10:3,extra=n('pcs');
+ const base=L.reduce((a,l)=>a+l[1],0);const incl=ipd?25:8,extra=n('pcs');
  if(extra)L.push([`Extra computers x${extra}`,extra*n('c_pc')+0]);
  let sub=L.reduce((a,l)=>a+l[1],0);
  const sites=n('sites');if(sites)L.push([`Second site x${sites} (${n('c_site')}%)`,sites*base*n('c_site')/100]);
