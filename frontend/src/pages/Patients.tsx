@@ -104,6 +104,8 @@ export default function Patients() {
     return [...p.attendances].sort((a: any, b: any) => new Date(b.dateTime || b.createdAt).getTime() - new Date(a.dateTime || a.createdAt).getTime())[0];
   };
   const getBalance = (p: any) => {
+    // The server totals every visit; the attendances sent with the list are only the latest few.
+    if (typeof p?.outstandingBalance === 'number') return p.outstandingBalance;
     if (!p?.attendances?.length) return 0;
     return p.attendances.reduce((s: number, a: any) => s + ((a.totalBill || 0) - (a.paidAmount || 0)), 0);
   };
@@ -197,7 +199,7 @@ export default function Patients() {
   const stats = {
     totalPatients: pagination?.total ?? patients.length,
     filteredCount: sortedPatients.length,
-    withAttendances: patients.filter(p => p.attendances?.length > 0).length,
+    withAttendances: patients.filter(p => (p.attendances?.length ?? 0) > 0).length,
     withBalance: patients.filter(p => getBalance(p) > 0).length,
   };
 

@@ -48,6 +48,8 @@ import { EntryBlock, NarrativeText, ComplaintList, OdqDetails, SystemFindings } 
 import { ScanReportCard } from '../components/medical-entries/ScanReportCard';
 import { useAdmissionStore } from '../store/admissionStore';
 import HIVTestingPanel from '../components/hivTesting/HIVTestingPanel';
+import { moduleLicensed } from '../config/access';
+import { useLicenseStore } from '../store/licenseStore';
 import {
 RefreshCw, Stethoscope, Pill, FlaskConical, Info, Building2,
 Scissors, Scan, FileText, Activity, AlertCircle, Plus, Trash2,
@@ -647,6 +649,7 @@ bg-[var(--icon-cyan-text)] text-[var(--icon-cyan-on-text)] hover:opacity-90 disa
 const joinPlanEntries = (entries: { text: string }[]) => entries.map((e: { text: string }) => e.text).filter(Boolean).join('\n\n');
 
 export default function MedicalEntries() {
+  useLicenseStore(s => s.status); // re-render when the licence changes
 const navigate = useNavigate();
 const location = useLocation();
 const goBack = useSmartBack('/dashboard/medical-waiting-list');
@@ -1677,6 +1680,7 @@ className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibol
 }
 return (
 <div className="flex gap-2">
+{moduleLicensed('ipd') && (<>
 <button
 onClick={handleDaySurgery}
 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold
@@ -1701,6 +1705,7 @@ hover:bg-[var(--icon-green-text)] hover:text-[var(--icon-green-on-text)] transit
 >
 <Hospital className="w-3.5 h-3.5" /> Admit (IPD)
 </button>
+</>)}
 {canCreateOutgoingReferral(user?.role) && (
 <button type="button" onClick={handleReferPatient} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--icon-cyan-text)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-bg)] transition-all">
 <ArrowRight className="w-3.5 h-3.5" /> Refer

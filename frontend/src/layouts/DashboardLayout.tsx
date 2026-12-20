@@ -11,6 +11,7 @@ import { ConfirmationModal } from '../components/ConfirmationModal';
 import { QuickAccessFab } from '../components/QuickAccessFab';
 import VeridianLogo from '../components/VeridianLogo';
 import { navGroupsFor } from '../config/access';
+import { useLicenseStore } from '../store/licenseStore';
 import {
   LogOut, Menu, X, User, ChevronDown, Settings, Bell, Heart,
   ChevronLeft, ChevronRight, Sun, Moon, Eye, Trash2,
@@ -41,6 +42,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, hasRole } = useAuthStore();
+  const licence = useLicenseStore(st => st.status); // the sidebar is filtered by licensed modules
+  const [supportDismissed, setSupportDismissed] = useState(false);
   const {
     notifications, unreadCount,
     getNotifications,
@@ -655,6 +658,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               : ''
           } ${sidebarCollapsed ? 'lg:ml-[64px]' : 'lg:ml-[220px]'}`}
         >
+{!supportDismissed && licence?.mode === 'production' && (licence.supportState === 'expiring' || licence.supportState === 'expired') && hasRole(['admin', 'super_admin']) && (
+  <div className="flex items-center justify-between gap-3 bg-[var(--icon-orange-bg)] px-4 py-2 text-xs text-[var(--icon-orange-text)]">
+    <span>{licence.supportState === 'expired'
+      ? 'Your support and updates period has ended. Veridian keeps working; contact your supplier to renew support.'
+      : `Your support and updates period ends in ${licence.supportDaysLeft} day(s). Contact your supplier to renew.`}</span>
+    <button type="button" className="underline" onClick={() => setSupportDismissed(true)}>Dismiss</button>
+  </div>
+)}
 <div className={location.pathname === '/dashboard/theatre'
   ? 'min-w-0 p-3 sm:p-4 lg:h-full lg:min-h-0 lg:overflow-hidden lg:p-2'
   : 'min-w-0 p-0'}>          <Suspense
