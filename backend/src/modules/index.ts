@@ -77,6 +77,7 @@ import { createCommunicationRoutes } from './communication/CommunicationRoutes';
 // Audit & Backup
 import { createAuditRoutes } from './audit/AuditRoutes';
 import { createBackupRoutes } from './backup/BackupRoutes';
+import { createLegacyMigrationRoutes } from './legacyMigration/LegacyMigrationRoutes';
 import { createDocumentRoutes } from './document/DocumentRoutes';
 
 // Licensing (which modules this facility has bought)
@@ -279,6 +280,9 @@ console.log('✅ Audit routes mounted at /audit');
   
   app.use('/backup', createBackupRoutes());
   console.log('✅ Backup routes mounted at /backup');
+
+  app.use('/legacy-migration', createLegacyMigrationRoutes());
+  console.log('✅ Legacy Migration Centre routes mounted at /legacy-migration');
   
   app.use('/documents', createDocumentRoutes());
   console.log('✅ Document routes mounted at /documents');
