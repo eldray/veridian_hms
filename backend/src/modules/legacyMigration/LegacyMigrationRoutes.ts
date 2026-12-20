@@ -70,7 +70,7 @@ export function createLegacyMigrationRoutes(): Router {
     try {
       const source = readConfig(req.body || {});
       pool = await new (sql as any).ConnectionPool(sqlConfig(source)).connect();
-      const result = await pool.request().query<{ databaseName: string; serverName: string }>(
+      const result = await pool.request().query(
         'SELECT DB_NAME() AS databaseName, @@SERVERNAME AS serverName;',
       );
       return res.json({ success: true, data: result.recordset[0], message: 'HospitalBooks connection successful.' });
@@ -89,7 +89,7 @@ export function createLegacyMigrationRoutes(): Router {
       const schemaClause = source.schema ? 'AND s.name = @schemaName' : '';
       const result = await pool.request()
         .input('schemaName', sql.NVarChar(128), source.schema || null)
-        .query<{ schemaName: string; tableName: string; rowCount: string }>(`
+        .query(`
           SELECT s.name AS schemaName, t.name AS tableName,
             CONVERT(varchar(30), COALESCE(SUM(ps.row_count), 0)) AS rowCount
           FROM sys.tables t
@@ -100,7 +100,7 @@ export function createLegacyMigrationRoutes(): Router {
           GROUP BY s.name, t.name
           ORDER BY s.name, t.name;
         `);
-      const estimatedRows = result.recordset.reduce((total, row) => total + BigInt(row.rowCount || '0'), 0n);
+      const estimatedRows = result.recordset.reduce((total: bigint, row: any) => total + BigInt(row.rowCount || '0'), 0n);
       return res.json({
         success: true,
         data: {
