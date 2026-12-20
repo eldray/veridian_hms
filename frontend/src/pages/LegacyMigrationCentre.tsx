@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Archive, CheckCircle2, Database, RefreshCw, Server, ShieldCheck } from 'lucide-react';
 import api from '../api/api';
 import { PageHeader } from '../components/ui';
@@ -59,10 +59,9 @@ export default function LegacyMigrationCentre() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const runKey = useMemo(() => {
-    const slug = slugify(form.facilitySlug || form.facilityName);
-    return slug ? `${slug}-hospitalbooks-${new Date().toISOString().slice(0, 10)}` : '';
-  }, [form.facilitySlug, form.facilityName]);
+  // Keep the current Fuo archive run key as the default so the existing
+  // incomplete archive can be resumed instead of creating a duplicate run.
+  const [runKey, setRunKey] = useState('hospitalbooks-recopy-2026-12-19');
 
   const payload = () => ({
     facilityName: form.facilityName,
@@ -211,7 +210,12 @@ export default function LegacyMigrationCentre() {
               <input type="checkbox" checked={backupConfirmed} onChange={e => setBackupConfirmed(e.target.checked)} className="mt-0.5" />
               I have backed up the destination Veridian database and verified the backup.
             </label>
-            <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>Run key: <span className="font-mono">{runKey}</span></p>
+            <label className="block">
+              <span className="block text-xs font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>Archive run key (use the existing key to resume)</span>
+              <input value={runKey} onChange={e => setRunKey(e.target.value.trim().toLowerCase())}
+                className="w-full rounded-lg border px-3 py-2 text-xs font-mono outline-none"
+                style={{ background: 'var(--bg-main)', color: 'var(--text-primary)', borderColor: 'var(--border-color)' }} />
+            </label>
             <button type="button" onClick={startArchive} disabled={!backupConfirmed || !!busy || !runKey} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white disabled:opacity-40" style={{ background: 'var(--icon-cyan-text)' }}>
               <Archive className="w-3.5 h-3.5" /> {busy === 'archive' ? 'Starting…' : 'Start raw archive'}
             </button>
