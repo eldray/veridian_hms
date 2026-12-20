@@ -26,7 +26,7 @@ import { useState } from 'react';
 import { useAuthStore } from '../store/authStore';
 import {
   Building, Shield, Database, ClipboardList,
-  Settings as SettingsIcon, Package, DollarSign, Palette, Percent,
+  Settings as SettingsIcon, Package, DollarSign, Palette, Percent, KeyRound,
 } from 'lucide-react';
 import CompanySettingsTab from '../components/settings/CompanySettingsTab';
 import ServiceCatalogTab from '../components/settings/ServiceCatalogTab';
@@ -34,18 +34,21 @@ import TaxSettingsTab from '../components/settings/TaxSettingsTab';
 import MedicalServicesManagement from './MedicalServicesManagement';
 import NHISConfigTab from '../components/settings/NHISConfigTab';
 import BackupRestoreTab from '../components/settings/BackupRestoreTab';
+import LicenseTab from '../components/settings/LicenseTab';
+import { useLicenseStore } from '../store/licenseStore';
 import GDRGManagement from './GDRGManagement';
 import ThemePicker from '../components/ThemePicker';
 import { PageHeader } from '../components/ui';
 
-type SettingsTab = 'company' | 'services' | 'medical' | 'gdrg' | 'nhis' | 'tax' | 'appearance' | 'backup';
+type SettingsTab = 'company' | 'services' | 'medical' | 'gdrg' | 'nhis' | 'tax' | 'appearance' | 'backup' | 'license';
 
 export default function Settings() {
   const { hasRole } = useAuthStore();
   const [activeTab, setActiveTab] = useState<SettingsTab>('company');
   const isAdmin = hasRole(['admin', 'super_admin']);
+  const hasNhis = useLicenseStore(s => s.has('nhis'));
 
-  const mainTabs = [
+  const allTabs = [
     { id: 'company' as const, label: 'Company', icon: Building },
     { id: 'services' as const, label: 'Service Catalog', icon: Package },
     { id: 'medical' as const, label: 'Medical Services', icon: ClipboardList },
@@ -54,7 +57,10 @@ export default function Settings() {
     { id: 'tax' as const, label: 'Tax', icon: Percent },
     { id: 'appearance' as const, label: 'Appearance', icon: Palette },
     { id: 'backup' as const, label: 'Backup', icon: Database },
+    { id: 'license' as const, label: 'Licence', icon: KeyRound },
   ];
+  // G-DRG tariffs and NHIS settings belong to the NHIS module.
+  const mainTabs = allTabs.filter(t => hasNhis || (t.id !== 'gdrg' && t.id !== 'nhis'));
 
   if (!isAdmin) {
     return (
@@ -109,6 +115,7 @@ export default function Settings() {
           </div>
         )}
         {activeTab === 'backup' && <BackupRestoreTab />}
+        {activeTab === 'license' && <LicenseTab />}
       </div>
     </div>
   );

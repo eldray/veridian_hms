@@ -422,6 +422,10 @@ export interface PatientFamilyHistory {
 }
 
 export interface Patient {
+  /** Latest few visits, sent with the patient list (newest first) for last-visit and status columns. */
+  attendances?: Array<{ id: string; dateTime: string; attendanceType?: string; status?: string; paymentMode?: string; totalBill?: number | string; paidAmount?: number | string }>;
+  /** Total owed across every visit, summed by the server for the patient list. */
+  outstandingBalance?: number;
   id: string;
   _id?: string;
   fullName?: string;

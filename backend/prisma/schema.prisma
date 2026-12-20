@@ -1979,6 +1979,7 @@ model LabTestTemplate {
   id                     String       @id @default(cuid())
   name                   String
   investigationCode      String       @unique
+  loincCode              String? // International (LOINC) code where one applies
   category               LabCategory
   subCategory            String?
   description            String?

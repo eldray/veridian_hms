@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAPPINGS as diagnosisGdrgMappings, getSeedableDiagnosisGdrgCodes } from '../src/seed/diagnosisGdrgLink';
-import { MAPPINGS as procedureGdrgMappings } from '../src/seed/procedureGdrgMappings';
+import { MAPPINGS as procedureGdrgMappings, NON_BILLABLE_PROCEDURE_CODES } from '../src/seed/procedureGdrgMappings';
 import { resolveUniqueProcedureCatalogLinks } from '../src/seed/procedureGdrgLink';
 import tariffData from '../src/data/gdrgTariffs.json';
 import diagnosesCatalogue from '../src/data/diagnoses.json';
@@ -521,7 +521,8 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
   it('covers every procedure template with a G-DRG mapping', () => {
     const mappedProcedureCodes = new Set(procedureGdrgMappings.map((mapping) => mapping.procedureCode));
     const catalogueProcedureCodes = new Set(proceduresCatalogue.map((procedure) => procedure.procedureCode));
-    const missing = [...catalogueProcedureCodes].filter((code) => !mappedProcedureCodes.has(code));
+    // Documentation-only templates (e.g. the included anaesthesia assessment) are deliberately not G-DRG mapped.
+    const missing = [...catalogueProcedureCodes].filter((code) => !mappedProcedureCodes.has(code) && !NON_BILLABLE_PROCEDURE_CODES.includes(code));
     const obsolete = [...mappedProcedureCodes].filter((code) => !catalogueProcedureCodes.has(code));
     expect(missing, 'Procedure templates missing G-DRG mappings').toEqual([]);
     expect(obsolete, 'G-DRG mappings for missing procedure templates').toEqual([]);

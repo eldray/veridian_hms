@@ -25,6 +25,18 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+/** A stable id for this computer/browser, so the licence can count computers. Made once, kept locally. */
+function workstationId(): string {
+  try {
+    let id = localStorage.getItem('workstation_id');
+    if (!id) {
+      id = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9-]/g, '');
+      localStorage.setItem('workstation_id', id);
+    }
+    return id;
+  } catch { return 'unknown'; }
+}
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
   headers: { 'Content-Type': 'application/json' },
@@ -211,6 +223,7 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    config.headers['X-Workstation-Id'] = workstationId();
     return config;
   },
   (error) => Promise.reject(error)
@@ -227,6 +240,11 @@ api.interceptors.response.use(
     // otherwise leaves as "Request failed with status code 400", so a form that was refused for a
     // blank box said nothing about the box.
     annotateApiError(error);
+
+    // 402: this copy is not activated. Tell the licence store so the activation screen opens.
+    if (error.response?.status === 402 && error.response?.data?.code === 'LICENSE_REQUIRED' && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('license:required'));
+    }
 
     const isAuthEndpoint =
       originalRequest?.url?.includes('/auth/login') ||

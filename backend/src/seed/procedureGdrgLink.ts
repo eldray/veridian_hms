@@ -26,7 +26,7 @@
 
 import { PrismaClient } from '@prisma/client';
 import { pathToFileURL } from 'url';
-import { MAPPINGS } from './procedureGdrgMappings';
+import { MAPPINGS, NON_BILLABLE_PROCEDURE_CODES } from './procedureGdrgMappings';
 
 const prisma = new PrismaClient();
 
@@ -117,7 +117,21 @@ async function seedProcedureGDRGLinks(client: PrismaClient = prisma) {
 
   // Every procedure template must have a mapping and a linked service-catalogue row.
   const mappedCodes = new Set(MAPPINGS.map(m => m.procedureCode));
-  const unmappedTemplates = allTemplates.filter(t => !mappedCodes.has(t.procedureCode));
+  const nonBillableCodes = new Set(NON_BILLABLE_PROCEDURE_CODES);
+  const conflictingClassifications = NON_BILLABLE_PROCEDURE_CODES.filter(code => mappedCodes.has(code));
+  for (const code of conflictingClassifications) {
+    errors.push(`Procedure code is classified as both G-DRG mapped and non-billable: ${code}`);
+  }
+  const unmappedTemplates = allTemplates.filter(
+    t => !mappedCodes.has(t.procedureCode) && !nonBillableCodes.has(t.procedureCode)
+  );
+  const nonBillableTemplates = allTemplates.filter(t => nonBillableCodes.has(t.procedureCode));
+  for (const code of NON_BILLABLE_PROCEDURE_CODES) {
+    if (!templateMap.has(code)) {
+      errors.push(`Configured non-billable procedure template not found: ${code}`);
+    }
+  }
+  console.log(`   ${nonBillableTemplates.length} explicitly non-billable documentation template(s) excluded from G-DRG linking`);
   const templatesWithoutCatalog = allTemplates.filter(t => mappedCodes.has(t.procedureCode) && !procedureCodeToCatalogId.has(t.procedureCode) && !ambiguousCatalogTemplateIds.has(t.id));
   const templatesWithAmbiguousCatalog = allTemplates.filter(t => mappedCodes.has(t.procedureCode) && ambiguousCatalogTemplateIds.has(t.id));
   for (const item of unmappedTemplates) errors.push(`Procedure template has no G-DRG mapping: ${item.procedureCode} (${item.name})`);
