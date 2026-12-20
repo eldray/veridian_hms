@@ -237,7 +237,11 @@ describe('route authorization, route by route', () => {
 
   it('only the explicitly public auth endpoints skip authentication', () => {
     const open = routes.filter((r) => !r.protectedRoute).map((r) => r.id).sort();
+    // GET /license/status is public on purpose: a new installation reads its licence state before anyone can sign in.
+    // POST /license/activate is open only until the first valid key is installed; after that it requires an
+    // administrator (see LicenseRoutes.ts), and every key is verified against the vendor's signature.
     expect(open).toEqual([
+      'GET license/LicenseRoutes.ts /status',
       'POST auth/AuthController.ts /complete-password-reset',
       'POST auth/AuthController.ts /forgot-password',
       'POST auth/AuthController.ts /login',

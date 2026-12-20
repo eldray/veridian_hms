@@ -117,6 +117,8 @@ const addSchemaDefaults = (data: any, type: string) => {
         ...baseDefaults,
         name: data.name || 'Unknown Lab Test',
         investigationCode: data.investigationCode,
+        // International (LOINC) code only for facility tests that have no NHIS INVE code; omitted otherwise
+        ...(data.loincCode ? { loincCode: data.loincCode } : {}),
         category: mappedCategory,
         subCategory: data.subCategory || null,
         description: data.description || '',
@@ -1242,6 +1244,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
       { code: 'ROTA', name: 'Rotavirus Vaccine', stockCode: 'ROTA-VACCINE', diseaseTargets: ['Rotavirus gastroenteritis'] },
       { code: 'MR', name: 'Measles-Rubella Vaccine (MR)', stockCode: 'MR-VACCINE', diseaseTargets: ['Measles', 'Rubella'] },
       { code: 'YF', name: 'Yellow Fever Vaccine', stockCode: 'YF-VACCINE', diseaseTargets: ['Yellow fever'] },
+      { code: 'HEPB', name: 'Hepatitis B Vaccine', stockCode: 'HEPB-VACCINE', diseaseTargets: ['Hepatitis B'] },
     ];
     for (const item of standardVaccines) {
       const stockItem = stockItemMap.get(item.stockCode);
@@ -1564,6 +1567,7 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
     };
 
     for (const [code, template] of procedureTemplateMap) {
+      const includedAnaesthesiaAssessment = String((template as any).procedureCode || code) === 'LOCAL-ANAESTHESIA-ASSESSMENT';
       const configured = pricingConfig.procedures?.[code] || {};
       const nhisInvestigationCode = String(procedureNhisInvestigationCodes[String((template as any).procedureCode || code)] || '').trim().toUpperCase();
       const officialTariff = nhisInvestigationCode
@@ -1582,10 +1586,15 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
         serviceType: ServiceType.procedure,
         serviceCategory: ServiceCategory.ipd,
         subType: template.category,
-        nhisServiceCode: nhisInvestigationCode || code,
+        nhisServiceCode: includedAnaesthesiaAssessment ? null : (nhisInvestigationCode || code),
         procedureTemplateId: template.id,
         isActive: true,
-        pricing,
+        pricing: includedAnaesthesiaAssessment
+          ? { cashPrice: 0, nhisPrice: 0, insurancePrice: 0, corporatePrice: 0 }
+          : pricing,
+        metadata: includedAnaesthesiaAssessment
+          ? { includedInAssociatedProcedure: true, noSeparateCharge: true }
+          : undefined,
       });
     }
 
@@ -1635,8 +1644,8 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
           nhisServiceCode: service.nhisServiceCode,
           isNHISCovered: (service.serviceType === ServiceType.medication ? service.isNHISCovered === true : Boolean(service.nhisServiceCode)) && (service.pricing?.nhisPrice ?? 0) > 0,
           nhisCoverageType: NHISCoverageType.full,
-          nhisRequiresAuth: service.serviceType === ServiceType.procedure,
-          privateInsRequiresAuth: service.serviceType === ServiceType.procedure,
+          nhisRequiresAuth: service.serviceType === ServiceType.procedure && service.metadata?.noSeparateCharge !== true,
+          privateInsRequiresAuth: service.serviceType === ServiceType.procedure && service.metadata?.noSeparateCharge !== true,
           requiresClinicalNotes: service.serviceType === ServiceType.consultation,
           metadata: service.metadata || null,
           unit: service.serviceType === 'ward' ? 'Day' : 'Each',
@@ -1756,6 +1765,85 @@ export const seedCoreData = async (force: boolean = false, options: SeedCoreOpti
     } else {
       console.log('ℹ️ Wards already exist, skipping ward creation');
     }
+
+    // ── STEP 14a: VIP, Private and Recovery wards ─────────────────
+    // Legacy HospitalBooks bills VIP/private/recovery ward days, so the reviewed legacy mappings need these
+    // wards. Created in every profile, but only when no ward with that keyword in its name exists, so wards
+    // the hospital already created are never duplicated or changed. Bed counts and daily rates are
+    // placeholders (rates 0): set the real ones in the Wards screen / Service Pricing; re-seeding keeps them.
+    const requiredWards = [
+      { keyword: 'VIP', wardName: 'VIP Ward', wardType: 'private', totalBeds: 4, isNHISCovered: false },
+      { keyword: 'PRIVATE', wardName: 'Private Ward', wardType: 'private', totalBeds: 6, isNHISCovered: false },
+      { keyword: 'RECOVERY', wardName: 'Recovery Ward', wardType: 'recovery', totalBeds: 4, isNHISCovered: true },
+    ];
+    for (const req of requiredWards) {
+      try {
+        const existing = await prisma.ward.findFirst({ where: { wardName: { contains: req.keyword, mode: 'insensitive' } } });
+        if (existing) { console.log(`ℹ️ Ward matching "${req.keyword}" already exists (${existing.wardName}), skipped`); continue; }
+        const wardData = addSchemaDefaults({
+          wardName: req.wardName, wardType: req.wardType, totalBeds: req.totalBeds, isNHISCovered: req.isNHISCovered,
+          dailyCashRate: 0, dailyNHISRate: 0, dailyInsuranceRate: 0,
+        }, 'ward');
+        const createdWard = await prisma.ward.create({ data: wardData });
+        await prisma.bed.createMany({
+          data: Array.from({ length: req.totalBeds }, (_, i) => ({
+            wardId: createdWard.id,
+            bedNumber: `${req.wardName.substring(0, 3).toUpperCase()}-${(i + 1).toString().padStart(2, '0')}`,
+            isOccupied: false,
+          })),
+        });
+        const serviceCode = `WARD-${req.wardName.replace(/\s+/g, '_').toUpperCase()}`;
+        const catalog = await prisma.serviceCatalog.upsert({
+          where: { code: serviceCode },
+          create: addSchemaDefaults({
+            name: `${req.wardName} - Daily Rate`, code: serviceCode, serviceType: ServiceType.ward, serviceCategory: ServiceCategory.ipd,
+            subType: req.wardType, wardId: createdWard.id, unit: 'Day',
+            metadata: { wardType: req.wardType, totalBeds: req.totalBeds }, createdById: adminId, isActive: true,
+          }, 'serviceCatalog'),
+          update: {},
+        });
+        const hasPrice = await prisma.servicePricing.findFirst({ where: { serviceCatalogId: catalog.id, isActive: true, expiryDate: null } });
+        if (!hasPrice) await createServicePricing(catalog.id, { cashPrice: 0, nhisPrice: 0, insurancePrice: 0, corporatePrice: 0 });
+        console.log(`✅ Created ward: ${req.wardName} with ${req.totalBeds} beds (set its daily rates)`);
+      } catch (error: any) {
+        seedFailures.push(`Ward ${req.wardName}: ${error.message}`);
+        console.error(`❌ Error creating ward ${req.wardName}:`, error.message);
+      }
+    }
+
+    // ── STEP 14b: Facility billing services without a clinical template ──
+    // Legacy HospitalBooks bills these as services (consumables per day, theatre fee, daily doctor
+    // review). Created so the reviewed legacy mappings have a target. Prices are facility-specific:
+    // they are created at 0 only if no active price exists and are never overwritten on re-seed.
+    const facilityBillingServices = [
+      { code: 'MISC-CONSUMABLES-DAY', name: 'Consumables - Per Day', serviceCategory: ServiceCategory.ipd, unit: 'Day' },
+      { code: 'MISC-THEATRE-FEE', name: 'Theatre Fee', serviceCategory: ServiceCategory.ipd, unit: 'Each' },
+      { code: 'MISC-DOCTOR-REVIEW-DAILY', name: 'Daily Doctor Review', serviceCategory: ServiceCategory.ipd, unit: 'Day' },
+      { code: 'MISC-LEGACY-MEDICATION-TOPUP', name: 'Medication Top-up', serviceCategory: ServiceCategory.pharmacy, unit: 'Each' },
+      { code: 'MISC-MATERNAL-HEALTH-RECORD-BOOK', name: 'Maternal Health Record Book', serviceCategory: ServiceCategory.other, unit: 'Each' },
+      { code: 'MISC-MEDICAL-REPORT', name: 'Medical Report', serviceCategory: ServiceCategory.other, unit: 'Each' },
+      { code: 'MISC-LEGACY-BILLS-TOPUP', name: 'Legacy Bills Top-up', serviceCategory: ServiceCategory.other, unit: 'Each' },
+    ];
+    for (const svc of facilityBillingServices) {
+      try {
+        const data = addSchemaDefaults({
+          name: svc.name,
+          code: svc.code,
+          serviceType: ServiceType.miscellaneous,
+          serviceCategory: svc.serviceCategory,
+          unit: svc.unit,
+          createdById: adminId,
+          isActive: true,
+        }, 'serviceCatalog');
+        const catalog = await prisma.serviceCatalog.upsert({ where: { code: svc.code }, create: data, update: { name: svc.name, isActive: true } });
+        const hasPrice = await prisma.servicePricing.findFirst({ where: { serviceCatalogId: catalog.id, isActive: true, expiryDate: null } });
+        if (!hasPrice) await createServicePricing(catalog.id, { cashPrice: 0, nhisPrice: 0, insurancePrice: 0 });
+      } catch (error: any) {
+        seedFailures.push(`Facility billing service ${svc.code}: ${error.message}`);
+        console.error(`❌ Facility billing service ${svc.code}:`, error.message);
+      }
+    }
+    console.log(`✅ ${facilityBillingServices.length} facility billing services ensured (set their prices in Service Pricing)`);
 
     // ── STEP 15: Job grades + salary steps ────────────────────
     await seedJobGradesAndSteps();

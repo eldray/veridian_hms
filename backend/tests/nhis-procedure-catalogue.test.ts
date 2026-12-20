@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import procedures from '../src/data/procedures.json';
 import tariffData from '../src/data/gdrgTariffs.json';
-import { MAPPINGS } from '../src/seed/procedureGdrgMappings';
+import { MAPPINGS, NON_BILLABLE_PROCEDURE_CODES } from '../src/seed/procedureGdrgMappings';
 import labTests from '../src/data/labTests.json';
 import scans from '../src/data/scans.json';
 import medications1 from '../src/data/medications1.json';
@@ -16,6 +16,7 @@ const mappingByCode = new Map(MAPPINGS.map((mapping) => [mapping.procedureCode, 
 describe('NHIS procedure catalogue coverage', () => {
   it('has a G-DRG mapping and matching tariff for every procedure template', () => {
     for (const procedure of procedures) {
+      if (NON_BILLABLE_PROCEDURE_CODES.includes(procedure.procedureCode)) continue;
       const mapping = mappingByCode.get(procedure.procedureCode);
       expect(mapping, `missing G-DRG mapping for ${procedure.procedureCode}`).toBeDefined();
       expect(mapping?.gdrgCodes).toContain(mapping?.isPrimaryGdrg);
@@ -83,7 +84,8 @@ describe('NHIS procedure catalogue coverage', () => {
       const scan = scans.find((item) => item.name === name);
       expect(scan?.investigationCode, name).toBe(code);
     }
-    expect(scans).toHaveLength(79);
+    // 79 itemised scans + 3 general NHIS scans (ultrasound, Doppler, X-ray one region) used for legacy top-up lines.
+    expect(scans).toHaveLength(83);
   });
 
   it('keeps NHIS investigation identifiers separate from procedure G-DRG codes', () => {
@@ -109,6 +111,16 @@ describe('NHIS procedure catalogue coverage', () => {
     const approvedLocalLabCodes: Record<string, string> = {
       'Cardiac Profile': 'LOCAL-CARDIAC-PROFILE',
       'H. pylori Stool Antigen (Additional)': 'LOCAL-HPYLORI-STOOL',
+      // Facility-defined tests for legacy HospitalBooks services with no NHIS-listed equivalent.
+      'Gonorrhoea Test': 'LOCAL-GONORRHOEA',
+      'Chlamydia Test': 'LOCAL-CHLAMYDIA',
+      'Blood Genotype': 'LOCAL-BLOOD-GENOTYPE',
+      'HIV Viral Load': 'LOCAL-HIV-VIRAL-LOAD',
+      'Hepatitis B Viral Load (HBV DNA)': 'LOCAL-HBV-VIRAL-LOAD',
+      'Hepatitis C Viral Load (HCV RNA)': 'LOCAL-HCV-VIRAL-LOAD',
+      'Urethral Discharge for GNID': 'LOCAL-URETHRAL-DISCHARGE-GNID',
+      'Urethral Discharge Culture and Sensitivity': 'LOCAL-URETHRAL-DISCHARGE-CS',
+      'Semen Culture and Sensitivity': 'LOCAL-SEMEN-CS',
     };
     for (const lab of labTests) {
       const code = String(lab.investigationCode ?? '');

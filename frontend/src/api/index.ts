@@ -1603,6 +1603,8 @@ const getPatientsPage = (filters?: any) =>
     const patients = handleResponse<Patient>(r.data);
     const mapped = patients.map((patient: any) => ({
       ...patient,
+      // The list sends each patient's latest visits as `Attendance`; the Patients screen reads `attendances`.
+      attendances: patient.attendances ?? patient.Attendance ?? [],
       dateOfBirth: patient.dateOfBirth && patient.dateOfBirth.includes('T')
         ? convertISODateToInputFormat(patient.dateOfBirth)
         : patient.dateOfBirth
