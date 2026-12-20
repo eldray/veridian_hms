@@ -26,8 +26,8 @@ export const VitalsTrendGraph: React.FC<VitalsTrendGraphProps> = ({ vitals }) =>
     };
   }).filter(item => 
     item.systolic !== null || 
-    item.temperature !== undefined || 
-    item.pulse !== undefined
+    item.temperature != null || 
+    item.pulse != null
   );
 
   const CustomTooltip = ({ active, payload, label }: any) => {

@@ -563,13 +563,23 @@ export const MAPPINGS: ProcedureGDRGMapping[] = [
   }
 ];
 
+// These templates are clinical documentation components of another procedure,
+// not independently billable procedures. They intentionally have no G-DRG link.
+export const NON_BILLABLE_PROCEDURE_CODES: string[] = [
+  'LOCAL-ANAESTHESIA-ASSESSMENT',
+];
+
 /**
  * Whether every one of these procedures has a ZOOM day-procedure code, which is what lets a visit
  * be written as a day case. A tonsillectomy or a laparotomy has none: the payer bills that work as
  * an admission, so the encounter has to hold a bed for the claim to carry the right G-DRG.
  */
-export const billsAsNHISDayCase = (procedureCodes: readonly string[]): boolean =>
-  procedureCodes.length > 0 && procedureCodes.every((code) => {
+export const billsAsNHISDayCase = (procedureCodes: readonly string[]): boolean => {
+  const billableProcedureCodes = procedureCodes.filter(
+    (code) => !NON_BILLABLE_PROCEDURE_CODES.includes(code)
+  );
+  return billableProcedureCodes.length > 0 && billableProcedureCodes.every((code) => {
     const mapping = MAPPINGS.find((entry) => entry.procedureCode === code);
     return Boolean(mapping?.gdrgCodes.some((gdrg) => gdrg.startsWith('ZOOM')));
   });
+};

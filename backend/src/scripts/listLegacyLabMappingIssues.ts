@@ -19,6 +19,7 @@ async function main() {
     const legacy = record(service.legacyService);
     if (service.assessment === 'non_lab_service' || service.assessment === 'retired_legacy_service') return [];
     const mapping = record(legacy.mapping);
+    if (service.assessment === 'approved_mapping' && mapping.status === 'mapped') return [];
     const target = record(service.currentTarget);
     const templates = Array.isArray(legacy.legacyComponents) ? legacy.legacyComponents : [];
     const issues: string[] = [];

@@ -13,111 +13,27 @@ import { VitalsTrendGraph } from '../components/vitals/VitalsTrendGraph';
 import { VitalsHistory } from '../components/vitals/VitalsHistory';
 import { PatientAttendanceSelector } from '../components/vitals/PatientAttendanceSelector';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
-import { PageHeader } from '../components/ui';
+import { Button, Card, PageHeader } from '../components/ui';
+import { VitalsEntryForm } from '../components/vitals/VitalsEntryForm';
+import { VitalsSummaryCard } from '../components/vitals/VitalsSummaryCard';
 import { AllergyBanner } from '../components/patients/AllergyBanner';
 import { getPatientName } from '../utils/patient';
 import { useSettingsStore } from '../store/settingsStore';
 import { generateVitalsHistoryHTML } from '../utils/pdfTemplates/vitalsHistoryPDF';
 import {
-  ChevronLeft,
   Activity,
-  RefreshCw,
   AlertCircle,
-  CheckCircle,
-  AlertTriangle,
-  Heart,
-  Thermometer,
-  User,
   Calendar,
-  TrendingUp,
   Clock,
-  Plus,
+  Heart,
   Printer,
-  Download,
-  Baby,
-  Shield,
-  Droplet,
-  Wind,
-  Ruler,
-  Weight,
+  RefreshCw,
+  TrendingUp,
+  User,
 } from 'lucide-react';
 
 const getEntityId = (entity: { id?: string; _id?: string } | null): string | undefined =>
   entity?.id || entity?._id;
-
-// Vital Card Component
-const VitalCard = ({ icon: Icon, label, value, unit, type, abnormal }: any) => {
-  const getVitalStatus = (type: string, value: any): { color: string; bgColor: string; message?: string } => {
-    if (!value) return { color: 'text-[var(--text-secondary)]', bgColor: 'bg-[var(--bg-main)]' };
-    
-    switch (type) {
-      case 'bloodPressure':
-        if (typeof value === 'string') {
-          const [systolic, diastolic] = value.split('/').map(Number);
-          if (systolic > 140 || diastolic > 90) return { color: 'text-[var(--icon-red-text)]', bgColor: 'bg-[var(--icon-red-bg)]', message: 'High' };
-          if (systolic < 90 || diastolic < 60) return { color: 'text-[var(--icon-yellow-text)]', bgColor: 'bg-[var(--icon-yellow-bg)]', message: 'Low' };
-        }
-        return { color: 'text-[var(--icon-green-text)]', bgColor: 'bg-[var(--icon-green-bg)]', message: 'Normal' };
-      case 'temperature':
-        if (value > 38) return { color: 'text-[var(--icon-red-text)]', bgColor: 'bg-[var(--icon-red-bg)]', message: 'Fever' };
-        if (value < 35) return { color: 'text-[var(--icon-yellow-text)]', bgColor: 'bg-[var(--icon-yellow-bg)]', message: 'Low' };
-        return { color: 'text-[var(--icon-green-text)]', bgColor: 'bg-[var(--icon-green-bg)]', message: 'Normal' };
-      case 'pulse':
-        if (value > 100) return { color: 'text-[var(--icon-red-text)]', bgColor: 'bg-[var(--icon-red-bg)]', message: 'High' };
-        if (value < 60) return { color: 'text-[var(--icon-yellow-text)]', bgColor: 'bg-[var(--icon-yellow-bg)]', message: 'Low' };
-        return { color: 'text-[var(--icon-green-text)]', bgColor: 'bg-[var(--icon-green-bg)]', message: 'Normal' };
-      case 'spo2':
-        if (value < 95) return { color: 'text-[var(--icon-red-text)]', bgColor: 'bg-[var(--icon-red-bg)]', message: 'Low' };
-        return { color: 'text-[var(--icon-green-text)]', bgColor: 'bg-[var(--icon-green-bg)]', message: 'Normal' };
-      default:
-        return { color: 'text-[var(--text-secondary)]', bgColor: 'bg-[var(--bg-main)]' };
-    }
-  };
-  
-  const status = getVitalStatus(type, value);
-  const displayColor = abnormal === true ? 'text-[var(--icon-red-text)]' : abnormal === false ? 'text-[var(--icon-green-text)]' : status.color;
-  const displayBg = abnormal === true ? 'bg-[var(--icon-red-bg)]' : abnormal === false ? 'bg-[var(--icon-green-bg)]' : status.bgColor;
-  
-  return (
-    <div className={`${displayBg} rounded-xl p-4 transition-all duration-200 border border-[var(--border-color)]`}>
-      <div className="flex items-center justify-between mb-2">
-        <div className={`p-2 rounded-lg ${displayBg} ${displayColor}`}>
-          <Icon className="w-5 h-5" />
-        </div>
-        {status.message && (
-          <span className={`text-xs font-medium px-2 py-1 rounded-full ${displayBg} ${displayColor}`}>
-            {status.message}
-          </span>
-        )}
-      </div>
-      <div className="mt-2">
-        <p className="text-sm text-[var(--text-secondary)]">{label}</p>
-        <p className={`text-2xl font-bold ${displayColor}`}>
-          {value || '—'}
-          {unit && <span className="text-sm font-normal ml-1">{unit}</span>}
-        </p>
-      </div>
-    </div>
-  );
-};
-
-// Status Badge component
-const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
-  const colors: Record<string, string> = {
-    'pending': 'bg-[var(--icon-yellow-bg)] text-[var(--icon-yellow-text)]',
-    'active': 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]',
-    'completed': 'bg-[var(--icon-blue-bg)] text-[var(--icon-blue-text)]',
-    'cancelled': 'bg-[var(--icon-red-bg)] text-[var(--icon-red-text)]',
-    'admitted': 'bg-[var(--icon-purple-bg)] text-[var(--icon-purple-text)]',
-    'discharged': 'bg-[var(--bg-main)] text-[var(--text-secondary)]'
-  };
-  const cls = colors[status?.toLowerCase()] || 'bg-[var(--bg-main)] text-[var(--text-secondary)]';
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${cls}`}>
-      {status || 'pending'}
-    </span>
-  );
-};
 
 export default function VitalsEntry() {
   const goBack = useSmartBack('/dashboard/vitals');
@@ -136,6 +52,8 @@ export default function VitalsEntry() {
   const [showVitalsModal, setShowVitalsModal] = useState(false);
   const [editingVitals, setEditingVitals] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Bumped after a successful save so the inline entry form starts empty for the next reading.
+  const [entryKey, setEntryKey] = useState(0);
   
   const initialLoadDone = useRef(false);
 
@@ -175,16 +93,6 @@ export default function VitalsEntry() {
 
   const latestVitals = vitalsList.length > 0 ? vitalsList[vitalsList.length - 1] : null;
   
-  const hasAbnormalVitals = latestVitals ? (
-    (latestVitals.bloodPressure && (() => {
-      const [sys] = latestVitals.bloodPressure.split('/').map(Number);
-      return sys > 140 || sys < 90;
-    })()) ||
-    (latestVitals.temperature !== undefined && (latestVitals.temperature > 38 || latestVitals.temperature < 35)) ||
-    (latestVitals.pulse !== undefined && (latestVitals.pulse > 100 || latestVitals.pulse < 60)) ||
-    (latestVitals.spo2 !== undefined && latestVitals.spo2 < 95)
-  ) : false;
-
   // ============================================
   // LOAD DATA
   // ============================================
@@ -265,7 +173,7 @@ export default function VitalsEntry() {
     // No navigation state → the :id param is an attendance id (e.g. from Attendance Details).
     if (!patientId && id) {
       attendanceId = id;
-      try { const att = await getAttendance(id); patientId = att?.patientId; } catch { /* ignore */ }
+      try { const att = await getAttendance(id); patientId = att?.patientId ?? undefined; } catch { /* ignore */ }
     }
     if (!patientId) return;
 
@@ -377,7 +285,7 @@ export default function VitalsEntry() {
       return;
     }
     
-    if (!canRecordVitals(selectedAttendance)) {
+    if (!selectedAttendance || !canRecordVitals(selectedAttendance)) {
       toastError('Cannot Record', 'Cannot record vitals for this attendance status');
       return;
     }
@@ -405,6 +313,7 @@ export default function VitalsEntry() {
 
       setShowVitalsModal(false);
       setEditingVitals(null);
+      setEntryKey((k) => k + 1);
     } catch (err: any) {
       console.error('Save error:', err);
       toastError('Save Failed', err.message || 'Failed to save vitals');
@@ -437,47 +346,41 @@ export default function VitalsEntry() {
   
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[var(--bg-main)] flex items-center justify-center p-6">
-        <div className="text-center bg-[var(--bg-card)] p-6 rounded-xl border border-[var(--border-color)]">
-          <div className="w-12 h-12 border-4 border-[var(--icon-red-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <h2 className="text-lg font-bold text-[var(--text-primary)]">Loading Vitals Data...</h2>
-        </div>
+      <div className="flex items-center justify-center gap-3 p-16 text-sm text-[var(--text-secondary)]">
+        <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--icon-red-text)] border-t-transparent" />
+        Loading vitals…
       </div>
     );
   }
 
+  const hasVisit = !!(selectedAttendanceId && selectedAttendance && selectedPatient);
+
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      {/* Header */}
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader
         title="Vital Signs"
         subtitle="Record and monitor patient vital signs"
+        meta={hasVisit ? getPatientName(selectedPatient) : undefined}
         icon={Activity}
         accent="red"
         onBack={goBack}
         actions={(
           <>
-            <button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-main)] transition-all disabled:opacity-50 text-sm text-[var(--text-primary)]"
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
-            <button
+            <Button variant="secondary" icon={RefreshCw} onClick={handleRefresh} disabled={refreshing}>
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </Button>
+            <Button
+              variant="secondary"
+              icon={Printer}
               onClick={handlePrintVitalsHistory}
-              disabled={!selectedAttendanceId || vitalsList.length === 0}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-main)] transition-all text-sm text-[var(--text-primary)] disabled:opacity-50"
+              disabled={!selectedAttendanceId || vitalsList.length === 0 || vitalsLoading}
             >
-              <Printer className="w-4 h-4" />
-              Print / Save PDF
-            </button>
+              Print / PDF
+            </Button>
           </>
         )}
       />
 
-      {/* Patient & Attendance Selector */}
       <PatientAttendanceSelector
         patients={patients}
         attendances={patientAttendances}
@@ -486,40 +389,31 @@ export default function VitalsEntry() {
         onPatientSelect={handlePatientSelect}
         onAttendanceSelect={handleAttendanceSelect}
         onClearSelection={handleClearSelection}
-        placeholder="Search for a patient..."
       />
 
-      {/* Show message when patient is selected but no attendance */}
-      {selectedPatientId && !selectedAttendanceId && (
-        <div className="bg-[var(--icon-yellow-bg)] border border-[var(--icon-yellow-text)] rounded-xl p-6 text-center">
-          <Calendar className="w-12 h-12 text-[var(--icon-yellow-text)] mx-auto mb-3 opacity-50" />
-          <h3 className="text-base font-semibold text-[var(--text-primary)] mb-1">Select an Attendance</h3>
-          <p className="text-[var(--text-secondary)]">
-            Please select an attendance from the dropdown above to record vitals for {getPatientName(selectedPatient)}.
-          </p>
-          {patientAttendances.length === 0 && (
-            <p className="text-sm text-[var(--icon-red-text)] mt-2">
-              No existing attendances found. Please create an attendance first.
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* No Patient Selected */}
       {!selectedPatientId && (
-        <div className="bg-[var(--icon-cyan-bg)] border border-[var(--icon-cyan-text)] rounded-xl p-6 text-center">
-          <User className="w-8 h-8 text-[var(--icon-cyan-text)] mx-auto mb-2 opacity-50" />
-          <h3 className="text-base font-semibold text-[var(--text-primary)] mb-1">Select a Patient</h3>
-          <p className="text-[var(--text-secondary)]">
-            Search and select a patient from the dropdown above to view or record vitals.
+        <div className="flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--icon-cyan-bg)] px-4 py-3">
+          <User className="h-5 w-5 shrink-0 text-[var(--icon-cyan-text)]" />
+          <p className="text-sm text-[var(--text-secondary)]">
+            <span className="font-semibold text-[var(--text-primary)]">Select a patient</span> from the search above to view or record vitals.
           </p>
         </div>
       )}
 
-      {/* Main Content - When attendance is selected */}
-      {selectedAttendanceId && selectedAttendance && selectedPatient && (
+      {selectedPatientId && !selectedAttendanceId && (
+        <div className="flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--icon-yellow-bg)] px-4 py-3">
+          <Calendar className="h-5 w-5 shrink-0 text-[var(--icon-yellow-text)]" />
+          <p className="text-sm text-[var(--text-secondary)]">
+            <span className="font-semibold text-[var(--text-primary)]">Select a visit</span> for {getPatientName(selectedPatient)} to record vitals.
+            {patientAttendances.length === 0 && (
+              <span className="ml-1 font-medium text-[var(--icon-red-text)]">No visits found. Create an attendance first.</span>
+            )}
+          </p>
+        </div>
+      )}
+
+      {hasVisit && (
         <>
-          {/* Shared patient and visit header — consistent across clinical entry pages. */}
           <PatientVisitHeader patient={selectedPatient} attendance={selectedAttendance} icon={Activity} accent="cyan" />
 
           <div className="flex flex-wrap items-stretch gap-2">
@@ -530,193 +424,87 @@ export default function VitalsEntry() {
                 allergyReviewStatus={selectedAttendance.allergyReviewStatus}
               />
             </div>
-
-            {/* Read-only warning */}
             {!canRecord && (
-              <div className="min-w-0 flex-1 basis-[320px] bg-[var(--icon-yellow-bg)] border border-[var(--icon-yellow-text)] rounded-lg px-3 py-2 flex items-center gap-2">
-              <AlertCircle className="w-5 h-5 text-[var(--icon-yellow-text)]" />
-              <p className="text-sm text-[var(--icon-yellow-text)]">
-                This visit is <strong>{selectedAttendance.status}</strong>. Vitals can be viewed but not recorded.
-              </p>
-                </div>
+              <div className="flex min-w-0 flex-1 basis-[320px] items-center gap-2 rounded-lg border border-[var(--icon-yellow-text)] bg-[var(--icon-yellow-bg)] px-3 py-2">
+                <AlertCircle className="h-5 w-5 shrink-0 text-[var(--icon-yellow-text)]" />
+                <p className="text-sm text-[var(--icon-yellow-text)]">
+                  This visit is <strong>{selectedAttendance.status}</strong>. Vitals can be viewed but not recorded.
+                </p>
+              </div>
             )}
           </div>
 
-          {/* Vitals Tracking Section */}
-          <div className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-lg font-semibold text-[var(--text-primary)]">Vital Signs Tracking</h2>
-                {hasAbnormalVitals && (
-                  <div className="flex items-center gap-1 px-2 py-0.5 bg-[var(--icon-red-bg)] text-[var(--icon-red-text)] rounded-full text-xs">
-                    <AlertTriangle className="w-3 h-3" />
-                    <span>Abnormal Values Detected</span>
-                  </div>
-                )}
-                {latestVitals && (
-                  <div className="flex items-center gap-1 px-2 py-0.5 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-full text-xs">
-                    <CheckCircle className="w-3 h-3" />
-                    <span>Updated: {new Date(latestVitals.recordedAt).toLocaleTimeString()}</span>
-                  </div>
-                )}
-              </div>
-              {canRecord && (
-                <button
-                  onClick={() => setShowVitalsModal(true)}
-                  disabled={isSubmitting}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-lg hover:bg-[var(--icon-cyan-text)] hover:text-[var(--icon-cyan-on-text)] transition-all text-sm font-medium disabled:opacity-50"
-                >
-                  <Plus className="w-4 h-4" />
-                  Record New Vitals
-                </button>
+          {/* Latest readings and alerts, one slim card (same as the nursing workspace) */}
+          <VitalsSummaryCard vitals={latestVitals} loading={vitalsLoading} />
+
+          {/* Record a reading beside the trend, so a nurse can compare as they type */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+            {canRecord && (
+              <Card
+                title="Record vitals"
+                description="Enter any readings that were taken"
+                icon={Heart}
+                accent="red"
+                className="lg:col-span-5"
+              >
+                <VitalsEntryForm
+                  key={entryKey}
+                  layout="inline"
+                  isLoading={isSubmitting}
+                  previous={latestVitals}
+                  onSubmit={handleSubmitVitals}
+                />
+              </Card>
+            )}
+
+            <Card
+              title="Trend"
+              description={vitalsList.length > 1 ? `${vitalsList.length} readings this visit` : undefined}
+              icon={TrendingUp}
+              accent="cyan"
+              className={canRecord ? 'lg:col-span-7' : 'lg:col-span-12'}
+            >
+              {vitalsList.length > 1 ? (
+                <div className="h-[280px] sm:h-[340px]">
+                  <VitalsTrendGraph vitals={vitalsList} isAntenatal={isAntenatal} />
+                </div>
+              ) : (
+                <div className="flex items-center justify-center gap-2 rounded-lg bg-[var(--bg-main)] px-4 py-10 text-center text-xs text-[var(--text-secondary)]">
+                  {vitalsLoading ? (
+                    <>
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--icon-red-text)] border-t-transparent" />
+                      Loading this visit&rsquo;s vitals&hellip;
+                    </>
+                  ) : (
+                    <>
+                      <TrendingUp className="h-4 w-4 text-[var(--text-tertiary)]" />
+                      A trend appears once there are two or more readings for this visit.
+                    </>
+                  )}
+                </div>
               )}
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Current Vitals Grid */}
-              <div className="space-y-4">
-                <h3 className="text-md font-semibold text-[var(--text-primary)]">Current Readings</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <VitalCard 
-                    icon={Activity} 
-                    label="Blood Pressure" 
-                    value={latestVitals?.bloodPressure} 
-                    unit="mmHg" 
-                    type="bloodPressure"
-                  />
-                  <VitalCard 
-                    icon={Thermometer} 
-                    label="Temperature" 
-                    value={latestVitals?.temperature} 
-                    unit="°C" 
-                    type="temperature"
-                  />
-                  <VitalCard 
-                    icon={Heart} 
-                    label="Pulse" 
-                    value={latestVitals?.pulse} 
-                    unit="bpm" 
-                    type="pulse"
-                  />
-                  <VitalCard 
-                    icon={Wind} 
-                    label="Respiration" 
-                    value={latestVitals?.respiration} 
-                    unit="bpm" 
-                    type="respiration"
-                  />
-                  <VitalCard 
-                    icon={Droplet} 
-                    label="SpO2" 
-                    value={latestVitals?.spo2} 
-                    unit="%" 
-                    type="spo2"
-                  />
-                  <VitalCard 
-                    icon={Weight} 
-                    label="Weight" 
-                    value={latestVitals?.weight} 
-                    unit="kg" 
-                    type="weight"
-                  />
-                  {latestVitals?.height && (
-                    <VitalCard 
-                      icon={Ruler} 
-                      label="Height" 
-                      value={latestVitals.height} 
-                      unit="cm" 
-                      type="height"
-                    />
-                  )}
-                  {latestVitals?.bmi && (
-                    <VitalCard 
-                      icon={TrendingUp} 
-                      label="BMI" 
-                      value={latestVitals.bmi} 
-                      unit="kg/m²" 
-                      type="bmi"
-                    />
-                  )}
-                </div>
-                
-                {/* Debug: Show vitals count */}
-                <div className="text-xs text-[var(--text-tertiary)] text-center">
-                  {vitalsList.length} vital record(s) found
-                </div>
-              </div>
-
-              {/* Vitals Trend Graph */}
-              <div className="lg:col-span-2 space-y-4">
-                <h3 className="text-md font-semibold text-[var(--text-primary)]">Historical Trend Analysis</h3>
-                {vitalsList.length > 1 ? (
-                  <div className="bg-[var(--bg-main)] rounded-lg p-4 h-[450px]">
-                    <VitalsTrendGraph vitals={vitalsList} isAntenatal={isAntenatal} />
-                  </div>
-                ) : vitalsLoading ? (
-                  <div className="h-[450px] bg-[var(--bg-main)] rounded-lg flex flex-col items-center justify-center text-[var(--text-secondary)]">
-                    <div className="w-8 h-8 border-4 border-[var(--icon-red-text)] border-t-transparent rounded-full animate-spin mb-3" />
-                    <p className="text-sm">Loading this visit&rsquo;s vitals&hellip;</p>
-                  </div>
-                ) : (
-                  <div className="h-[450px] bg-[var(--bg-main)] rounded-lg flex flex-col items-center justify-center text-[var(--text-secondary)]">
-                    <Activity className="w-12 h-12 mb-3 opacity-50" />
-                    <p className="text-sm">Need at least 2 vitals records to show trend</p>
-                    <p className="text-xs mt-1">Record more vitals to see patterns over time</p>
-                  </div>
-                )}
-              </div>
-            </div>
+            </Card>
           </div>
 
-          {/* Vitals History Table */}
           {vitalsList.length > 0 && (
-            <div className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)]">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <h3 className="text-lg font-semibold text-[var(--text-primary)]">Vitals History</h3>
-                <div className="flex gap-2">
-                  <button 
-                    onClick={handleRefresh}
-                    disabled={refreshing}
-                    className="p-1.5 hover:bg-[var(--bg-main)] rounded-lg transition-colors"
-                    title="Refresh"
-                  >
-                    <RefreshCw className={`w-4 h-4 text-[var(--text-secondary)] ${refreshing ? 'animate-spin' : ''}`} />
-                  </button>
-                  <button onClick={handlePrintVitalsHistory} disabled={vitalsLoading || vitalsList.length === 0} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--border-color)] rounded-lg text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-main)] disabled:opacity-50" title="Print or save vitals history as PDF">
-                    <Download className="w-4 h-4" />
-                    Download PDF
-                  </button>
-                </div>
-              </div>
-              <VitalsHistory 
+            <Card
+              title="History"
+              description={`${vitalsList.length} reading${vitalsList.length !== 1 ? 's' : ''} for this visit`}
+              icon={Clock}
+              accent="cyan"
+            >
+              <VitalsHistory
                 vitals={vitalsList}
                 onEdit={canRecord ? handleEditVitals : undefined}
                 onDelete={canRecord ? handleDeleteVitals : undefined}
                 isLoading={vitalsLoading}
-                isAntenatal={isAntenatal}
               />
-            </div>
-          )}
-
-          {/* Show message when no vitals */}
-          {vitalsList.length === 0 && !vitalsLoading && (
-            <div className="bg-[var(--bg-card)] rounded-xl p-6 text-center border border-[var(--border-color)]">
-              <Activity className="w-8 h-8 text-[var(--text-tertiary)] mx-auto mb-2 opacity-50" />
-              <p className="text-[var(--text-secondary)]">No vitals recorded for this visit</p>
-              {canRecord && (
-                <button
-                  onClick={() => setShowVitalsModal(true)}
-                  className="mt-3 px-4 py-2 bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] rounded-lg text-sm font-medium"
-                >
-                  Record First Vitals
-                </button>
-              )}
-            </div>
+            </Card>
           )}
         </>
       )}
 
-      {/* Vitals Form Modal */}
+      {/* Edit a past reading */}
       <VitalsFormModal
         isOpen={showVitalsModal}
         onClose={() => {
@@ -733,9 +521,11 @@ export default function VitalsEntry() {
           spo2: editingVitals.spo2,
           weight: editingVitals.weight,
           height: editingVitals.height,
+          muac: editingVitals.muac,
           notes: editingVitals.notes || '',
         } : undefined}
         isEditing={!!editingVitals}
+        previous={latestVitals}
         isAntenatal={isAntenatal}
         attendanceId={selectedAttendanceId}
         attendanceType={selectedAttendance?.attendanceType}

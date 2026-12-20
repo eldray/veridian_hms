@@ -4411,5 +4411,197 @@
         "label": "Impression"
       }
     ]
+  },
+  {
+    "name": "Ultrasound (General, One Region)",
+    "scanCode": "scan81u",
+    "investigationCode": "INVE30E",
+    "description": "General NHIS ultrasound (one region), used when the region is not itemised; also the target for legacy ultrasound top-up lines.",
+    "category": "ultrasound",
+    "bodyPart": "other",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "As advised for the region scanned",
+    "duration": 30,
+    "contrastRequired": false,
+    "scanType": "plain",
+    "tariffGhC": 38.57,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "findings",
+        "fieldType": "textarea",
+        "label": "Findings"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Doppler Scan (General)",
+    "scanCode": "scan82u",
+    "investigationCode": "INVE39D",
+    "description": "General NHIS Doppler scan, used when the vessel is not itemised; also the target for legacy Doppler top-up lines.",
+    "category": "ultrasound",
+    "bodyPart": "other",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "As advised for the vessel scanned",
+    "duration": 40,
+    "contrastRequired": false,
+    "scanType": "doppler",
+    "tariffGhC": 37.93,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "findings",
+        "fieldType": "textarea",
+        "label": "Findings"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "X-ray, One Region",
+    "scanCode": "scan83x",
+    "investigationCode": "INVE89D",
+    "description": "General NHIS X-ray, one region, used when the region is not itemised; also the target for legacy X-ray top-up lines.",
+    "category": "xray",
+    "bodyPart": "other",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Remove metal objects and jewelry",
+    "duration": 10,
+    "contrastRequired": false,
+    "scanType": "plain",
+    "tariffGhC": 34.8,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "findings",
+        "fieldType": "textarea",
+        "label": "Findings"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
+  },
+  {
+    "name": "Abdominopelvic Ultrasound",
+    "scanCode": "scan84u",
+    "investigationCode": "INVE30E",
+    "description": "Ultrasound of the abdomen and pelvis together; target for legacy abdomino-pelvic scan lines.",
+    "category": "ultrasound",
+    "bodyPart": "abdomen",
+    "isPending": false,
+    "vatRate": 0,
+    "isTaxable": false,
+    "preparationInstructions": "Fasting for 6 hours required",
+    "duration": 30,
+    "contrastRequired": false,
+    "scanType": "plain",
+    "tariffGhC": 38.57,
+    "resultTemplate": [
+      {
+        "fieldName": "clinical_history",
+        "fieldType": "textarea",
+        "label": "Clinical History / Indication"
+      },
+      {
+        "fieldName": "technique",
+        "fieldType": "textarea",
+        "label": "Technique"
+      },
+      {
+        "fieldName": "comparison",
+        "fieldType": "textarea",
+        "label": "Comparison (Prior Studies)"
+      },
+      {
+        "fieldName": "liver",
+        "fieldType": "textarea",
+        "label": "Liver"
+      },
+      {
+        "fieldName": "gallbladder",
+        "fieldType": "textarea",
+        "label": "Gallbladder"
+      },
+      {
+        "fieldName": "biliary_tree",
+        "fieldType": "textarea",
+        "label": "Biliary Tree"
+      },
+      {
+        "fieldName": "pancreas",
+        "fieldType": "textarea",
+        "label": "Pancreas"
+      },
+      {
+        "fieldName": "spleen",
+        "fieldType": "textarea",
+        "label": "Spleen"
+      },
+      {
+        "fieldName": "kidneys",
+        "fieldType": "textarea",
+        "label": "Kidneys"
+      },
+      {
+        "fieldName": "aorta",
+        "fieldType": "textarea",
+        "label": "Abdominal Aorta"
+      },
+      {
+        "fieldName": "comment",
+        "fieldType": "textarea",
+        "label": "Comment"
+      },
+      {
+        "fieldName": "impression",
+        "fieldType": "textarea",
+        "label": "Impression"
+      }
+    ]
   }
 ]

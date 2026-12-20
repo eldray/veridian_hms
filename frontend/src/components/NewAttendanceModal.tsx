@@ -14,6 +14,8 @@ import { X, Save, User, CheckCircle, CreditCard, Tag, Shield, Building, AlertCir
 import type { AttendanceStatus, AttendanceType, PaymentMode } from '../types';
 import ComplaintInput from './ComplaintInput';
 
+import { moduleLicensed } from '../config/access';
+import { useLicenseStore } from '../store/licenseStore';
 interface NewAttendanceModalProps {
   patientId?: string;
   initialAttendanceType?: AttendanceType;
@@ -465,12 +467,13 @@ export default function NewAttendanceModal({
     : status === 'in_progress' ? 'Reopens the visit so clinical entries and orders can be added. It is not closed automatically.'
     : 'Only possible before any clinical activity, billing or admission.';
 
+  useLicenseStore(s => s.status); // re-render when the licence changes
   const paymentModes = [
     { id: 'cash', name: 'Cash', icon: CreditCard, color: 'blue' },
     { id: 'nhis', name: 'NHIS', icon: Shield, color: 'green' },
     { id: 'private_insurance', name: 'Private Insurance', icon: Building, color: 'purple' },
     { id: 'corporate', name: 'Corporate', icon: Building, color: 'indigo' }
-  ];
+  ].filter(m => m.id === 'cash' || (m.id === 'nhis' ? moduleLicensed('nhis') : moduleLicensed('insurance')));
 
   const attendanceTypes: { id: AttendanceType; name: string; icon: ReactNode }[] = [
     { id: 'emergency_acute', name: 'Emergency/Acute', icon: <AlertCircle className="w-3.5 h-3.5" /> },

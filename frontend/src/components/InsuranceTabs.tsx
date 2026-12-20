@@ -1,7 +1,8 @@
 import { Briefcase, Building, FileText, Layers, Shield, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { canAccessPage, type PageKey } from '../config/access';
+import { canAccessPage, moduleLicensed, type PageKey } from '../config/access';
+import { useLicenseStore } from '../store/licenseStore';
 import { useAuthStore } from '../store/authStore';
 import { Tabs, Segmented } from './ui/Tabs';
 import type { Accent } from './ui/accent';
@@ -82,7 +83,10 @@ export function insuranceSectionPath(family: InsuranceFamily, section: Insurance
 export function visibleInsuranceSections(family: InsuranceFamily, role?: string) {
   // FIXED: SECTIONS[safeFamily(family)] is always a real array — never undefined,
   // so this .filter() can never throw, no matter what `family` arrives as.
-  const sections: SectionDef[] = SECTIONS[safeFamily(family)] ?? [];
+  const fam = safeFamily(family);
+  // NHIS is its own module; private and corporate insurance share the insurance module.
+  if (!moduleLicensed(fam === 'nhis' ? 'nhis' : 'insurance')) return [];
+  const sections: SectionDef[] = SECTIONS[fam] ?? [];
   return sections.filter((section) => safeCanAccess(role, section.pageKey));
 }
 
@@ -104,6 +108,7 @@ export default function InsuranceTabs({ family, section }: InsuranceTabsProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuthStore();
+  useLicenseStore(s => s.status); // re-render when the licence changes
   const role = user?.role;
 
   // The URL is the source of truth for the selected payer family. This prevents

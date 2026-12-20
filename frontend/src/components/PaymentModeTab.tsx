@@ -26,6 +26,8 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { isNhisNumberValid, nhisNumberError, sanitizeNhisInput } from '../utils/nhisNumber';
 import NewAttendanceModal from './NewAttendanceModal';
 
+import { moduleLicensed } from '../config/access';
+import { useLicenseStore } from '../store/licenseStore';
 interface PaymentModeTabProps {
   paymentMode?: PaymentMode;
   insuranceDetails?: InsuranceDetails;
@@ -218,6 +220,7 @@ export default function PaymentModeTab({
   onRetryCorporate,
   onAddCorporateEmployee,
 }: PaymentModeTabProps) {
+  useLicenseStore(s => s.status); // re-render when the licence changes
   const [showAttendanceModal, setShowAttendanceModal] = useState(false);
   const [selectedPaymentMode, setSelectedPaymentMode] = useState<PaymentMode>('cash');
   const [showNewEmployeeForm, setShowNewEmployeeForm] = useState(false);
@@ -545,7 +548,7 @@ export default function PaymentModeTab({
             padding: '8px',
           }}
         >
-          {MODES.map((mode) => {
+          {MODES.filter((m) => m.key === 'cash' || (m.key === 'nhis' ? moduleLicensed('nhis') : moduleLicensed('insurance'))).map((mode) => {
             const isActive = paymentMode === mode.key;
             return (
               <button
