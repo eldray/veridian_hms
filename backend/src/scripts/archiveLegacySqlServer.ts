@@ -185,12 +185,14 @@ async function main() {
       // resets a long-lived connection, retry only this table; completed tables
       // remain untouched and an incomplete table is cleared before each retry.
       for (let attempt = 1; attempt <= 3 && !completed; attempt += 1) {
-        let tablePool: sql.ConnectionPool | undefined;
+        let tablePool: any;
         let state: { id: string; status: string; archivedCount: bigint; expectedCount: bigint | null } | null = null;
         let phase = 'connect';
         try {
           console.log(`TABLE ${table.schemaName}.${table.tableName}: attempt ${attempt}/3; connecting`);
-          tablePool = await new sql.ConnectionPool({
+          // A separate pool per table (the shared sql.connect() pool cannot be recreated). The class is
+          // reached through `any` because the default-import typings do not expose its constructor.
+          const created: any = new (sql as any).ConnectionPool({
             server, port: Number(process.env.LEGACY_SQLSERVER_PORT || 1433),
             user: required('LEGACY_SQLSERVER_USER'), password: required('LEGACY_SQLSERVER_PASSWORD'), database,
             options: {
@@ -198,7 +200,9 @@ async function main() {
               trustServerCertificate: (process.env.LEGACY_SQLSERVER_TRUST_CERT || 'true').toLowerCase() === 'true',
             },
             connectionTimeout: 30000, requestTimeout: 0,
-          }).connect();
+          });
+          await created.connect();
+          tablePool = created;
 
           phase = 'count-before';
           console.log(`  COUNT ${table.schemaName}.${table.tableName}`);
