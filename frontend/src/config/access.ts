@@ -47,7 +47,7 @@ export type PageKey =
   | 'estimates' | 'counter'
   | 'user_management' | 'shifts' | 'leaves'
   | 'staff_directory' | 'staff_profile' | 'job_grades' | 'payslip_management'
-  | 'departments' | 'audit_logs' | 'settings';
+  | 'departments' | 'audit_logs' | 'settings' | 'legacy_migration';
 
 interface PageDef {
   key: PageKey;
@@ -144,6 +144,7 @@ export const PAGES: PageDef[] = [
   { key: 'reports', paths: ['/dashboard/reports'], roles: EVERYONE, label: 'Reports', icon: TrendingUp, group: 'Management' },
   { key: 'departments', paths: ['/dashboard/departments'], roles: [], label: 'Departments', icon: Building, group: 'Management' },
   { key: 'audit_logs', paths: ['/dashboard/audit-logs'], roles: [], label: 'Audit Logs', icon: ScrollText, group: 'Management' },
+  { key: 'legacy_migration', paths: ['/dashboard/legacy-migration'], roles: [], label: 'Legacy Migration', icon: Database, group: 'Management' },
   { key: 'settings', paths: ['/dashboard/settings'], roles: [], label: 'Settings', icon: SettingsIcon, group: 'Management' },
 ];
 
