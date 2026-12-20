@@ -130,8 +130,8 @@ export function createLegacyMigrationRoutes(): Router {
     const slug = safeSlug(source.facilitySlug || source.facilityName || '');
     const runKey = String(req.body?.runKey || '').trim();
     if (!slug) return res.status(400).json({ success: false, message: 'Enter a facility name or facility code before archiving.' });
-    if (!/^[a-z0-9-]{8,120}$/.test(runKey) || !runKey.startsWith(slug + '-')) {
-      return res.status(400).json({ success: false, message: 'The archive run key must start with the facility code and contain only lowercase letters, numbers and hyphens.' });
+    if (!/^[a-z0-9-]{8,120}$/.test(runKey)) {
+      return res.status(400).json({ success: false, message: 'The archive run key must contain 8–120 lowercase letters, numbers or hyphens.' });
     }
     if (req.body?.confirmArchive !== true) {
       return res.status(400).json({ success: false, message: 'Explicit archive confirmation is required.' });
