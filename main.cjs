@@ -737,6 +737,8 @@ function backendEnv(db, extra) {
     DATABASE_URL: databaseUrl(db),
     JWT_SECRET: getOrCreateJwtSecret(),
     SEED_DATA_DIR: path.join(getBackendDir(), 'data'),
+    // The licence key lives with the PC's data, so reinstalling the app does not lose the activation.
+    LICENSE_DIR: getDataDir(),
     // Production must never write demo data or advertise demo logins, even if these happen to be set
     // in the PC's own environment (process.env is inherited above).
     RUN_SEED: 'false',

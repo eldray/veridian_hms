@@ -28,6 +28,11 @@ describe('which seeded procedures may be billed as a day case', () => {
     expect(billsAsNHISDayCase(scenario('upper_bleed').procedureCodes)).toBe(false);
   });
 
+  it('ignores the non-billable anaesthesia assessment when checking the associated procedure', () => {
+    expect(billsAsNHISDayCase(['LOCAL-ANAESTHESIA-ASSESSMENT'])).toBe(false);
+    expect(billsAsNHISDayCase(['LOCAL-ANAESTHESIA-ASSESSMENT', 'ZOOM07A'])).toBe(true);
+  });
+
   it('refuses a presentation that performs nothing', () => {
     expect(billsAsNHISDayCase([])).toBe(false);
     expect(billsAsNHISDayCase(scenario('malaria').procedureCodes)).toBe(false);

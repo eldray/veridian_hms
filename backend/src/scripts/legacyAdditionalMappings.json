@@ -1,0 +1,524 @@
+[
+ {
+  "sourceServiceId": 741,
+  "sourceCode": "INVE02D",
+  "sourceDescription": "URINE FOR PROTEIN AND SUGAR",
+  "targetCode": "INVE116",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Results record urine protein and glucose together; INVE116 (NHIS Urine Sugar) now carries both Urine Protein and Urine Glucose fields as the Urine Protein and Sugar (Dipstick) test, so no duplicate test is created. Legacy template was mislabelled \"24HOURS URINE FOR PROTEIN\"."
+ },
+ {
+  "sourceServiceId": 5762,
+  "sourceCode": "COV19",
+  "sourceDescription": "SARS-CoV-2AG-FIA",
+  "targetCode": "INVE56M",
+  "mappingNotes": "Owner-confirmed 2026-12-14. COVID-19 antigen test (existing Veridian test)."
+ },
+ {
+  "sourceServiceId": 616,
+  "sourceCode": "HINVES11",
+  "sourceDescription": "GONORRHOEA",
+  "targetCode": "LOCAL-GONORRHOEA",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New Gonorrhoea test. Legacy template was mislabelled \"CPK (CK)\"."
+ },
+ {
+  "sourceServiceId": 673,
+  "sourceCode": "HINVES68",
+  "sourceDescription": "URETHRAL DISCHARGE C/S",
+  "targetCode": "LOCAL-URETHRAL-DISCHARGE-CS",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New urethral discharge culture and sensitivity test."
+ },
+ {
+  "sourceServiceId": 682,
+  "sourceCode": "HINVES77",
+  "sourceDescription": "SEMEN C/S",
+  "targetCode": "LOCAL-SEMEN-CS",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New semen culture and sensitivity test (separate from Semen Analysis)."
+ },
+ {
+  "sourceServiceId": 656,
+  "sourceCode": "HINVES51",
+  "sourceDescription": "FSH",
+  "targetCode": "INVE48D",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Exact name match."
+ },
+ {
+  "sourceServiceId": 1537,
+  "sourceCode": "HSCAN005",
+  "sourceDescription": "SICKLING CELL TEST",
+  "targetCode": "INVE16E",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Sickling test."
+ },
+ {
+  "sourceServiceId": 1470,
+  "sourceCode": "HMCP001",
+  "sourceDescription": "HEPITITIS C",
+  "targetCode": "INVE105",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Hepatitis C antibody."
+ },
+ {
+  "sourceServiceId": 5709,
+  "sourceCode": "FHCSVR003",
+  "sourceDescription": "CONSUMABLES - PER DAY",
+  "targetCode": "MISC-CONSUMABLES-DAY",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New billing service created for this line."
+ },
+ {
+  "sourceServiceId": 925,
+  "sourceCode": "THEATRE",
+  "sourceDescription": "THEATRE FEE",
+  "targetCode": "MISC-THEATRE-FEE",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New billing service created for this line."
+ },
+ {
+  "sourceServiceId": 1510,
+  "sourceCode": "HMISC020",
+  "sourceDescription": "DAILY DR. REVIEW",
+  "targetCode": "MISC-DOCTOR-REVIEW-DAILY",
+  "mappingNotes": "Owner-confirmed 2026-12-14. New billing service created for this line."
+ },
+ {
+  "sourceServiceId": 5710,
+  "sourceCode": "FCHACC001",
+  "sourceDescription": "ACCOMMODATION - NORMAL",
+  "targetCode": "WARD-GENERAL_WARD_A",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Normal accommodation is the general ward daily rate."
+ },
+ {
+  "sourceServiceId": 928,
+  "sourceCode": "WARD",
+  "sourceDescription": "VIP WARD",
+  "targetCode": "WARD-VIP_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. VIP ward daily rate; resolved to the facility ward whose name contains VIP.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 5711,
+  "sourceCode": "FCHACC002",
+  "sourceDescription": "ACCOMMODATION - VIP",
+  "targetCode": "WARD-VIP_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. VIP accommodation = VIP ward daily rate.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 5712,
+  "sourceCode": "FCHACC003",
+  "sourceDescription": "ACCOMMODATION - VVIP",
+  "targetCode": "WARD-VVIP_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. VVIP accommodation: VVIP ward if it exists, otherwise the VIP ward.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "VVIP",
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 5758,
+  "sourceCode": "FCHACC004",
+  "sourceDescription": "ACCOMMODATION - EMERGENCY VIP",
+  "targetCode": "WARD-VIP_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Emergency VIP accommodation = VIP ward daily rate.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 1528,
+  "sourceCode": "WARD 2",
+  "sourceDescription": "VIP PRIVATE WARD",
+  "targetCode": "WARD-PRIVATE_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Private ward daily rate (falls back to VIP ward).",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "PRIVATE",
+    "VIP"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 1511,
+  "sourceCode": "WARD 3",
+  "sourceDescription": "RECOVERY WARD",
+  "targetCode": "WARD-RECOVERY_WARD",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Recovery ward daily rate.",
+  "targetMatch": {
+   "serviceType": "ward",
+   "nameContains": [
+    "RECOVERY"
+   ]
+  }
+ },
+ {
+  "sourceServiceId": 5706,
+  "sourceCode": "FCHSVR003",
+  "sourceDescription": "ULTRASOUND OBSTETRIC 1",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Obstetric ultrasound."
+ },
+ {
+  "sourceServiceId": 687,
+  "sourceCode": "HUSGOBST",
+  "sourceDescription": "ULTRASOUND-OBSTETRIC",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Obstetric ultrasound."
+ },
+ {
+  "sourceServiceId": 5707,
+  "sourceCode": "FCHSVR004",
+  "sourceDescription": "ULTRASOUND OBSTETRIC 2",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-14. Obstetric ultrasound."
+ },
+ {
+  "sourceServiceId": 742,
+  "sourceCode": "INVES34E",
+  "sourceDescription": "URINE SUGAR/E",
+  "targetCode": "INVE116",
+  "mappingNotes": "Owner-confirmed 2026-12-15: URINE SUGAR/E maps to INVE116 Urine Protein and Sugar (Dipstick). Review note: the archived template also records appearance, colour, pH, specific gravity, blood, ketones, nitrite, leucocytes, bilirubin, urobilinogen and urine microscopy; the legacy results are preserved exactly as archived in the legacy archive, and those extra fields are not present on the dipstick template. Previously mapped to INVE99D Urinalysis (Routine).",
+  "replaceExisting": true
+ },
+ {
+  "sourceServiceId": 612,
+  "sourceCode": "HINVES07",
+  "sourceDescription": "HB ELECTROPHORESIS",
+  "targetCode": "INVE59D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Hemoglobin Electrophoresis (same target as service 1428)."
+ },
+ {
+  "sourceServiceId": 711,
+  "sourceCode": "INVE21D",
+  "sourceDescription": "BLOOD UREA&ELECTROLYTES",
+  "targetCode": "INVE21D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Legacy template records sodium, potassium and chloride only; do not infer urea/creatinine."
+ },
+ {
+  "sourceServiceId": 643,
+  "sourceCode": "HINVES38",
+  "sourceDescription": "BUE",
+  "targetCode": "INVE21D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Blood urea and electrolytes."
+ },
+ {
+  "sourceServiceId": 1401,
+  "sourceCode": "INVE24E",
+  "sourceDescription": "THYROID FUNCTION TEST(TFT)",
+  "targetCode": "INVE24E",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Legacy template records TSH only; do not infer fT3/fT4."
+ },
+ {
+  "sourceServiceId": 667,
+  "sourceCode": "HINVES62",
+  "sourceDescription": "TFT",
+  "targetCode": "INVE24E",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Legacy template records TSH only; do not infer fT3/fT4."
+ },
+ {
+  "sourceServiceId": 668,
+  "sourceCode": "HINVES63",
+  "sourceDescription": "PSA",
+  "targetCode": "INVE94D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. PSA."
+ },
+ {
+  "sourceServiceId": 661,
+  "sourceCode": "HINVES56",
+  "sourceDescription": "TPSA",
+  "targetCode": "INVE94D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Total PSA."
+ },
+ {
+  "sourceServiceId": 658,
+  "sourceCode": "HINVES53",
+  "sourceDescription": "ESTRADO",
+  "targetCode": "INVE43D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Service name is Estradiol; the archived template is labelled PROGESTERONE (mislabelled, 2 transactions). Estradiol (E2) is the NHIS Estrogen item."
+ },
+ {
+  "sourceServiceId": 659,
+  "sourceCode": "INVE43D",
+  "sourceDescription": "ESTROGEN",
+  "targetCode": "INVE43D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. NHIS Estrogen / Estradiol (E2)."
+ },
+ {
+  "sourceServiceId": 736,
+  "sourceCode": "INVES",
+  "sourceDescription": "HUMAN IMMUNODEFICIENCY VIRUS / CONFIRMATION",
+  "targetCode": "INVE68D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. NHIS HIV Confirmation. Do not infer confirmatory status from legacy values."
+ },
+ {
+  "sourceServiceId": 655,
+  "sourceCode": "HINVES50",
+  "sourceDescription": "LH",
+  "targetCode": "INVE77D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Luteinizing Hormone."
+ },
+ {
+  "sourceServiceId": 665,
+  "sourceCode": "HINVES60",
+  "sourceDescription": "BHCG",
+  "targetCode": "INVE04E",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Quantitative Beta-hCG."
+ },
+ {
+  "sourceServiceId": 618,
+  "sourceCode": "HINVES13",
+  "sourceDescription": "GGT",
+  "targetCode": "INVE55D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Gamma Glutamyl Transferase."
+ },
+ {
+  "sourceServiceId": 5764,
+  "sourceCode": "cvd19P",
+  "sourceDescription": "Sars-cov2 PCR",
+  "targetCode": "INVE55M",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. COVID-19 PCR."
+ },
+ {
+  "sourceServiceId": 5763,
+  "sourceCode": "cvd19",
+  "sourceDescription": "sars-cov2 AG",
+  "targetCode": "INVE56M",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. COVID-19 antigen."
+ },
+ {
+  "sourceServiceId": 923,
+  "sourceCode": "HSURGGLV",
+  "sourceDescription": "SARS-COV2-AG",
+  "targetCode": "INVE56M",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. COVID-19 antigen."
+ },
+ {
+  "sourceServiceId": 5716,
+  "sourceCode": "fchsvg005",
+  "sourceDescription": "CARDIAC ENZYME",
+  "targetCode": "LOCAL-CARDIAC-PROFILE",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. Cardiac profile."
+ },
+ {
+  "sourceServiceId": 676,
+  "sourceCode": "HINVES71",
+  "sourceDescription": "CHLAMYDIA",
+  "targetCode": "LOCAL-CHLAMYDIA",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. New Chlamydia test."
+ },
+ {
+  "sourceServiceId": 609,
+  "sourceCode": "HINVES04",
+  "sourceDescription": "MCHC",
+  "targetCode": "INVE60D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: same decision as legacy MCV (607) and MCH (608): staff used this legacy field to enter haemoglobin results, so it maps to INVE60D Haemoglobin Estimation (HB). Preserve the legacy service identity and original values exactly; no standalone MCHC/RBC test is created."
+ },
+ {
+  "sourceServiceId": 5760,
+  "sourceCode": "GENO",
+  "sourceDescription": "BLOOD GENOTYPE",
+  "targetCode": "LOCAL-BLOOD-GENOTYPE",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. New Blood Genotype test."
+ },
+ {
+  "sourceServiceId": 674,
+  "sourceCode": "HINVES69",
+  "sourceDescription": "URETHRAL DISCHARGE FOR GNID",
+  "targetCode": "LOCAL-URETHRAL-DISCHARGE-GNID",
+  "mappingNotes": "Owner-confirmed 2026-12-15: unmapped lab with transactions mapped to the matching NHIS/catalogue test, or to a new facility test where none exists. New GNID test."
+ },
+ {
+  "sourceServiceId": 610,
+  "sourceCode": "HINVES05",
+  "sourceDescription": "RBC",
+  "targetCode": "INVE60D",
+  "mappingNotes": "Owner-confirmed 2026-12-15: same decision as legacy MCV (607) and MCH (608): staff used this legacy field to enter haemoglobin results, so it maps to INVE60D Haemoglobin Estimation (HB). Preserve the legacy service identity and original values exactly; no standalone MCHC/RBC test is created."
+ },
+ {
+  "sourceServiceId": 678,
+  "sourceCode": "HINVES73",
+  "sourceDescription": "VIRAL LOAD",
+  "targetCode": "LOCAL-HIV-VIRAL-LOAD",
+  "mappingNotes": "Owner-confirmed 2026-12-15: the archived template has one untyped VIRAL LOAD component and no result values, so the virus cannot be determined; mapped to HIV viral load (1 transaction). Hepatitis B and C viral load tests also exist in the catalogue."
+ },
+ {
+  "sourceServiceId": 924,
+  "sourceCode": "HSURGHYD",
+  "sourceDescription": "SARS-COV2-PCR",
+  "targetCode": "ASUR22A",
+  "mappingNotes": "Owner-confirmed 2026-12-15: the service code (HSURGHYD) and archived result template (HYDROCELECTOMY (NHIS)) show this is a hydrocelectomy line whose description was mislabelled 'SARS-COV2-PCR'. Mapped to Surgery on scrotum & tunica vaginalis (ASUR22A). Real SARS-CoV-2 PCR tests use INVE55M COVID-19 PCR."
+ },
+ {
+  "sourceServiceId": 5663,
+  "sourceCode": "OAH SCAN",
+  "sourceDescription": "PELVIC SCAN",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 688,
+  "sourceCode": "HUSGPEL1",
+  "sourceDescription": "PELVIC ULTRASOUND SCAN",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 1482,
+  "sourceCode": "HMCP013",
+  "sourceDescription": "ULTRASOUND PELVIC SCAN",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 5782,
+  "sourceCode": "GYNAESCN",
+  "sourceDescription": "PELVIC SCAN -GYNAE",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Pelvic ultrasound scan billing line mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 900,
+  "sourceCode": "HADMINSN",
+  "sourceDescription": "ADMISSIONS/DETENTION",
+  "targetCode": "ZOOM02A",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Admissions/detention billing line mapped to the admission service ZOOM02A."
+ },
+ {
+  "sourceServiceId": 921,
+  "sourceCode": "HSPECRVW",
+  "sourceDescription": "SPECIALIST REVIEW",
+  "targetCode": "CONS-SPEC",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Specialist review billing line mapped to Specialist Consultation."
+ },
+ {
+  "sourceServiceId": 684,
+  "sourceCode": "HUSGABD2",
+  "sourceDescription": "ULTRASOUND-ABDOMEN/PELVIC",
+  "targetCode": "scan84u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Abdomen/pelvic ultrasound mapped to Abdominopelvic Ultrasound."
+ },
+ {
+  "sourceServiceId": 5748,
+  "sourceCode": "HMCP015",
+  "sourceDescription": "ABDOMINO-PELVIC SCAN",
+  "targetCode": "scan84u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Abdomino-pelvic scan mapped to Abdominopelvic Ultrasound."
+ },
+ {
+  "sourceServiceId": 686,
+  "sourceCode": "HUSGMPEL",
+  "sourceDescription": "ULTRASOUND-MALE PELVIC",
+  "targetCode": "scan03u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Male pelvic ultrasound mapped to Pelvic Ultrasound (Transabdominal)."
+ },
+ {
+  "sourceServiceId": 5738,
+  "sourceCode": "FCHRBS002",
+  "sourceDescription": "OBSTETRIC SCAN 1",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Obstetric scan mapped to Obstetric Ultrasound."
+ },
+ {
+  "sourceServiceId": 5739,
+  "sourceCode": "FCHRBS003",
+  "sourceDescription": "OBSTETRIC SCAN 2",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Obstetric scan mapped to Obstetric Ultrasound."
+ },
+ {
+  "sourceServiceId": 721,
+  "sourceCode": "INVE30E",
+  "sourceDescription": "ULTRASOUND",
+  "targetCode": "scan04u",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Generic ultrasound line mapped to Obstetric Ultrasound."
+ },
+ {
+  "sourceServiceId": 635,
+  "sourceCode": "HINVES30",
+  "sourceDescription": "CSF C/S",
+  "targetCode": "INVE26D",
+  "mappingNotes": "Owner-confirmed 2026-12-16. CSF culture and sensitivity mapped to the existing Cerebrospinal Fluid for C/S test."
+ },
+ {
+  "sourceServiceId": 716,
+  "sourceCode": "INVE26D",
+  "sourceDescription": "CEREBROSPINAL FLUID FOR C/S",
+  "targetCode": "INVE26D",
+  "mappingNotes": "Owner-confirmed 2026-12-16. CSF culture and sensitivity mapped to the existing Cerebrospinal Fluid for C/S test."
+ },
+ {
+  "sourceServiceId": 1629,
+  "sourceCode": "TPHINVES30",
+  "sourceDescription": "TOP-UP CSF C/S",
+  "targetCode": "INVE26D",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of CSF C/S; mapped to the same test."
+ },
+ {
+  "sourceServiceId": 1710,
+  "sourceCode": "TPINVE26D",
+  "sourceDescription": "TOP-UP CEREBROSPINAL FLUID FOR C/S",
+  "targetCode": "INVE26D",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of CSF C/S; mapped to the same test."
+ },
+ {
+  "sourceServiceId": 2052,
+  "sourceCode": "TPSUR12C",
+  "sourceDescription": "APPENDICECTOMY",
+  "targetCode": "PSUR12C",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of laparotomy with appendicectomy; legacy component states <12 yrs, so mapped to Laparotomy with Appendicectomy (Paediatric)."
+ },
+ {
+  "sourceServiceId": 1908,
+  "sourceCode": "TPOBGY16A",
+  "sourceDescription": "IMPLANT INSERION/REMOVAL",
+  "targetCode": "ZOOM11A",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up billed as implant insertion/removal; legacy component text says vaginal pessary insertion but the description names implant, so mapped to Implant Insertion."
+ },
+ {
+  "sourceServiceId": 1389,
+  "sourceCode": "INVE156",
+  "sourceDescription": "HEPATITIS B VACCINE",
+  "targetCode": "HEPB-VACCINE",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Hepatitis B vaccine; legacy template was mislabelled Hematocrit. Mapped to the Hepatitis B Vaccine stock item (now in the immunization catalogue)."
+ },
+ {
+  "sourceServiceId": 5195,
+  "sourceCode": "TPDRG3225",
+  "sourceDescription": "HEPATITIS B VACCINES",
+  "targetCode": "HEPB-VACCINE",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of Hepatitis B vaccine; mapped to the Hepatitis B Vaccine stock item."
+ },
+ {
+  "sourceServiceId": 2219,
+  "sourceCode": "TPINVE156",
+  "sourceDescription": "TOP-UP AAAA",
+  "targetCode": "HEPB-VACCINE",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Top-up of Hepatitis B vaccine (INVE156, description \"AAAA\"); mapped to the Hepatitis B Vaccine stock item."
+ },
+ {
+  "sourceServiceId": 1474,
+  "sourceCode": "DRGTPUP",
+  "sourceDescription": "MEDICATION TOP-UPS",
+  "targetCode": "MISC-LEGACY-MEDICATION-TOPUP",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Generic historical medication top-up billing line; no specific drug identified, so mapped to a non-clinical billing service to keep history together."
+ },
+ {
+  "sourceServiceId": 5703,
+  "sourceCode": "BILTP",
+  "sourceDescription": "BILLS TOP-UP",
+  "targetCode": "MISC-LEGACY-BILLS-TOPUP",
+  "mappingNotes": "Owner-confirmed 2026-12-16. Generic historical bills top-up/adjustment; not a clinical service, mapped to a non-clinical billing service."
+ }
+]

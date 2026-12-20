@@ -4451,5 +4451,19 @@
     "requiresAuthorization": false,
     "vatRate": 0,
     "isTaxable": false
+  },
+  {
+    "name": "Anaesthesia Assessment",
+    "procedureCode": "LOCAL-ANAESTHESIA-ASSESSMENT",
+    "description": "Clinical anaesthesia assessment and documentation recorded by the doctor as part of the associated procedure; not separately billable.",
+    "category": "diagnostic",
+    "department": "Theatre",
+    "isNHISCovered": false,
+    "isPrivateInsExempted": false,
+    "nhisRequiresAuth": false,
+    "privateInsRequiresAuth": false,
+    "isActive": true,
+    "vatRate": 0,
+    "isTaxable": false
   }
 ]

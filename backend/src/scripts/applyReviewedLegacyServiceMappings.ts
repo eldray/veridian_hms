@@ -17,7 +17,11 @@ type Decision = {
   targetCategory: string;
   targetType: string;
   mappingNotes: string;
+  ageRouting?: { strategy: string; rules: Array<{ condition: string; targetCode: string }> };
 };
+
+// Procedure/scan catalogue codes lost their PROC-/SCAN- prefix in the catalogue seed; decisions may use either form.
+const normalizeCode = (code: string) => String(code || '').replace(/^(PROC|SCAN)-/i, '').toUpperCase();
 
 async function main() {
   const raw = await readFile(resolve(process.cwd(), 'src/scripts/legacyServiceMappingDecisions.json'), 'utf8');
@@ -26,6 +30,10 @@ async function main() {
   const validated: Array<{ decision: Decision; target: {
     id: string; code: string; name: string; serviceCategory: string; serviceType: string; isActive: boolean;
   } }> = [];
+  const notesFor = (decision: Decision) => [
+    decision.mappingNotes,
+    decision.ageRouting ? `AGE_ROUTING_JSON=${JSON.stringify(decision.ageRouting)}` : null,
+  ].filter(Boolean).join('\n\n');
 
   for (const decision of decisions) {
     const target = decision.targetServiceCatalogId
@@ -33,15 +41,31 @@ async function main() {
           where: { id: decision.targetServiceCatalogId },
           select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
         })
-      : await prisma.serviceCatalog.findUnique({
-          where: { code: decision.targetCode },
+      : await prisma.serviceCatalog.findFirst({
+          where: { code: { in: [decision.targetCode, normalizeCode(decision.targetCode)] } },
           select: { id: true, code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
         });
 
-    if (!target || target.isActive !== true || target.code !== decision.targetCode ||
+    if (decision.ageRouting) {
+      for (const rule of decision.ageRouting.rules) {
+        const routedTarget = await prisma.serviceCatalog.findUnique({
+          where: { code: rule.targetCode },
+          select: { code: true, name: true, serviceCategory: true, serviceType: true, isActive: true },
+        });
+        if (!routedTarget || !routedTarget.isActive || routedTarget.serviceType !== decision.targetType ||
+            routedTarget.serviceCategory !== decision.targetCategory) {
+          throw new Error(`Age-routing target validation failed for legacy service ${decision.sourceServiceId}: ${rule.targetCode} is missing, inactive or has the wrong catalogue type/category; no changes applied.`);
+        }
+      }
+    }
+
+    if (!target || target.isActive !== true || normalizeCode(target.code) !== normalizeCode(decision.targetCode) ||
         target.name !== decision.targetName || target.serviceCategory !== decision.targetCategory ||
         target.serviceType !== decision.targetType) {
-      throw new Error(`Target validation failed for legacy service ${decision.sourceServiceId}; no changes applied.`);
+      throw new Error(`Target validation failed for legacy service ${decision.sourceServiceId} (${decision.sourceCode}); ` +
+        `expected ${decision.targetCode} "${decision.targetName}" ${decision.targetCategory}/${decision.targetType} but found ` +
+        (target ? `${target.code} "${target.name}" ${target.serviceCategory}/${target.serviceType} active=${target.isActive}` : 'nothing') +
+        '; no changes applied.');
     }
 
     const existing = await prisma.legacyServiceMapping.findUnique({
@@ -72,13 +96,13 @@ async function main() {
       sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE,
       sourceServiceId: decision.sourceServiceId, sourceCode: decision.sourceCode,
       sourceDescription: decision.sourceDescription, targetServiceCatalogId: target.id,
-      mappingStatus: 'mapped', mappingNotes: decision.mappingNotes,
+      mappingStatus: 'mapped', mappingNotes: notesFor(decision),
       reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
     },
     update: {
       sourceCode: decision.sourceCode, sourceDescription: decision.sourceDescription,
       targetServiceCatalogId: target.id, mappingStatus: 'mapped',
-      mappingNotes: decision.mappingNotes, reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
+      mappingNotes: notesFor(decision), reviewedBy: 'legacy-service-preservation', reviewedAt: new Date(),
     },
   })));
 
