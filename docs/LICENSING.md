@@ -41,7 +41,7 @@ Do not run `license:keygen` again once customers hold licences: their keys would
 2. Run, from `backend/`:
 
 ```bash
-npm run license:issue -- --facility "Fuo Community Hospital" --bundle hospital-plus --workstations 25 --code <NHIS facility code>
+npm run license:issue -- --facility "Fuo Community Hospital" --bundle hospital-plus --code <NHIS facility code>
 ```
 
    | Option | Meaning |
@@ -115,4 +115,4 @@ The server enforces the same rules, so even a hacked screen cannot get around th
 
 ### How many computers to put on a key
 
-Sell generously: a facility needs records, vitals, consulting rooms, lab and pharmacy from day one. The standard is **8 computers** for packages without wards and **25** with wards (extra computers GHS 500 each). Set it with `--workstations <n>`. **Leave `--workstations` out and the key has no limit at all**, which is the right choice for a facility you do not want to count. Raising the number later means issuing a new key (they paste it in Settings > Licence).
+**Computers are not charged for.** A facility needs records, vitals, consulting rooms, lab and pharmacy from day one and adds more as it grows, so the standard key has **no computer limit**: issue it without `--workstations`. Only add `--workstations <n>` if you ever want to cap one facility on purpose; raising it later means issuing a new key.

@@ -10,7 +10,7 @@
  *   --bundle <name>              opd | opd-ipd | opd-nhis | opd-nhis-insurance | hospital | hospital-plus
  *   --modules a,b,c              instead of --bundle: any of opd,ipd,nhis,insurance,claimsVetting
  *   --code <NHIS facility code>  optional; ties the key to that facility
- *   --workstations <n>           computers included in the price (shown, not enforced)
+ *   --workstations <n>           optional computer cap; leave out for no limit
  *   --major <n>                  highest major version covered (default: current app major)
  *   --support-months <n>         included support window in months (default 12)
  *   --key <path>                 private key file (default: the main key ~/.veridian-license/private.pem or LICENSE_PRIVATE_KEY_FILE;

@@ -28,7 +28,6 @@ button{padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#f
 <label><input type="checkbox" id="m_vet"> Claims vetting <span class="p" id="p_vet"></span></label>
 <p class="note" id="vetwarn" style="color:#b45309"></p>
 <h2 style="margin-top:12px">Extras</h2>
-<div class="row"><span>Extra computers (beyond included)</span><input type="number" id="pcs" min="0" value="0"></div>
 <div class="row"><span>Second site (count)</span><input type="number" id="sites" min="0" value="0"></div>
 <div class="row"><span>Data migration (GHS)</span><input type="number" id="mig" min="0" value="0"></div>
 <div class="row"><span>Discount (%)</span><input type="number" id="disc" min="0" max="50" value="0"></div>
@@ -40,10 +39,9 @@ button{padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#f
 <div class="row"><span>NHIS</span><input type="number" id="c_nhis" value="8000"></div>
 <div class="row"><span>Insurance</span><input type="number" id="c_ins" value="5000"></div>
 <div class="row"><span>Claims vetting</span><input type="number" id="c_vet" value="5000"></div>
-<div class="row"><span>Extra computer</span><input type="number" id="c_pc" value="500"></div>
 <div class="row"><span>Second site %</span><input type="number" id="c_site" value="60"></div>
 <div class="row"><span>Support plan %/yr</span><input type="number" id="c_sup" value="15"></div>
-<p class="note">Included computers: 8 for packages without wards, 25 with wards.</p>
+<p class="note">Computers are unlimited and never charged for.</p>
 </div></div>
 <div class="card" style="margin-top:14px"><h2>Quote <span id="qfac"></span></h2>
 <table id="lines"></table>
@@ -59,9 +57,7 @@ function calc(){
  const L=[['OPD (cash)',n('c_opd')]];
  if(ipd)L.push(['IPD, wards and nursing',n('c_ipd')]);if(nhis)L.push(['NHIS',n('c_nhis')]);
  if(ins)L.push(['Private and corporate insurance',n('c_ins')]);if(vet)L.push(['Claims vetting',n('c_vet')]);
- const base=L.reduce((a,l)=>a+l[1],0);const incl=ipd?25:8,extra=n('pcs');
- if(extra)L.push([`Extra computers x${extra}`,extra*n('c_pc')+0]);
- let sub=L.reduce((a,l)=>a+l[1],0);
+ const base=L.reduce((a,l)=>a+l[1],0); let sub=L.reduce((a,l)=>a+l[1],0);
  const sites=n('sites');if(sites)L.push([`Second site x${sites} (${n('c_site')}%)`,sites*base*n('c_site')/100]);
  sub=L.reduce((a,l)=>a+l[1],0);const d=n('disc');if(d)L.push([`Discount ${d}%`,-sub*d/100]);
  const lic=L.reduce((a,l)=>a+l[1],0);
@@ -69,7 +65,7 @@ function calc(){
  if($('sup').checked)L.push([`Support plan, year 1 (${n('c_sup')}%)`,lic*n('c_sup')/100]);
  const total=L.reduce((a,l)=>a+l[1],0);
  $('qfac').textContent=$('fac').value?'for '+$('fac').value:'';
- $('lines').innerHTML=L.map(l=>`<tr><td>${l[0]}</td><td>${l[1]<0?'-':''}${g(Math.abs(l[1]))}</td></tr>`).join('')+`<tr class="tot"><td>Total (${incl} computers included)</td><td>${g(total)}</td></tr>`;
+ $('lines').innerHTML=L.map(l=>`<tr><td>${l[0]}</td><td>${l[1]<0?'-':''}${g(Math.abs(l[1]))}</td></tr>`).join('')+`<tr class="tot"><td>Total (unlimited computers)</td><td>${g(total)}</td></tr>`;
  $('pay').innerHTML=`<p class="note"><b>Payment stages:</b> 50% to start ${g(total*.5)} · 30% at installation ${g(total*.3)} · 20% after training ${g(total*.2)}. Licence key is issued once about 80% is paid.</p>`;
 }
 document.querySelectorAll('input').forEach(e=>e.addEventListener('input',calc));calc();
