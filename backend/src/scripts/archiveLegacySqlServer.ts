@@ -207,8 +207,8 @@ async function main() {
           phase = 'count-before';
           console.log(`  COUNT ${table.schemaName}.${table.tableName}`);
           const sourceCountBefore = BigInt((await tablePool.request()
-            .query<{total:string}>(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`))
-            .recordset[0].total);
+            .query(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`))
+            .recordset[0].total as string);
 
           phase = 'archive-state';
           const existingState = await prisma.legacyArchiveTable.findUnique({ where: tableKey });
@@ -260,8 +260,8 @@ async function main() {
           phase = 'count-after';
           console.log(`  VERIFY COUNT ${table.schemaName}.${table.tableName}`);
           const sourceCountAfter = BigInt((await tablePool.request()
-            .query<{total:string}>(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`))
-            .recordset[0].total);
+            .query(`SELECT COUNT_BIG(*) AS total FROM ${quote(table.schemaName)}.${quote(table.tableName)};`))
+            .recordset[0].total as string);
           const ok = actual === sourceCountBefore && actual === sourceCountAfter;
           await prisma.legacyArchiveTable.update({
             where: { id: state.id },
