@@ -241,7 +241,7 @@ export function createLegacyMigrationRoutes(): Router {
     const run = await prisma.legacyArchiveRun.findFirst({
       where: { sourceSystem: 'sqlserver', sourceDatabase },
       orderBy: { startedAt: 'desc' },
-      include: { tables: { select: { status: true, expectedCount: true, archivedCount: true, errorMessage: true } } },
+      include: { tables: { select: { sourceTable: true, status: true, expectedCount: true, archivedCount: true, errorMessage: true } } },
     });
     if (!run) return res.status(404).json({ success: false, message: 'No archive run exists for this source database.' });
     const totalTables = run.tables.length;
@@ -268,7 +268,7 @@ export function createLegacyMigrationRoutes(): Router {
     if (!runKey || !sourceDatabase) return res.status(400).json({ success: false, message: 'Archive run key and source database are required.' });
     const run = await prisma.legacyArchiveRun.findFirst({
       where: { runKey, sourceDatabase },
-      include: { tables: { select: { status: true, expectedCount: true, archivedCount: true, errorMessage: true } } },
+      include: { tables: { select: { sourceTable: true, status: true, expectedCount: true, archivedCount: true, errorMessage: true } } },
     });
     if (!run) return res.status(404).json({ success: false, message: 'Archive run has not registered in Veridian yet.' });
     const totalTables = run.tables.length;
