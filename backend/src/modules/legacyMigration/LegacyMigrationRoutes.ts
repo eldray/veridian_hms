@@ -128,7 +128,8 @@ export function createLegacyMigrationRoutes(): Router {
   router.post('/preview', async (req, res) => {
     let pool: any;
     try {
-      const source = readConfig(req.body || {});
+      const hospital = await prisma.hospital.findFirst({ where: { isActive: true }, select: { legacySqlPasswordEncrypted: true } });
+      const source = readConfig(req.body || {}, decryptPassword(hospital?.legacySqlPasswordEncrypted));
       pool = await new (sql as any).ConnectionPool(sqlConfig(source)).connect();
       const schemaClause = source.schema ? 'AND s.name = @schemaName' : '';
       const result = await pool.request()
