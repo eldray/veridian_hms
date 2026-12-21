@@ -72,6 +72,20 @@ export default function LegacyMigrationCentre() {
       const data = response.data?.data || {};
       setForm(current => ({ ...current, facilityName: data.facilityName || current.facilityName, facilitySlug: data.facilitySlug || current.facilitySlug, server: data.server || '', database: data.database || current.database, port: data.port || current.port, schema: data.schema ?? current.schema, username: data.username || '', password: '' }));
       setPasswordConfigured(Boolean(data.passwordConfigured));
+      const database = String(data.database || 'HospitalBooks');
+      api.get('/legacy-migration/runs/latest', { params: { database } }).then(runResponse => {
+        if (!cancelled) {
+          const latestRun = runResponse.data?.data as RunStatus | undefined;
+          if (latestRun) {
+            setRun(latestRun);
+            setRunKey(latestRun.runKey);
+          }
+        }
+      }).catch(runError => {
+        if (!cancelled && runError?.response?.status !== 404) {
+          setError(runError?.response?.data?.message || 'Could not restore the latest archive progress.');
+        }
+      });
     }).catch(e => { if (!cancelled) setError(e?.response?.data?.message || 'Could not load saved source connection.'); });
     return () => { cancelled = true; };
   }, []);
