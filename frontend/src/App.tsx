@@ -73,7 +73,6 @@ const LabResultEntry = lazy(() => import('./pages/LabResultEntry'));
 const Departments = lazy(() => import('./pages/Departments'));
 const TheatreProcedure = lazy(() => import('./pages/TheatreProcedure'));
 const AuditLogs = lazy(() => import('./pages/AuditLogs'));
-const LegacyMigrationCentre = lazy(() => import('./pages/LegacyMigrationCentre'));
 const Scans = lazy(() => import('./pages/Scans'));
 const InvoiceManagement = lazy(() => import('./pages/InvoiceManagement'));
 const SupplierManagement = lazy(() => import('./pages/SupplierManagement'));
@@ -261,7 +260,6 @@ function App() {
 
           {/* Audit Logs */}
           <Route path="audit-logs" element={<ProtectedRoute><AuditLogs /></ProtectedRoute>} />
-          <Route path="legacy-migration" element={<ProtectedRoute><LegacyMigrationCentre /></ProtectedRoute>} />
 
           {/* Maternal Health */}
           <Route path="antenatal"                     element={<ProtectedRoute><Antenatal /></ProtectedRoute>} />
