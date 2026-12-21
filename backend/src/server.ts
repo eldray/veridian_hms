@@ -312,7 +312,7 @@ const startServer = async () => {
     // Catch-up: if the PC was off at 1:00 AM and the newest backup is over 24 hours old, back up shortly after startup.
     setTimeout(() => {
       new BackupService(prisma).createBackupIfStale(24)
-        .then((r) => { if (r) { console.log('✅ Catch-up backup taken after startup:', r.filename); return cloudBackupService.syncPending(); } })
+        .then(async (r) => { if (r) { console.log('✅ Catch-up backup taken after startup:', r.filename); await cloudBackupService.syncPending(); } })
         .catch((e) => console.error('Catch-up backup failed:', e));
     }, 120_000).unref();
   }
