@@ -100,6 +100,9 @@ html.dark { --vital-ok: #4ade80; --vital-bad: #fca5a5; --vital-info: #67e8f9; }
 }
 
 
+@page report { size: A4 landscape; margin: 8mm; }
+.print-only { display: none; }
+
 /* Printing. Two different needs:
    - a report sheet (`.printable-report`) must print alone, so everything else is hidden;
    - any other screen's Print button (entries, vitals, pharmacy) prints the page it is on,
@@ -140,6 +143,55 @@ html.dark { --vital-ok: #4ade80; --vital-bad: #fca5a5; --vital-info: #67e8f9; }
   main {
     margin-left: 0 !important;
   }
+
+  /* ── Report sheets ──────────────────────────────────────────────────────────
+     Landscape A4, every row on paper (no scroll boxes, no sticky headers), table headings
+     repeated on each page, rows and small cards never split across pages. */
+  body:has(.printable-report) { page: report; }
+  .printable-report { font-size: 9px; }
+  .printable-report .report-keep { break-inside: avoid; page-break-inside: avoid; }
+  .printable-report .no-print { display: none !important; }
+  .printable-report .print-only { display: block !important; }
+  .printable-report .overflow-x-auto,
+  .printable-report .overflow-y-auto,
+  .printable-report .overflow-auto,
+  .printable-report .overflow-hidden,
+  .printable-report [class*="max-h-"] {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  .printable-report .sticky { position: static !important; }
+  .printable-report table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto !important;
+    border-collapse: collapse;
+  }
+  .printable-report th,
+  .printable-report td {
+    padding: 2px 4px !important;
+    font-size: 8.5px !important;
+    line-height: 1.25;
+    border: 0.5pt solid #cbd5e1 !important;
+  }
+  .printable-report th { font-weight: 700; background: #eef2f6 !important; }
+  .printable-report thead { display: table-header-group; }
+  .printable-report tfoot { display: table-row-group; }
+  .printable-report tr,
+  .printable-report img { break-inside: avoid; page-break-inside: avoid; }
+  .printable-report h2,
+  .printable-report h3,
+  .printable-report .report-table-head { break-after: avoid; page-break-after: avoid; }
+  .printable-report .report-print-header { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1.5pt solid #111827; }
+  .printable-report .report-print-header h1 { font-size: 15px; font-weight: 800; margin: 0; }
+  .printable-report .report-print-header p { font-size: 9px; margin: 2px 0 0; }
+  .printable-report .rounded-xl { border-radius: 0 !important; }
+  .printable-report .space-y-4 > * + *,
+  .printable-report .space-y-5 > * + *,
+  .printable-report .space-y-6 > * + * { margin-top: 8px !important; }
+  .printable-report .grid { break-inside: avoid; }
+  .printable-report select,
+  .printable-report input { display: none !important; }
 
   .print\:shadow-none {
     box-shadow: none !important;

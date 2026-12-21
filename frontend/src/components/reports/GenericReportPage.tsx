@@ -9,13 +9,14 @@
   // instead of passing itself off as the whole period.
 
   import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-  import { AlertCircle, Download, FileText, Filter, RefreshCw, Table2 } from 'lucide-react';
+  import { AlertCircle, Download, FileText, Filter, Printer, RefreshCw, Table2 } from 'lucide-react';
   import {
     exportReport, getBillingCollections, getBillingRevenueLines, getClinicalReport,
     getDemographicReport, getEncounterReport, getFinancialReport, getInsuranceClaimsReport,
     getLabReport, getMedicationReport, getNhisClaimsSummary, getNhisExpiryReport,
     getProcedureReport, getRevenueReport, getScanReport, getVitalsReport,
   } from '../../api';
+  import { usePrinting } from '../../hooks/usePrinting';
   import { useToast } from '../../store/toastStore';
   import { useAuthStore } from '../../store/authStore';
   import {
@@ -101,7 +102,9 @@
 
     const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
     const current = Math.min(page, pageCount);
-    const visible = sorted.slice((current - 1) * pageSize, current * pageSize);
+    const printing = usePrinting();
+    // A printout carries every row, not just the page on screen.
+    const visible = printing ? sorted : sorted.slice((current - 1) * pageSize, current * pageSize);
 
     const toggleSort = (field: string) => {
       if (sortField === field) setSortDir(direction => (direction === 'asc' ? 'desc' : 'asc'));
@@ -119,13 +122,13 @@
 
     return (
       <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
+        <div className="report-table-head flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
           <div className="flex items-center gap-2">
             <Table2 className="w-4 h-4 text-[var(--icon-cyan-text)]" />
             <span className="text-xs font-semibold text-[var(--text-primary)]">{table.title}</span>
             <span className="text-[11px] text-[var(--text-tertiary)]">· {rows.length.toLocaleString()} row{rows.length === 1 ? '' : 's'}</span>
           </div>
-          <div className="relative">
+          <div className="relative no-print">
             <Filter className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
             <input
               value={query}
@@ -219,13 +222,13 @@
 
         {table.note && <p className="px-5 py-2.5 text-[11px] text-[var(--text-tertiary)] border-t border-[var(--border-color)]">{table.note}</p>}
 
-        <Pager
+        <div className="no-print"><Pager
           page={current}
           pageSize={pageSize}
           total={sorted.length}
           onPage={setPage}
           onPageSize={setPageSize}
-        />
+        /></div>
       </div>
     );
   };
@@ -324,9 +327,13 @@
     };
 
     return (
-      <div className="space-y-4">
+      <div className="printable-report space-y-4">
+        <div className="print-only report-print-header">
+          <h1>{shape.label}</h1>
+          <p>Period: {periodLabel}{generatedAt ? ` · Generated ${generatedAt.toLocaleString()}` : ''}</p>
+        </div>
         {/* Controls the endpoint itself honours */}
-        <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] px-4 py-3 flex flex-wrap items-end gap-3">
+        <div className="no-print bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] px-4 py-3 flex flex-wrap items-end gap-3">
           {filters.map(filter => (
             <label key={filter.stateKey || filter.key} className="flex flex-col gap-1.5">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">{filter.label}</span>
@@ -368,6 +375,7 @@
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Reload
             </button>
+            <button type="button" onClick={() => window.print()} disabled={loading || !data} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-main)] text-xs font-medium disabled:opacity-50"><Printer className="w-3.5 h-3.5" /> Print</button>
             {canExport ? (
               <>
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg">
