@@ -52,6 +52,8 @@ const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]
 
 export default function LegacyMigrationCentre() {
   const [form, setForm] = useState<SourceForm>(initialForm);
+  const [passwordConfigured, setPasswordConfigured] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [run, setRun] = useState<RunStatus | null>(null);
   const [backupConfirmed, setBackupConfirmed] = useState(false);
@@ -62,6 +64,17 @@ export default function LegacyMigrationCentre() {
   // Keep the current Fuo archive run key as the default so the existing
   // incomplete archive can be resumed instead of creating a duplicate run.
   const [runKey, setRunKey] = useState('hospitalbooks-recopy-2026-12-19');
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/legacy-migration/config').then(response => {
+      if (cancelled) return;
+      const data = response.data?.data || {};
+      setForm(current => ({ ...current, facilityName: data.facilityName || current.facilityName, facilitySlug: data.facilitySlug || current.facilitySlug, server: data.server || '', database: data.database || current.database, port: data.port || current.port, schema: data.schema ?? current.schema, username: data.username || '', password: '' }));
+      setPasswordConfigured(Boolean(data.passwordConfigured));
+    }).catch(e => { if (!cancelled) setError(e?.response?.data?.message || 'Could not load saved source connection.'); });
+    return () => { cancelled = true; };
+  }, []);
 
   const payload = () => ({
     facilityName: form.facilityName,
@@ -78,6 +91,17 @@ export default function LegacyMigrationCentre() {
     setForm(current => ({ ...current, [key]: value }));
     setPreview(null);
     setBackupConfirmed(false);
+  };
+
+  const saveConfig = async () => {
+    setSavingConfig(true); setError(''); setMessage('');
+    try {
+      const response = await api.put('/legacy-migration/config', payload());
+      setPasswordConfigured(Boolean(response.data?.data?.passwordConfigured));
+      setForm(current => ({ ...current, password: '' }));
+      setMessage(response.data?.message || 'Source connection saved securely.');
+    } catch (e: any) { setError(e?.response?.data?.message || e.message || 'Could not save source connection.'); }
+    finally { setSavingConfig(false); }
   };
 
   const testConnection = async () => {
@@ -148,7 +172,7 @@ export default function LegacyMigrationCentre() {
           <Server className="w-4 h-4" style={{ color: 'var(--icon-cyan-text)' }} />
           <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Source facility connection</h2>
         </div>
-        <p className="text-xs mb-4" style={{ color: 'var(--text-secondary)' }}>Enter the source details for the hospital you want to inspect. Credentials are used for the requested action and are not saved by this page.</p>
+        <p className="text-xs mb-4" style={{ color: 'var(--text-secondary)' }}>Saved source details are loaded automatically. Save changes once; the SQL password is encrypted on the server and is never sent back to the browser.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {([
             ['facilityName', 'Facility name', 'Fuo Community Hospital'],
@@ -168,12 +192,13 @@ export default function LegacyMigrationCentre() {
           ))}
           <label className="block">
             <span className="block text-xs font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>SQL password</span>
-            <input type="password" autoComplete="new-password" value={form.password} onChange={e => update('password', e.target.value)} placeholder="Enter source password"
+            <input type="password" autoComplete="new-password" value={form.password} onChange={e => update('password', e.target.value)} placeholder={passwordConfigured ? 'Saved securely — enter a new password to replace' : 'Enter source password'}
               className="w-full rounded-lg border px-3 py-2 text-sm outline-none"
               style={{ background: 'var(--bg-main)', color: 'var(--text-primary)', borderColor: 'var(--border-color)' }} />
           </label>
         </div>
         <div className="flex flex-wrap gap-2 mt-4">
+          <button type="button" onClick={saveConfig} disabled={savingConfig || !!busy} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" style={{ background: 'var(--icon-green-text)' }}>{savingConfig ? 'Saving…' : 'Save connection details'}</button>
           <button type="button" onClick={testConnection} disabled={!!busy} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50" style={{ borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}>
             <RefreshCw className="w-3.5 h-3.5" /> {busy === 'test' ? 'Testing…' : 'Test connection'}
           </button>
