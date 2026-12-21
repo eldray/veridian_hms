@@ -184,6 +184,13 @@ export class BackupService extends BaseService {
     }
   }
 
+  /** Takes a backup only when the newest one is older than maxAgeHours (catch-up after the PC was off at 1 AM). */
+  async createBackupIfStale(maxAgeHours = 24): Promise<IBackupResult | null> {
+    const latest = await this.backupRepository.getLatestBackupTime();
+    if (latest && Date.now() - latest.getTime() < maxAgeHours * 3600 * 1000) return null;
+    return this.createBackup(null);
+  }
+
   async restoreBackup(backupFilePath: string, userId: string): Promise<boolean> {
     try {
       const dbUrl = this.validateDatabaseUrl();

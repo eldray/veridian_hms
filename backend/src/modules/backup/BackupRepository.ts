@@ -7,7 +7,9 @@ import path from 'path';
 export class BackupRepository {
   private prisma: PrismaClient;
   private backupDir: string;
-  private maxBackups: number = 50;
+  // Keep the newest N backups (default 14 days of nightly backups). A hospital backup is several hundred MB,
+  // so 50 would fill the disk. Override with BACKUP_KEEP.
+  private maxBackups: number = Math.max(3, Number(process.env.BACKUP_KEEP) || 14);
 
   constructor(prisma: PrismaClient) {
     this.prisma = prisma;
@@ -154,6 +156,19 @@ export class BackupRepository {
     } catch (error) {
       console.error('Error during backup cleanup:', error);
     }
+  }
+
+  /** Modified time of the newest backup file, or null when there is none. */
+  async getLatestBackupTime(): Promise<Date | null> {
+    try {
+      const files = (await fs.readdir(this.backupDir)).filter(f => f.endsWith('.backup') || f.endsWith('.sql'));
+      let latest: Date | null = null;
+      for (const f of files) {
+        const m = (await fs.stat(path.join(this.backupDir, f))).mtime;
+        if (!latest || m > latest) latest = m;
+      }
+      return latest;
+    } catch { return null; }
   }
 
   async getTotalBackupSize(): Promise<number> {
