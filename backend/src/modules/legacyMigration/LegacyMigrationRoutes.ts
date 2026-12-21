@@ -91,7 +91,7 @@ export function createLegacyMigrationRoutes(): Router {
         .input('schemaName', sql.NVarChar(128), source.schema || null)
         .query(`
           SELECT s.name AS schemaName, t.name AS tableName,
-            CONVERT(varchar(30), COALESCE(SUM(ps.row_count), 0)) AS rowCount
+            CONVERT(varchar(30), COALESCE(SUM(ps.row_count), 0)) AS [rowCount]
           FROM sys.tables t
           JOIN sys.schemas s ON s.schema_id = t.schema_id
           LEFT JOIN sys.dm_db_partition_stats ps
