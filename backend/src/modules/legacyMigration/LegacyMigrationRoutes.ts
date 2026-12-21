@@ -216,7 +216,7 @@ export function createLegacyMigrationRoutes(): Router {
       activeArchives.delete(activeKey);
       if (code !== 0) {
         void prisma.legacyArchiveRun.updateMany({
-          where: { sourceSystem: 'sqlserver', sourceDatabase: source.database, runKey, status: { not: 'completed' } },
+          where: { sourceSystem: 'sqlserver', sourceDatabase: source.database, runKey, status: { in: ['starting', 'running'] } },
           data: { status: 'failed', errorMessage: `Archive process exited with code ${code}.` },
         });
       }
@@ -224,8 +224,8 @@ export function createLegacyMigrationRoutes(): Router {
     child.once('error', (error) => {
       activeArchives.delete(activeKey);
       void prisma.legacyArchiveRun.updateMany({
-        where: { sourceSystem: 'sqlserver', sourceDatabase: source.database, runKey },
-        data: { status: 'failed', errorMessage: error.message },
+        where: { sourceSystem: 'sqlserver', sourceDatabase: source.database, runKey, status: { in: ['starting', 'running'] } },
+        data: { status: 'failed', completedAt: new Date(), errorMessage: error.message },
       });
     });
     return res.status(202).json({
@@ -246,13 +246,17 @@ export function createLegacyMigrationRoutes(): Router {
     if (!run) return res.status(404).json({ success: false, message: 'No archive run exists for this source database.' });
     const totalTables = run.tables.length;
     const completedTables = run.tables.filter(table => table.status === 'completed').length;
-    const failedTables = run.tables.filter(table => table.status === 'failed').length;
+    const failedTableRecords = run.tables.filter(table => table.status === 'failed');
+    const failedTables = failedTableRecords.length;
     const archivedRows = run.tables.reduce((total, table) => total + table.archivedCount, 0n);
+    const tableErrors = failedTableRecords.map(table => `${table.sourceTable}: ${table.errorMessage || 'Table archive failed.'}`);
+    const effectiveStatus = failedTables > 0 ? 'failed' : run.status;
+    const effectiveError = run.errorMessage || tableErrors.join('; ') || null;
     return res.json({
       success: true,
       data: {
         runKey: run.runKey, sourceServer: run.sourceServer, sourceDatabase: run.sourceDatabase,
-        status: run.status, startedAt: run.startedAt, completedAt: run.completedAt, errorMessage: run.errorMessage,
+        status: effectiveStatus, startedAt: run.startedAt, completedAt: run.completedAt, errorMessage: effectiveError,
         totalTables, completedTables, failedTables, archivedRows: archivedRows.toString(),
       },
     });
@@ -269,13 +273,17 @@ export function createLegacyMigrationRoutes(): Router {
     if (!run) return res.status(404).json({ success: false, message: 'Archive run has not registered in Veridian yet.' });
     const totalTables = run.tables.length;
     const completedTables = run.tables.filter(table => table.status === 'completed').length;
-    const failedTables = run.tables.filter(table => table.status === 'failed').length;
+    const failedTableRecords = run.tables.filter(table => table.status === 'failed');
+    const failedTables = failedTableRecords.length;
     const archivedRows = run.tables.reduce((total, table) => total + table.archivedCount, 0n);
+    const tableErrors = failedTableRecords.map(table => `${table.sourceTable}: ${table.errorMessage || 'Table archive failed.'}`);
+    const effectiveStatus = failedTables > 0 ? 'failed' : run.status;
+    const effectiveError = run.errorMessage || tableErrors.join('; ') || null;
     return res.json({
       success: true,
       data: {
         runKey: run.runKey, sourceServer: run.sourceServer, sourceDatabase: run.sourceDatabase,
-        status: run.status, startedAt: run.startedAt, completedAt: run.completedAt, errorMessage: run.errorMessage,
+        status: effectiveStatus, startedAt: run.startedAt, completedAt: run.completedAt, errorMessage: effectiveError,
         totalTables, completedTables, failedTables, archivedRows: archivedRows.toString(),
       },
     });
