@@ -3,7 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 /**
  * Automatically close only signed OPD attendances from earlier Ghana calendar days.
  * Ghana uses UTC year-round, so the local midnight boundary is represented by UTC midnight.
- * Unfinalised visits and encounters linked to any admission are deliberately left untouched.
+ * Both pending and activated (in-progress) visits are covered. Unfinalised visits and encounters linked to any admission are deliberately left untouched.
  */
 export async function runOpdAttendanceAutoCloseJob(prisma: PrismaClient, now = new Date()) {
   const ghanaDate = new Intl.DateTimeFormat('en-CA', {
@@ -17,7 +17,7 @@ export async function runOpdAttendanceAutoCloseJob(prisma: PrismaClient, now = n
   const result = await prisma.attendance.updateMany({
     where: {
       encounterCategory: 'opd',
-      status: 'pending',
+      status: { in: ['pending', 'in_progress'] },
       finalizedAt: { not: null },
       dateTime: { lt: startOfTodayInGhana },
       Admission: { is: null },

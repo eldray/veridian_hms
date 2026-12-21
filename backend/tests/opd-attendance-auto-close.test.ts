@@ -14,7 +14,7 @@ describe('OPD attendance auto-closure', () => {
     expect(updateMany).toHaveBeenCalledWith({
       where: {
         encounterCategory: 'opd',
-        status: 'pending',
+        status: { in: ['pending', 'in_progress'] },
         finalizedAt: { not: null },
         dateTime: { lt: new Date('2026-11-22T00:00:00.000Z') },
         Admission: { is: null },
