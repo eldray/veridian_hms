@@ -235,6 +235,29 @@ export function createLegacyMigrationRoutes(): Router {
     });
   });
 
+  router.get('/runs/latest', async (req, res) => {
+    const sourceDatabase = String(req.query.database || '');
+    if (!sourceDatabase) return res.status(400).json({ success: false, message: 'Source database is required.' });
+    const run = await prisma.legacyArchiveRun.findFirst({
+      where: { sourceSystem: 'sqlserver', sourceDatabase },
+      orderBy: { startedAt: 'desc' },
+      include: { tables: { select: { status: true, expectedCount: true, archivedCount: true, errorMessage: true } } },
+    });
+    if (!run) return res.status(404).json({ success: false, message: 'No archive run exists for this source database.' });
+    const totalTables = run.tables.length;
+    const completedTables = run.tables.filter(table => table.status === 'completed').length;
+    const failedTables = run.tables.filter(table => table.status === 'failed').length;
+    const archivedRows = run.tables.reduce((total, table) => total + table.archivedCount, 0n);
+    return res.json({
+      success: true,
+      data: {
+        runKey: run.runKey, sourceServer: run.sourceServer, sourceDatabase: run.sourceDatabase,
+        status: run.status, startedAt: run.startedAt, completedAt: run.completedAt, errorMessage: run.errorMessage,
+        totalTables, completedTables, failedTables, archivedRows: archivedRows.toString(),
+      },
+    });
+  });
+
   router.get('/runs/:runKey', async (req, res) => {
     const runKey = String(req.params.runKey || '');
     const sourceDatabase = String(req.query.database || '');
