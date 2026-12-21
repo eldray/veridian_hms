@@ -290,6 +290,11 @@ const startServer = async () => {
     timezone: 'Africa/Accra'
   });
   console.log('✅ OPD attendance auto-closure scheduled daily at 2:00 AM Africa/Accra');
+  // Catch-up: a hospital PC is often switched off at 2:00 AM, which would skip the nightly run.
+  // The job is idempotent (it only closes signed visits from before today), so run it shortly after startup too.
+  setTimeout(() => {
+    runOpdAttendanceAutoCloseJob(prisma).catch((err) => console.error('OPD auto-closure startup catch-up failed:', err));
+  }, 60_000).unref();
 
 
   // Automatic backups. A nightly backup is taken at 01:00 (Ghana time), and any backup not yet in
