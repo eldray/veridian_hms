@@ -22,7 +22,9 @@ const storage = multer.diskStorage({
 
 const upload = multer({ 
   storage,
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB
+  // Hospital databases are far larger than 100MB (a real backup is several hundred MB). Default 10GB;
+  // override with BACKUP_RESTORE_MAX_MB. The file streams to disk, so memory use is unaffected.
+  limits: { fileSize: (Number(process.env.BACKUP_RESTORE_MAX_MB) || 10240) * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (file.originalname.toLowerCase().match(/\.(sql|backup|dump)$/)) cb(null, true);
     else cb(new Error('Only .sql, .backup, or .dump files are allowed') as any, false);

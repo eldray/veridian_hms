@@ -103,8 +103,8 @@ export default function BackupRestoreTab() {
       toastError('Invalid File', 'Please select a valid backup file (.sql, .backup, .dump)');
       return;
     }
-    if (selectedFile.size > 100 * 1024 * 1024) {
-      toastError('File Too Large', 'Backup file must be smaller than 100MB');
+    if (selectedFile.size > 10 * 1024 * 1024 * 1024) {
+      toastError('File Too Large', 'Backup file must be smaller than 10GB');
       return;
     }
     if (!(await confirmDialog({ title: 'Restore database', message: 'Restoring a backup will overwrite current data. This action cannot be undone. Continue?', confirmText: 'Restore' }))) return;
