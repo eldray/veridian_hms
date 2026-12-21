@@ -101,6 +101,7 @@ async function main() {
   const runKeyArg = process.argv.find(v => v.startsWith('--run-key='));
   const runKey = runKeyArg?.slice('--run-key='.length) || new Date().toISOString().replace(/[:.]/g, '-');
   const schemaFilter = process.env.LEGACY_SQLSERVER_SCHEMA;
+  let archiveRunId: string | undefined;
   const server = required('LEGACY_SQLSERVER_SERVER');
   const database = required('LEGACY_SQLSERVER_DATABASE');
   const pool = await sql.connect({
@@ -170,6 +171,7 @@ async function main() {
       create:{sourceSystem:'sqlserver',sourceServer:server,sourceDatabase:database,runKey,status:'running'},
       update:{status:'running',errorMessage:null,completedAt:null},
     });
+    archiveRunId = run.id;
     for (const table of tables) {
       const tableKey = {
         runId_sourceSchema_sourceTable: {
@@ -303,6 +305,13 @@ async function main() {
     console.log(`ARCHIVE COMPLETE: runKey=${runKey}; tables=${states.length}`);
   } catch (error) {
     console.error('Legacy archive failed:',error);
+    if (archiveRunId) {
+      const message = error instanceof Error ? error.message : String(error);
+      await prisma.legacyArchiveRun.update({
+        where: { id: archiveRunId },
+        data: { status: 'failed', completedAt: new Date(), errorMessage: message },
+      }).catch(updateError => console.error('Could not finalize failed archive run:', updateError));
+    }
     throw error;
   } finally {
     await pool.close();
