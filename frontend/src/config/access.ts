@@ -17,7 +17,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Activity, Baby, BarChart3, BedDouble, Bell,
-  Building, Calendar, Clipboard, ClipboardList, DollarSign, FileText,
+  Building, Calendar, Clipboard, ClipboardList, Database, DollarSign, FileText,
   Heart, HeartPulse, LayoutDashboard, Microscope, Package, Pill, Scan,
   ScrollText, Scissors, Send, Settings as SettingsIcon, Shield, Store, Stethoscope,
   Syringe, TrendingUp, Users, Warehouse, Briefcase, GraduationCap,
