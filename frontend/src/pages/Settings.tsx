@@ -34,13 +34,14 @@ import TaxSettingsTab from '../components/settings/TaxSettingsTab';
 import MedicalServicesManagement from './MedicalServicesManagement';
 import NHISConfigTab from '../components/settings/NHISConfigTab';
 import BackupRestoreTab from '../components/settings/BackupRestoreTab';
+import LegacyMigrationCentre from './LegacyMigrationCentre';
 import LicenseTab from '../components/settings/LicenseTab';
 import { useLicenseStore } from '../store/licenseStore';
 import GDRGManagement from './GDRGManagement';
 import ThemePicker from '../components/ThemePicker';
 import { PageHeader } from '../components/ui';
 
-type SettingsTab = 'company' | 'services' | 'medical' | 'gdrg' | 'nhis' | 'tax' | 'appearance' | 'backup' | 'license';
+type SettingsTab = 'company' | 'services' | 'medical' | 'gdrg' | 'nhis' | 'tax' | 'appearance' | 'backup' | 'license' | 'legacy-migration';
 
 export default function Settings() {
   const { hasRole } = useAuthStore();
@@ -58,6 +59,7 @@ export default function Settings() {
     { id: 'appearance' as const, label: 'Appearance', icon: Palette },
     { id: 'backup' as const, label: 'Backup', icon: Database },
     { id: 'license' as const, label: 'Licence', icon: KeyRound },
+    { id: 'legacy-migration' as const, label: 'Legacy Migration', icon: Database },
   ];
   // G-DRG tariffs and NHIS settings belong to the NHIS module.
   const mainTabs = allTabs.filter(t => hasNhis || (t.id !== 'gdrg' && t.id !== 'nhis'));
@@ -116,6 +118,7 @@ export default function Settings() {
         )}
         {activeTab === 'backup' && <BackupRestoreTab />}
         {activeTab === 'license' && <LicenseTab />}
+        {activeTab === 'legacy-migration' && <LegacyMigrationCentre />}
       </div>
     </div>
   );
