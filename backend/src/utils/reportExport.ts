@@ -203,6 +203,7 @@ export function reportToDocument(report: unknown, fallbackTitle: string, generat
     tables.push(...partTables);
   }
 
+  const finalTables = tables.map(addSexTotals);
   return {
     meta: {
       title: title || fallbackTitle,
@@ -210,8 +211,59 @@ export function reportToDocument(report: unknown, fallbackTitle: string, generat
       period,
       generated: generatedAt.toISOString().replace('T', ' ').slice(0, 16),
     },
-    tables,
+    tables: finalTables,
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1b. Grouped columns ("20-34 / Male", "20-34 / Female") -> a two-row header with merged group cells
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ColumnGroups {
+  /** Group label and how many columns it spans, in order. The first column is never grouped. */
+  groups: Array<{ name: string; start: number; span: number }>;
+  /** The column labels shown under the groups ("Male", "Female"). */
+  leaf: string[];
+}
+
+/** Columns named "Group / Sub" in a table whose other columns all follow the same pattern become grouped. */
+export function columnGroups(table: ReportTable): ColumnGroups | null {
+  const rest = table.columns.slice(1);
+  if (rest.length < 2 || !rest.every(c => c.includes(SEP))) return null;
+  const groups: ColumnGroups['groups'] = [];
+  const leaf: string[] = [table.columns[0]];
+  rest.forEach((column, i) => {
+    const at = column.lastIndexOf(SEP);
+    const name = column.slice(0, at);
+    const sub = column.slice(at + SEP.length);
+    leaf.push(sub);
+    const last = groups[groups.length - 1];
+    if (last && last.name === name) last.span += 1;
+    else groups.push({ name, start: i + 1, span: 1 });
+  });
+  return groups.length > 1 || groups[0].span > 1 ? { groups, leaf } : null;
+}
+
+/**
+ * Male/Female tables (the GHS morbidity forms) print a Total pair at the right and a TOTAL row at the foot,
+ * exactly like the screen does, so the exported figures can be checked without a calculator.
+ */
+function addSexTotals(table: ReportTable): ReportTable {
+  const g = columnGroups(table);
+  if (!g) return table;
+  const maleCols: number[] = [];
+  const femaleCols: number[] = [];
+  g.leaf.forEach((sub, i) => { if (i > 0 && /^male$/i.test(sub)) maleCols.push(i); if (i > 0 && /^female$/i.test(sub)) femaleCols.push(i); });
+  if (!maleCols.length || maleCols.length + femaleCols.length !== table.columns.length - 1) return table;
+  const num = (v: Cell) => (typeof v === 'number' ? v : 0);
+  const rows = table.rows.map(r => {
+    const m = maleCols.reduce((a, c) => a + num(r[c]), 0);
+    const f = femaleCols.reduce((a, c) => a + num(r[c]), 0);
+    return [...r, m, f];
+  });
+  const totalRow: Cell[] = ['TOTAL'];
+  for (let c = 1; c < table.columns.length + 2; c++) totalRow.push(rows.reduce((a, r) => a + num(r[c]), 0));
+  return { title: table.title, columns: [...table.columns, `Total${SEP}Male`, `Total${SEP}Female`], rows: [...rows, totalRow] };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -239,7 +291,16 @@ export function documentToCsv(doc: ReportDocument): Buffer {
   for (const table of doc.tables) {
     lines.push('');
     line([table.title]);
-    line(table.columns);
+    const g = columnGroups(table);
+    if (g) {
+      // group names sit over the first column of each group; the line under them carries Male / Female
+      const top: Cell[] = table.columns.map(() => '');
+      g.groups.forEach(x => { top[x.start] = x.name; });
+      line(top);
+      line(g.leaf);
+    } else {
+      line(table.columns);
+    }
     table.rows.forEach(row => line(row));
   }
   // BOM so Excel reads UTF-8 (names with accents) correctly; CRLF line ends for Windows tools
@@ -270,29 +331,117 @@ function widths(aoa: Cell[][]): number[] {
   return out;
 }
 
+const HEAD_FILL = 'FF0F4C5C';   // deep teal, white text
+const SUB_FILL = 'FFE6EEF2';
+const THIN = { style: 'thin' as const, color: { argb: 'FFB8C4CC' } };
+const BORDER = { top: THIN, left: THIN, bottom: THIN, right: THIN };
+
 export async function documentToXlsx(doc: ReportDocument): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Veridian HMS';
+  wb.created = new Date();
   const used = new Set<string>();
 
-  const info: Cell[][] = [[doc.meta.title]];
-  doc.meta.facility.forEach(f => info.push([f]));
-  if (doc.meta.period) info.push([`Period: ${doc.meta.period}`]);
-  info.push([`Generated: ${doc.meta.generated}`]);
-  info.push([]);
-  info.push(['Sheets in this file']);
-  doc.tables.forEach(t => info.push([t.title]));
-  const infoSheet = wb.addWorksheet(sheetName('Report', used));
-  info.forEach(row => infoSheet.addRow(row));
-  infoSheet.getColumn(1).width = 60;
+  // ── cover sheet ──
+  const cover = wb.addWorksheet(sheetName('Report', used), { views: [{ showGridLines: false }] });
+  cover.getColumn(1).width = 70;
+  cover.addRow([doc.meta.title]).font = { bold: true, size: 16, color: { argb: HEAD_FILL } };
+  doc.meta.facility.forEach(f => { cover.addRow([f]).font = { size: 11 }; });
+  if (doc.meta.period) cover.addRow([`Period: ${doc.meta.period}`]).font = { size: 11 };
+  cover.addRow([`Generated: ${doc.meta.generated}`]).font = { size: 10, color: { argb: 'FF666666' } };
+  cover.addRow([]);
+  cover.addRow(['Sheets in this file']).font = { bold: true };
+  const coverLinks: Array<{ row: number; sheet: string }> = [];
 
   for (const table of doc.tables) {
+    const ws = wb.addWorksheet(sheetName(table.title, used), { views: [{ showGridLines: false }] });
+    const g = columnGroups(table);
+    const colCount = table.columns.length;
+    coverLinks.push({ row: cover.addRow([table.title]).number, sheet: ws.name });
+
+    // title block: report, facility, period
+    const bannerLines: string[] = [doc.meta.title, ...doc.meta.facility];
+    if (doc.meta.period) bannerLines.push(`Period: ${doc.meta.period}`);
+    bannerLines.push(`Generated: ${doc.meta.generated}`);
+    bannerLines.forEach((text, k) => {
+      const row = ws.addRow([text]);
+      row.font = k === 0 ? { bold: true, size: 14, color: { argb: HEAD_FILL } } : { size: 10, color: { argb: 'FF444444' } };
+    });
+    ws.addRow([]);
+    const titleRow = ws.addRow([table.title]);
+    titleRow.font = { bold: true, size: 12 };
+
+    // header (one row, or two with merged group cells)
+    const headerStart = ws.rowCount + 1;
+    const styleHeader = (rowNo: number, fill: string, light: boolean) => {
+      const row = ws.getRow(rowNo);
+      for (let c = 1; c <= colCount; c++) {
+        const cellRef = row.getCell(c);
+        cellRef.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill } };
+        cellRef.font = { bold: true, color: { argb: light ? 'FFFFFFFF' : 'FF1B2A33' }, size: 10 };
+        cellRef.alignment = { horizontal: c === 1 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+        cellRef.border = BORDER;
+      }
+    };
+    if (g) {
+      const top = ws.addRow(table.columns.map(() => ''));
+      top.getCell(1).value = table.columns[0];
+      g.groups.forEach(x => {
+        top.getCell(x.start + 1).value = x.name;
+        if (x.span > 1) ws.mergeCells(top.number, x.start + 1, top.number, x.start + x.span);
+      });
+      const sub = ws.addRow(g.leaf.map((l, i) => (i === 0 ? '' : l)));
+      ws.mergeCells(top.number, 1, sub.number, 1);
+      styleHeader(top.number, HEAD_FILL, true);
+      styleHeader(sub.number, SUB_FILL, false);
+    } else {
+      ws.addRow(table.columns);
+      styleHeader(headerStart, HEAD_FILL, true);
+    }
+    const headerEnd = ws.rowCount;
+    ws.getRow(headerStart).height = 22;
+
+    // body
+    const hasDecimals = (c: number) => table.rows.some(r => typeof r[c] === 'number' && !Number.isInteger(r[c] as number));
+    table.rows.forEach((values, rowIndex) => {
+      const row = ws.addRow(values);
+      const isTotal = typeof values[0] === 'string' && /^total$/i.test(values[0] as string);
+      row.eachCell({ includeEmpty: true }, (cellRef, c) => {
+        cellRef.border = BORDER;
+        cellRef.font = { size: 10, bold: isTotal };
+        if (typeof cellRef.value === 'number') {
+          cellRef.numFmt = hasDecimals(c - 1) ? '#,##0.00' : '#,##0';
+          cellRef.alignment = { horizontal: g ? 'center' : 'right', vertical: 'middle' };
+        } else {
+          cellRef.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+        }
+        if (isTotal) cellRef.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SUB_FILL } };
+        else if (rowIndex % 2 === 1) cellRef.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7FAFB' } };
+      });
+    });
+
+    // widths: first column roomy, grouped number columns narrow
     const aoa: Cell[][] = [table.columns, ...table.rows];
-    const ws = wb.addWorksheet(sheetName(table.title, used));
-    ws.addRows(aoa);
-    widths(aoa).forEach((width, index) => { ws.getColumn(index + 1).width = width; });
-    ws.views = [{ state: 'frozen', ySplit: 1 }];
+    widths(aoa).forEach((width, index) => {
+      ws.getColumn(index + 1).width = g && index > 0 ? 7 : index === 0 && g ? Math.max(28, width) : width;
+    });
+
+    // freeze headings (and the label column), filter on plain tables, print setup
+    ws.views = [{ state: 'frozen', xSplit: 1, ySplit: headerEnd, showGridLines: false }];
+    if (!g && table.rows.length > 1) ws.autoFilter = { from: { row: headerStart, column: 1 }, to: { row: headerEnd, column: colCount } };
+    ws.pageSetup = {
+      paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+      margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.6, header: 0.25, footer: 0.3 },
+      printTitlesRow: `${headerStart}:${headerEnd}`,
+    };
+    ws.headerFooter.oddFooter = `&L${doc.meta.title.replace(/&/g, '&&')}&CPage &P of &N&RGenerated ${doc.meta.generated}`;
   }
+
+  coverLinks.forEach(({ row, sheet }) => {
+    const c = cover.getRow(row).getCell(1);
+    c.value = { text: String(c.value), hyperlink: `#'${sheet.replace(/'/g, "''")}'!A1` };
+    c.font = { color: { argb: 'FF0B6E99' }, underline: true };
+  });
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
@@ -332,13 +481,15 @@ export function documentToPdf(doc: ReportDocument): Promise<Buffer> {
 
     const MAX_COLS_PER_BLOCK = 8;
     const FONT = 8;
+    const GROUPED_FONT = 7;
     const PAD = 3;
 
     for (const table of doc.tables) {
       // wide tables are split into column blocks; the first column repeats in each block
       const colCount = table.columns.length;
       const blocks: number[][] = [];
-      if (colCount <= MAX_COLS_PER_BLOCK) {
+      const grouped = columnGroups(table);
+      if (grouped || colCount <= MAX_COLS_PER_BLOCK) {
         blocks.push(table.columns.map((_, i) => i));
       } else {
         for (let start = 1; start < colCount; start += MAX_COLS_PER_BLOCK - 1) {
@@ -356,7 +507,7 @@ export function documentToPdf(doc: ReportDocument): Promise<Buffer> {
         pdf.moveDown(0.3);
 
         // column widths: first column gets more room when it holds labels
-        const first = cols.length > 1 ? Math.min(usable * 0.32, usable / cols.length * 1.8) : usable;
+        const first = grouped ? Math.min(usable * 0.22, 150) : cols.length > 1 ? Math.min(usable * 0.32, usable / cols.length * 1.8) : usable;
         const other = cols.length > 1 ? (usable - first) / (cols.length - 1) : 0;
         const widthOf = (i: number) => (i === 0 ? first : other);
         const xOf = (i: number) => left + Array.from({ length: i }, (_, k) => widthOf(k)).reduce((a, b) => a + b, 0);
@@ -369,13 +520,14 @@ export function documentToPdf(doc: ReportDocument): Promise<Buffer> {
           if (sample.length > 0 && sample.every(v => typeof v === 'number')) numericCols.add(pos);
         });
 
-        const drawRow = (cells: string[], header: boolean) => {
-          pdf.font(header ? 'Helvetica-Bold' : 'Helvetica').fontSize(FONT);
+        const fontSize = grouped ? GROUPED_FONT : FONT;
+        const drawRow = (cells: string[], header: boolean, strong = false) => {
+          pdf.font(header || strong ? 'Helvetica-Bold' : 'Helvetica').fontSize(fontSize);
           const heights = cells.map((t, i) => pdf.heightOfString(t, { width: widthOf(i) - PAD * 2 }));
           const rowH = Math.min(70, Math.max(...heights) + PAD * 2);
-          if (pdf.y + rowH > bottom()) { pdf.addPage(); if (!header) drawHeader(); pdf.font(header ? 'Helvetica-Bold' : 'Helvetica').fontSize(FONT); }
+          if (pdf.y + rowH > bottom()) { pdf.addPage(); if (!header) drawHeader(); pdf.font(header || strong ? 'Helvetica-Bold' : 'Helvetica').fontSize(fontSize); }
           const y = pdf.y;
-          if (header) pdf.rect(left, y, usable, rowH).fill('#E8EEF2');
+          if (header || strong) pdf.rect(left, y, usable, rowH).fill('#E8EEF2');
           cells.forEach((t, i) => {
             const numeric = numericCols.has(i);
             pdf.fillColor('#111').text(t, xOf(i) + PAD, y + PAD, { width: widthOf(i) - PAD * 2, height: rowH - PAD, align: numeric ? 'right' : 'left', ellipsis: true });
@@ -383,10 +535,27 @@ export function documentToPdf(doc: ReportDocument): Promise<Buffer> {
           pdf.moveTo(left, y + rowH).lineTo(left + usable, y + rowH).lineWidth(0.3).strokeColor('#C8D0D6').stroke();
           pdf.y = y + rowH;
         };
-        const drawHeader = () => drawRow(cols.map(i => table.columns[i]), true);
+        const drawHeader = () => {
+          if (!grouped) { drawRow(cols.map(i => table.columns[i]), true); return; }
+          // group names (merged over their columns), then Male / Female under them
+          const gy = pdf.y;
+          const gh = fontSize + PAD * 2;
+          if (gy + gh * 2 + 12 > bottom()) { pdf.addPage(); }
+          const y0 = pdf.y;
+          pdf.rect(left, y0, usable, gh).fill('#0F4C5C');
+          pdf.font('Helvetica-Bold').fontSize(fontSize).fillColor('#FFFFFF').text(grouped.leaf[0], left + PAD, y0 + PAD, { width: first - PAD * 2, lineBreak: false });
+          grouped.groups.forEach(x => {
+            const x0 = xOf(x.start);
+            const w = Array.from({ length: x.span }, (_, k) => widthOf(x.start + k)).reduce((a, b) => a + b, 0);
+            pdf.fillColor('#FFFFFF').text(x.name, x0, y0 + PAD, { width: w, align: 'center', lineBreak: false });
+            pdf.moveTo(x0, y0).lineTo(x0, y0 + gh).lineWidth(0.4).strokeColor('#FFFFFF').stroke();
+          });
+          pdf.y = y0 + gh;
+          drawRow(grouped.leaf.map((l, i) => (i === 0 ? '' : l.replace(/^male$/i, 'M').replace(/^female$/i, 'F'))), true);
+        };
 
         drawHeader();
-        table.rows.forEach(row => drawRow(cols.map(i => fmtPdf(row[i] as Cell)), false));
+        table.rows.forEach(row => drawRow(cols.map(i => fmtPdf(row[i] as Cell)), false, typeof row[0] === 'string' && /^total$/i.test(row[0] as string)));
         pdf.moveDown(1);
       });
     }

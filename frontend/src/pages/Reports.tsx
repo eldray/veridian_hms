@@ -57,7 +57,7 @@ import { useToast } from '../store/toastStore';
 import {
   Users, DollarSign, FileText, Calendar, Download, Activity, Clock, Baby, Heart,
   PieChart, UserCheck, Shield, AlertTriangle, Droplet, RefreshCw, Hospital, ListOrdered,
-  BarChart3, FileSpreadsheet, ClipboardList,
+  BarChart3, FileSpreadsheet, ClipboardList, Printer,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { MalariaReportView } from '../components/reports/MalariaReportView';
@@ -657,7 +657,7 @@ export default function Reports() {
     const statCell = 'px-1 py-2 text-center text-xs tabular-nums text-[var(--text-secondary)]';
     const statCellB = 'px-2 py-2 text-center text-xs tabular-nums font-bold text-[var(--text-primary)] bg-[var(--bg-main)]';
     return (
-      <Card title={title} padded={false} className="mb-5">
+      <Card title={title} padded={false} className="mb-5 report-keep">
         {/* FIX #29 — the thead used to be sticky with no scroll parent (so it did nothing).
             Now the max-h wrapper gives it something to stick to, matching the register. */}
         <div className="overflow-x-auto">
@@ -1291,6 +1291,7 @@ export default function Reports() {
             </div>
             <button onClick={handleExport} disabled={isLoading_ || !getActiveReport()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] hover:bg-[var(--icon-cyan-text)] hover:text-white transition-all disabled:opacity-50"><Download className="w-3.5 h-3.5" /> Export</button>
           </>) : (!canExport ? <span className="text-[11px] text-[var(--text-tertiary)]">Reading only — exporting a report is limited to admin, accounts and records.</span> : null)}
+          <button onClick={() => window.print()} disabled={isLoading_ || !getActiveReport()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-main)] text-xs font-medium disabled:opacity-50"><Printer className="w-3.5 h-3.5" /> Print</button>
           <button onClick={loadReportNow} disabled={isLoading_} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-all text-xs font-medium disabled:opacity-50"><RefreshCw className={`w-3.5 h-3.5 ${isLoading_ ? 'animate-spin' : ''}`} /> Refresh</button>
         </>) : undefined} />
       <div role="tablist" aria-label="Report categories" className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-1 flex gap-1 overflow-x-auto">
@@ -1336,7 +1337,15 @@ export default function Reports() {
           <div className="w-8 h-8 border-2 border-[var(--icon-cyan-text)] border-t-transparent rounded-full animate-spin" />
           <p className="text-xs text-[var(--text-secondary)]">Generating {getReportTitle()}…</p>
         </div>
-      ) : renderReportContent()}
+      ) : (shellReport || ['form-a', 'malaria'].includes(reportType)) ? renderReportContent() : (
+        <div className="printable-report">
+          <div className="print-only report-print-header">
+            <h1>{getReportTitle()}</h1>
+            <p>Period: {dateRange.start} to {dateRange.end} · Generated {new Date().toLocaleString()}</p>
+          </div>
+          {renderReportContent()}
+        </div>
+      )}
       </div>
     </div>
   );

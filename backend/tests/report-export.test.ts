@@ -33,9 +33,14 @@ describe('report exports', () => {
     await workbook.xlsx.load(xlsx);
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(['Report', 'Rows']);
     expect(workbook.getWorksheet('Report')?.getCell('A1').value).toBe('Monthly Facility Overview');
-    expect(workbook.getWorksheet('Rows')?.getRow(1).values).toEqual([undefined, 'Section', 'Indicator', 'Value', 'Unit']);
-    expect(workbook.getWorksheet('Rows')?.getCell('B2').value).toBe('Attendances');
-    expect(workbook.getWorksheet('Rows')?.getCell('C3').value).toBe(1250.5);
+    // Data sheets open with a title block (report, facility, period) and then the table; find the heading row.
+    const rows = workbook.getWorksheet('Rows')!;
+    let head = 0;
+    rows.eachRow((row, n) => { if (!head && row.getCell(1).value === 'Section') head = n; });
+    expect(head).toBeGreaterThan(1);
+    expect(rows.getRow(head).values).toEqual([undefined, 'Section', 'Indicator', 'Value', 'Unit']);
+    expect(rows.getCell(`B${head + 1}`).value).toBe('Attendances');
+    expect(rows.getCell(`C${head + 2}`).value).toBe(1250.5);
   });
 
   it('creates a genuine PDF document with a PDF signature', async () => {
