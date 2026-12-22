@@ -51,7 +51,7 @@ async function main() {
     console.log('READ-ONLY LEGACY POS CLASSIFICATION FAST-TRACK');
     await run(
       'Inventory transaction type and effect dictionary candidates',
-      \`SELECT
+      `SELECT
           OBJECT_SCHEMA_NAME(fkc.referenced_object_id) AS referencedSchema,
           OBJECT_NAME(fkc.referenced_object_id) AS referencedTable,
           rc.name AS referencedCodeColumn,
@@ -75,12 +75,12 @@ async function main() {
         INNER JOIN sys.columns c ON c.object_id = t.object_id
         WHERE (t.name LIKE '%type%' OR t.name LIKE '%effect%')
           AND (c.name LIKE '%id%' OR c.name LIKE '%code%')
-        ORDER BY referencedSchema, referencedTable;\`,
+        ORDER BY referencedSchema, referencedTable;`,
     );
 
     await run(
       'Inventory movements by effect, transaction type and billing module',
-      \`SELECT
+      `SELECT
           i.effect AS inventoryEffect,
           i.tran_type_id AS transactionTypeId,
           c.BillingModuleID AS billingModuleId,
@@ -95,12 +95,12 @@ async function main() {
         LEFT JOIN dbo.CashPostingTable c ON c.CashPostingID = i.CashPostingID
         LEFT JOIN dbo.Billing_Modules b ON b.Billing_Module_ID = c.BillingModuleID
         GROUP BY i.effect, i.tran_type_id, c.BillingModuleID, b.Name
-        ORDER BY i.tran_type_id, i.effect, c.BillingModuleID;\`,
+        ORDER BY i.tran_type_id, i.effect, c.BillingModuleID;`,
     );
 
     await run(
       'Inventory to transaction-detail cardinality by detail log',
-      \`WITH detail_counts AS (
+      `WITH detail_counts AS (
           SELECT Detail_Log_ID, COUNT_BIG(*) AS detailRows
           FROM dbo.Item_Tran_Details_2
           WHERE Detail_Log_ID IS NOT NULL
@@ -121,12 +121,12 @@ async function main() {
           COUNT_BIG(DISTINCT CashPostingID) AS distinctCashPostingIds
         FROM inventory_classified
         GROUP BY BillingModuleID, matchingDetailRows
-        ORDER BY BillingModuleID, matchingDetailRows;\`,
+        ORDER BY BillingModuleID, matchingDetailRows;`,
     );
 
     await run(
       'Transaction detail coverage by billing module using detail log',
-      \`WITH inventory_by_detail AS (
+      `WITH inventory_by_detail AS (
           SELECT detail_log_id, COUNT_BIG(*) AS inventoryRows,
                  COUNT_BIG(DISTINCT CashPostingID) AS cashPostingCount,
                  MIN(CashPostingID) AS oneCashPostingID
@@ -150,12 +150,12 @@ async function main() {
         LEFT JOIN dbo.CashPostingTable c ON c.CashPostingID = i.oneCashPostingID
         LEFT JOIN dbo.Billing_Modules b ON b.Billing_Module_ID = c.BillingModuleID
         GROUP BY c.BillingModuleID, b.Name
-        ORDER BY c.BillingModuleID;\`,
+        ORDER BY c.BillingModuleID;`,
     );
 
     await run(
       'Cash Sales module inventory and session cross-check',
-      \`SELECT
+      `SELECT
           COUNT_BIG(DISTINCT c.CashPostingID) AS cashSalesPostingCount,
           COUNT_BIG(DISTINCT i.CashPostingID) AS cashSalesPostingsWithInventory,
           COUNT_BIG(DISTINCT s.SessionID) AS cashSalesSessions,
@@ -168,7 +168,7 @@ async function main() {
         LEFT JOIN dbo.CashPostingSessionItemTable si ON si.CashPostingID = c.CashPostingID
         LEFT JOIN dbo.CashPostingSessionTable s ON s.SessionID = si.SessionID
         LEFT JOIN dbo.Item_Tran_Details_2 d ON d.Detail_Log_ID = i.detail_log_id
-        WHERE c.BillingModuleID = 5;\`,
+        WHERE c.BillingModuleID = 5;`,
     );
 
     const report = {
@@ -204,7 +204,7 @@ async function main() {
         '## ' + section.name,
         '- Status: ' + section.status,
         ...(section.note ? ['- Note: ' + section.note] : []),
-        ...(section.rows ? ['\`\`\`json', JSON.stringify(section.rows, null, 2), '\`\`\`'] : []),
+        ...(section.rows ? ['```json', JSON.stringify(section.rows, null, 2), '```'] : []),
         '',
       ]),
       '## Safety and interpretation',
@@ -212,7 +212,7 @@ async function main() {
       ...report.safety.map(item => '- ' + item),
       '',
     ];
-    await writeFile(mdPath, lines.join('\\n'), 'utf8');
+    await writeFile(mdPath, lines.join('\n'), 'utf8');
     console.log('LEGACY POS CLASSIFICATION FAST-TRACK COMPLETE');
     console.log('Completed sections: ' + sections.filter(s => s.status === 'complete').length + '/' + sections.length);
     console.log('Markdown report: ' + path.relative(process.cwd(), mdPath));
