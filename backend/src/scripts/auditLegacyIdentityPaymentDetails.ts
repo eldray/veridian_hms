@@ -53,7 +53,7 @@ async function main() {
         FROM patient_keys
       ),
       pos_stats AS (
-        SELECT SUM(c) AS total_rows,
+        SELECT SUM(p.c) AS total_rows,
           SUM(CASE WHEN p.k IS NOT NULL THEN p.c ELSE 0 END) AS nonblank_rows,
           SUM(CASE WHEN p.k IS NOT NULL THEN 1 ELSE 0 END) AS distinct_keys,
           SUM(CASE WHEN p.k IS NOT NULL AND p.c > 1 THEN 1 ELSE 0 END) AS duplicate_groups,
