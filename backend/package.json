@@ -81,7 +81,8 @@
     "license:keygen": "tsx src/scripts/licenseTool.ts keygen",
     "license:issue": "tsx src/scripts/licenseTool.ts issue",
     "license:check": "tsx src/scripts/licenseTool.ts check",
-    "legacy:staff-full-reconciliation": "tsx src/scripts/buildLegacyStaffFullAccountReconciliation.ts"
+    "legacy:staff-full-reconciliation": "tsx src/scripts/buildLegacyStaffFullAccountReconciliation.ts",
+    "legacy:pos-secondary-identifiers": "tsx src/scripts/investigateLegacyPosSecondaryIdentifiers.ts"
   },
   "keywords": [
     "hospital",
