@@ -33,7 +33,7 @@ async function main() {
       trustServerCertificate: (process.env.LEGACY_SQLSERVER_TRUST_CERT || 'true').toLowerCase() === 'true',
     },
     connectionTimeout: 30000,
-    requestTimeout: 600000,
+    requestTimeout: 90000,
   });
 
   try {
@@ -102,18 +102,25 @@ async function main() {
         ),
       ];
       let aggregates: Record<string, unknown> = {};
-      if (aggregateExpressions.length) {
-        const result = await pool.request().query(
-          'SELECT COUNT_BIG(*) AS [rowCount], ' + aggregateExpressions.join(', ') + ' FROM ' + fullName + ';',
-        );
-        const row = result.recordset[0] || {};
-        aggregates = Object.fromEntries(Object.entries(row).map(([key, value]) => [
-          key,
-          value instanceof Date ? value.toISOString() : typeof value === 'bigint' ? value.toString() : value,
-        ]));
-      } else {
-        const result = await pool.request().query('SELECT COUNT_BIG(*) AS [rowCount] FROM ' + fullName + ';');
-        aggregates = { rowCount: result.recordset[0]?.rowCount ?? 0 };
+      let aggregateStatus = 'complete';
+      console.log('Profiling [' + (i + 1) + '/' + candidates.length + '] ' + item.schema + '.' + item.table + ' (' + item.approximateRows + ' approx rows)');
+      try {
+        if (aggregateExpressions.length) {
+          const result = await pool.request().query(
+            'SELECT COUNT_BIG(*) AS [rowCount], ' + aggregateExpressions.join(', ') + ' FROM ' + fullName + ';',
+          );
+          const row = result.recordset[0] || {};
+          aggregates = Object.fromEntries(Object.entries(row).map(([key, value]) => [
+            key,
+            value instanceof Date ? value.toISOString() : typeof value === 'bigint' ? value.toString() : value,
+          ]));
+        } else {
+          const result = await pool.request().query('SELECT COUNT_BIG(*) AS [rowCount] FROM ' + fullName + ';');
+          aggregates = { rowCount: result.recordset[0]?.rowCount ?? 0 };
+        }
+      } catch (error) {
+        aggregateStatus = error instanceof Error ? error.message : String(error);
+        console.warn('Aggregate profile skipped for ' + item.schema + '.' + item.table + ': ' + aggregateStatus);
       }
       profiles.push({
         schema: item.schema, table: item.table, approximateRows: item.approximateRows,
@@ -121,9 +128,9 @@ async function main() {
           name: column.column, dataType: column.dataType, maxLength: column.maxLength,
           precision: column.precision, scale: column.scale, nullable: column.isNullable,
         })),
-        aggregates,
+        aggregates, aggregateStatus,
       });
-      console.log('[' + (i + 1) + '/' + candidates.length + '] ' + item.schema + '.' + item.table + ' (' + item.approximateRows + ' approx rows)');
+      console.log('Completed [' + (i + 1) + '/' + candidates.length + '] ' + item.schema + '.' + item.table + ' (' + aggregateStatus + ')');
     }
 
     const foreignKeys = await pool.request().query(`
