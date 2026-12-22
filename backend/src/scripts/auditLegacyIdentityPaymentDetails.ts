@@ -33,53 +33,63 @@ async function main() {
 
     console.log('[1/3] Checking patient and POS folder matches...');
     const folder = await pool.request().query(`
-      WITH patient_keys AS (
-        SELECT NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [Folder_No]))), N'') AS k, COUNT_BIG(*) AS c
-        FROM ${table('Patients')} GROUP BY NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [Folder_No]))), N'')
-      ),
-      pos_keys AS (
-        SELECT NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [folder_no]))), N'') AS k, COUNT_BIG(*) AS c
-        FROM ${table('posdata')} GROUP BY NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [folder_no]))), N'')
-      ),
-      pos_alt AS (
-        SELECT NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [FolderNum]))), N'') AS k, COUNT_BIG(*) AS c
-        FROM ${table('posdata')} GROUP BY NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [FolderNum]))), N'')
-      ),
-      patient_stats AS (
-        SELECT SUM(c) AS total_rows,
-          SUM(CASE WHEN k IS NOT NULL THEN c ELSE 0 END) AS nonblank_rows,
-          SUM(CASE WHEN k IS NOT NULL THEN 1 ELSE 0 END) AS distinct_keys,
-          SUM(CASE WHEN k IS NOT NULL AND c > 1 THEN 1 ELSE 0 END) AS duplicate_groups,
-          SUM(CASE WHEN k IS NOT NULL AND c > 1 THEN c ELSE 0 END) AS rows_in_duplicate_groups
-        FROM patient_keys
-      ),
-      pos_stats AS (
-        SELECT SUM(p.c) AS total_rows,
-          SUM(CASE WHEN p.k IS NOT NULL THEN p.c ELSE 0 END) AS nonblank_rows,
-          SUM(CASE WHEN p.k IS NOT NULL THEN 1 ELSE 0 END) AS distinct_keys,
-          SUM(CASE WHEN p.k IS NOT NULL AND p.c > 1 THEN 1 ELSE 0 END) AS duplicate_groups,
-          SUM(CASE WHEN p.k IS NOT NULL AND t.k IS NOT NULL THEN p.c ELSE 0 END) AS matched_rows,
-          SUM(CASE WHEN p.k IS NOT NULL AND t.k IS NOT NULL AND t.c > 1 THEN p.c ELSE 0 END) AS matched_rows_to_duplicate_patient_keys
-        FROM pos_keys p LEFT JOIN patient_keys t ON t.k = p.k
-      ),
-      alt_stats AS (
-        SELECT SUM(a.c) AS total_rows,
-          SUM(CASE WHEN a.k IS NOT NULL AND t.k IS NOT NULL THEN a.c ELSE 0 END) AS matched_rows
-        FROM pos_alt a LEFT JOIN patient_keys t ON t.k = a.k
-      )
+      SET NOCOUNT ON;
+
+      IF OBJECT_ID('tempdb..#patient_keys') IS NOT NULL DROP TABLE #patient_keys;
+      IF OBJECT_ID('tempdb..#pos_folder_keys') IS NOT NULL DROP TABLE #pos_folder_keys;
+      IF OBJECT_ID('tempdb..#pos_alt_keys') IS NOT NULL DROP TABLE #pos_alt_keys;
+      IF OBJECT_ID('tempdb..#pos_raw') IS NOT NULL DROP TABLE #pos_raw;
+
+      -- Materialize each source once; all indexes are temporary and live only in tempdb.
       SELECT
-        (SELECT total_rows FROM patient_stats) AS patient_rows,
-        (SELECT nonblank_rows FROM patient_stats) AS patient_folder_nonblank_rows,
-        (SELECT distinct_keys FROM patient_stats) AS patient_folder_distinct_keys,
-        (SELECT duplicate_groups FROM patient_stats) AS patient_folder_duplicate_groups,
-        (SELECT rows_in_duplicate_groups FROM patient_stats) AS patient_rows_with_duplicate_folder,
-        (SELECT total_rows FROM pos_stats) AS pos_rows,
-        (SELECT nonblank_rows FROM pos_stats) AS pos_folder_no_nonblank_rows,
-        (SELECT distinct_keys FROM pos_stats) AS pos_folder_no_distinct_keys,
-        (SELECT duplicate_groups FROM pos_stats) AS pos_folder_no_duplicate_groups,
-        (SELECT matched_rows FROM pos_stats) AS pos_folder_no_matched_rows,
-        (SELECT matched_rows_to_duplicate_patient_keys FROM pos_stats) AS pos_rows_matching_ambiguous_patient_folder,
-        (SELECT matched_rows FROM alt_stats) AS pos_folder_num_matched_rows;
+        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [Folder_No]))), N'') COLLATE DATABASE_DEFAULT AS k,
+        COUNT_BIG(*) AS c
+      INTO #patient_keys
+      FROM ${table('Patients')}
+      GROUP BY NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [Folder_No]))), N'')
+      OPTION (RECOMPILE);
+
+      CREATE CLUSTERED INDEX IX_patient_keys_k ON #patient_keys(k);
+
+      SELECT
+        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [folder_no]))), N'') COLLATE DATABASE_DEFAULT AS folder_no_key,
+        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [FolderNum]))), N'') COLLATE DATABASE_DEFAULT AS folder_num_key
+      INTO #pos_raw
+      FROM ${table('posdata')}
+      OPTION (RECOMPILE);
+
+      SELECT folder_no_key AS k, COUNT_BIG(*) AS c
+      INTO #pos_folder_keys
+      FROM #pos_raw
+      GROUP BY folder_no_key;
+
+      CREATE CLUSTERED INDEX IX_pos_folder_keys_k ON #pos_folder_keys(k);
+
+      SELECT folder_num_key AS k, COUNT_BIG(*) AS c
+      INTO #pos_alt_keys
+      FROM #pos_raw
+      GROUP BY folder_num_key;
+
+      CREATE CLUSTERED INDEX IX_pos_alt_keys_k ON #pos_alt_keys(k);
+
+      SELECT
+        (SELECT SUM(c) FROM #patient_keys) AS patient_rows,
+        (SELECT SUM(CASE WHEN k IS NOT NULL THEN c ELSE 0 END) FROM #patient_keys) AS patient_folder_nonblank_rows,
+        (SELECT COUNT_BIG(*) FROM #patient_keys WHERE k IS NOT NULL) AS patient_folder_distinct_keys,
+        (SELECT COUNT_BIG(*) FROM #patient_keys WHERE k IS NOT NULL AND c > 1) AS patient_folder_duplicate_groups,
+        (SELECT SUM(CASE WHEN k IS NOT NULL AND c > 1 THEN c ELSE 0 END) FROM #patient_keys) AS patient_rows_with_duplicate_folder,
+        (SELECT SUM(c) FROM #pos_folder_keys) AS pos_rows,
+        (SELECT SUM(CASE WHEN p.k IS NOT NULL THEN p.c ELSE 0 END) FROM #pos_folder_keys p) AS pos_folder_no_nonblank_rows,
+        (SELECT COUNT_BIG(*) FROM #pos_folder_keys WHERE k IS NOT NULL) AS pos_folder_no_distinct_keys,
+        (SELECT COUNT_BIG(*) FROM #pos_folder_keys WHERE k IS NOT NULL AND c > 1) AS pos_folder_no_duplicate_groups,
+        (SELECT SUM(p.c) FROM #pos_folder_keys p INNER JOIN #patient_keys t ON t.k = p.k WHERE p.k IS NOT NULL) AS pos_folder_no_matched_rows,
+        (SELECT SUM(p.c) FROM #pos_folder_keys p INNER JOIN #patient_keys t ON t.k = p.k WHERE p.k IS NOT NULL AND t.c > 1) AS pos_rows_matching_ambiguous_patient_folder,
+        (SELECT SUM(a.c) FROM #pos_alt_keys a INNER JOIN #patient_keys t ON t.k = a.k WHERE a.k IS NOT NULL) AS pos_folder_num_matched_rows;
+
+      DROP TABLE #pos_alt_keys;
+      DROP TABLE #pos_folder_keys;
+      DROP TABLE #pos_raw;
+      DROP TABLE #patient_keys;
     `);
 
     console.log('[2/3] Checking agreement between POS folder fields...');
