@@ -90,11 +90,11 @@ async function main() {
       const keyColumns = columns.filter(column => /(receipt|trans|payment|pmt|sale|invoice|bill|reference)/i.test(column.column));
       const aggregateExpressions = [
         ...numericColumns.map(column =>
-          'SUM(TRY_CONVERT(decimal(38, 4), ' + quote(column.column) + ')) AS ' + quote('sum_' + column.column),
+          'SUM(CONVERT(decimal(38, 4), ' + quote(column.column) + ')) AS ' + quote('sum_' + column.column),
         ),
         ...dateColumns.map(column =>
-          'MIN(TRY_CONVERT(datetime2, ' + quote(column.column) + ')) AS ' + quote('min_' + column.column) +
-          ', MAX(TRY_CONVERT(datetime2, ' + quote(column.column) + ')) AS ' + quote('max_' + column.column),
+          'MIN(CONVERT(datetime2, ' + quote(column.column) + ')) AS ' + quote('min_' + column.column) +
+          ', MAX(CONVERT(datetime2, ' + quote(column.column) + ')) AS ' + quote('max_' + column.column),
         ),
         ...keyColumns.map(column =>
           "COUNT_BIG(DISTINCT NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), " + quote(column.column) + ")), N'')) AS " + quote('distinct_' + column.column) +
