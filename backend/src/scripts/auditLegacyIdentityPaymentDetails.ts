@@ -24,13 +24,14 @@ async function main() {
       trustServerCertificate: (process.env.LEGACY_SQLSERVER_TRUST_CERT || 'true').toLowerCase() === 'true',
     },
     connectionTimeout: 30000,
-    requestTimeout: 180000,
+    requestTimeout: 600000,
   });
 
   try {
     console.log('READ-ONLY LEGACY IDENTITY / PAYMENT DETAIL AUDIT');
     console.log('Aggregate counts only; no patient, folder, card or receipt identifiers are exported.');
 
+    console.log('[1/3] Checking patient and POS folder matches...');
     const folder = await pool.request().query(`
       WITH patient_keys AS (
         SELECT NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [Folder_No]))), N'') AS k, COUNT_BIG(*) AS c
@@ -81,6 +82,7 @@ async function main() {
         (SELECT matched_rows FROM alt_stats) AS pos_folder_num_matched_rows;
     `);
 
+    console.log('[2/3] Checking agreement between POS folder fields...');
     const agreement = await pool.request().query(`
       SELECT
         COUNT_BIG(*) AS total_rows,
@@ -100,6 +102,7 @@ async function main() {
       FROM ${table('posdata')};
     `);
 
+    console.log('[3/3] Checking receipt and payment-detail relationships...');
     const payment = await pool.request().query(`
       WITH canonical AS (
         SELECT NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [Receipt_ID]))), N'') AS k, COUNT_BIG(*) AS c
