@@ -79,6 +79,35 @@ async function main() {
     );
 
     await run(
+      'Transaction type dictionary values',
+      `SELECT TOP 100 * FROM dbo.Tran_Types ORDER BY Tran_Type_ID;`,
+    );
+
+    await run(
+      'Inventory effect dictionary values',
+      `SELECT TOP 100 * FROM dbo.effects ORDER BY code;`,
+    );
+
+    await run(
+      'Legacy transaction and receipt header schema candidates',
+      `SELECT
+          s.name AS schemaName,
+          t.name AS tableName,
+          c.name AS columnName,
+          ty.name AS dataType,
+          c.max_length AS maxLength
+        FROM sys.tables t
+        INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+        INNER JOIN sys.columns c ON c.object_id = t.object_id
+        INNER JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+        WHERE c.name LIKE '%Tran_Log%'
+           OR c.name LIKE '%Receipt%'
+           OR c.name LIKE '%Invoice%'
+           OR c.name LIKE '%CashPosting%'
+        ORDER BY s.name, t.name, c.column_id;`,
+    );
+
+    await run(
       'Inventory movements by effect, transaction type and billing module',
       `SELECT
           i.effect AS inventoryEffect,
