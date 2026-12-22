@@ -104,7 +104,7 @@ async function main() {
       let aggregates: Record<string, unknown> = {};
       if (aggregateExpressions.length) {
         const result = await pool.request().query(
-          'SELECT COUNT_BIG(*) AS rowCount, ' + aggregateExpressions.join(', ') + ' FROM ' + fullName + ';',
+          'SELECT COUNT_BIG(*) AS [rowCount], ' + aggregateExpressions.join(', ') + ' FROM ' + fullName + ';',
         );
         const row = result.recordset[0] || {};
         aggregates = Object.fromEntries(Object.entries(row).map(([key, value]) => [
@@ -112,7 +112,7 @@ async function main() {
           value instanceof Date ? value.toISOString() : typeof value === 'bigint' ? value.toString() : value,
         ]));
       } else {
-        const result = await pool.request().query('SELECT COUNT_BIG(*) AS rowCount FROM ' + fullName + ';');
+        const result = await pool.request().query('SELECT COUNT_BIG(*) AS [rowCount] FROM ' + fullName + ';');
         aggregates = { rowCount: result.recordset[0]?.rowCount ?? 0 };
       }
       profiles.push({
