@@ -85,7 +85,8 @@
     "legacy:pos-sales-receipts": "tsx src/scripts/discoverLegacyPosSalesAndReceipts.ts",
     "legacy:pos-transaction-links": "tsx src/scripts/investigateLegacyPosTransactionLinks.ts",
     "legacy:pos-classification-fast-track": "tsx src/scripts/fastTrackLegacyPosClassification.ts",
-    "legacy:pos-receipt-links": "tsx src/scripts/investigateLegacyPosReceiptLinks.ts"
+    "legacy:pos-receipt-links": "tsx src/scripts/investigateLegacyPosReceiptLinks.ts",
+    "legacy:pos-receipt-evidence": "tsx src/scripts/extractLegacyPosReceiptEvidence.ts"
   },
   "keywords": [
     "hospital",
