@@ -49,7 +49,7 @@ async function main() {
   try {
     console.log('READ-ONLY LEGACY POS RECEIPT LINK INVESTIGATION');
 
-    await run('POS transaction header classification and totals', \`SELECT
+    await run('POS transaction header classification and totals', `SELECT
         tt.Description AS transactionType,
         l.Status_ID AS statusId,
         l.Log_Detail_Table AS logDetailTable,
@@ -69,9 +69,9 @@ async function main() {
       INNER JOIN dbo.Tran_Types tt ON tt.Tran_Type_ID = l.Tran_Type_ID
       WHERE l.Tran_Type_ID = 9
       GROUP BY tt.Description, l.Status_ID, l.Log_Detail_Table, l.Log_Detail_Table_ID, l.WareHouse_ID
-      ORDER BY l.Status_ID, l.Log_Detail_Table, l.Log_Detail_Table_ID, l.WareHouse_ID;\`);
+      ORDER BY l.Status_ID, l.Log_Detail_Table, l.Log_Detail_Table_ID, l.WareHouse_ID;`);
 
-    await run('POS transaction header to detail and inventory reconciliation', \`WITH pos_headers AS (
+    await run('POS transaction header to detail and inventory reconciliation', `WITH pos_headers AS (
         SELECT l.Tran_Log_ID, l.Qty AS headerQty, l.Amt AS headerAmt, l.Create_Dt
         FROM dbo.Item_Tran_Log l WHERE l.Tran_Type_ID = 9
       ),
@@ -118,9 +118,9 @@ async function main() {
         SUM(detailDiscount) AS detailDiscountTotal, SUM(detailNet) AS detailNetTotal,
         SUM(inventoryQty) AS inventoryQuantityTotal, SUM(inventoryAmount) AS inventoryAmountTotal,
         MIN(Create_Dt) AS firstTransactionDate, MAX(Create_Dt) AS lastTransactionDate
-      FROM reconciled;\`);
+      FROM reconciled;`);
 
-    await run('POS transaction header origin and receipt table schemas', \`SELECT
+    await run('POS transaction header origin and receipt table schemas', `SELECT
         s.name AS schemaName, t.name AS tableName, c.column_id AS columnOrder,
         c.name AS columnName, ty.name AS dataType, c.max_length AS maxLength
       FROM sys.tables t
@@ -130,9 +130,9 @@ async function main() {
       WHERE s.name = N'dbo'
         AND (c.name IN (N'Origin_ID', N'Log_Detail_Table', N'Log_Detail_Table_ID')
           OR t.name IN (N'Patient_Pmt_History', N'patient_pmt_history_details', N'Invoice'))
-      ORDER BY t.name, c.column_id;\`);
+      ORDER BY t.name, c.column_id;`);
 
-    await run('POS transaction logs linked to payment receipt headers', \`WITH pos_headers AS (
+    await run('POS transaction logs linked to payment receipt headers', `WITH pos_headers AS (
         SELECT Tran_Log_ID FROM dbo.Item_Tran_Log WHERE Tran_Type_ID = 9
       )
       SELECT COUNT_BIG(*) AS matchedPaymentHeaderRows,
@@ -140,9 +140,9 @@ async function main() {
         COUNT_BIG(DISTINCT CASE WHEN p.Receipt_ID IS NOT NULL AND p.Receipt_ID <> 0 THEN p.Receipt_ID END) AS distinctReceiptHeaders,
         SUM(CASE WHEN p.Receipt_ID IS NULL OR p.Receipt_ID = 0 THEN 1 ELSE 0 END) AS paymentHeadersWithoutReceipt
       FROM dbo.Patient_Pmt_History p
-      INNER JOIN pos_headers h ON h.Tran_Log_ID = p.tran_log_id;\`);
+      INNER JOIN pos_headers h ON h.Tran_Log_ID = p.tran_log_id;`);
 
-    await run('POS cash postings linked to payment receipt detail rows', \`WITH pos_postings AS (
+    await run('POS cash postings linked to payment receipt detail rows', `WITH pos_postings AS (
         SELECT DISTINCT CashPostingID FROM dbo.inventory
         WHERE tran_type_id = 9 AND CashPostingID IS NOT NULL
       )
@@ -154,9 +154,9 @@ async function main() {
         COUNT_BIG(DISTINCT h.tran_log_id) AS distinctMatchedHeaderTransactionLogs
       FROM dbo.patient_pmt_history_details p
       INNER JOIN pos_postings pp ON pp.CashPostingID = p.CashPostingID
-      LEFT JOIN dbo.Patient_Pmt_History h ON h.Receipt_ID = p.receipt_id;\`);
+      LEFT JOIN dbo.Patient_Pmt_History h ON h.Receipt_ID = p.receipt_id;`);
 
-    await run('POS payment detail receipt linkage to POS transaction headers', \`WITH pos_postings AS (
+    await run('POS payment detail receipt linkage to POS transaction headers', `WITH pos_postings AS (
         SELECT DISTINCT CashPostingID, tran_log_id FROM dbo.inventory
         WHERE tran_type_id = 9 AND CashPostingID IS NOT NULL
       ),
@@ -171,9 +171,9 @@ async function main() {
         SUM(CASE WHEN h.tran_log_id IS NOT NULL AND l.Tran_Log_ID IS NOT NULL THEN 1 ELSE 0 END) AS receiptHeadersLinkedToPosType9
       FROM dbo.Patient_Pmt_History h
       INNER JOIN pos_receipts r ON r.receipt_id = h.Receipt_ID
-      LEFT JOIN dbo.Item_Tran_Log l ON l.Tran_Log_ID = h.tran_log_id AND l.Tran_Type_ID = 9;\`);
+      LEFT JOIN dbo.Item_Tran_Log l ON l.Tran_Log_ID = h.tran_log_id AND l.Tran_Type_ID = 9;`);
 
-    await run('POS type 9 cash posting metadata grouped without identifiers', \`WITH pos_postings AS (
+    await run('POS type 9 cash posting metadata grouped without identifiers', `WITH pos_postings AS (
         SELECT DISTINCT CashPostingID FROM dbo.inventory
         WHERE tran_type_id = 9 AND CashPostingID IS NOT NULL
       )
@@ -187,7 +187,7 @@ async function main() {
       FROM dbo.CashPostingTable c
       INNER JOIN pos_postings p ON p.CashPostingID = c.CashPostingID
       GROUP BY c.BillingModuleID, c.FinancialCategoryID
-      ORDER BY c.BillingModuleID, c.FinancialCategoryID;\`);
+      ORDER BY c.BillingModuleID, c.FinancialCategoryID;`);
 
     const report = {
       generatedAt: new Date().toISOString(),
@@ -220,7 +220,7 @@ async function main() {
       ...sections.flatMap(section => [
         '## ' + section.name, '- Status: ' + section.status,
         ...(section.note ? ['- Note: ' + section.note] : []),
-        ...(section.rows ? ['\`\`\`json', JSON.stringify(section.rows, null, 2), '\`\`\`'] : []), '',
+        ...(section.rows ? ['```json', JSON.stringify(section.rows, null, 2), '```'] : []), '',
       ]),
       '## Safety and interpretation', '',
       ...report.safety.map(item => '- ' + item), '',
