@@ -96,8 +96,8 @@ async function main() {
           ', MAX(TRY_CONVERT(datetime2, ' + quote(column.column) + ')) AS ' + quote('max_' + column.column),
         ),
         ...keyColumns.map(column =>
-          'COUNT_BIG(DISTINCT NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), ' + quote(column.column) + '))), N'''')) AS ' + quote('distinct_' + column.column) +
-          ', SUM(CASE WHEN NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), ' + quote(column.column) + '))), N'''') IS NULL THEN 1 ELSE 0 END) AS ' + quote('blank_' + column.column),
+          "COUNT_BIG(DISTINCT NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), " + quote(column.column) + ")), N'')) AS " + quote('distinct_' + column.column) +
+          ", SUM(CASE WHEN NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), " + quote(column.column) + ")), N'') IS NULL THEN 1 ELSE 0 END) AS " + quote('blank_' + column.column),
         ),
       ];
       let aggregates: Record<string, unknown> = {};
