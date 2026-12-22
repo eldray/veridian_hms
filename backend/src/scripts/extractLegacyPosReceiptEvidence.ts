@@ -101,8 +101,10 @@ async function main() {
         p.FinancialCategoryID AS financialCategoryId,
         p.SessionID AS paymentSessionId,
         p.Create_Dt AS receiptCreatedAt,
-        p.Create_By AS cashierOrCreator
+        p.Create_By AS cashierOrCreator,
+        j.Description AS paymentMethodDescription
       FROM dbo.Patient_Pmt_History p
+      LEFT JOIN dbo.Payment_Journal j ON j.Journal_ID = p.Journal_ID
       INNER JOIN dbo.Item_Tran_Log l ON l.Tran_Log_ID = p.tran_log_id
       WHERE l.Tran_Type_ID = 9
       ORDER BY p.Payment_Dt, p.Payment_Tm, p.Receipt_ID;`);
@@ -161,20 +163,89 @@ async function main() {
     await run('POS payment session summaries', `SELECT
         p.Receipt_ID AS receiptNumber,
         p.SessionID AS paymentSessionId,
+        s.SessionID AS matchedSessionId,
+        s.ReceiptID AS sessionReceiptNumber,
         s.Posted AS sessionPosted,
         s.PostingTypeID AS postingTypeId,
+        pt.Description AS postingTypeDescription,
         s.PostingDate AS sessionPostingDate,
         s.PostingTime AS sessionPostingTime,
         s.PostingUser AS cashierOrCreator,
         s.CashReceived AS cashReceived,
         s.CashChanged AS cashChanged,
-        s.TotalDue AS sessionTotalDue,
-        s.TotalPaid AS sessionTotalPaid
+        s.TotalAmountDue AS sessionTotalAmountDue,
+        s.TotalAmountPaid AS sessionTotalAmountPaid,
+        s.TotalRefundDue AS sessionTotalRefundDue,
+        s.TotalRefundPaid AS sessionTotalRefundPaid,
+        s.TotalBalance AS sessionTotalBalance
       FROM dbo.Patient_Pmt_History p
       INNER JOIN dbo.Item_Tran_Log l ON l.Tran_Log_ID = p.tran_log_id
-      LEFT JOIN dbo.CashPostingSessionTable s ON s.SessionID = p.SessionID
+      LEFT JOIN dbo.CashPostingSessionTable s
+        ON s.SessionID = p.SessionID OR s.ReceiptID = p.Receipt_ID
+      LEFT JOIN dbo.CashPostingTypeTable pt ON pt.PostingTypeID = s.PostingTypeID
       WHERE l.Tran_Type_ID = 9
-      ORDER BY p.Receipt_ID;`);
+      ORDER BY p.Receipt_ID, s.SessionID;`);
+
+    await run('POS transaction status descriptions', `SELECT DISTINCT
+        l.Status_ID AS transactionStatusId,
+        st.Description AS transactionStatusDescription
+      FROM dbo.Item_Tran_Log l
+      LEFT JOIN dbo.Tran_Status st ON st.Status_ID = l.Status_ID
+      WHERE l.Tran_Type_ID = 9
+      ORDER BY l.Status_ID;`);
+
+    await run('POS payment journal descriptions', `SELECT DISTINCT
+        p.Journal_ID AS paymentJournalId,
+        j.Description AS paymentMethodDescription,
+        j.Value AS paymentJournalValue,
+        j.Show_Cheque_No AS asksForChequeNumber,
+        j.is_visible AS isVisible,
+        j.parent_id AS parentJournalId
+      FROM dbo.Patient_Pmt_History p
+      INNER JOIN dbo.Item_Tran_Log l ON l.Tran_Log_ID = p.tran_log_id
+      LEFT JOIN dbo.Payment_Journal j ON j.Journal_ID = p.Journal_ID
+      WHERE l.Tran_Type_ID = 9
+      ORDER BY p.Journal_ID;`);
+
+    await run('POS returns table schema', `SELECT
+        c.column_id AS columnOrder,
+        c.name AS columnName,
+        ty.name AS dataType,
+        c.max_length AS maxLength,
+        c.is_nullable AS isNullable
+      FROM sys.tables t
+      INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+      INNER JOIN sys.columns c ON c.object_id = t.object_id
+      INNER JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+      WHERE s.name = N'dbo' AND t.name = N'Item_Returns'
+      ORDER BY c.column_id;`);
+
+    await run('POS-linked cash posting refund evidence', `WITH pos_cash_postings AS (
+        SELECT DISTINCT d.CashPostingID
+        FROM dbo.patient_pmt_history_details d
+        INNER JOIN dbo.Patient_Pmt_History p ON p.Receipt_ID = d.receipt_id
+        INNER JOIN dbo.Item_Tran_Log l ON l.Tran_Log_ID = p.tran_log_id
+        WHERE l.Tran_Type_ID = 9 AND d.CashPostingID IS NOT NULL
+      )
+      SELECT
+        c.CashPostingID AS sourceCashPostingId,
+        c.PostingDate AS postingDate,
+        c.PostingTime AS postingTime,
+        c.PostingUser AS cashier,
+        c.FinancialCategoryID AS financialCategoryId,
+        c.Debit AS debitAmount,
+        c.Credit AS creditAmount,
+        c.AmountCharged AS amountCharged,
+        c.AmountPaid AS amountPaid,
+        c.AmountDue AS amountDue,
+        c.RefundDue AS refundDue,
+        c.IsWriteOff AS isWriteOff,
+        c.Flag AS postingFlag,
+        c.ReceiptID AS receiptNumber,
+        c.ParentID AS parentPostingId
+      FROM dbo.CashPostingTable c
+      INNER JOIN pos_cash_postings p ON p.CashPostingID = c.CashPostingID
+      ORDER BY c.PostingDate, c.CashPostingID;`);
 
     await run('Transaction type status and payment journal lookup schemas', `SELECT
         s.name AS schemaName, t.name AS tableName, c.column_id AS columnOrder,
