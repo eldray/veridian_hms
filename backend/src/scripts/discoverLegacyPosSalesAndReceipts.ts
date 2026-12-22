@@ -17,7 +17,8 @@ type ColumnInfo = {
 };
 type TableInfo = { schema: string; table: string; approximateRows: number; columns: ColumnInfo[] };
 
-const relevant = /(pos|sale|sales|receipt|payment|pmt|transaction|trans|invoice|bill|drug|medicine|medication|pharm|stock|item|dispens|cash)/i;
+const relevantTable = /(pos|sale|sales|receipt|payment|pmt|transaction|trans|invoice|bill|drug|medicine|medication|pharm|stock|dispens|cash)/i;
+const strongTransactionColumn = /(receipt|trans|payment|pmt|sale|invoice|bill|reference|amount|total|item|drug|medicine|medication|product|qty|quantity|price|cash|tender|dispens)/i;
 const transactionColumn = /(receipt|trans|payment|pmt|sale|invoice|bill|reference|amount|total|date|time|status|item|drug|medicine|medication|product|qty|quantity|price|cost|discount|tax|cash|tender|change|balance|batch|stock)/i;
 
 async function main() {
@@ -74,7 +75,7 @@ async function main() {
     }
 
     const candidates = [...grouped.values()].filter(item =>
-      relevant.test(item.table) || item.columns.some(column => transactionColumn.test(column.column)),
+      relevantTable.test(item.table) || item.columns.filter(column => strongTransactionColumn.test(column.column)).length >= 2,
     );
 
     console.log('Candidate tables found: ' + candidates.length + '. Collecting aggregate profiles...');
