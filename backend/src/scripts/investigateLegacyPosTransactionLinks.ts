@@ -46,7 +46,7 @@ async function main() {
   const run = async (name: string, purpose: string, query: string) => {
     console.log('Checking ' + name + '...');
     try {
-      const result = await pool.request().query(query);
+      const result = await pool.request().query<any>(query);
       sections.push({ name, purpose, status: 'complete', rows: jsonSafe(result.recordset) as unknown[] });
     } catch (error) {
       const note = error instanceof Error ? error.message : String(error);

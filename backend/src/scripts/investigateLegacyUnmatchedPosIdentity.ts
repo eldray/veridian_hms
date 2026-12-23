@@ -32,7 +32,7 @@ async function main() {
     console.log('Aggregate counts and schema column names only. No identifiers or patient values are exported.');
     console.log('[1/3] Materializing patient folder keys and POS folder references in tempdb...');
 
-    const linkage = await pool.request().query(`
+    const linkage = await pool.request().query<any>(`
       SET NOCOUNT ON;
       IF OBJECT_ID('tempdb..#patient_folder_keys') IS NOT NULL DROP TABLE #patient_folder_keys;
       IF OBJECT_ID('tempdb..#pos_identity') IS NOT NULL DROP TABLE #pos_identity;
@@ -81,7 +81,7 @@ async function main() {
     `);
 
     console.log('[2/3] Reading available identity-related column names...');
-    const columns = await pool.request().query(`
+    const columns = await pool.request().query<any>(`
       SELECT
         s.name AS schema_name,
         t.name AS table_name,
