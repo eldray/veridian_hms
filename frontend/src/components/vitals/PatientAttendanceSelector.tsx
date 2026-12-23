@@ -283,9 +283,12 @@ export const PatientAttendanceSelector: React.FC<PatientAttendanceSelectorProps>
             type="text"
             value={patientSearch}
             onChange={(e) => {
-              setPatientSearch(e.target.value);
-              setShowPatientDropdown(true);
+              // Typing over a selected client starts a new search. Clear the selection first: clearing
+              // empties the box, which used to swallow the characters just typed.
+              const value = e.target.value;
               if (selectedPatientId) clearPatient();
+              setPatientSearch(value);
+              setShowPatientDropdown(true);
             }}
             onFocus={() => setShowPatientDropdown(true)}
             placeholder="Search by name, folder number, or phone..."

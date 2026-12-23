@@ -12,9 +12,11 @@ import { confirmDialog } from '../context/ConfirmDialog';
 import { useToast } from '../store/toastStore';
 import { useFamilyPlanningStore } from '../store/familyPlanningStore';
 import { useAttendanceStore } from '../store/attendanceStore';
+import { usePatientStore } from '../store/patientStore';
 import { useSmartBack } from '../utils/useSmartBack';
 import { getPatientName, getPatientFolderNumber } from '../utils/patient';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
+import { PatientAttendanceSelector } from '../components/vitals/PatientAttendanceSelector';
 import { AllergyBanner } from '../components/patients/AllergyBanner';
 import { VitalsStrip } from '../components/medical-entries/VitalsStrip';
 import { Badge, Button, Card, Field, INPUT, PageHeader, SELECT, Tabs, cn, type BadgeTone } from '../components/ui';
@@ -166,16 +168,22 @@ export default function FamilyPlanningEntryPage() {
   const goBack = useSmartBack('/dashboard/family-planning');
   const { success, error: toastError } = useToast();
   const { createService, updateService, getServiceById, getClientDetails } = useFamilyPlanningStore();
-  const { getAttendance, getVitalsByAttendance } = useAttendanceStore();
+  const { getAttendance, getAttendances, getVitalsByAttendance, attendances: allAttendances } = useAttendanceStore();
+  const { patients, loadPatients } = usePatientStore();
 
   // The queue and register hand over the visit in router state; the ids are also kept in the URL so a
   // refresh (or a shared link) lands back on the same client instead of an empty page.
   const state = (location.state || {}) as any;
-  const serviceIdParam: string = state.existingService?.id || searchParams.get('serviceId') || '';
+  const serviceIdParam: string = searchParams.get('serviceId') || state.existingService?.id || '';
   const [existingService, setExistingService] = useState<any>(state.existingService || null);
   const [resolving, setResolving] = useState(false);
-  const attendanceId: string = state.attendanceId || existingService?.attendanceId || searchParams.get('attendanceId') || '';
-  const patientId: string = state.patientId || existingService?.patientId || searchParams.get('patientId') || '';
+  // Client and visit are chosen with the shared selector (as on Antenatal, Vitals, Lab...). They start from the
+  // URL, then the queue's router state, so a refresh keeps the latest choice.
+  const [selectedPatientId, setSelectedPatientId] = useState<string>(searchParams.get('patientId') || state.patientId || '');
+  const [selectedAttendanceId, setSelectedAttendanceId] = useState<string>(searchParams.get('attendanceId') || state.attendanceId || '');
+  const [pickedPatient, setPickedPatient] = useState<any>(null);
+  const patientId = selectedPatientId;
+  const attendanceId = selectedAttendanceId;
 
   const [attendance, setAttendance] = useState<any>(null);
   const [vitals, setVitals] = useState<any>(null);
@@ -191,12 +199,26 @@ export default function FamilyPlanningEntryPage() {
     const next = new URLSearchParams();
     if (attendanceId) next.set('attendanceId', attendanceId);
     if (patientId) next.set('patientId', patientId);
-    if (existingService?.id) next.set('serviceId', existingService.id);
-    if (next.toString() && next.toString() !== searchParams.toString()) {
+    if (serviceIdParam) next.set('serviceId', serviceIdParam);
+    if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true, state: location.state });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attendanceId, patientId, existingService?.id]);
+  }, [attendanceId, patientId, serviceIdParam]);
+
+  // The register for the selector, and the chosen client's visits for its visit list.
+  useEffect(() => { loadPatients(); }, []);
+  useEffect(() => {
+    if (selectedPatientId) getAttendances({ patientId: selectedPatientId }).catch(() => { /* the selector shows "No visits found" */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPatientId]);
+
+  // A record opened by link brings its own client and visit.
+  useEffect(() => {
+    if (!existingService) return;
+    setSelectedPatientId(existingService.patientId || '');
+    setSelectedAttendanceId(existingService.attendanceId || '');
+  }, [existingService?.id]);
 
   // Reopened by link: fetch the record being edited.
   useEffect(() => {
@@ -251,12 +273,23 @@ export default function FamilyPlanningEntryPage() {
   const dirty = JSON.stringify(form) !== initialForm.current;
   const isEditing = !!existingService;
 
+  const listedPatient = useMemo(
+    () => patients.find((p: any) => (p._id || p.id) === patientId) || null,
+    [patients, patientId],
+  );
   const patient = useMemo(() => ({
     ...(details?.patient || {}),
-    ...(state.patient || {}),
+    ...(listedPatient || {}),
+    ...(pickedPatient && (pickedPatient._id || pickedPatient.id) === patientId ? pickedPatient : {}),
+    ...(state.patientId === patientId ? (state.patient || {}) : {}),
     ...(existingService?.patient || {}),
     ...(attendance?.Patient || attendance?.patient || {}),
-  }), [details?.patient, state.patient, existingService?.patient, attendance]);
+  }), [details?.patient, listedPatient, pickedPatient, patientId, state.patient, state.patientId, existingService?.patient, attendance]);
+  // Visits the client can be seen under (the server refuses a cancelled one).
+  const patientAttendances = useMemo(
+    () => (allAttendances || []).filter((a: any) => a.patientId === patientId && a.status !== 'cancelled'),
+    [allAttendances, patientId],
+  );
   const patientName = getPatientName(patient);
 
   const maternalEvents = details?.maternalEvents || { deliveries: [], postnatalRecords: [], abortions: [] };
@@ -331,6 +364,31 @@ export default function FamilyPlanningEntryPage() {
     setField('nextFollowUpDate', toDateInput(addToDate(base, offset)));
   };
 
+  const resetForm = () => {
+    const blank = emptyForm();
+    setForm(blank);
+    initialForm.current = JSON.stringify(blank);
+    setActiveCategory(CATEGORY_ORDER[0]);
+  };
+  // Consent, method and notes belong to one client: never carry them across to the next.
+  const handlePatientSelect = (id: string) => {
+    if (id !== selectedPatientId) {
+      setSelectedAttendanceId('');
+      setDetails(null);
+      setAttendance(null);
+      setVitals(null);
+      setPickedPatient(null);
+      resetForm();
+    }
+    setSelectedPatientId(id);
+  };
+  const handleClearSelection = () => {
+    setSelectedPatientId('');
+    setSelectedAttendanceId('');
+    setPickedPatient(null);
+    resetForm();
+  };
+
   const leave = async () => {
     if (dirty && !(await confirmDialog({
       title: 'Discard changes?',
@@ -383,36 +441,14 @@ export default function FamilyPlanningEntryPage() {
 
   // ── No client chosen / still resolving ──
 
-  if (!patientId) {
+  if (resolving && !existingService) {
     return (
       <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
-        <PageHeader
-          title="Family Planning"
-          subtitle="Record a family planning service"
-          icon={ShieldCheck}
-          accent="purple"
-          backTo="/dashboard/family-planning"
-        />
+        <PageHeader title="Family Planning" subtitle="Loading the record" icon={ShieldCheck} accent="purple" backTo="/dashboard/family-planning" />
         <Card>
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--icon-purple-bg)]">
-              {resolving ? (
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--icon-purple-text)] border-t-transparent" />
-              ) : (
-                <UserX className="h-6 w-6 text-[var(--icon-purple-text)]" />
-              )}
-            </div>
-            <p className="text-sm font-semibold text-[var(--text-primary)]">
-              {resolving ? 'Loading the record…' : 'No client selected'}
-            </p>
-            {!resolving && (
-              <>
-                <p className="max-w-sm text-xs text-[var(--text-secondary)]">
-                  Choose a client from the Family Planning waiting list or the service register to record or edit a service.
-                </p>
-                <Button variant="primary" onClick={() => navigate('/dashboard/family-planning')}>Go to Family Planning</Button>
-              </>
-            )}
+          <div className="flex items-center justify-center gap-3 py-10 text-sm text-[var(--text-secondary)]">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--icon-purple-text)] border-t-transparent" />
+            Loading the record…
           </div>
         </Card>
       </div>
@@ -437,25 +473,68 @@ export default function FamilyPlanningEntryPage() {
 
   const sectionCard = 'bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)]';
 
+  // The form needs a client and a visit (an existing record already has both).
+  const showForm = !!patientId && (isEditing || !!attendanceId);
+  // A visit that already has a service recorded: offer to open it instead of adding a second one.
+  const serviceForThisVisit = !isEditing && attendanceId ? history.find((h: any) => h.attendanceId === attendanceId) : null;
+
   return (
     <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader
         title="Family Planning"
         subtitle={isEditing ? 'Edit service record' : 'Record a family planning service'}
-        meta={`${patientName} · ${getPatientFolderNumber(patient) || '—'}`}
+        meta={showForm ? `${patientName} · ${getPatientFolderNumber(patient) || '—'}` : undefined}
         icon={ShieldCheck}
         accent="purple"
         onBack={leave}
-        actions={(
+        actions={showForm ? (
           <>
             <Button variant="secondary" onClick={leave}>Cancel</Button>
             <Button variant="primary" icon={Save} disabled={!canSave} onClick={submit}>
               {saving ? 'Saving…' : isEditing ? 'Update record' : 'Save record'}
             </Button>
           </>
-        )}
+        ) : undefined}
       />
 
+      {/* Client and visit are chosen with the shared selector, as on Antenatal, Vitals, Lab and the other entry pages */}
+      {!isEditing && (
+        <PatientAttendanceSelector
+          patients={patients}
+          attendances={patientAttendances}
+          selectedPatientId={selectedPatientId}
+          selectedAttendanceId={selectedAttendanceId}
+          onPatientSelect={handlePatientSelect}
+          onPatientRecordSelect={setPickedPatient}
+          onAttendanceSelect={setSelectedAttendanceId}
+          onClearSelection={handleClearSelection}
+        />
+      )}
+
+      {!patientId && !isEditing && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--icon-purple-bg)] px-4 py-3">
+          <UserX className="h-5 w-5 shrink-0 text-[var(--icon-purple-text)]" />
+          <p className="min-w-0 flex-1 text-sm text-[var(--text-secondary)]">
+            <span className="font-semibold text-[var(--text-primary)]">Select a client</span> with the search above to record a family planning service.
+          </p>
+          <Button variant="secondary" onClick={() => navigate('/dashboard/family-planning')}>Waiting list</Button>
+        </div>
+      )}
+
+      {!!patientId && !attendanceId && !isEditing && (
+        <div className="flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--icon-yellow-bg)] px-4 py-3">
+          <Calendar className="h-5 w-5 shrink-0 text-[var(--icon-yellow-text)]" />
+          <p className="text-sm text-[var(--text-secondary)]">
+            <span className="font-semibold text-[var(--text-primary)]">Select a visit</span> for {patientName} to record a service.
+            {patientAttendances.length === 0 && (
+              <span className="ml-1 font-medium text-[var(--icon-red-text)]">No open visits found. Register an attendance first.</span>
+            )}
+          </p>
+        </div>
+      )}
+
+      {showForm && (
+      <>
       {/* Patient banner — the same shared card Antenatal and Medical Entries use */}
       <PatientVisitHeader
         patient={patient}
@@ -573,6 +652,19 @@ export default function FamilyPlanningEntryPage() {
 
         {/* ── Form ── */}
         <div className="min-w-0 flex-1 space-y-4">
+          {serviceForThisVisit && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--icon-orange-bg)] px-4 py-3">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-[var(--icon-orange-text)]" />
+              <p className="min-w-0 flex-1 text-sm text-[var(--text-secondary)]">
+                <span className="font-semibold text-[var(--text-primary)]">A service is already recorded for this visit</span>
+                {' '}({METHOD_LABELS[serviceForThisVisit.method] || serviceForThisVisit.method}, {formatDate(serviceForThisVisit.serviceDate)}).
+                Open it to make a correction, or continue to add another.
+              </p>
+              <Button variant="secondary" onClick={() => navigate(`/dashboard/family-planning/entry?serviceId=${serviceForThisVisit.id}`)}>
+                Open record
+              </Button>
+            </div>
+          )}
           <Card
             title="Method"
             icon={Pill}
@@ -874,6 +966,8 @@ export default function FamilyPlanningEntryPage() {
           </div>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

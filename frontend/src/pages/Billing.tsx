@@ -1,5 +1,6 @@
 // src/pages/Billing.tsx - COMPLETE CORRECTED VERSION
 import { getPatientName as resolvePatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
+import { formatCurrency } from '../utils/currency';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBillingStore } from '../store/billingStore';
@@ -49,8 +50,6 @@ const formatDateOnly = (dateString: string) => {
   }
 };
 
-const formatCurrency = (amount: number | string | null | undefined) =>
-  `₵${Number(amount || 0).toFixed(2)}`;
 
 /** yyyy-mm-dd in the browser's own day, so a picker never shifts a period by a timezone hour. */
 const toDateInput = (date: Date) =>

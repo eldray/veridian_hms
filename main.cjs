@@ -721,10 +721,10 @@ function backendEnv(db, extra) {
   const hosts = [...plan.lanIps, ...(plan.secure ? dnsNamesForCert().filter((n) => n !== 'localhost') : [])];
   const lanOrigins = hosts.map((h) => `${scheme}://${h}:${activePort}`);
   return {
-    ...process.env,
-    ELECTRON_RUN_AS_NODE: '1', // run process.execPath as plain Node: PCs do not need Node.js installed
-    NODE_ENV: 'production',
-    ELECTRON: 'true',
+  ...process.env,
+  ELECTRON_RUN_AS_NODE: '1',
+  NODE_ENV: process.env.NODE_ENV || (app.isPackaged ? 'production' : 'development'),
+  ELECTRON: 'true',
     // Where to listen and the TLS key are given ONLY to the server process (startBackend). The one-shot scripts
     // (bootstrap, migrations) get none of it, and never see the private key.
     HOST: '',

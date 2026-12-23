@@ -199,7 +199,7 @@ export default function FamilyPlanning() {
   }
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader
         title="Family Planning"
         subtitle="Waiting list, service register and monthly returns in one flow"
@@ -209,7 +209,7 @@ export default function FamilyPlanning() {
         backTo="/dashboard"
         actions={(
           <>
-            <Button variant="secondary" icon={Plus} onClick={() => setActiveTab('queue')}>Select Client</Button>
+            <Button variant="primary" icon={Plus} onClick={() => navigate('/dashboard/family-planning/entry')}>Record service</Button>
             <Button
               icon={RefreshCw}
               loading={worklistLoading}

@@ -279,6 +279,6 @@ export function validateServiceForm(input: ValidationInput): string[] {
   if (input.nextFollowUpDate && input.serviceDate && input.nextFollowUpDate < input.serviceDate) {
     problems.push('The follow-up cannot be before the service date');
   }
-  if (!input.isEditing && !input.hasVisit) problems.push('Open this page from the Family Planning queue');
+  if (!input.isEditing && !input.hasVisit) problems.push('Select the client’s visit');
   return problems;
 }

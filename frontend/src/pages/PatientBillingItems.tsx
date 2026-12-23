@@ -17,6 +17,8 @@ import { canAccessPage } from '../config/access';
 import { useToast } from '../store/toastStore';
 import { latestRecordedPayment, printThermalReceipt } from '../utils/receiptPrinter';
 import { getPatientName } from '../utils/patient';
+import { formatCurrency } from '../utils/currency';
+import { formatDateTime as formatDate } from '../utils/dateFormat';
 import { addServicesToEncounter } from '../api';
 import { initiateMomoPayment, checkMomoPaymentStatus } from '../api/momo';
 import { uuid } from '../utils/uuid';
@@ -327,19 +329,6 @@ export default function PatientBillingItems() {
   const billDetailsInFlightRef = useRef(new Set<string>());
 
   // ===== Helpers =====
-  const formatCurrency = useCallback(
-    (amount: number) => `₵${amount?.toFixed(2) ?? '0.00'}`,
-    []
-  );
-
-  const formatDate = useCallback((dateString: string) => {
-    try {
-      return new Date(dateString).toLocaleString('en-US', {
-        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
-      });
-    } catch { return 'Invalid Date'; }
-  }, []);
-
   const getPaymentModeLabel = useCallback(
     (mode: string) =>
       ({ cash: 'Cash', nhis: 'NHIS', private_insurance: 'Private Insurance' }[mode] ?? 'Cash'),
@@ -869,20 +858,27 @@ export default function PatientBillingItems() {
   // ===== Page header =====
   const pageHeader = (
     <PageHeader
-      title="Patient Billing Items"
+      title="Patient Billing"
       subtitle={`View and manage all billable items for ${getPatientName(patient)}`}
       meta={`${patientBills.length} bill(s) for the selected visit${selectedAttendance?.attendanceNumber ? ` (${selectedAttendance.attendanceNumber})` : ''}${selectedAttendance?.dateTime ? ` · ${formatDate(selectedAttendance.dateTime)}` : ''} · Folder: ${patient?.folderNumber}`}
       icon={DollarSign}
       accent="yellow"
       onBack={goBack}
-      actions={<Button icon={RefreshCw} onClick={handleRefresh}>Refresh</Button>}
+      actions={(
+        <>
+          {patient && canViewPatientProfile && (
+            <LinkButton to={`/dashboard/patients/${patient.id}`} variant="secondary" icon={Eye}>View profile</LinkButton>
+          )}
+          <Button variant="secondary" icon={RefreshCw} onClick={handleRefresh}>Refresh</Button>
+        </>
+      )}
     />
   );
 
   // ===== Loading =====
   if (isInitialLoad && (isLoading || isResolving)) {
     return (
-      <div className="space-y-6 p-6">
+      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
         {pageHeader}
         <div className="flex items-center gap-3">
           <Loader2 className="w-6 h-6 animate-spin text-[var(--icon-cyan-text)]" />
@@ -912,7 +908,7 @@ export default function PatientBillingItems() {
 
   if (dataLoaded && !isResolving && !isLoading && !patient && actualPatientId && !hasLoadedPatientRecords) {
     return (
-      <div className="p-6">
+      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
         <div className="bg-[var(--bg-card)] rounded-xl p-8 shadow-sm border border-[var(--border-color)] text-center">
           <AlertCircle className="w-12 h-12 text-[var(--icon-red-text)] mx-auto mb-4" />
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">Patient Not Found</h3>
@@ -929,77 +925,72 @@ export default function PatientBillingItems() {
   }
 
   return (
-    <div className={cn('space-y-5 p-4 sm:p-6', canMakePayment && selectedItems.size > 0 && selectedItemsTotal > 0.01 && 'pb-28')}>
+    <div className={cn('space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6', canMakePayment && selectedItems.size > 0 && selectedItemsTotal > 0.01 && 'pb-28')}>
       {pageHeader}
 
-      {/* ── Patient / attendance band ───────────────────────────────── */}
-      <div className="relative z-30 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
-        {patient && (
-          <PatientVisitHeader
-            patient={patient}
-            attendance={selectedAttendance}
-            icon={Receipt}
-            accent="cyan"
-            fields={[
-              { label: 'Visit Type', value: selectedAttendance?.attendanceType || '—' },
-              { label: 'Payment Mode', value: getPaymentModeLabel(patientBills[0]?.paymentMode || 'cash') },
-            ]}
-            aside={canViewPatientProfile ? (
-              <LinkButton to={`/dashboard/patients/${patient.id}`} variant="secondary" icon={Eye}>
-                View profile
-              </LinkButton>
-            ) : undefined}
-          />
-        )}
+      {/* Client and visit: the shared selector, standing alone under the header like every other entry page */}
+      <PatientAttendanceSelector
+        patients={patient ? [patient, ...patients.filter((p: any) => p.id !== patient.id)] : patients}
+        attendances={attendances}
+        selectedPatientId={selectedPatientId}
+        selectedAttendanceId={selectedAttendanceId}
+        onPatientSelect={(nextPatientId) => {
+          if (nextPatientId && nextPatientId !== actualPatientId) {
+            loadedForPatientRef.current = null;
+            setDataLoaded(false);
+            setIsInitialLoad(true);
+            setSelectedPatientId(nextPatientId);
+            setSelectedAttendanceId('');
+            navigate(`/dashboard/patients/${nextPatientId}/billing`);
+            return;
+          }
+          setSelectedPatientId(nextPatientId);
+          setSelectedAttendanceId('');
+          if (nextPatientId) getAttendances({ patientId: nextPatientId }).catch((err: any) => toastError('Attendances unavailable', err.message));
+        }}
+        onAttendanceSelect={(attendanceId) => {
+          // Invalidate any in-flight detail request from the previously selected visit.
+          setIsLoadingItems(false);
+          setBillDetailsById({});
+          setBillLoadErrors({});
+          setSelectedBill(null);
+          setSelectedAttendanceId(attendanceId);
+          setSelectedBill(null);
+          setSelectedItems(new Set());
+          clearCurrentBill();
+        }}
+        onClearSelection={() => {
+          setSelectedPatientId('');
+          setSelectedAttendanceId('');
+          setSelectedBill(null);
+          setSelectedItems(new Set());
+          setBillDetailsById({});
+          setBillLoadErrors({});
+          setSelectedBill(null);
+        }}
+      />
 
-        <div className="p-4">
-          <PatientAttendanceSelector
-            patients={patient ? [patient, ...patients.filter((p: any) => p.id !== patient.id)] : patients}
-            attendances={attendances}
-            selectedPatientId={selectedPatientId}
-            selectedAttendanceId={selectedAttendanceId}
-            onPatientSelect={(nextPatientId) => {
-              if (nextPatientId && nextPatientId !== actualPatientId) {
-                loadedForPatientRef.current = null;
-                setDataLoaded(false);
-                setIsInitialLoad(true);
-                setSelectedPatientId(nextPatientId);
-                setSelectedAttendanceId('');
-                navigate(`/dashboard/patients/${nextPatientId}/billing`);
-                return;
-              }
-              setSelectedPatientId(nextPatientId);
-              setSelectedAttendanceId('');
-              if (nextPatientId) getAttendances({ patientId: nextPatientId }).catch((err: any) => toastError('Attendances unavailable', err.message));
-            }}
-            onAttendanceSelect={(attendanceId) => {
-              // Invalidate any in-flight detail request from the previously selected visit.
-              setIsLoadingItems(false);
-              setBillDetailsById({});
-              setBillLoadErrors({});
-              setSelectedBill(null);
-              setSelectedAttendanceId(attendanceId);
-              setSelectedBill(null);
-              setSelectedItems(new Set());
-              clearCurrentBill();
-            }}
-            onClearSelection={() => {
-              setSelectedPatientId('');
-              setSelectedAttendanceId('');
-              setSelectedBill(null);
-              setSelectedItems(new Set());
-              setBillDetailsById({});
-              setBillLoadErrors({});
-              setSelectedBill(null);
-            }}
-          />
-          {!selectedAttendanceId && (
-            <p className="mt-2 text-[11px] text-[var(--text-tertiary)]">
-                 Select a visit above to see that visit's bills only.
-            </p>
-          )}
+      {!selectedAttendanceId && (
+        <div className="flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--icon-yellow-bg)] px-4 py-3">
+          <Calendar className="h-5 w-5 shrink-0 text-[var(--icon-yellow-text)]" />
+          <p className="text-sm text-[var(--text-secondary)]">
+            <span className="font-semibold text-[var(--text-primary)]">Select a visit</span> for {patient ? getPatientName(patient) : 'the patient'} to see that visit&rsquo;s bills.
+          </p>
         </div>
-      </div>
+      )}
+
+      {patient && selectedAttendance && (
+        <PatientVisitHeader
+          patient={patient}
+          attendance={selectedAttendance}
+          icon={Receipt}
+          accent="cyan"
+          fields={[
+            { label: 'Visit Type', value: selectedAttendance.attendanceType || '—' },
+            { label: 'Payment Mode', value: getPaymentModeLabel(patientBills[0]?.paymentMode || selectedAttendance.paymentMode || 'cash') },
+          ]}
+        />
+      )}
 
       {/* ── Summary strip ───────────────────────────────────────────── */}
       {patientBills.length > 0 && (
