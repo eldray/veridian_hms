@@ -114,7 +114,7 @@ export function createLegacyMigrationRoutes(): Router {
       const hospital = await prisma.hospital.findFirst({ where: { isActive: true }, select: { legacySqlPasswordEncrypted: true } });
       const source = readConfig(req.body || {}, decryptPassword(hospital?.legacySqlPasswordEncrypted));
       pool = await new (sql as any).ConnectionPool(sqlConfig(source)).connect();
-      const result = await pool.request().query<any>(
+      const result = await pool.request().query(
         'SELECT DB_NAME() AS databaseName, @@SERVERNAME AS serverName;',
       );
       return res.json({ success: true, data: result.recordset[0], message: 'HospitalBooks connection successful.' });
@@ -134,7 +134,7 @@ export function createLegacyMigrationRoutes(): Router {
       const schemaClause = source.schema ? 'AND s.name = @schemaName' : '';
       const result = await pool.request()
         .input('schemaName', sql.NVarChar(128), source.schema || null)
-        .query<any>(`
+        .query(`
           SELECT s.name AS schemaName, t.name AS tableName,
             CONVERT(varchar(30), COALESCE(SUM(ps.row_count), 0)) AS [rowCount]
           FROM sys.tables t

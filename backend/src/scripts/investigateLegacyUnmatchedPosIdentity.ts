@@ -97,8 +97,8 @@ async function main() {
     `);
 
     console.log('[3/3] Preparing aggregate report...');
-    const counts = Object.fromEntries(Object.entries(linkage.recordsets[0][0] || {}).map(([key, value]) => [key, n(value)]));
-    const patientKeyStats = Object.fromEntries(Object.entries(linkage.recordsets[1][0] || {}).map(([key, value]) => [key, n(value)]));
+    const counts = Object.fromEntries(Object.entries((linkage as any).recordsets[0][0] || {}).map(([key, value]) => [key, n(value)]));
+    const patientKeyStats = Object.fromEntries(Object.entries((linkage as any).recordsets[1][0] || {}).map(([key, value]) => [key, n(value)]));
     const identityColumns = columns.recordset.map(row => ({
       table: String(row.table_name),
       column: String(row.column_name),
