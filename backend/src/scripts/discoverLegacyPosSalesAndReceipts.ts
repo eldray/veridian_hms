@@ -193,7 +193,7 @@ async function main() {
         '### ' + profile.schema + '.' + profile.table,
         '- Approximate rows: ' + profile.approximateRows,
         '- Aggregates: ' + JSON.stringify(profile.aggregates),
-        '- Columns: ' + profile.columns.map(column => column.name + ' (' + column.dataType + ')').join(', '),
+        '- Columns: ' + (profile.columns as Array<{ name: string; dataType: string }>).map(column => column.name + ' (' + column.dataType + ')').join(', '),
         '',
       ]),
       '## Foreign-key relationships', '',
