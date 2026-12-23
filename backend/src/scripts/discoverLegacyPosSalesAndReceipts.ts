@@ -106,7 +106,7 @@ async function main() {
       console.log('Profiling [' + (i + 1) + '/' + candidates.length + '] ' + item.schema + '.' + item.table + ' (' + item.approximateRows + ' approx rows)');
       try {
         if (aggregateExpressions.length) {
-          const result = await pool.request().query(
+          const result = await pool.request().query<any>(
             'SELECT COUNT_BIG(*) AS [rowCount], ' + aggregateExpressions.join(', ') + ' FROM ' + fullName + ';',
           );
           const row = result.recordset[0] || {};
@@ -115,7 +115,7 @@ async function main() {
             value instanceof Date ? value.toISOString() : typeof value === 'bigint' ? value.toString() : value,
           ]));
         } else {
-          const result = await pool.request().query('SELECT COUNT_BIG(*) AS [rowCount] FROM ' + fullName + ';');
+          const result = await pool.request().query<any>('SELECT COUNT_BIG(*) AS [rowCount] FROM ' + fullName + ';');
           aggregates = { rowCount: result.recordset[0]?.rowCount ?? 0 };
         }
       } catch (error) {
@@ -133,7 +133,7 @@ async function main() {
       console.log('Completed [' + (i + 1) + '/' + candidates.length + '] ' + item.schema + '.' + item.table + ' (' + aggregateStatus + ')');
     }
 
-    const foreignKeys = await pool.request().query(`
+    const foreignKeys = await pool.request().query<any>(`
       SELECT
         OBJECT_SCHEMA_NAME(fk.parent_object_id) AS parentSchema,
         OBJECT_NAME(fk.parent_object_id) AS parentTable,
