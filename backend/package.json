@@ -50,6 +50,7 @@
     "legacy:profile": "tsx src/scripts/profileLegacySqlServer.ts",
     "legacy:logical-profile": "tsx src/scripts/profileLegacyLogicalIntegrity.ts",
     "legacy:identity-payment-profile": "tsx src/scripts/profileLegacyIdentityAndPaymentLinks.ts",
+    "legacy:pos-identity-investigation": "tsx src/scripts/investigateLegacyUnmatchedPosIdentity.ts",
     "audit:legacy-result-templates": "tsx src/scripts/auditLegacyResultTemplateCompatibility.ts",
     "report:legacy-clinical-mapping": "tsx src/scripts/reportLegacyClinicalTemplateMappings.ts",
     "audit:legacy-template-results": "tsx src/scripts/auditLegacyTemplateResultUsage.ts",
@@ -80,7 +81,12 @@
     "license:keygen": "tsx src/scripts/licenseTool.ts keygen",
     "license:issue": "tsx src/scripts/licenseTool.ts issue",
     "license:check": "tsx src/scripts/licenseTool.ts check",
-    "legacy:staff-full-reconciliation": "tsx src/scripts/buildLegacyStaffFullAccountReconciliation.ts"
+    "legacy:staff-full-reconciliation": "tsx src/scripts/buildLegacyStaffFullAccountReconciliation.ts",
+    "legacy:pos-sales-receipts": "tsx src/scripts/discoverLegacyPosSalesAndReceipts.ts",
+    "legacy:pos-transaction-links": "tsx src/scripts/investigateLegacyPosTransactionLinks.ts",
+    "legacy:pos-classification-fast-track": "tsx src/scripts/fastTrackLegacyPosClassification.ts",
+    "legacy:pos-receipt-links": "tsx src/scripts/investigateLegacyPosReceiptLinks.ts",
+    "legacy:pos-receipt-evidence": "tsx src/scripts/extractLegacyPosReceiptEvidence.ts"
   },
   "keywords": [
     "hospital",
