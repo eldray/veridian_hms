@@ -13,6 +13,8 @@ export function createHIVTestingRoutes(prisma: PrismaClient): Router {
   const writers = ['admin', 'doctor', 'nurse', 'midwife'];
   router.get('/patient/:patientId', requireRole(readers), controller.listForPatient);
   router.post('/', requireRole(writers), controller.create);
+  router.put('/:id', requireRole(writers), controller.update);
+  router.delete('/:id', requireRole(writers), controller.remove);
   router.get('/reports/monthly', requireRole(['admin', 'doctor']), controller.monthlyReport);
   return router;
 }
