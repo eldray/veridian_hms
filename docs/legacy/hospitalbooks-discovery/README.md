@@ -29,6 +29,7 @@ metadata queries. Do not run any import or test against the live database.
 | `stored-procedures.tsv` | Stored procedures with created and modified dates | 693 |
 | `functions.tsv` | Scalar and table-valued functions | 239 |
 | `triggers.tsv` | Triggers with parent table and disabled flag | 87 |
+| `row-counts.tsv` | Exact row count per table from the `legacy:profile` run of 2026-12-16 (366 tables, 2,747,978 rows in total) | 366 |
 | `tables-copies-and-temp.tsv` | Tables that look like backups, copies, `temp_*` or `Hams*` leftovers (probably not worth migrating) | 39 |
 | `tables-lookup-candidates.tsv` | Tables flagged as small lookup or reference candidates; the list also includes some copy/temp tables, so review before use | 186 |
 
@@ -62,6 +63,36 @@ All files are tab separated with a header row.
   `CashPostingTable`). Billing totals and balances may be computed by these, so the
   importer must not assume the stored values are the only source of truth.
 - Hospital-specific `ait` schema (`DiagnosisTable`, `DrugTable`) was created 2025-10-08.
+
+## Row counts (run of 2026-12-16, see `row-counts.tsv`)
+
+| Table | Rows | Table | Rows |
+| --- | ---: | --- | ---: |
+| `Patients` | 16,529 | `Attendance` | 33,188 |
+| `Patient_Cards` | 30,735 | `Attendance_Diagnosis` | 53,043 |
+| `Patient_Other_Info` | 16,529 | `Attendance_Service` | 62,055 |
+| `Patient_Relatives` | 551 | `attendance_service_results` | 222,650 |
+| `attendance_vital_signs` | 161,223 | `attendance_product_requests` | 140,452 |
+| `attendance_nurse_notes` | 17,578 | `attendance_drug_admin` | 52,680 |
+| `attendance_symptoms` | 22,618 | `MedicalNotesLogTable` | 78,856 |
+| `CashPostingTable` | 144,456 | `Patient_Pmt_History` | 25,129 |
+| `patient_pmt_history_details` | 63,761 | `nhis_claims` | 983 |
+| `inventory` | 137,045 | `Item_Tran_Details_2` | 128,745 |
+| `Service_List` | 2,523 | `Service_Tariff` | 9,235 |
+| `Diagnosis_List` | 1,636 | `Products` / `Product_Packages` | 1,127 / 1,129 |
+
+Findings that change the plan:
+
+- Empty tables: `Staff` (0), `attendance_beds` (0), `mch.AntenatalRecordTable` (0); `mch.BookingTable` and
+  `mch.DeliveryOutcomeTable` have 2 rows each. So staff come from `User_Defaults` (165) and
+  `physicians` (9), inpatient bed history is not in `attendance_beds`, and MCH is effectively unused
+  (maternity is probably recorded as ordinary attendances).
+- `wards` 14, `WardBedsTable` 17, `beds` 4, `rooms` 3: tiny, can be mapped by hand.
+- `Attendance_Visits`, `AttendanceCards` both have 33,188 rows (one per attendance); likely 1:1 side tables.
+- `Hams*`/`TempHams*` tables (about 70k rows) look like an earlier migration; probably not needed.
+- `CashPostingTableCopy` (86k) and `patient_pmt_history_copy` (16k) are copies, not sources.
+- `nhis_claims` is small (983), so claims history can be archived and imported late or skipped.
+- No date ranges are in this run. A date-range profile of the core tables is still needed.
 
 ## Related tooling already in the repo
 
