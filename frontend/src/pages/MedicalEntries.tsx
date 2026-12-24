@@ -26,7 +26,6 @@ import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PageHeader } from '../components/ui';
 import { AbscondmentModal } from '../components/AbscondmentModal';
 import { getPatientName } from '../utils/patient';
-import { getWardName, getBedNumber } from '../utils/wardDisplay';
 import { getScanDisplayName, humanScanModality } from '../utils/scan';
 import { DiagnosisModal } from '../components/medical-entries/modals/DiagnosisModal';
 import { LabTestModal } from '../components/medical-entries/modals/LabTestModal';
@@ -1910,53 +1909,6 @@ Family: <strong className="text-[var(--text-primary)]">{history.relation}</stron
 </div>
 )}
 </div>
-{/* ── INPATIENT CONTEXT: keep IPD work linked to this admission ── */}
-{isActiveInpatient && (
-<section data-ipd-banner className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] overflow-hidden shadow-sm dark:shadow-black/20"
-aria-label="Active inpatient admission">
-<div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-<div className="flex items-start gap-3 min-w-0">
-<div className="w-10 h-10 rounded-xl bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] flex items-center justify-center flex-shrink-0">
-<Hospital className="w-5 h-5" />
-</div>
-<div className="min-w-0">
-<div className="flex flex-wrap items-center gap-2">
-<h3 className="text-sm font-bold text-[var(--text-primary)]">Active Inpatient Admission</h3>
-<span className="rounded-full bg-[var(--icon-cyan-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--icon-cyan-text)] ring-1 ring-inset ring-[var(--icon-cyan-text)]">IPD</span>
-{linkedAdmission?.admissionNumber && <span className="text-[10px] font-mono text-[var(--text-tertiary)]">#{linkedAdmission.admissionNumber}</span>}
-</div>
-<p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">
-{getWardName(currentAttendance, linkedAdmission) || 'Ward not assigned'}
-{' · '}
-{getBedNumber(currentAttendance, linkedAdmission)
-  ? `Bed ${getBedNumber(currentAttendance, linkedAdmission)}`
-  : 'Bed not assigned'}
-{linkedAdmission?.admissionDate ? ` · Admitted ${formatDate(linkedAdmission.admissionDate)}` : ''}
-</p>
-<p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-Continue documenting progress, diagnoses, medications, investigations and treatment here. Use Admission Details for the stay overview and nursing/bed coordination.
-</p>
-</div>
-</div>
-<div className="flex flex-wrap gap-2 sm:justify-end">
-{linkedAdmission?.id && (
-<button type="button" onClick={() => navigate(`/dashboard/admissions/${linkedAdmission.id}`)}
-className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--icon-cyan-bg)] px-3 py-2 text-xs font-semibold text-[var(--icon-cyan-text)] hover:opacity-85 transition-colors">
-<Bed className="w-3.5 h-3.5" /> Admission Details
-</button>
-)}
-<button type="button" onClick={() => navigate(`/dashboard/nursing/patient/${selectedAttendanceId}`)}
-className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--icon-cyan-text)] transition-colors">
-<ClipboardList className="w-3.5 h-3.5" /> Nursing
-</button>
-<button type="button" onClick={() => navigate(`/dashboard/vitals/${selectedAttendanceId}`)}
-className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--icon-cyan-text)] transition-colors">
-<Activity className="w-3.5 h-3.5" /> Observations
-</button>
-</div>
-</div>
-</section>
-)}
 {/* ── VITALS STRIP (Persistent Summary) ───────────────────────────────── */}
 {latestVitals && (
 <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] px-5 py-3"
