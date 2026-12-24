@@ -37,7 +37,7 @@ async function main() {
   const run = async (name: string, query: string) => {
     console.log('Extracting ' + name + '...');
     try {
-      const result = await pool.request().query(query);
+      const result = await pool.request().query<any>(query);
       sections.push({ name, status: 'complete', rowCount: result.recordset.length, rows: jsonSafe(result.recordset) as unknown[] });
       console.log('  ' + result.recordset.length + ' rows');
     } catch (error) {

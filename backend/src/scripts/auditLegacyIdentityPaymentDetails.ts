@@ -32,7 +32,7 @@ async function main() {
     console.log('Aggregate counts only; no patient, folder, card or receipt identifiers are exported.');
 
     console.log('[1/3] Checking patient and POS folder matches...');
-    const folder = await pool.request().query(`
+    const folder = await pool.request().query<any>(`
       SET NOCOUNT ON;
 
       IF OBJECT_ID('tempdb..#patient_keys') IS NOT NULL DROP TABLE #patient_keys;
@@ -93,7 +93,7 @@ async function main() {
     `);
 
     console.log('[2/3] Checking agreement between POS folder fields...');
-    const agreement = await pool.request().query(`
+    const agreement = await pool.request().query<any>(`
       SELECT
         COUNT_BIG(*) AS total_rows,
         SUM(CASE WHEN NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [FolderNum]))), N'') IS NULL
@@ -113,7 +113,7 @@ async function main() {
     `);
 
     console.log('[3/3] Checking receipt and payment-detail relationships...');
-    const payment = await pool.request().query(`
+    const payment = await pool.request().query<any>(`
       WITH canonical AS (
         SELECT NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), [Receipt_ID]))), N'') AS k, COUNT_BIG(*) AS c
         FROM ${table('Patient_Pmt_History')}
