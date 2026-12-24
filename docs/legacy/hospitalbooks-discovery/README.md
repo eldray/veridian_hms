@@ -111,6 +111,11 @@ Findings that change the plan:
   These look like typing or clock errors. Rule: keep the legacy value in the archive, flag the row for review,
   and do not silently correct it. Use `Create_Dt` (system time) as a cross-check where the business date is implausible.
 
+## Definitions (captured 2026-12-24)
+
+`definitions/views.sql`, `functions.sql`, `procedures.sql` and `triggers.sql` hold the SQL text of the legacy objects.
+`BILLING_LOGIC.md` summarises how bills, balances, payer split and key triggers work.
+
 ## Related tooling already in the repo
 
 `backend/src/scripts/discoverLegacySqlServer.ts` (`npm run legacy:discover`),
