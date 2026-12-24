@@ -30,6 +30,7 @@ metadata queries. Do not run any import or test against the live database.
 | `functions.tsv` | Scalar and table-valued functions | 239 |
 | `triggers.tsv` | Triggers with parent table and disabled flag | 87 |
 | `row-counts.tsv` | Exact row count per table from the `legacy:profile` run of 2026-12-16 (366 tables, 2,747,978 rows in total) | 366 |
+| `date-ranges.tsv`, `yearly-counts.tsv` | Min/max dates and yearly counts for core tables, captured 2026-12-24 12:20 | 16 / 37 |
 | `tables-copies-and-temp.tsv` | Tables that look like backups, copies, `temp_*` or `Hams*` leftovers (probably not worth migrating) | 39 |
 | `tables-lookup-candidates.tsv` | Tables flagged as small lookup or reference candidates; the list also includes some copy/temp tables, so review before use | 186 |
 
@@ -92,7 +93,23 @@ Findings that change the plan:
 - `Hams*`/`TempHams*` tables (about 70k rows) look like an earlier migration; probably not needed.
 - `CashPostingTableCopy` (86k) and `patient_pmt_history_copy` (16k) are copies, not sources.
 - `nhis_claims` is small (983), so claims history can be archived and imported late or skipped.
-- No date ranges are in this run. A date-range profile of the core tables is still needed.
+- Date ranges were captured later (2026-12-24, see `date-ranges.tsv` and `yearly-counts.tsv`), see below.
+
+## Date ranges (captured 2026-12-24)
+
+- **The legacy system is still in daily use.** Patients, cards, attendances, results and payments all have rows
+  created today. Counts moved since 16 Dec (Patients 16,529 to 16,586, Attendance 33,188 to 33,370), so the
+  migration needs a final cutover (freeze, last extract) or a delta load.
+- Real data starts on 2020-09-01 (earliest `Attendance.Create_Dt`, `Patient_Pmt_History`, `Invoice`, results).
+  Patients enrolled 2018-03-24 (1 row) is a leftover from the Hams migration.
+- Attendances by start year: 2020 2,414; 2021 5,382; 2022 2,371; 2023 2,658; 2024 3,514; 2025 1,861;
+  **2026 15,151**. Patients enrolled in 2026: 8,658 (mostly registration activity this year).
+- **Bad dates exist and must be handled, not dropped:** 3 attendances start in 2000 and 16 in 2011; 
+  `Attendance_Diagnosis`, `Attendance_Service` and `attendance_product_requests` run up to 2212-11-19;
+  `CashPostingTable` has about 190 rows dated 2040 to 2212 and 14 rows in 2000 to 2011;
+  `attendance_nurse_notes` runs to 2080, `attendance_drug_admin` to 2129, `nhis_claims` to 2113.
+  These look like typing or clock errors. Rule: keep the legacy value in the archive, flag the row for review,
+  and do not silently correct it. Use `Create_Dt` (system time) as a cross-check where the business date is implausible.
 
 ## Related tooling already in the repo
 

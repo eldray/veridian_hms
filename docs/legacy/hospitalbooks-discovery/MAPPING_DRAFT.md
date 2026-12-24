@@ -13,6 +13,12 @@ is kept as text in the staging layer (`LegacyArchive*` / `LegacyImport*` models)
 - Biggest volumes to plan batches for: `attendance_service_results` 222k, `attendance_vital_signs` 161k,
   `CashPostingTable` 144k, `attendance_product_requests` 140k, `inventory` 137k.
 
+## Update after date ranges (2026-12-24)
+
+- Legacy is live today: plan a freeze and final extract at cutover, or a delta load by `Create_Dt`.
+- Real history runs 2020-09-01 to now (about 33,000 attendances). Rows dated before 2020-09 or after today are errors; flag, do not drop.
+- 2026 holds about 45 percent of all attendances (15,151), so a "last 12 months only" import would still be most of the active patient base.
+
 ## Core tables and proposed targets
 
 | Legacy table (key) | Key columns | Proposed Veridian target | Notes / open questions |
