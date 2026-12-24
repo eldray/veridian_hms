@@ -94,6 +94,11 @@ Findings that change the plan:
 - `nhis_claims` is small (983), so claims history can be archived and imported late or skipped.
 - No date ranges are in this run. A date-range profile of the core tables is still needed.
 
+## Definitions (captured 2026-12-24)
+
+`definitions/views.sql`, `functions.sql`, `procedures.sql` and `triggers.sql` hold the SQL text of the legacy objects.
+`BILLING_LOGIC.md` summarises how bills, balances, payer split and key triggers work.
+
 ## Related tooling already in the repo
 
 `backend/src/scripts/discoverLegacySqlServer.ts` (`npm run legacy:discover`),
