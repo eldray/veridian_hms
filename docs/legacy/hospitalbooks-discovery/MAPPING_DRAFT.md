@@ -5,6 +5,14 @@ Nothing here is applied or confirmed. Per the standing rule, no mapping is used 
 owner confirms it. Legacy values and IDs are preserved exactly; every legacy primary key
 is kept as text in the staging layer (`LegacyArchive*` / `LegacyImport*` models).
 
+## Update after row counts (2026-12-16 run)
+
+- `Staff` is empty: build users and clinicians from `User_Defaults` (165) and `physicians` (9).
+- `attendance_beds` is empty: admissions and bed days must come from `Attendance` (ward_id, BedID, dates) instead.
+- `mch.*` is almost empty (2 bookings, 2 deliveries): treat as low priority or skip.
+- Biggest volumes to plan batches for: `attendance_service_results` 222k, `attendance_vital_signs` 161k,
+  `CashPostingTable` 144k, `attendance_product_requests` 140k, `inventory` 137k.
+
 ## Core tables and proposed targets
 
 | Legacy table (key) | Key columns | Proposed Veridian target | Notes / open questions |
