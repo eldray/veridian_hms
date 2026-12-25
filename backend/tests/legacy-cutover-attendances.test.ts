@@ -75,6 +75,19 @@ describe('legacy attendance mapping', () => {
     expect(mapAttendance(row({ Start_Dt: '2212-11-19T00:00:00Z' }), ctx()).issues).toContain('implausible_start_date');
   });
 
+  it('keeps a valid start date even when the record was created much later (bulk re-stamping)', () => {
+    const { data, issues } = mapAttendance(row({ Start_Dt: '2022-02-01T00:00:00Z', Create_Dt: '2024-06-01T08:00:00Z' }), ctx());
+    expect(issues).not.toContain('implausible_start_date');
+    expect(data!.dateTime.toISOString()).toBe('2022-02-01T08:30:00.000Z');
+    expect(data!.createdAt.toISOString()).toBe('2024-06-01T08:00:00.000Z');
+  });
+
+  it('treats a start date before the legacy system existed as a typing error', () => {
+    const { data, issues } = mapAttendance(row({ Start_Dt: '2019-12-01T00:00:00Z' }), ctx());
+    expect(issues).toContain('implausible_start_date');
+    expect(data!.dateTime.toISOString()).toBe('2025-03-10T08:31:00.000Z');
+  });
+
   it('flags NHIS visits without a valid claim check code; accepts the child suffix', () => {
     expect(mapAttendance(row({ verify_code: null }), ctx()).issues).toContain('nhis_ccc_missing');
     expect(mapAttendance(row({ verify_code: 'abc' }), ctx()).issues).toContain('nhis_ccc_invalid');

@@ -102,7 +102,9 @@ export type AttendanceMapResult = {
   decoded: { billingModule: string; paymentMode: PaymentModeValue; type: string; attendanceType: AttendanceTypeValue; encounter: string; encounterCategory: string; outcome: string; status: AttendanceStatusValue };
 };
 
-const DAY = 24 * 3600 * 1000;
+// The legacy system went live on 2020-09-01 (earliest system created-time in the data). A business start date before that,
+// or in the future, is a typing error; a large gap between start date and created time is NOT (records were re-stamped in bulk).
+const LEGACY_SYSTEM_START = new Date('2020-09-01T00:00:00Z');
 
 function combineDateAndTime(dateValue: unknown, timeValue: unknown): Date | null {
   const d = dateOf(dateValue);
@@ -157,7 +159,7 @@ export function mapAttendance(
   if (!dateTime) {
     issues.push('missing_start_date');
     dateTime = createdAt;
-  } else if (isImplausibleDate(dateTime, now) || Math.abs(dateTime.getTime() - createdAt.getTime()) > 366 * DAY) {
+  } else if (isImplausibleDate(dateTime, now, LEGACY_SYSTEM_START)) {
     issues.push('implausible_start_date');
     dateTime = createdAt;
   }
