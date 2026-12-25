@@ -10,6 +10,8 @@ import sql from 'mssql';
  * Output: backend/tmp/legacy-billing-reconciliation-<stamp>.md (+ .json), git-ignored.
  */
 
+const FULL_BILL_CHECK = process.argv.includes('--full');
+
 type Check = { id: string; title: string; sql: string; note?: string };
 
 const CHECKS: Check[] = [
@@ -23,14 +25,34 @@ const CHECKS: Check[] = [
           ORDER BY COUNT(*) DESC`,
   },
   {
+    id: 'lookup_billing_modules',
+    title: 'Lookup: billing modules',
+    sql: `SELECT Billing_Module_ID AS id, Name AS name, Charge_Principal AS charge_principal, Mature_Days AS mature_days FROM Billing_Modules ORDER BY Billing_Module_ID`,
+  },
+  {
+    id: 'lookup_payment_modes',
+    title: 'Lookup: payment modes',
+    sql: `SELECT Payment_Mode_ID AS id, Description AS description, Shortname AS shortname, Billing_Module_ID AS billing_module_id,
+            OPD_Tariff_Code_ID AS opd_tariff, IPD_Tariff_Code_ID AS ipd_tariff, Accreditor_ID AS accreditor_id, Active AS active
+          FROM Payment_Modes ORDER BY Payment_Mode_ID`,
+  },
+  {
+    id: 'lookup_status_outcome_types',
+    title: 'Lookup: attendance statuses, outcomes and types',
+    sql: `SELECT 'status' AS kind, Status_ID AS id, Description AS description FROM Attendance_Status
+          UNION ALL SELECT 'outcome', Outcome_ID, Description FROM Outcome
+          UNION ALL SELECT 'type', Attendance_Type_ID, Description FROM Attendance_Types
+          UNION ALL SELECT 'opd_ipd', OPD_IPD_ID, Description FROM OPD_IPD`,
+  },
+  {
     id: 'cards_by_mode',
     title: 'Patient cards by payment mode (auto-created CASH cards vs real cards)',
-    sql: `SELECT c.Payment_Mode_ID AS payment_mode_id, m.Name AS payment_mode,
+    sql: `SELECT c.Payment_Mode_ID AS payment_mode_id, m.Description AS payment_mode,
             COUNT(*) AS cards,
             SUM(CASE WHEN c.Card_No LIKE '%CASH%' THEN 1 ELSE 0 END) AS cash_pattern_cards,
             SUM(CASE WHEN c.End_Dt > DATEADD(year, 50, GETDATE()) THEN 1 ELSE 0 END) AS expiry_over_50_years
           FROM Patient_Cards c LEFT JOIN Payment_Modes m ON m.Payment_Mode_ID = c.Payment_Mode_ID
-          GROUP BY c.Payment_Mode_ID, m.Name ORDER BY COUNT(*) DESC`,
+          GROUP BY c.Payment_Mode_ID, m.Description ORDER BY COUNT(*) DESC`,
   },
   {
     id: 'ledger_vs_account',
@@ -66,10 +88,13 @@ const CHECKS: Check[] = [
   {
     id: 'bill_vs_stored_patient_amount',
     title: 'Computed patient bill (fn_patient_bill) vs stored Attendance.Amt_Patient, status has_value = 1',
-    note: 'Calls the legacy function read-only for every valued attendance; may take a few minutes.',
+    note: FULL_BILL_CHECK
+      ? 'Full run: calls the legacy function for every valued attendance (can take over an hour).'
+      : 'Sample of the 2,000 most recent valued attendances. Add --full to check all (can take over an hour).',
     sql: `WITH x AS (
-            SELECT a.Attendance_ID, ISNULL(a.Amt_Patient,0) AS stored, dbo.fn_patient_bill(a.Attendance_ID) AS computed
-            FROM Attendance a JOIN Attendance_Status s ON s.Status_ID = a.Status_ID WHERE s.Has_Value = 1)
+            SELECT ${FULL_BILL_CHECK ? '' : 'TOP (2000)'} a.Attendance_ID, ISNULL(a.Amt_Patient,0) AS stored, dbo.fn_patient_bill(a.Attendance_ID) AS computed
+            FROM Attendance a JOIN Attendance_Status s ON s.Status_ID = a.Status_ID WHERE s.Has_Value = 1
+            ${FULL_BILL_CHECK ? '' : 'ORDER BY a.Attendance_ID DESC'})
           SELECT COUNT(*) AS attendances_compared,
             SUM(CASE WHEN ABS(stored - computed) > 0.01 THEN 1 ELSE 0 END) AS mismatched,
             CAST(SUM(ABS(stored - computed)) AS decimal(20,2)) AS total_abs_difference,
