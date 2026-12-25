@@ -47,6 +47,7 @@
     "migrate:legacy:verify": "tsx src/scripts/verifyLegacySqlServer.ts",
     "legacy:discover": "tsx src/scripts/discoverLegacySqlServer.ts",
     "legacy:definitions": "tsx src/scripts/exportLegacySqlServerDefinitions.ts",
+    "legacy:cutover": "tsx src/scripts/cutoverLegacyImport.ts",
     "legacy:billing-reconcile": "tsx src/scripts/profileLegacyBillingReconciliation.ts",
     "legacy:archive": "tsx src/scripts/archiveLegacySqlServer.ts",
     "legacy:profile": "tsx src/scripts/profileLegacySqlServer.ts",

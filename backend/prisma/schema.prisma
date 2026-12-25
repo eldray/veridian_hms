@@ -4756,3 +4756,19 @@ model LegacyServiceMapping {
   @@index([targetServiceCatalogId])
   @@map("legacy_service_mappings")
 }
+
+model LegacyEntityMap {
+  id           String   @id @default(cuid())
+  sourceSystem String   @default("hospitalbooks") @map("source_system")
+  sourceTable  String   @map("source_table")
+  sourceKey    String   @map("source_key")
+  targetModel  String   @map("target_model")
+  targetId     String   @map("target_id")
+  runKey       String   @map("run_key")
+  importedAt   DateTime @default(now()) @map("imported_at")
+
+  @@unique([sourceSystem, sourceTable, sourceKey])
+  @@index([targetModel, targetId])
+  @@index([runKey])
+  @@map("legacy_entity_map")
+}
