@@ -10,6 +10,7 @@ import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
 import { buildAttendanceLookups, PaymentModeValue } from '../migration/hospitalbooks/attendanceMapper';
 import { planAttendances } from '../migration/hospitalbooks/attendancePlanner';
 import { planWards } from '../migration/hospitalbooks/wardMapper';
+import { APPROVED_LEGACY_VITAL_IDS, planVitals } from '../migration/hospitalbooks/vitalsMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
 
@@ -345,12 +346,53 @@ async function runDiagnoses(reader: ArchiveReader, runKey: string, apply: boolea
   console.log(`Reconciliation: ${plan.summary.legacyDiagnosisRows} legacy diagnosis rows; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Attendance_Diagnosis' } })} mapped; ${plan.summary.skipped} skipped for review.`);
 }
 
+/** Vital signs: one Veridian reading per legacy reading date, with each legacy vital placed in its matching field. */
+async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) {
+  const attendanceMap = await mapRows('Attendance');
+  if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
+  const [vitalList, dates, signs] = await Promise.all([reader.load('Vital_Signs'), reader.load('attendance_vital_dates'), reader.load('attendance_vital_signs')]);
+  const unapprovedLookupIds = vitalList.map(v => String((v as any).Vital_ID ?? '')).filter(id => id && !APPROVED_LEGACY_VITAL_IDS.has(id));
+  if (apply && unapprovedLookupIds.length) {
+    throw new Error(`Vitals apply blocked: unreviewed HospitalBooks Vital_ID(s) ${unapprovedLookupIds.join(', ')}. Run the dry-run phase, inspect the complete decode table, approve/map each ID, then retry.`);
+  }
+  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, patientId: true, dateTime: true } });
+  const systemUserId = await ensureSystemUser(apply);
+  const plan = planVitals({
+    vitalList, dates, signs, attendanceMap,
+    attendancePatient: new Map(attendances.map(a => [a.id, a.patientId])), attendanceDates: new Map(attendances.map(a => [a.id, a.dateTime])),
+    alreadyMapped: await mapRows('attendance_vital_dates'), systemUserId, now: new Date(), newId: () => randomUUID(),
+  });
+  console.log('Vitals phase plan');
+  console.log(JSON.stringify(plan.summary, null, 2));
+  console.log('Decode table (confirm each legacy vital went to the right field before applying):');
+  for (const [line, n] of Object.entries(plan.decodeTable).sort()) console.log(`  ${String(n).padStart(7)}  ${line}`);
+  await writeReport('vitals', apply, {
+    runKey, apply, summary: plan.summary, decodeTable: plan.decodeTable,
+    flagged: plan.items.filter(i => i.issues.length).slice(0, 5000).map(i => ({ legacyReadingId: i.sourceKey, action: i.action, issues: i.issues })),
+  });
+  if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
+
+  const toCreate = plan.items.filter(i => i.action === 'create' && i.data);
+  let created = 0;
+  for (let i = 0; i < toCreate.length; i += BATCH) {
+    const chunk = toCreate.slice(i, i + BATCH);
+    await prisma.$transaction([
+      prisma.vitals.createMany({ data: chunk.map(c => c.data!) }),
+      prisma.legacyEntityMap.createMany({ data: chunk.map(c => ({ sourceTable: 'attendance_vital_dates', sourceKey: c.sourceKey, targetModel: 'Vitals', targetId: c.data!.id, runKey })) }),
+    ]);
+    created += chunk.length;
+    if (created % 10000 < BATCH || created === toCreate.length) console.log(`Created ${created} / ${toCreate.length}`);
+  }
+  console.log(`Reconciliation: ${plan.summary.legacyReadings} legacy vital readings; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_vital_dates' } })} mapped; ${plan.summary.skipped} skipped for review.`);
+}
+
 const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {
   patients: runPatients,
   attendances: runAttendances,
   wards: runWards,
   admissions: runAdmissions,
   diagnoses: runDiagnoses,
+  vitals: runVitals,
 };
 
 async function main() {

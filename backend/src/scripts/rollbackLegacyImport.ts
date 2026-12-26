@@ -20,9 +20,10 @@ const BATCH = 500;
 
 // Phases and what must already be rolled back before each one can be.
 const PHASES: Record<string, { sourceTables: string[]; blockedBy: string[] }> = {
-  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses'] },
+  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals'] },
   wards: { sourceTables: ['wards', 'WardBedsTable'], blockedBy: ['admissions'] },
-  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses'] },
+  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals'] },
+  vitals: { sourceTables: ['attendance_vital_dates'], blockedBy: [] },
   diagnoses: { sourceTables: ['Attendance_Diagnosis', 'Diagnosis_List'], blockedBy: [] },
   admissions: { sourceTables: ['Admissions'], blockedBy: [] },
 };
@@ -54,6 +55,22 @@ async function rollbackAdmissions(apply: boolean) {
     for (const wardId of wardIds) await prisma.ward.update({ where: { id: wardId }, data: { occupiedBeds: await prisma.bed.count({ where: { wardId, isOccupied: true } }) } });
   }
   console.log(`Rolled back ${removed} admissions.`);
+}
+
+async function rollbackVitals(apply: boolean) {
+  const maps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_vital_dates' }, select: { id: true, targetId: true } });
+  console.log(`${maps.length} imported vital readings found.`);
+  if (!apply) { console.log('Dry run: nothing removed.'); return; }
+  let removed = 0;
+  for (const chunk of chunks(maps)) {
+    await prisma.$transaction([
+      prisma.vitals.deleteMany({ where: { id: { in: chunk.map(m => m.targetId) } } }),
+      prisma.legacyEntityMap.deleteMany({ where: { id: { in: chunk.map(m => m.id) } } }),
+    ]);
+    removed += chunk.length;
+    if (removed % 10000 < BATCH || removed === maps.length) console.log(`Removed ${removed} / ${maps.length}`);
+  }
+  console.log(`Rolled back ${removed} vital readings.`);
 }
 
 async function rollbackDiagnoses(apply: boolean) {
@@ -142,6 +159,7 @@ async function main() {
   if (phase === 'admissions') return rollbackAdmissions(apply);
   if (phase === 'wards') return rollbackWards(apply);
   if (phase === 'diagnoses') return rollbackDiagnoses(apply);
+  if (phase === 'vitals') return rollbackVitals(apply);
   return rollbackPatientsOrAttendances(phase as 'patients' | 'attendances', PHASES[phase].sourceTables[0], apply);
 }
 

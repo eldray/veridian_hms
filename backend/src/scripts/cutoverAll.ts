@@ -23,7 +23,7 @@ import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
  * Each phase is also still runnable on its own with legacy:cutover. Add new phases to PHASES below, in import order.
  */
 
-const PHASES = ['patients', 'wards', 'attendances', 'admissions', 'diagnoses'];
+const PHASES = ['patients', 'wards', 'attendances', 'admissions', 'diagnoses', 'vitals'];
 // Phases whose dry run does not need earlier phases to have been applied first.
 const INDEPENDENT_PHASES = new Set(['patients', 'wards']);
 
