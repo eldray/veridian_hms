@@ -1,5 +1,12 @@
 import { LegacyRow, dateOf, field, isImplausibleDate, text } from './legacyRow';
 
+export function chunkValues<T>(values: T[], size: number): T[][] {
+  if (!Number.isInteger(size) || size < 1) throw new Error('Batch size must be a positive integer');
+  const chunks: T[][] = [];
+  for (let index = 0; index < values.length; index += size) chunks.push(values.slice(index, index + size));
+  return chunks;
+}
+
 const MIN_DATE = new Date('2020-09-01T00:00:00Z');
 const DEFINITIONS = {
   '10': { name: 'RBS', templateCode: 'INVE46D', resultField: 'glucose_random', range: '3.9–11.1' },
