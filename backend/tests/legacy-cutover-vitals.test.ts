@@ -26,7 +26,7 @@ const dates = [
 ];
 const signs = [
   { sign_id: 1, date_id: 1, vital_id: 3, value: '37.2' }, { sign_id: 2, date_id: 1, vital_id: 7, value: '120' }, { sign_id: 3, date_id: 1, vital_id: 8, value: '80' },
-  { sign_id: 4, date_id: 1, vital_id: 4, value: '78' }, { sign_id: 5, date_id: 1, vital_id: 11, value: '28' },
+  { sign_id: 4, date_id: 1, vital_id: 4, value: '78' }, { sign_id: 5, date_id: 1, vital_id: 99, value: '28' },
   { sign_id: 6, date_id: 2, vital_id: 2, value: '110 / 70' }, { sign_id: 7, date_id: 2, vital_id: 1, value: '65.5' },
   { sign_id: 8, date_id: 3, vital_id: 3, value: '36' },
   { sign_id: 9, date_id: 4, vital_id: 3, value: '370' }, { sign_id: 10, date_id: 4, vital_id: 4, value: 'fast' }, { sign_id: 12, date_id: 4, vital_id: 5, value: '16.5' },
@@ -51,10 +51,12 @@ describe('legacy vitals', () => {
     const plan = planVitals(base);
     const first = plan.items.find(i => i.sourceKey === '1')!.data!;
     expect(first).toMatchObject({ attendanceId: 'att-100', patientId: 'pat-1', temperature: 37.2, pulse: 78, height: null, bloodPressure: '120/80', recordedAt: new Date('2025-02-01T09:00:00Z') });
-    expect(first.notes).toContain('Vital 11: 28');
+    expect(first.notes).toContain('Vital 99: 28');
     expect(plan.decodeTable['ID 3: Temperature (Degree Celcius) -> temperature']).toBe(2);
     expect(plan.decodeTable['ID 10: RBS (mmol/L) -> other']).toBe(1);
     expect(plan.summary.issueCounts.unknown_vital).toBe(1);
+    expect(plan.summary.lookupRows).toBe(10);
+    expect(plan.decodeTable['ID 99: not found in Vital_Signs lookup -> review']).toBe(1);
     expect(plan.items.find(i => i.sourceKey === '4')!.data!.notes).toContain('RBS: 5.8 mmol/L');
     expect(plan.items.find(i => i.sourceKey === '2')!.data).toMatchObject({ bloodPressure: '110/70', weight: 65.5 });
   });
@@ -69,7 +71,7 @@ describe('legacy vitals', () => {
     expect(odd.issues).toEqual(expect.arrayContaining(['implausible_temperature', 'non_numeric_value']));
     expect(odd.data!.notes).toContain('Pulse Rate: fast');
     expect(odd.data!.respiration).toBeNull();
-    expect(odd.data!.notes).toContain('Respiratory Rate: 16.5 /min');
+    expect(odd.data!.notes).toContain('Respiration: 16.5 Breaths per minute');
     expect(odd.issues).toContain('fractional_respiration');
     expect(plan.items.find(i => i.sourceKey === '5')!.action).toBe('skipped');
   });
