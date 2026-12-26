@@ -13,7 +13,7 @@ export function planGlucoseLabs(input: {
   existing: Array<{ attendanceId: string; templateId: string; completedAt: Date | null; result: unknown }>;
   systemUserId: string; now: Date; newId: () => string;
 }) {
-  const dates = new Map(input.dates.map(d => [text(field(d, 'date_id')) ?? '', d]));
+  const dates = new Map<string, LegacyRow>(input.dates.map(d => [text(field(d, 'date_id')) ?? '', d] as const));
   const items: Array<{sourceKey:string;action:'create'|'already_imported'|'skipped';issues:string[];data:any|null}> = [];
   const decodeTable: Record<string, number> = { 'Vital_ID 10 RBS -> INVE46D': 0, 'Vital_ID 11 FBS -> INVE46F': 0 };
   const issueCounts: Record<string, number> = {};
