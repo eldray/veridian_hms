@@ -13,6 +13,7 @@ import { planWards } from '../migration/hospitalbooks/wardMapper';
 import { APPROVED_LEGACY_VITAL_IDS, planVitals } from '../migration/hospitalbooks/vitalsMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
+import { planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
 
 /**
  * Cutover import from the HospitalBooks archive into Veridian, one phase at a time.
@@ -391,6 +392,51 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
   console.log(`Reconciliation: ${plan.summary.legacyReadings} legacy vital readings; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_vital_dates' } })} mapped; ${plan.summary.skipped} skipped for review.`);
 }
 
+
+/** FBS/RBS: migrate glucose readings as completed historical lab results, linked to original visits. */
+async function runGlucoseLabs(reader: ArchiveReader, runKey: string, apply: boolean) {
+  const attendanceMap = new Map([...await mapRows('Attendance')].filter((entry): entry is [string, string] => entry[1] !== null));
+  if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
+  const [dates, signs, templates, attendances] = await Promise.all([
+    reader.load('attendance_vital_dates'), reader.load('attendance_vital_signs'),
+    prisma.labTestTemplate.findMany({ where: { investigationCode: { in: ['INVE46D', 'INVE46F'] } }, select: { id: true, investigationCode: true } }),
+    prisma.attendance.findMany({ where: { id: { in: [...attendanceMap.values()] } }, select: { id: true, dateTime: true } }),
+  ]);
+  const templateMap = new Map<string, { id: string }>(templates.map(t => [t.investigationCode, { id: t.id }] as const));
+  const serviceRows = templates.length ? await prisma.serviceCatalog.findMany({ where: { labTestTemplateId: { in: templates.map(t => t.id) } }, select: { id: true, labTestTemplateId: true } }) : [];
+  const services = new Map<string, string>();
+  for (const template of templates) {
+    const service = serviceRows.find(row => row.labTestTemplateId === template.id);
+    if (service) services.set(template.investigationCode, service.id);
+  }
+  const attendanceDates = new Map<string, Date>(attendances.filter(a => a.dateTime !== null).map(a => [a.id, a.dateTime as Date] as const));
+  const mapped = new Map([...await mapRows('attendance_vital_signs')].filter((entry): entry is [string, string] => entry[1] !== null));
+  const existing = templates.length ? await prisma.labTest.findMany({
+    where: { attendanceId: { in: [...attendanceMap.values()] }, templateId: { in: templates.map(t => t.id) } },
+    select: { attendanceId: true, templateId: true, completedAt: true, result: true },
+  }) : [];
+  const systemUserId = await ensureSystemUser(apply);
+  const plan = planGlucoseLabs({
+    signs, dates, attendanceMap, attendanceDates, templates: templateMap, services,
+    alreadyMapped: mapped, existing, systemUserId, now: new Date(), newId: () => randomUUID(),
+  });
+  console.log('Glucose laboratory phase plan');
+  console.log(JSON.stringify(plan.summary, null, 2));
+  console.log('Decode table:', JSON.stringify(plan.decodeTable, null, 2));
+  await writeReport('glucose-labs', apply, { runKey, apply, summary: plan.summary, decodeTable: plan.decodeTable, flagged: plan.items.filter(i => i.issues.length).slice(0, 5000).map(i => ({ sourceKey: i.sourceKey, action: i.action, issues: i.issues })) });
+  if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
+  const toCreate = plan.items.filter(i => i.action === 'create' && i.data);
+  for (let i = 0; i < toCreate.length; i += BATCH) {
+    const chunk = toCreate.slice(i, i + BATCH);
+    await prisma.$transaction([
+      prisma.labTest.createMany({ data: chunk.map(c => ({ ...c.data!, result: c.data!.result as any })) }),
+      prisma.legacyEntityMap.createMany({ data: chunk.map(c => ({ sourceTable: 'attendance_vital_signs', sourceKey: c.sourceKey, targetModel: 'LabTest', targetId: c.data!.id, runKey })) }),
+    ]);
+    console.log(`Created ${Math.min(i + BATCH, toCreate.length)} / ${toCreate.length}`);
+  }
+  console.log(`Reconciliation: ${plan.summary.legacyGlucoseReadings} FBS/RBS readings; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_vital_signs', targetModel: 'LabTest' } })} mapped.`);
+}
+
 const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {
   patients: runPatients,
   attendances: runAttendances,
@@ -398,6 +444,7 @@ const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: bool
   admissions: runAdmissions,
   diagnoses: runDiagnoses,
   vitals: runVitals,
+  'glucose-labs': runGlucoseLabs,
 };
 
 async function main() {
