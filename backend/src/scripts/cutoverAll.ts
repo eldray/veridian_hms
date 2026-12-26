@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
+import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
 
 /**
  * One command for the whole HospitalBooks -> Veridian migration.
@@ -20,10 +21,15 @@ import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
  *     npm run legacy:cutover-all -- --rollback --apply --confirm-target=<db>
  *
  * Other options: --only=patients,wards   --from=<phase>   --close-stale-open-days=30   --payment-mode-map=<moduleId>:<mode>,...
- * Each phase is also still runnable on its own with legacy:cutover. Add new phases to PHASES below, in import order.
+ * Each phase is also still runnable on its own with legacy:cutover. The shared phase registry drives this script;
+ * add new phases there and provide matching import and rollback handlers. The one-time prescription repair
+ * runs automatically only for its original archive run key, after the prescriptions phase.
  */
 
-const PHASES = ['patients', 'wards', 'attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes', 'prescriptions'];
+const PHASES = [...CUTOVER_PHASE_ORDER];
+// This repair is specific to the already-imported archive whose prescription state was misclassified.
+// New archive runs use the corrected mapper and must not be subjected to this historical repair.
+const PRESCRIPTION_REPAIR_RUN_KEY = 'hospitalbooks-recopy-2026-12-17';
 // Phases whose dry run does not need earlier phases to have been applied first.
 const INDEPENDENT_PHASES = new Set(['patients', 'wards']);
 
@@ -84,6 +90,7 @@ async function main() {
   }
 
   let phases = PHASES.filter(p => (only ? only.includes(p) : true) && (from ? PHASES.indexOf(p) >= PHASES.indexOf(from) : true));
+  const selectedPhases = [...phases];
 
   if (rollback) {
     console.log(`Rollback of imported phases on database "${target}" (${apply ? 'APPLY' : 'dry run'})`);
@@ -134,6 +141,24 @@ async function main() {
       return;
     }
   }
+  // Repair the known historical prescription import only. The repair script is
+  // dry-run by default and idempotent; --apply is passed only when this whole
+  // cutover was explicitly invoked with --apply and the backup/target guards passed.
+  if (selectedPhases.includes('prescriptions') && runKey === PRESCRIPTION_REPAIR_RUN_KEY) {
+    const repairArgs = apply ? ['--apply', `--confirm-target=${target}`] : [];
+    const repaired = await run(
+      `${apply ? 'apply' : 'preview'} historical prescription dispensing-state repair`,
+      'legacy:prescriptions-repair',
+      repairArgs,
+    );
+    if (!repaired.ok) {
+      printSummary();
+      await writeSummary({ mode: 'migrate', apply, target, runKey });
+      process.exitCode = 1;
+      return;
+    }
+  }
+
   printSummary();
   await writeSummary({ mode: 'migrate', apply, target, runKey });
   console.log(apply ? '\nMigration finished. Check the Reconciliation lines above, then open a few patients in the app.' : '\nPreview finished. Nothing was written to Veridian (the archive copy is the only thing stored).');
