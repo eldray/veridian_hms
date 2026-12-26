@@ -358,10 +358,12 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
   }
   const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, patientId: true, dateTime: true } });
   const systemUserId = await ensureSystemUser(apply);
+  const alreadyMappedRows = await mapRows('attendance_vital_dates');
+  const alreadyMapped = new Map([...alreadyMappedRows].filter((entry): entry is [string, string] => entry[1] !== null));
   const plan = planVitals({
     vitalList, dates, signs, attendanceMap,
     attendancePatient: new Map(attendances.map(a => [a.id, a.patientId])), attendanceDates: new Map(attendances.map(a => [a.id, a.dateTime])),
-    alreadyMapped: await mapRows('attendance_vital_dates'), systemUserId, now: new Date(), newId: () => randomUUID(),
+    alreadyMapped, systemUserId, now: new Date(), newId: () => randomUUID(),
   });
   console.log('Vitals phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
