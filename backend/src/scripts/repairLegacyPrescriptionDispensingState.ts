@@ -13,6 +13,7 @@ const apply = process.argv.includes('--apply');
 type Audit = {
   total: bigint;
   eligible: bigint;
+  repaired: bigint;
   wrongStatus: bigint;
   missingDispenseDate: bigint;
   hasDispensedQuantity: bigint;
@@ -49,6 +50,14 @@ async function audit(db: Prisma.TransactionClient | PrismaClient): Promise<Audit
           AND "dispensedBatchNumber" IS NULL AND "dispensedExpiryDate" IS NULL
           AND "dispensedUnitCost" IS NULL AND "dispensedUnitPrice" IS NULL
       )::bigint AS eligible,
+      COUNT(*) FILTER (
+        WHERE status = 'prescribed' AND "dispensedAt" IS NULL
+          AND "dispensedQuantity" IS NULL AND "dispensedById" IS NULL
+          AND "dispensingStartedAt" IS NULL AND "dispensingStartedById" IS NULL
+          AND "administeredAt" IS NULL AND "administeredById" IS NULL
+          AND "dispensedBatchNumber" IS NULL AND "dispensedExpiryDate" IS NULL
+          AND "dispensedUnitCost" IS NULL AND "dispensedUnitPrice" IS NULL
+      )::bigint AS repaired,
       COUNT(*) FILTER (WHERE status <> 'dispensed')::bigint AS "wrongStatus",
       COUNT(*) FILTER (WHERE "dispensedAt" IS NULL)::bigint AS "missingDispenseDate",
       COUNT(*) FILTER (WHERE "dispensedQuantity" IS NOT NULL)::bigint AS "hasDispensedQuantity",
@@ -69,11 +78,13 @@ function numbers(a: Audit) {
   return Object.fromEntries(Object.entries(a).map(([k, v]) => [k, Number(v)]));
 }
 
-function assertSafe(a: Audit) {
+function assertSafe(a: Audit): 'repair' | 'already_repaired' {
   const x = numbers(a);
   if (x.total !== EXPECTED_TOTAL) throw new Error(`Expected ${EXPECTED_TOTAL} imported rows; found ${x.total}. No changes made.`);
-  if (x.eligible !== EXPECTED_TOTAL) throw new Error(`Only ${x.eligible}/${EXPECTED_TOTAL} rows meet the strict repair criteria. No changes made.`);
   if (x.linkedDoses || x.linkedClaims || x.linkedStockTransactions) throw new Error('Downstream dose, claim, or stock transaction links exist. No changes made.');
+  if (x.eligible === EXPECTED_TOTAL) return 'repair';
+  if (x.repaired === EXPECTED_TOTAL) return 'already_repaired';
+  throw new Error(`Rows are neither all eligible for repair (${x.eligible}/${EXPECTED_TOTAL}) nor all already repaired (${x.repaired}/${EXPECTED_TOTAL}). No changes made.`);
 }
 
 async function main() {
@@ -83,16 +94,20 @@ async function main() {
   const summary = numbers(before);
   console.log('Legacy prescription dispensing-state repair');
   console.log(JSON.stringify({ runKey: RUN_KEY, apply, expectedRows: EXPECTED_TOTAL, audit: summary }, null, 2));
-  assertSafe(before);
+  const beforeState = assertSafe(before);
 
   const outDir = path.resolve(process.cwd(), 'tmp');
   await mkdir(outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const reportPath = path.join(outDir, `legacy-prescriptions-repair-${apply ? 'apply' : 'dryrun'}-${stamp}.json`);
   if (!apply) {
-    await writeFile(reportPath, JSON.stringify({ runKey: RUN_KEY, apply, audit: summary, planned: { status: 'prescribed', dispensedAt: null, rows: EXPECTED_TOTAL }, changed: 0 }, null, 2), 'utf8');
+    await writeFile(reportPath, JSON.stringify({
+      runKey: RUN_KEY, apply, audit: summary,
+      planned: { status: 'prescribed', dispensedAt: null, rows: beforeState === 'repair' ? EXPECTED_TOTAL : 0 },
+      alreadyRepaired: beforeState === 'already_repaired', changed: 0,
+    }, null, 2), 'utf8');
     console.log(`Report: ${path.relative(process.cwd(), reportPath)}`);
-    console.log('Dry run only. Nothing was written.');
+    console.log(beforeState === 'already_repaired' ? 'Already repaired. No changes needed.' : 'Dry run only. Nothing was written.');
     return;
   }
 
@@ -129,11 +144,13 @@ async function main() {
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120000 });
 
   const after = await audit(prisma);
-  const result = { runKey: RUN_KEY, apply, before: summary, changed, after: numbers(after) };
+  const afterState = assertSafe(after);
+  const result = { runKey: RUN_KEY, apply, before: summary, changed, after: numbers(after), alreadyRepairedBeforeApply: beforeState === 'already_repaired' };
   await writeFile(reportPath, JSON.stringify(result, null, 2), 'utf8');
   console.log(`Report: ${path.relative(process.cwd(), reportPath)}`);
   console.log(JSON.stringify(result, null, 2));
-  if (changed !== EXPECTED_TOTAL || Number(after.eligible) !== 0) {
+  const expectedChanged = beforeState === 'repair' ? EXPECTED_TOTAL : 0;
+  if (changed !== expectedChanged || afterState !== 'already_repaired') {
     throw new Error('Post-repair verification did not match the expected outcome. Review the report immediately.');
   }
 }
