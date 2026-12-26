@@ -10,7 +10,7 @@ import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
 import { buildAttendanceLookups, PaymentModeValue } from '../migration/hospitalbooks/attendanceMapper';
 import { planAttendances } from '../migration/hospitalbooks/attendancePlanner';
 import { planWards } from '../migration/hospitalbooks/wardMapper';
-import { planVitals } from '../migration/hospitalbooks/vitalsMapper';
+import { APPROVED_LEGACY_VITAL_IDS, planVitals } from '../migration/hospitalbooks/vitalsMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
 
@@ -351,6 +351,10 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
   const attendanceMap = await mapRows('Attendance');
   if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
   const [vitalList, dates, signs] = await Promise.all([reader.load('Vital_Signs'), reader.load('attendance_vital_dates'), reader.load('attendance_vital_signs')]);
+  const unapprovedLookupIds = vitalList.map(v => String((v as any).Vital_ID ?? '')).filter(id => id && !APPROVED_LEGACY_VITAL_IDS.has(id));
+  if (apply && unapprovedLookupIds.length) {
+    throw new Error(`Vitals apply blocked: unreviewed HospitalBooks Vital_ID(s) ${unapprovedLookupIds.join(', ')}. Run the dry-run phase, inspect the complete decode table, approve/map each ID, then retry.`);
+  }
   const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, patientId: true, dateTime: true } });
   const systemUserId = await ensureSystemUser(apply);
   const plan = planVitals({
