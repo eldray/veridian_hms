@@ -458,7 +458,7 @@ export default function NursingPatientWorkspace() {
             <div className="space-y-4">
 
               {/* Vitals and alerts together: the alerts are derived from the latest vitals */}
-              <VitalsSummaryCard vitals={latestVitals} onRecord={() => setShowVitalsModal(true)} onHistory={() => setActiveTab('vitals')} />
+              <VitalsSummaryCard vitals={latestVitals} />
 
               {/* Medications due | Today's tasks: side by side, each only as tall as its own list */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
