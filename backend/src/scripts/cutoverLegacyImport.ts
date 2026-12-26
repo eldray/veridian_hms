@@ -11,6 +11,7 @@ import { buildAttendanceLookups, PaymentModeValue } from '../migration/hospitalb
 import { planAttendances } from '../migration/hospitalbooks/attendancePlanner';
 import { planWards } from '../migration/hospitalbooks/wardMapper';
 import { APPROVED_LEGACY_VITAL_IDS, planVitals } from '../migration/hospitalbooks/vitalsMapper';
+import { buildMedicationLookups, normalizeName, planMedications } from '../migration/hospitalbooks/medicationMapper';
 import { planNotes } from '../migration/hospitalbooks/notesMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
@@ -508,6 +509,48 @@ async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
   console.log(`Reconciliation: ${plan.summary.nursingNotes} legacy nursing notes, ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_nurse_notes' } })} mapped; ${plan.summary.visitsUpdated} visits received symptom, diagnosis or medical notes; ${plan.summary.nursingSkipped + plan.summary.visitNotesSkipped} notes skipped for review.`);
 }
 
+/**
+ * Prescriptions become historical Medication records (shown on the visit, never in the pharmacy queue):
+ * not stopped -> dispensed, stopped -> cancelled. Linked to a stock item only when the name matches exactly one.
+ */
+async function runPrescriptions(reader: ArchiveReader, runKey: string, apply: boolean) {
+  const attendanceMap = await mapRows('Attendance');
+  if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
+  const requests = await reader.load('attendance_product_requests');
+  const lookupTables: Record<string, any[]> = {};
+  for (const name of ['Products', 'Product_Types', 'Product_Packages', 'Packages', 'DosageTable', 'FrequencyTable', 'ROATable', 'ProductFormTable']) lookupTables[name] = await reader.load(name, { optional: true });
+  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, dateTime: true } });
+  const stockByName = new Map<string, string | null>();
+  for (const item of await prisma.stockItem.findMany({ select: { id: true, name: true } })) {
+    const key = normalizeName(item.name);
+    if (!key) continue;
+    stockByName.set(key, stockByName.has(key) ? null : item.id);
+  }
+  const systemUserId = await ensureSystemUser(apply);
+  const plan = planMedications({
+    requests, lookups: buildMedicationLookups(lookupTables), attendanceMap, attendanceDates: new Map(attendances.map(a => [a.id, a.dateTime])),
+    stockByName, alreadyMapped: await mapRows('attendance_product_requests'), systemUserId, now: new Date(), newId: () => randomUUID(),
+  });
+  console.log('Prescriptions phase plan');
+  console.log(JSON.stringify(plan.summary, null, 2));
+  for (const [line, n] of Object.entries(plan.decodeTable).sort()) console.log(`  ${String(n).padStart(7)}  ${line}`);
+  await writeReport('prescriptions', apply, { runKey, apply, summary: plan.summary, decodeTable: plan.decodeTable, flagged: plan.items.filter(i => i.issues.some(x => x !== 'stock_item_not_matched')).slice(0, 5000).map(i => ({ legacyRequestId: i.sourceKey, action: i.action, issues: i.issues })) });
+  if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
+
+  const toCreate = plan.items.filter(i => i.action === 'create' && i.data);
+  let created = 0;
+  for (let i = 0; i < toCreate.length; i += BATCH) {
+    const chunk = toCreate.slice(i, i + BATCH);
+    await prisma.$transaction([
+      prisma.medication.createMany({ data: chunk.map(c => c.data!) }),
+      prisma.legacyEntityMap.createMany({ data: chunk.map(c => ({ sourceTable: 'attendance_product_requests', sourceKey: c.sourceKey, targetModel: 'Medication', targetId: c.data!.id, runKey })) }),
+    ]);
+    created += chunk.length;
+    if (created % 10000 < BATCH || created === toCreate.length) console.log(`Created ${created} / ${toCreate.length}`);
+  }
+  console.log(`Reconciliation: ${plan.summary.legacyRequests} legacy prescriptions; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_product_requests' } })} mapped; ${plan.summary.skipped} skipped for review.`);
+}
+
 const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {
   patients: runPatients,
   attendances: runAttendances,
@@ -516,6 +559,7 @@ const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: bool
   diagnoses: runDiagnoses,
   vitals: runVitals,
   notes: runNotes,
+  prescriptions: runPrescriptions,
   'glucose-labs': runGlucoseLabs,
 };
 
