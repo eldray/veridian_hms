@@ -26,7 +26,7 @@ import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
  * runs automatically only for its original archive run key, after the prescriptions phase.
  */
 
-const PHASES = [...CUTOVER_PHASE_ORDER];
+const PHASES: string[] = [...CUTOVER_PHASE_ORDER];
 // This repair is specific to the already-imported archive whose prescription state was misclassified.
 // New archive runs use the corrected mapper and must not be subjected to this historical repair.
 const PRESCRIPTION_REPAIR_RUN_KEY = 'hospitalbooks-recopy-2026-12-17';
