@@ -26,11 +26,11 @@ const base = {
 };
 
 describe('legacy prescriptions', () => {
-  it('builds a historical dispensed medication with readable dosage, route, duration and stock link', () => {
+  it('builds a historical prescription without claiming it was dispensed', () => {
     const plan = planMedications(base);
     const m = plan.items.find(i => i.sourceKey === '1')!.data!;
-    expect(m).toMatchObject({ attendanceId: 'att-100', stockItemId: 'stock-1', name: 'Tab. Paracetamol 500mg Tablet', dosage: '1 three times daily', route: 'Oral', duration: '5 days', quantity: 20, status: 'dispensed', prescribedById: 'sys' });
-    expect(m.dispensedAt).toEqual(new Date('2025-02-01T09:00:00Z'));
+    expect(m).toMatchObject({ attendanceId: 'att-100', stockItemId: 'stock-1', name: 'Tab. Paracetamol 500mg Tablet', dosage: '1 three times daily', route: 'Oral', duration: '5 days', quantity: 20, status: 'prescribed', prescribedById: 'sys' });
+    expect(m.dispensedAt).toBeNull();
     expect(m.notes).toContain('legacy physician id: 7');
   });
   it('cancels stopped prescriptions, defaults quantity, repairs dates and never links ambiguous stock names', () => {

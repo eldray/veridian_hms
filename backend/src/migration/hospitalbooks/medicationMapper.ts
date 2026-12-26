@@ -38,7 +38,7 @@ export function buildMedicationLookups(t: Record<string, LegacyRow[]>): Medicati
 
 export type MappedMedication = {
   id: string; attendanceId: string; stockItemId: string | null; name: string; dosage: string | null; frequency: string | null; duration: string | null;
-  quantity: number; route: string | null; instructions: string | null; status: 'dispensed' | 'cancelled'; prescribedAt: Date; dispensedAt: Date | null;
+  quantity: number; route: string | null; instructions: string | null; status: 'prescribed' | 'cancelled'; prescribedAt: Date; dispensedAt: Date | null;
   prescribedById: string; notes: string; createdAt: Date;
 };
 export type PlannedMedication = { sourceKey: string; action: 'create' | 'already_imported' | 'skipped'; data: MappedMedication | null; issues: string[] };
@@ -98,7 +98,7 @@ export function planMedications(input: {
     if (!prescribedAt || isImplausibleDate(prescribedAt, input.now, LEGACY_SYSTEM_START)) { if (prescribedAt) { issues.push('implausible_request_date'); count('implausible_request_date'); } prescribedAt = visitDate; }
     const isStopped = truthy(field(r, 'Stopped'));
     if (isStopped) stopped++;
-    const status = isStopped ? 'cancelled' : 'dispensed';
+    const status = isStopped ? 'cancelled' : 'prescribed';
     decodeTable[`Stopped=${isStopped ? 'yes' : 'no'} -> ${status}`] = (decodeTable[`Stopped=${isStopped ? 'yes' : 'no'} -> ${status}`] || 0) + 1;
 
     const created = dateOf(field(r, 'created_on'));
@@ -106,7 +106,7 @@ export function planMedications(input: {
       sourceKey: key, action: 'create', issues,
       data: {
         id: input.newId(), attendanceId, stockItemId, name, dosage, frequency, duration, quantity, route,
-        instructions: instructions ?? (form ? `Form: ${form}` : null), status, prescribedAt, dispensedAt: isStopped ? null : prescribedAt,
+        instructions: instructions ?? (form ? `Form: ${form}` : null), status, prescribedAt, dispensedAt: null,
         prescribedById: input.systemUserId,
         notes: `Historical HospitalBooks prescription ${key}${form ? `; form: ${form}` : ''}; legacy physician id: ${text(field(r, 'physician_id')) ?? 'n/a'}; legacy product package: ${pkgId ?? 'n/a'}; original quantity: ${text(field(r, 'qty')) ?? 'n/a'}`,
         createdAt: created && !isImplausibleDate(created, input.now, LEGACY_SYSTEM_START) ? created : prescribedAt,
