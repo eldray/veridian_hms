@@ -13,7 +13,7 @@ import { planWards } from '../migration/hospitalbooks/wardMapper';
 import { APPROVED_LEGACY_VITAL_IDS, planVitals } from '../migration/hospitalbooks/vitalsMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
-import { planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
+import { chunkValues, planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
 
 /**
  * Cutover import from the HospitalBooks archive into Veridian, one phase at a time.
@@ -411,10 +411,16 @@ async function runGlucoseLabs(reader: ArchiveReader, runKey: string, apply: bool
   }
   const attendanceDates = new Map<string, Date>(attendances.filter(a => a.dateTime !== null).map(a => [a.id, a.dateTime as Date] as const));
   const mapped = new Map([...await mapRows('attendance_vital_signs')].filter((entry): entry is [string, string] => entry[1] !== null));
-  const existing = templates.length ? await prisma.labTest.findMany({
-    where: { attendanceId: { in: [...attendanceMap.values()] }, templateId: { in: templates.map(t => t.id) } },
-    select: { attendanceId: true, templateId: true, completedAt: true, result: true },
-  }) : [];
+  // Keep each IN clause comfortably below PostgreSQL's 32,767 bind-parameter limit.
+  const existing: Array<{ attendanceId: string; templateId: string; completedAt: Date | null; result: unknown }> = [];
+  const attendanceIds = [...new Set(attendanceMap.values())];
+  for (const batch of chunkValues(attendanceIds, BATCH)) {
+    if (!templates.length) break;
+    existing.push(...await prisma.labTest.findMany({
+      where: { attendanceId: { in: batch }, templateId: { in: templates.map(t => t.id) } },
+      select: { attendanceId: true, templateId: true, completedAt: true, result: true },
+    }));
+  }
   const systemUserId = await ensureSystemUser(apply);
   const plan = planGlucoseLabs({
     signs, dates, attendanceMap, attendanceDates, templates: templateMap, services,
