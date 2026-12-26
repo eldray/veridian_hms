@@ -20,7 +20,9 @@ Archives the old system (read-only on the old server) and previews the patients 
 npm run legacy:cutover-all -- --apply --confirm-target=<database name> --backed-up
 ```
 Optional: `--close-stale-open-days=30` imports visits left open for more than 30 days as closed (flagged).
-It archives the old system, then applies every phase in order: patients, wards, attendances, admissions, diagnoses, vitals, glucose labs, notes, prescriptions. It stops at the first problem and prints the exact command to resume.
+It archives the old system, then applies every registered phase in order: patients, wards, attendances, admissions, diagnoses, vitals, glucose labs, notes, prescriptions. It stops at the first problem and prints the exact command to resume.
+
+For the historical archive key `hospitalbooks-recopy-2026-12-17` only, the command also runs the guarded prescription dispensing-state repair immediately after the prescriptions phase. The repair is idempotent: it corrects the original 140,452 misclassified records once, and reports a no-op if they have already been corrected. New archive runs do not run this historical repair because the prescription mapper now imports requests as `prescribed` unless dispensing evidence exists.
 4. Read the SUMMARY at the end: every phase prints a `Reconciliation:` line (legacy count versus imported count).
 5. Open a few patients (cash, NHIS, inpatient) and check their visits and diagnoses.
 
@@ -29,6 +31,17 @@ It archives the old system, then applies every phase in order: patients, wards, 
 npm run legacy:cutover-all -- --apply --confirm-target=<db> --backed-up --run-key=<key> --skip-archive --from=<phase>
 ```
 
+## One-time prescription repair (standalone)
+The `legacy:cutover-all` command runs this automatically after the prescriptions phase only when using the original `hospitalbooks-recopy-2026-12-17` run key. If the repair must be reviewed separately, run the dry-run first:
+```
+npm run legacy:prescriptions-repair
+```
+After reviewing the report and confirming a database backup, the guarded apply is:
+```
+npm run legacy:prescriptions-repair -- --apply --confirm-target=veridian_hms
+```
+It refuses to change data unless the exact expected archive set and lack of downstream dispensing, claim, and stock-transaction links are confirmed.
+
 ## Undo
 ```
 npm run legacy:cutover-all -- --rollback --apply --confirm-target=<db>
@@ -36,4 +49,9 @@ npm run legacy:cutover-all -- --rollback --apply --confirm-target=<db>
 Removes only what the migration imported, in the safe order. Records staff created in Veridian by hand are never touched.
 
 ## Adding a phase
-Add it to `PHASES` in `src/scripts/cutoverAll.ts` (import order), to `PHASES` in `cutoverLegacyImport.ts`, and to the rollback script.
+1. Add the phase once to `src/migration/hospitalbooks/cutoverPhases.ts` in dependency/import order.
+2. Add its import handler to `src/scripts/cutoverLegacyImport.ts` and its rollback handler/dependencies to `src/scripts/rollbackLegacyImport.ts`.
+3. Add or update the phase's tests and reconciliation output.
+4. Update this runbook if the operator sequence, prerequisites, resume behavior, or rollback behavior changes.
+
+Both scripts validate their handler keys against the shared registry, and `legacy-cutover-phase-registry.test.ts` checks that import and rollback stay in sync. For a new post-phase repair or reconciliation step, wire it into `cutoverAll.ts` with explicit run-key/eligibility guards and document it here; do not silently add a one-off correction to every future archive run.
