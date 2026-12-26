@@ -18,7 +18,8 @@ export type MappedWard = {
   dailyCashRate: number; description: string | null; createdAt: Date;
 };
 export type WardPlanItem = {
-  sourceKey: string; action: 'create' | 'matched_existing' | 'already_imported' | 'error';
+  sourceKey: string; action: 'create' | 'matched_existing' | 'already_imported' | 'skipped_placeholder' | 'error';
+  legacyName: string | null;
   targetId: string | null; data: MappedWard | null; issues: string[];
   /** Legacy-only settings with no Veridian column; listed in the report so staff can re-enter them. */
   legacy: Record<string, unknown>;
@@ -29,7 +30,7 @@ export type BedPlanItem = {
 };
 export type WardPlan = {
   wards: WardPlanItem[]; beds: BedPlanItem[];
-  summary: { legacyWards: number; legacyBeds: number; createWards: number; matchedWards: number; createBeds: number; matchedBeds: number; alreadyImported: number; errors: number; issueCounts: Record<string, number> };
+  summary: { legacyWards: number; legacyBeds: number; createWards: number; matchedWards: number; skippedPlaceholders: number; createBeds: number; matchedBeds: number; alreadyImported: number; errors: number; issueCounts: Record<string, number> };
 };
 
 export function planWards(input: {
@@ -51,11 +52,13 @@ export function planWards(input: {
     const key = text(field(row, 'ward_id'));
     const name = text(field(row, 'name'));
     const legacy = { gender: text(field(row, 'GenderID')), minAge: num(field(row, 'MinAge')), maxAge: num(field(row, 'MaxAge')), autoCharge: truthy(field(row, 'AutoCharge')), rateServiceId: text(field(row, 'RateServiceID')), capacity: num(field(row, 'BedCapacity')) };
-    if (!key || !name) { wards.push({ sourceKey: key ?? '(missing)', action: 'error', targetId: null, data: null, issues: ['ward_missing_id_or_name'], legacy }); count('ward_missing_id_or_name'); continue; }
+    if (!key || !name) { wards.push({ sourceKey: key ?? '(missing)', action: 'error', legacyName: name, targetId: null, data: null, issues: ['ward_missing_id_or_name'], legacy }); count('ward_missing_id_or_name'); continue; }
+    // Ward 0 "NONE" is the legacy "no ward" placeholder, not a place patients stay.
+    if (key === '0' || /^none$/i.test(name.trim())) { wards.push({ sourceKey: key, action: 'skipped_placeholder', legacyName: name, targetId: null, data: null, issues: [], legacy }); continue; }
     const mapped = input.alreadyMappedWards.get(key);
-    if (mapped) { wards.push({ sourceKey: key, action: 'already_imported', targetId: mapped, data: null, issues: [], legacy }); continue; }
+    if (mapped) { wards.push({ sourceKey: key, action: 'already_imported', legacyName: name, targetId: mapped, data: null, issues: [], legacy }); continue; }
     const existing = byName.get(name.trim().toLowerCase());
-    if (existing) { wardTarget.set(key, existing); wards.push({ sourceKey: key, action: 'matched_existing', targetId: existing, data: null, issues: ['ward_matched_existing_by_name'], legacy }); count('ward_matched_existing_by_name'); continue; }
+    if (existing) { wardTarget.set(key, existing); wards.push({ sourceKey: key, action: 'matched_existing', legacyName: name, targetId: existing, data: null, issues: ['ward_matched_existing_by_name'], legacy }); count('ward_matched_existing_by_name'); continue; }
     const issues: string[] = [];
     const bedCount = bedsPerWard.get(key) ?? 0;
     const capacity = num(field(row, 'BedCapacity')) ?? 0;
@@ -63,7 +66,7 @@ export function planWards(input: {
     const id = input.newId();
     wardTarget.set(key, id);
     wards.push({
-      sourceKey: key, action: 'create', targetId: id, issues, legacy,
+      sourceKey: key, action: 'create', legacyName: name, targetId: id, issues, legacy,
       data: {
         wardName: name.trim(), wardType: classifyWardType(name), totalBeds: Math.max(capacity, bedCount), occupiedBeds: 0,
         isActive: field(row, 'Active') === undefined || field(row, 'Active') === null ? true : truthy(field(row, 'Active')),
@@ -100,7 +103,7 @@ export function planWards(input: {
     wards, beds,
     summary: {
       legacyWards: input.wards.length, legacyBeds: input.beds.length,
-      createWards: t(wards, 'create'), matchedWards: t(wards, 'matched_existing'), createBeds: t(beds, 'create'), matchedBeds: t(beds, 'matched_existing'),
+      createWards: t(wards, 'create'), matchedWards: t(wards, 'matched_existing'), skippedPlaceholders: t(wards, 'skipped_placeholder'), createBeds: t(beds, 'create'), matchedBeds: t(beds, 'matched_existing'),
       alreadyImported: t(wards, 'already_imported') + t(beds, 'already_imported'), errors: t(wards, 'error') + t(beds, 'error'), issueCounts,
     },
   };

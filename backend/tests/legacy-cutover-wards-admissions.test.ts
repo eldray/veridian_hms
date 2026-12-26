@@ -9,6 +9,7 @@ const newId = () => `id-${++n}`;
 const wards = [
   { ward_id: 1, name: 'Male Ward', BedRate: '40.00', BedCapacity: 4, Active: true, remarks: 'ground floor', GenderID: 'M', AutoCharge: true },
   { ward_id: 2, name: 'Maternity Ward', BedRate: '50.00', BedCapacity: 2, Active: false },
+  { ward_id: 0, name: 'NONE', BedRate: '0', BedCapacity: 0, Active: true },
   { ward_id: 3, name: 'Existing Ward', BedRate: '10', BedCapacity: 1, Active: true },
 ];
 const beds = [
@@ -29,12 +30,14 @@ describe('legacy ward and bed planning', () => {
   });
   it('creates wards and beds, reuses an existing ward by name, renames duplicate beds and flags orphans', () => {
     const plan = planWards(base);
-    expect(plan.summary).toMatchObject({ createWards: 2, matchedWards: 1, createBeds: 3, matchedBeds: 1, errors: 1 });
+    expect(plan.summary).toMatchObject({ createWards: 2, matchedWards: 1, skippedPlaceholders: 1, createBeds: 3, matchedBeds: 1, errors: 1 });
     const male = plan.wards.find(w => w.sourceKey === '1')!;
     expect(male.data).toMatchObject({ wardName: 'Male Ward', totalBeds: 4, dailyCashRate: 40, isActive: true, description: 'ground floor' });
     expect(male.issues).toContain('capacity_differs_from_bed_list');
     expect(plan.wards.find(w => w.sourceKey === '2')!.data!.isActive).toBe(false);
     expect(plan.wards.find(w => w.sourceKey === '3')).toMatchObject({ action: 'matched_existing', targetId: 'w-existing', data: null });
+    expect(plan.wards.find(w => w.sourceKey === '0')).toMatchObject({ action: 'skipped_placeholder', data: null });
+    expect(plan.wards.find(w => w.sourceKey === '3')!.legacyName).toBe('Existing Ward');
     expect(plan.beds.find(b => b.sourceKey === '11')!.bedNumber).toBe('B1-11');
     expect(plan.beds.find(b => b.sourceKey === '13')!.issues).toContain('bed_ward_not_found');
   });
