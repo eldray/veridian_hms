@@ -409,7 +409,7 @@ async function runGlucoseLabs(reader: ArchiveReader, runKey: string, apply: bool
     const service = serviceRows.find(row => row.labTestTemplateId === template.id);
     if (service) services.set(template.investigationCode, service.id);
   }
-  const attendanceDates = new Map(attendances.filter(a => a.dateTime).map(a => [a.id, a.dateTime!]));
+  const attendanceDates = new Map<string, Date>(attendances.filter(a => a.dateTime !== null).map(a => [a.id, a.dateTime as Date] as const));
   const mapped = new Map([...await mapRows('attendance_vital_signs')].filter((entry): entry is [string, string] => entry[1] !== null));
   const existing = templates.length ? await prisma.labTest.findMany({
     where: { attendanceId: { in: [...attendanceMap.values()] }, templateId: { in: templates.map(t => t.id) } },
@@ -423,7 +423,7 @@ async function runGlucoseLabs(reader: ArchiveReader, runKey: string, apply: bool
   console.log('Glucose laboratory phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
   console.log('Decode table:', JSON.stringify(plan.decodeTable, null, 2));
-  await writeReport('glucose-labs', apply, { runKey, apply, summary: plan.summary, decodeTable: plan.decodeTable, skipped: plan.items.filter(i => i.action === 'skipped').slice(0, 5000).map(i => ({ sourceKey: i.sourceKey, issues: i.issues })) });
+  await writeReport('glucose-labs', apply, { runKey, apply, summary: plan.summary, decodeTable: plan.decodeTable, flagged: plan.items.filter(i => i.issues.length).slice(0, 5000).map(i => ({ sourceKey: i.sourceKey, action: i.action, issues: i.issues })) });
   if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
   const toCreate = plan.items.filter(i => i.action === 'create' && i.data);
   for (let i = 0; i < toCreate.length; i += BATCH) {
