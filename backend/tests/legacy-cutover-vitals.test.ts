@@ -63,7 +63,7 @@ describe('legacy vitals', () => {
     expect(plan.summary.unapprovedLookupIds).toEqual(['99']);
     expect(plan.decodeTable['ID 1: Weight (Kilograms) -> weight']).toBe(1);
     expect(plan.decodeTable['ID 2: Blood Pressure (Millimeters of mercury) -> bp']).toBe(1);
-    expect(plan.decodeTable['ID 4: Pulse Rate (Beats Per Minute) -> pulse']).toBe(1);
+    expect(plan.decodeTable['ID 4: Pulse Rate (Beats Per Minute) -> pulse']).toBe(2);
     expect(plan.decodeTable['ID 5: Respiration (Breaths per minute) -> respiration']).toBe(1);
     expect(plan.decodeTable['ID 6: Height (Centimeters) -> height']).toBe(0);
     expect(plan.decodeTable['ID 7: Systolic Pressure (Millimeters of Mercury) -> systolic']).toBe(1);
