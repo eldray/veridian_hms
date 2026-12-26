@@ -4,6 +4,23 @@ const LEGACY_SYSTEM_START = new Date('2020-09-01T00:00:00Z');
 
 export type VitalField = 'systolic' | 'diastolic' | 'bp' | 'temperature' | 'pulse' | 'respiration' | 'spo2' | 'weight' | 'height' | 'bmi' | 'muac' | 'other';
 
+/** Stable HospitalBooks Vital_ID mappings from the archived Vital_Signs lookup.
+ * Names remain as a fallback for future/unknown IDs; known IDs never depend on labels.
+ */
+const LEGACY_VITAL_FIELDS: Record<string, VitalField> = {
+  '1': 'weight',
+  '2': 'bp',
+  '3': 'temperature',
+  '4': 'pulse',
+  '5': 'respiration',
+  '6': 'height',
+  '7': 'systolic',
+  '8': 'diastolic',
+  '9': 'spo2',
+  // RBS is not a field in Veridian's current Vitals model; retain it in notes.
+  '10': 'other',
+};
+
 export function classifyVital(name: string | null): VitalField {
   const n = name ?? '';
   if (/systolic/i.test(n)) return 'systolic';
@@ -56,7 +73,7 @@ export function planVitals(input: {
   for (const v of input.vitalList) {
     const id = text(field(v, 'Vital_ID')); if (!id) continue;
     const name = text(field(v, 'Name')) ?? `vital ${id}`;
-    vitalInfo.set(id, { name, unit: text(field(v, 'Unit')), field: classifyVital(name) });
+    vitalInfo.set(id, { name, unit: text(field(v, 'Unit')), field: LEGACY_VITAL_FIELDS[id] ?? classifyVital(name) });
   }
   const signsByDate = new Map<string, LegacyRow[]>();
   for (const s of input.signs) { const d = text(field(s, 'date_id')); if (d) { const list = signsByDate.get(d) ?? []; list.push(s); signsByDate.set(d, list); } }
@@ -79,7 +96,8 @@ export function planVitals(input: {
       const info = vitalInfo.get(text(field(s, 'vital_id')) ?? '');
       const raw = text(field(s, 'value'));
       if (!info) { issues.push('unknown_vital'); count('unknown_vital'); if (raw) notes.push(`Vital ${text(field(s, 'vital_id'))}: ${raw}`); continue; }
-      decodeTable[`${info.name}${info.unit ? ` (${info.unit})` : ''} -> ${info.field}`] = (decodeTable[`${info.name}${info.unit ? ` (${info.unit})` : ''} -> ${info.field}`] || 0) + 1;
+      const decodeKey = `ID ${text(field(s, 'vital_id'))}: ${info.name}${info.unit ? ` (${info.unit})` : ''} -> ${info.field}`;
+      decodeTable[decodeKey] = (decodeTable[decodeKey] || 0) + 1;
       if (raw === null || raw === '') continue;
       if (info.field === 'bp' && /^\d{2,3}\s*\/\s*\d{2,3}$/.test(raw)) { bp = raw.replace(/\s+/g, ''); continue; }
       const parsed = num(raw);
