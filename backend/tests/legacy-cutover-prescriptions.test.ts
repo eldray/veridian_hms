@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { buildMedicationLookups, normalizeName, planMedications } from '../src/migration/hospitalbooks/medicationMapper';
+
+// Invented data only.
+const NOW = new Date('2026-12-25T12:00:00Z');
+let n = 0;
+const newId = () => `id-${++n}`;
+const lookups = buildMedicationLookups({
+  Products: [{ Product_ID: 1, Name: 'Paracetamol' }],
+  Product_Types: [{ Product_Type_ID: 10, Product_ID: 1, Name: 'Paracetamol 500mg Tablet' }, { Product_Type_ID: 11, Product_ID: 1, Name: 'Ibuprofen 400mg' }],
+  Product_Packages: [{ Product_Package_ID: 100, Product_Type_ID: 10, Package_ID: 1 }, { Product_Package_ID: 101, Product_Type_ID: 11, Package_ID: 1 }],
+  Packages: [{ Package_ID: 1, Description: 'Strip', Qty: 10 }],
+  DosageTable: [{ DosageID: 1, Code: 'TDS', Description: 'three times daily' }], FrequencyTable: [{ FrequencyID: 2, Name: 'Daily' }],
+  ROATable: [{ ROAID: 1, Description: 'Oral' }], ProductFormTable: [{ FormID: 1, Description: 'Tablet' }],
+});
+const requests = [
+  { request_id: 1, attendance_id: 100, request_date: '2025-02-01T09:00:00Z', product_package_id: 100, qty: 20, DosageID: 1, Dose: '1', ROAID: 1, FormID: 1, Days: 5, Stopped: false, Prefix: 'Tab.', physician_id: 7 },
+  { request_id: 2, attendance_id: 100, request_date: '2012-02-01T09:00:00Z', product_package_id: 101, qty: 0, Stopped: true },
+  { request_id: 3, attendance_id: 999, request_date: '2025-02-01T09:00:00Z', product_package_id: 100, qty: 1 },
+  { request_id: 4, attendance_id: 100, request_date: '2025-02-01T09:00:00Z', product_package_id: 555, qty: 2 },
+];
+const base = {
+  requests, lookups, attendanceMap: new Map([['100', 'att-100']]), attendanceDates: new Map([['att-100', new Date('2025-02-01T08:00:00Z')]]),
+  stockByName: new Map<string, string | null>([[normalizeName('Paracetamol 500mg Tablet'), 'stock-1'], [normalizeName('Ibuprofen 400mg'), null]]),
+  alreadyMapped: new Map<string, string>(), systemUserId: 'sys', now: NOW, newId,
+};
+
+describe('legacy prescriptions', () => {
+  it('builds a historical dispensed medication with readable dosage, route, duration and stock link', () => {
+    const plan = planMedications(base);
+    const m = plan.items.find(i => i.sourceKey === '1')!.data!;
+    expect(m).toMatchObject({ attendanceId: 'att-100', stockItemId: 'stock-1', name: 'Tab. Paracetamol 500mg Tablet', dosage: '1 three times daily', route: 'Oral', duration: '5 days', quantity: 20, status: 'dispensed', prescribedById: 'sys' });
+    expect(m.dispensedAt).toEqual(new Date('2025-02-01T09:00:00Z'));
+    expect(m.notes).toContain('legacy physician id: 7');
+  });
+  it('cancels stopped prescriptions, defaults quantity, repairs dates and never links ambiguous stock names', () => {
+    const plan = planMedications(base);
+    const stopped = plan.items.find(i => i.sourceKey === '2')!;
+    expect(stopped.data).toMatchObject({ status: 'cancelled', dispensedAt: null, quantity: 1, stockItemId: null });
+    expect(stopped.issues).toEqual(expect.arrayContaining(['quantity_defaulted', 'implausible_request_date', 'stock_item_not_matched']));
+    expect(stopped.data!.prescribedAt).toEqual(new Date('2025-02-01T08:00:00Z'));
+  });
+  it('skips unknown visits, keeps unknown products under a placeholder name, and is idempotent', () => {
+    const plan = planMedications(base);
+    expect(plan.items.find(i => i.sourceKey === '3')).toMatchObject({ action: 'skipped', issues: ['attendance_not_imported'] });
+    expect(plan.items.find(i => i.sourceKey === '4')!.data!.name).toBe('Legacy product package 555');
+    expect(planMedications({ ...base, alreadyMapped: new Map(requests.map(r => [String(r.request_id), 'x'])) }).summary.create).toBe(0);
+  });
+});

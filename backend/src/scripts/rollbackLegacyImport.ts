@@ -20,10 +20,11 @@ const BATCH = 500;
 
 // Phases and what must already be rolled back before each one can be.
 const PHASES: Record<string, { sourceTables: string[]; blockedBy: string[] }> = {
-  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes'] },
+  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes', 'prescriptions'] },
   wards: { sourceTables: ['wards', 'WardBedsTable'], blockedBy: ['admissions'] },
-  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes'] },
+  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes', 'prescriptions'] },
   notes: { sourceTables: ['attendance_nurse_notes', 'attendance_symptoms_notes', 'attendance_diagnosis_notes', 'MedicalNotesTable'], blockedBy: [] },
+  prescriptions: { sourceTables: ['attendance_product_requests'], blockedBy: [] },
   vitals: { sourceTables: ['attendance_vital_dates'], blockedBy: [] },
   'glucose-labs': { sourceTables: ['attendance_vital_signs'], blockedBy: [] },
   diagnoses: { sourceTables: ['Attendance_Diagnosis', 'Diagnosis_List'], blockedBy: [] },
@@ -85,6 +86,22 @@ async function rollbackVitals(apply: boolean) {
     if (removed % 10000 < BATCH || removed === maps.length) console.log(`Removed ${removed} / ${maps.length}`);
   }
   console.log(`Rolled back ${removed} vital readings.`);
+}
+
+async function rollbackPrescriptions(apply: boolean) {
+  const maps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_product_requests' }, select: { id: true, targetId: true } });
+  console.log(`${maps.length} imported prescriptions found.`);
+  if (!apply) { console.log('Dry run: nothing removed.'); return; }
+  let removed = 0;
+  for (const chunk of chunks(maps)) {
+    await prisma.$transaction([
+      prisma.medication.deleteMany({ where: { id: { in: chunk.map(m => m.targetId) } } }),
+      prisma.legacyEntityMap.deleteMany({ where: { id: { in: chunk.map(m => m.id) } } }),
+    ]);
+    removed += chunk.length;
+    if (removed % 10000 < BATCH || removed === maps.length) console.log(`Removed ${removed} / ${maps.length}`);
+  }
+  console.log(`Rolled back ${removed} prescriptions.`);
 }
 
 async function rollbackNotes(apply: boolean) {
@@ -201,6 +218,7 @@ async function main() {
   if (phase === 'diagnoses') return rollbackDiagnoses(apply);
   if (phase === 'vitals') return rollbackVitals(apply);
   if (phase === 'notes') return rollbackNotes(apply);
+  if (phase === 'prescriptions') return rollbackPrescriptions(apply);
   if (phase === 'glucose-labs') return rollbackGlucoseLabs(apply);
   return rollbackPatientsOrAttendances(phase as 'patients' | 'attendances', PHASES[phase].sourceTables[0], apply);
 }
