@@ -16,6 +16,7 @@ const vitalList = [
   { Vital_ID: 1, Name: 'Weight', Unit: 'Kilograms' },
   { Vital_ID: 9, Name: 'SPO2', Unit: 'Percentage' },
   { Vital_ID: 10, Name: 'RBS', Unit: 'mmol/L' },
+  { Vital_ID: 11, Name: 'FBS', Unit: 'mmol/L' },
   { Vital_ID: 99, Name: 'Unreviewed source label', Unit: 'cm' },
 ];
 const dates = [
@@ -56,6 +57,7 @@ describe('legacy vitals', () => {
     expect(first.notes).toContain('Vital 100: 29');
     expect(plan.decodeTable['ID 3: Temperature (Degree Celcius) -> temperature']).toBe(3);
     expect(plan.decodeTable['ID 10: RBS (mmol/L) -> other']).toBe(1);
+    expect(plan.decodeTable['ID 11: FBS (mmol/L) -> other']).toBe(0);
     expect(plan.summary.issueCounts.unknown_vital).toBe(1);
     expect(plan.summary.lookupRows).toBe(11);
     expect(plan.decodeTable['ID 99: Unreviewed source label (cm) -> other']).toBe(1);
@@ -69,7 +71,8 @@ describe('legacy vitals', () => {
     expect(plan.decodeTable['ID 7: Systolic Pressure (Millimeters of Mercury) -> systolic']).toBe(1);
     expect(plan.decodeTable['ID 8: Diastolic Pressure (Millimeters of Mercury) -> diastolic']).toBe(1);
     expect(plan.decodeTable['ID 9: SPO2 (Percentage) -> spo2']).toBe(0);
-    expect(plan.items.find(i => i.sourceKey === '4')!.data!.notes).toContain('RBS: 5.8 mmol/L');
+    expect(plan.items.find(i => i.sourceKey === '4')!.data!.notes).not.toContain('RBS');
+    expect(plan.items.find(i => i.sourceKey === '4')!.data!.notes).not.toContain('FBS');
     expect(plan.items.find(i => i.sourceKey === '2')!.data).toMatchObject({ bloodPressure: '110/70', weight: 65.5 });
   });
   it('repairs bad dates, skips unknown visits and empty readings, keeps odd values and flags them', () => {
