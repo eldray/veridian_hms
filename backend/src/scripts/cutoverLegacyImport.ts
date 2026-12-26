@@ -10,7 +10,7 @@ import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
 import { buildAttendanceLookups, PaymentModeValue } from '../migration/hospitalbooks/attendanceMapper';
 import { planAttendances } from '../migration/hospitalbooks/attendancePlanner';
 import { planWards } from '../migration/hospitalbooks/wardMapper';
-import { APPROVED_LEGACY_VITAL_IDS, planVitals } from '../migration/hospitalbooks/vitalsMapper';
+import { APPROVED_LEGACY_VITAL_IDS, classifyVital, planVitals } from '../migration/hospitalbooks/vitalsMapper';
 import { planNotes } from '../migration/hospitalbooks/notesMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
@@ -413,15 +413,16 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
     const targetAttendanceId = legacyAttendanceId ? attendanceMap.get(legacyAttendanceId) ?? null : null;
     const attendance = targetAttendanceId ? attendanceById.get(targetAttendanceId) : undefined;
     const originalDate = legacyDate ? dateOf(field(legacyDate, 'value_date')) : null;
+    const effectiveDate = item.data?.recordedAt ?? attendance?.dateTime ?? null;
+    const usedAttendanceDateFallback = !originalDate || (!!effectiveDate && originalDate.getTime() !== effectiveDate.getTime());
     const createdOn = legacyDate ? dateOf(field(legacyDate, 'created_on')) : null;
     const sourceValues = (signsByDate.get(item.sourceKey) ?? []).map(sign => {
       const vitalId = text(field(sign, 'vital_id')) ?? '';
       const lookup = vitalLookup.get(vitalId);
       const value = text(field(sign, 'value'));
       const mappedField = vitalId === '10' || vitalId === '11' ? 'glucose lab phase (not a Vitals field)' :
-        vitalId === '1' ? 'weight' : vitalId === '2' ? 'bp' : vitalId === '3' ? 'temperature' :
-        vitalId === '4' ? 'pulse' : vitalId === '5' ? 'respiration' : vitalId === '6' ? 'height' :
-        vitalId === '7' ? 'systolic' : vitalId === '8' ? 'diastolic' : vitalId === '9' ? 'spo2' : 'review/name fallback';
+        ({ '1': 'weight', '2': 'bp', '3': 'temperature', '4': 'pulse', '5': 'respiration', '6': 'height', '7': 'systolic', '8': 'diastolic', '9': 'spo2' } as Record<string, string>)[vitalId] ??
+        classifyVital(lookup?.name ?? null);
       return {
         legacySignId: text(field(sign, 'sign_id')),
         legacyVitalId: vitalId || null,
@@ -453,7 +454,9 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
       attendanceNumber: attendance?.attendanceNumber ?? null,
       patientFolderNumber: attendance?.patientId ? patientFolders.get(attendance.patientId) ?? null : null,
       originalReadingDate: originalDate?.toISOString() ?? null,
-      attendanceDateFallback: attendance?.dateTime?.toISOString() ?? null,
+      usedAttendanceDateFallback,
+      attendanceDateFallback: usedAttendanceDateFallback ? attendance?.dateTime?.toISOString() ?? null : null,
+      effectiveRecordedAt: effectiveDate?.toISOString() ?? null,
       legacyCreatedOn: createdOn?.toISOString() ?? null,
       sourceValues,
       mappedVitals: mapped,
