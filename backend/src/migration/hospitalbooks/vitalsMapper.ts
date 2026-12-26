@@ -88,6 +88,13 @@ export function planVitals(input: {
         continue;
       }
       if (info.field === 'bp') { notes.push(`${info.name}: ${raw}`); continue; }
+      // Veridian stores pulse and respiration as integers. Preserve fractional legacy values in notes
+      // rather than passing a float to Prisma or silently rounding clinical data.
+      if ((info.field === 'pulse' || info.field === 'respiration') && !Number.isInteger(parsed)) {
+        issues.push(`fractional_${info.field}`); count(`fractional_${info.field}`);
+        notes.push(`${info.name}: ${raw}${info.unit ? ` ${info.unit}` : ''}`);
+        continue;
+      }
       values[info.field] = parsed;
       const range = PLAUSIBLE[info.field];
       if (range && (parsed < range[0] || parsed > range[1])) { issues.push(`implausible_${info.field}`); count(`implausible_${info.field}`); }
