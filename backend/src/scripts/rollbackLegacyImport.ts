@@ -20,13 +20,14 @@ const BATCH = 500;
 
 // Phases and what must already be rolled back before each one can be.
 const PHASES: Record<string, { sourceTables: string[]; blockedBy: string[] }> = {
-  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs'] },
+  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes'] },
   wards: { sourceTables: ['wards', 'WardBedsTable'], blockedBy: ['admissions'] },
-  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals', 'glucose-labs'] },
+  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes'] },
+  notes: { sourceTables: ['attendance_nurse_notes', 'attendance_symptoms_notes', 'attendance_diagnosis_notes', 'MedicalNotesTable'], blockedBy: [] },
   vitals: { sourceTables: ['attendance_vital_dates'], blockedBy: [] },
   'glucose-labs': { sourceTables: ['attendance_vital_signs'], blockedBy: [] },
   diagnoses: { sourceTables: ['Attendance_Diagnosis', 'Diagnosis_List'], blockedBy: [] },
-  admissions: { sourceTables: ['Admissions'], blockedBy: [] },
+  admissions: { sourceTables: ['Admissions'], blockedBy: ['notes'] },
 };
 
 const mappedCount = (sourceTables: string[]) => prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: { in: sourceTables } } });
@@ -84,6 +85,32 @@ async function rollbackVitals(apply: boolean) {
     if (removed % 10000 < BATCH || removed === maps.length) console.log(`Removed ${removed} / ${maps.length}`);
   }
   console.log(`Rolled back ${removed} vital readings.`);
+}
+
+async function rollbackNotes(apply: boolean) {
+  const tables = ['attendance_nurse_notes', 'attendance_symptoms_notes', 'attendance_diagnosis_notes', 'MedicalNotesTable'];
+  const maps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: { in: tables } }, select: { id: true, targetId: true, targetModel: true } });
+  const nursing = maps.filter(m => m.targetModel === 'NursingNote');
+  const visitIds = [...new Set(maps.filter(m => m.targetModel === 'AttendanceNotes').map(m => m.targetId))];
+  console.log(`${nursing.length} imported nursing notes and notes on ${visitIds.length} visits found.`);
+  if (!apply) { console.log('Dry run: nothing removed.'); return; }
+  for (const chunk of chunks(nursing)) {
+    await prisma.$transaction([
+      prisma.nursingNote.deleteMany({ where: { id: { in: chunk.map(m => m.targetId) } } }),
+      prisma.legacyEntityMap.deleteMany({ where: { id: { in: chunk.map(m => m.id) } } }),
+    ]);
+  }
+  // Put each visit back as imported: note fields empty, general notes back to the original legacy remarks.
+  for (const chunk of chunks(visitIds)) {
+    const rows = await prisma.attendance.findMany({ where: { id: { in: chunk } }, select: { id: true, clinicalNotes: true } });
+    await prisma.$transaction(rows.map(r => prisma.attendance.update({
+      where: { id: r.id },
+      data: { complaints: null, historyPresentingComplaint: null, physicalExamination: null, assessment: null, treatmentPlan: null, medicalNotes: ((r.clinicalNotes as any)?.legacy?.sourceRow?.Remarks ?? null) as string | null },
+    })));
+  }
+  const visitMapIds = maps.filter(m => m.targetModel === 'AttendanceNotes').map(m => m.id);
+  for (const chunk of chunks(visitMapIds)) await prisma.legacyEntityMap.deleteMany({ where: { id: { in: chunk } } });
+  console.log(`Rolled back ${nursing.length} nursing notes and notes on ${visitIds.length} visits.`);
 }
 
 async function rollbackDiagnoses(apply: boolean) {
@@ -173,6 +200,7 @@ async function main() {
   if (phase === 'wards') return rollbackWards(apply);
   if (phase === 'diagnoses') return rollbackDiagnoses(apply);
   if (phase === 'vitals') return rollbackVitals(apply);
+  if (phase === 'notes') return rollbackNotes(apply);
   if (phase === 'glucose-labs') return rollbackGlucoseLabs(apply);
   return rollbackPatientsOrAttendances(phase as 'patients' | 'attendances', PHASES[phase].sourceTables[0], apply);
 }
