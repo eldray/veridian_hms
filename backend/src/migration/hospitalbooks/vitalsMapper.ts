@@ -19,6 +19,7 @@ const LEGACY_VITAL_FIELDS: Record<string, VitalField> = {
   '9': 'spo2',
   // RBS is not a field in Veridian's current Vitals model; retain it in notes.
   '10': 'other',
+  '11': 'other',
 };
 
 export const APPROVED_LEGACY_VITAL_IDS = new Set(Object.keys(LEGACY_VITAL_FIELDS));
@@ -112,6 +113,8 @@ export function planVitals(input: {
       const decodeKey = `ID ${text(field(s, 'vital_id'))}: ${info.name}${info.unit ? ` (${info.unit})` : ''} -> ${info.field}`;
       decodeTable[decodeKey] = (decodeTable[decodeKey] || 0) + 1;
       if (raw === null || raw === '') continue;
+      // FBS/RBS are imported as laboratory results by the dedicated glucose phase, never duplicated in vital notes.
+      if (['10', '11'].includes(text(field(s, 'vital_id')) ?? '')) continue;
       if (info.field === 'bp' && /^\d{2,3}\s*\/\s*\d{2,3}$/.test(raw)) { bp = raw.replace(/\s+/g, ''); continue; }
       const parsed = num(raw);
       if (info.field === 'other' || parsed === null) {

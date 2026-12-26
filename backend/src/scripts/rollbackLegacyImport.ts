@@ -20,10 +20,11 @@ const BATCH = 500;
 
 // Phases and what must already be rolled back before each one can be.
 const PHASES: Record<string, { sourceTables: string[]; blockedBy: string[] }> = {
-  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals'] },
+  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs'] },
   wards: { sourceTables: ['wards', 'WardBedsTable'], blockedBy: ['admissions'] },
-  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals'] },
+  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals', 'glucose-labs'] },
   vitals: { sourceTables: ['attendance_vital_dates'], blockedBy: [] },
+  'glucose-labs': { sourceTables: ['attendance_vital_signs'], blockedBy: [] },
   diagnoses: { sourceTables: ['Attendance_Diagnosis', 'Diagnosis_List'], blockedBy: [] },
   admissions: { sourceTables: ['Admissions'], blockedBy: [] },
 };
@@ -55,6 +56,18 @@ async function rollbackAdmissions(apply: boolean) {
     for (const wardId of wardIds) await prisma.ward.update({ where: { id: wardId }, data: { occupiedBeds: await prisma.bed.count({ where: { wardId, isOccupied: true } }) } });
   }
   console.log(`Rolled back ${removed} admissions.`);
+}
+
+
+async function rollbackGlucoseLabs(apply: boolean) {
+  const maps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_vital_signs', targetModel: 'LabTest' }, select: { id: true, targetId: true } });
+  console.log(`${maps.length} imported glucose lab results found.`);
+  if (!apply) { console.log('Dry run: nothing removed.'); return; }
+  for (const chunk of chunks(maps)) await prisma.$transaction([
+    prisma.labTest.deleteMany({ where: { id: { in: chunk.map(m => m.targetId) } } }),
+    prisma.legacyEntityMap.deleteMany({ where: { id: { in: chunk.map(m => m.id) } } }),
+  ]);
+  console.log(`Rolled back ${maps.length} glucose lab results.`);
 }
 
 async function rollbackVitals(apply: boolean) {
@@ -160,6 +173,7 @@ async function main() {
   if (phase === 'wards') return rollbackWards(apply);
   if (phase === 'diagnoses') return rollbackDiagnoses(apply);
   if (phase === 'vitals') return rollbackVitals(apply);
+  if (phase === 'glucose-labs') return rollbackGlucoseLabs(apply);
   return rollbackPatientsOrAttendances(phase as 'patients' | 'attendances', PHASES[phase].sourceTables[0], apply);
 }
 
