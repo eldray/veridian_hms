@@ -479,7 +479,7 @@ async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
     const chunk = nursingCreate.slice(i, i + BATCH);
     await prisma.$transaction([
       prisma.nursingNote.createMany({ data: chunk.map(c => c.data!) }),
-      prisma.legacyEntityMap.createMany({ data: chunk.map(c => ({ sourceTable: 'attendance_nurse_notes', sourceKey: c.sourceKey, targetModel: 'NursingNote', targetId: c.data!.id, runKey })) }),
+      prisma.legacyEntityMap.createMany({ data: chunk.map(c => ({ sourceTable: c.sourceTable, sourceKey: c.sourceKey, targetModel: 'NursingNote', targetId: c.data!.id, runKey })) }),
     ]);
     created += chunk.length;
     if (created % 5000 < BATCH || created === nursingCreate.length) console.log(`Nursing notes ${created} / ${nursingCreate.length}`);
