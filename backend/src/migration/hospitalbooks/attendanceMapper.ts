@@ -123,6 +123,8 @@ export function mapAttendance(
     systemUserId: string;
     now: Date;
     paymentModeOverrides?: Record<string, PaymentModeValue>;
+    /** Off by default. When set, a visit still open in the legacy data after this many days is imported as closed and flagged. */
+    closeStaleOpenAfterDays?: number | null;
   },
 ): AttendanceMapResult {
   const { lookups, now } = context;
@@ -151,7 +153,7 @@ export function mapAttendance(
   const statusId = text(field(row, 'Status_ID'));
   const legacyStatus = statusId ? lookups.status.get(statusId) : undefined;
   if (!legacyStatus) issues.push('unknown_status');
-  const open = legacyStatus ? legacyStatus.open : false;
+  let open = legacyStatus ? legacyStatus.open : false;
 
   // Date: the business date can be mistyped in the legacy data (2000, 2011, 2212). The system created-time is reliable.
   const createdAt = dateOf(field(row, 'Create_Dt')) ?? now;
@@ -162,6 +164,10 @@ export function mapAttendance(
   } else if (isImplausibleDate(dateTime, now, LEGACY_SYSTEM_START)) {
     issues.push('implausible_start_date');
     dateTime = createdAt;
+  }
+  if (open && context.closeStaleOpenAfterDays != null && now.getTime() - dateTime.getTime() > context.closeStaleOpenAfterDays * 86_400_000) {
+    open = false;
+    issues.push('stale_open_closed');
   }
   const end = combineDateAndTime(field(row, 'End_Dt'), field(row, 'EndTime'));
   const endValid = end && !isImplausibleDate(end, now) && end.getTime() >= dateTime.getTime() ? end : null;

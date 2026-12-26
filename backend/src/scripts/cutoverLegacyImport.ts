@@ -117,6 +117,14 @@ function parsePaymentModeOverrides(): Record<string, PaymentModeValue> {
   return result;
 }
 
+function parseStaleDays(): number | null {
+  const raw = argValue('close-stale-open-days');
+  if (raw === null) return null;
+  const days = Number(raw);
+  if (!Number.isInteger(days) || days < 1) throw new Error('--close-stale-open-days must be a whole number of days, for example 30');
+  return days;
+}
+
 async function runAttendances(reader: ArchiveReader, runKey: string, apply: boolean) {
   const attendances = await reader.load('Attendance');
   const lookupTables: Record<string, any[]> = {};
@@ -136,6 +144,7 @@ async function runAttendances(reader: ArchiveReader, runKey: string, apply: bool
     now: new Date(),
     newId: () => randomUUID(),
     paymentModeOverrides: parsePaymentModeOverrides(),
+    closeStaleOpenAfterDays: parseStaleDays(),
   });
 
   console.log('Attendances phase plan');
@@ -150,7 +159,7 @@ async function runAttendances(reader: ArchiveReader, runKey: string, apply: bool
   await writeFile(reportPath, JSON.stringify({
     runKey, apply, summary: plan.summary,
     errors: plan.items.filter(i => i.action === 'error').map(i => ({ legacyAttendanceId: i.sourceKey, issues: i.issues })),
-    flagged: plan.items.filter(i => i.action === 'create' && i.issues.some(x => x !== 'open_attendance')).map(i => ({ legacyAttendanceId: i.sourceKey, issues: i.issues })),
+    flagged: plan.items.filter(i => i.action === 'create' && i.issues.some(x => x !== 'open_attendance' && x !== 'stale_open_closed')).map(i => ({ legacyAttendanceId: i.sourceKey, issues: i.issues })),
   }, null, 2), 'utf8');
   console.log(`Report: ${path.relative(process.cwd(), reportPath)}`);
 
