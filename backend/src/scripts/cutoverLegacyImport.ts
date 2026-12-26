@@ -512,7 +512,8 @@ async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
 
 /**
  * Prescriptions become historical Medication records (shown on the visit, never in the pharmacy queue):
- * not stopped -> dispensed, stopped -> cancelled. Linked to a stock item only when the name matches exactly one.
+ * not stopped -> prescribed, stopped -> cancelled. A request date is not evidence of dispensing.
+ * Linked to a stock item only when the name matches exactly one.
  */
 async function runPrescriptions(reader: ArchiveReader, runKey: string, apply: boolean) {
   const attendanceMap = await mapRows('Attendance');
