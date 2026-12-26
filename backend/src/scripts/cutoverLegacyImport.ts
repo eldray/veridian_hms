@@ -360,9 +360,11 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
   const systemUserId = await ensureSystemUser(apply);
   const alreadyMappedRows = await mapRows('attendance_vital_dates');
   const alreadyMapped = new Map([...alreadyMappedRows].filter((entry): entry is [string, string] => entry[1] !== null));
+  const attendancePatient = new Map<string, string>(attendances.filter(a => a.patientId !== null).map(a => [a.id, a.patientId as string]));
+  const attendanceDates = new Map<string, Date>(attendances.filter(a => a.dateTime !== null).map(a => [a.id, a.dateTime as Date]));
   const plan = planVitals({
     vitalList, dates, signs, attendanceMap,
-    attendancePatient: new Map(attendances.map(a => [a.id, a.patientId])), attendanceDates: new Map(attendances.map(a => [a.id, a.dateTime])),
+    attendancePatient, attendanceDates,
     alreadyMapped, systemUserId, now: new Date(), newId: () => randomUUID(),
   });
   console.log('Vitals phase plan');
