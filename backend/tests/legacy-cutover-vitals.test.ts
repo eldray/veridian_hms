@@ -59,7 +59,7 @@ describe('legacy vitals', () => {
     expect(plan.decodeTable['ID 10: RBS (mmol/L) -> other']).toBe(1);
     expect(plan.decodeTable['ID 11: FBS (mmol/L) -> other']).toBe(0);
     expect(plan.summary.issueCounts.unknown_vital).toBe(1);
-    expect(plan.summary.lookupRows).toBe(11);
+    expect(plan.summary.lookupRows).toBe(12);
     expect(plan.decodeTable['ID 99: Unreviewed source label (cm) -> other']).toBe(1);
     expect(plan.decodeTable['ID 100: not found in Vital_Signs lookup -> review']).toBe(1);
     expect(plan.summary.unapprovedLookupIds).toEqual(['99']);
