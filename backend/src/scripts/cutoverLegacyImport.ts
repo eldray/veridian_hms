@@ -10,6 +10,7 @@ import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
 import { buildAttendanceLookups, PaymentModeValue } from '../migration/hospitalbooks/attendanceMapper';
 import { planAttendances } from '../migration/hospitalbooks/attendancePlanner';
 import { planWards } from '../migration/hospitalbooks/wardMapper';
+import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
 
 /**
@@ -294,11 +295,62 @@ async function runAdmissions(_reader: ArchiveReader, runKey: string, apply: bool
   console.log(`Reconciliation: ${plan.summary.inpatientVisits} inpatient visits; ${mappedAfter} admissions mapped; ${plan.summary.withBed} open patients placed in a bed.`);
 }
 
+/** Diagnoses on each visit. Legacy diagnoses not in Veridian's list are added as uncurated entries (never touching existing ones). */
+async function runDiagnoses(reader: ArchiveReader, runKey: string, apply: boolean) {
+  const attendanceMap = await mapRows('Attendance');
+  if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
+  const [diagnosisList, attendanceDiagnoses, legacyAttendances] = await Promise.all([reader.load('Diagnosis_List'), reader.load('Attendance_Diagnosis'), reader.load('Attendance')]);
+  const primaryByAttendance = new Map<string, string>();
+  for (const a of legacyAttendances) {
+    const id = String((a as any).Attendance_ID ?? ''); const dx = (a as any).Diagnosis_ID;
+    if (id && dx !== null && dx !== undefined && String(dx) !== '0') primaryByAttendance.set(id, String(dx));
+  }
+  const attendanceDates = new Map<string, Date>((await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, dateTime: true } })).map(a => [a.id, a.dateTime]));
+  const systemUserId = await ensureSystemUser(apply);
+  const plan = planDiagnoses({
+    diagnosisList, attendanceDiagnoses, primaryByAttendance,
+    existingDiagnoses: await prisma.diagnosis.findMany({ select: { id: true, icdCode: true } }),
+    alreadyMappedCatalog: await mapRows('Diagnosis_List'), alreadyMappedRows: await mapRows('Attendance_Diagnosis'),
+    attendanceMap, attendanceDates, systemUserId, now: new Date(), newId: () => randomUUID(),
+  });
+  console.log('Diagnoses phase plan');
+  console.log(JSON.stringify(plan.summary, null, 2));
+  await writeReport('diagnoses', apply, {
+    runKey, apply, summary: plan.summary,
+    newCatalogEntries: plan.catalog.filter(c => c.action === 'create').map(c => ({ legacyDiagnosisId: c.sourceKey, code: c.code, name: c.name, issues: c.issues })),
+    skipped: plan.rows.filter(r => !r.data && r.action === 'create').map(r => ({ legacyRowId: r.sourceKey, issues: r.issues })).slice(0, 2000),
+  });
+  if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
+
+  const newCatalog = plan.catalog.filter(c => c.action === 'create');
+  const matched = plan.catalog.filter(c => c.action === 'matched_existing');
+  await prisma.$transaction([
+    prisma.diagnosis.createMany({ data: newCatalog.map(c => ({ id: c.targetId, ...c.data! })) }),
+    prisma.legacyEntityMap.createMany({ data: [
+      ...newCatalog.map(c => ({ sourceTable: 'Diagnosis_List', sourceKey: c.sourceKey, targetModel: 'Diagnosis', targetId: c.targetId, runKey })),
+      ...matched.map(c => ({ sourceTable: 'Diagnosis_List', sourceKey: c.sourceKey, targetModel: 'DiagnosisExisting', targetId: c.targetId, runKey })),
+    ] }),
+  ]);
+  const toCreate = plan.rows.filter(r => r.action === 'create' && r.data);
+  let created = 0;
+  for (let i = 0; i < toCreate.length; i += BATCH) {
+    const chunk = toCreate.slice(i, i + BATCH);
+    await prisma.$transaction([
+      prisma.attendanceDiagnosis.createMany({ data: chunk.map(c => c.data!) }),
+      prisma.legacyEntityMap.createMany({ data: chunk.map(c => ({ sourceTable: 'Attendance_Diagnosis', sourceKey: c.sourceKey, targetModel: 'AttendanceDiagnosis', targetId: c.data!.id, runKey })) }),
+    ]);
+    created += chunk.length;
+    if (created % 5000 < BATCH || created === toCreate.length) console.log(`Created ${created} / ${toCreate.length}`);
+  }
+  console.log(`Reconciliation: ${plan.summary.legacyDiagnosisRows} legacy diagnosis rows; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Attendance_Diagnosis' } })} mapped; ${plan.summary.skipped} skipped for review.`);
+}
+
 const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {
   patients: runPatients,
   attendances: runAttendances,
   wards: runWards,
   admissions: runAdmissions,
+  diagnoses: runDiagnoses,
 };
 
 async function main() {
