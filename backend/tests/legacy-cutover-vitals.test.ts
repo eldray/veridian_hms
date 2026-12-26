@@ -54,7 +54,7 @@ describe('legacy vitals', () => {
     expect(first).toMatchObject({ attendanceId: 'att-100', patientId: 'pat-1', temperature: 37.2, pulse: 78, height: null, bloodPressure: '120/80', recordedAt: new Date('2025-02-01T09:00:00Z') });
     expect(first.notes).toContain('Unreviewed source label: 28 cm');
     expect(first.notes).toContain('Vital 100: 29');
-    expect(plan.decodeTable['ID 3: Temperature (Degree Celcius) -> temperature']).toBe(2);
+    expect(plan.decodeTable['ID 3: Temperature (Degree Celcius) -> temperature']).toBe(3);
     expect(plan.decodeTable['ID 10: RBS (mmol/L) -> other']).toBe(1);
     expect(plan.summary.issueCounts.unknown_vital).toBe(1);
     expect(plan.summary.lookupRows).toBe(11);
