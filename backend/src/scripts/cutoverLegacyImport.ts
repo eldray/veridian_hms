@@ -11,6 +11,7 @@ import { buildAttendanceLookups, PaymentModeValue } from '../migration/hospitalb
 import { planAttendances } from '../migration/hospitalbooks/attendancePlanner';
 import { planWards } from '../migration/hospitalbooks/wardMapper';
 import { APPROVED_LEGACY_VITAL_IDS, planVitals } from '../migration/hospitalbooks/vitalsMapper';
+import { planNotes } from '../migration/hospitalbooks/notesMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
 import { chunkValues, planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
@@ -443,6 +444,70 @@ async function runGlucoseLabs(reader: ArchiveReader, runKey: string, apply: bool
   console.log(`Reconciliation: ${plan.summary.legacyGlucoseReadings} FBS/RBS readings; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_vital_signs', targetModel: 'LabTest' } })} mapped.`);
 }
 
+/** Nursing notes become Veridian nursing notes; symptom, diagnosis and medical notes are added to the matching text fields of the visit. */
+async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
+  const attendanceMap = await mapRows('Attendance');
+  if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
+  const [nurseNotes, symptomNotes, diagnosisNotes, medicalNotes, categories] = await Promise.all([
+    reader.load('attendance_nurse_notes'), reader.load('attendance_symptoms_notes', { optional: true }), reader.load('attendance_diagnosis_notes', { optional: true }),
+    reader.load('MedicalNotesTable', { optional: true }), reader.load('MedicalNotesCategoryTable', { optional: true }),
+  ]);
+  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, patientId: true, dateTime: true } });
+  const admissions = await prisma.admission.findMany({ where: { admissionNumber: { startsWith: 'HB-ADM-' } }, select: { id: true, attendanceId: true } });
+  const alreadyMapped = new Map<string, string>();
+  for (const table of ['attendance_nurse_notes', 'attendance_symptoms_notes', 'attendance_diagnosis_notes', 'MedicalNotesTable']) {
+    for (const [key, id] of await mapRows(table)) alreadyMapped.set(`${table}|${key}`, id);
+  }
+  const systemUserId = await ensureSystemUser(apply);
+  const plan = planNotes({
+    nurseNotes, symptomNotes, diagnosisNotes, medicalNotes, categories, attendanceMap,
+    attendancePatient: new Map(attendances.filter(a => a.patientId).map(a => [a.id, a.patientId as string])),
+    attendanceDates: new Map(attendances.map(a => [a.id, a.dateTime])),
+    admissionByAttendance: new Map(admissions.map(a => [a.attendanceId, a.id])),
+    alreadyMapped, systemUserId, now: new Date(), newId: () => randomUUID(),
+  });
+  console.log('Notes phase plan');
+  console.log(JSON.stringify(plan.summary, null, 2));
+  console.log('Decode table (confirm each note source went to the right place before applying):');
+  for (const [line, n] of Object.entries(plan.decodeTable).sort()) console.log(`  ${String(n).padStart(7)}  ${line}`);
+  await writeReport('notes', apply, { runKey, apply, summary: plan.summary, decodeTable: plan.decodeTable, nursingSkipped: plan.nursing.filter(n => n.action === 'skipped').slice(0, 3000).map(n => ({ legacyNoteId: n.sourceKey, issues: n.issues })) });
+  if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
+
+  const nursingCreate = plan.nursing.filter(n => n.action === 'create' && n.data);
+  let created = 0;
+  for (let i = 0; i < nursingCreate.length; i += BATCH) {
+    const chunk = nursingCreate.slice(i, i + BATCH);
+    await prisma.$transaction([
+      prisma.nursingNote.createMany({ data: chunk.map(c => c.data!) }),
+      prisma.legacyEntityMap.createMany({ data: chunk.map(c => ({ sourceTable: 'attendance_nurse_notes', sourceKey: c.sourceKey, targetModel: 'NursingNote', targetId: c.data!.id, runKey })) }),
+    ]);
+    created += chunk.length;
+    if (created % 5000 < BATCH || created === nursingCreate.length) console.log(`Nursing notes ${created} / ${nursingCreate.length}`);
+  }
+
+  // Add visit notes after whatever the visit field already holds (nothing is overwritten).
+  let updated = 0;
+  for (let i = 0; i < plan.visits.length; i += 200) {
+    const chunk = plan.visits.slice(i, i + 200);
+    const current = new Map((await prisma.attendance.findMany({
+      where: { id: { in: chunk.map(c => c.attendanceId) } },
+      select: { id: true, complaints: true, historyPresentingComplaint: true, physicalExamination: true, assessment: true, treatmentPlan: true, medicalNotes: true },
+    })).map(a => [a.id, a as Record<string, any>]));
+    await prisma.$transaction([
+      ...chunk.map(c => {
+        const row = current.get(c.attendanceId) ?? {};
+        const data: Record<string, string> = {};
+        for (const [name, value] of Object.entries(c.fields)) data[name] = [row[name], value].filter(Boolean).join('\n\n');
+        return prisma.attendance.update({ where: { id: c.attendanceId }, data });
+      }),
+      prisma.legacyEntityMap.createMany({ data: chunk.flatMap(c => c.contributions.map(k => ({ sourceTable: k.sourceTable, sourceKey: k.sourceKey, targetModel: 'AttendanceNotes', targetId: c.attendanceId, runKey }))) }),
+    ]);
+    updated += chunk.length;
+    if (updated % 5000 < 200 || updated === plan.visits.length) console.log(`Visits updated ${updated} / ${plan.visits.length}`);
+  }
+  console.log(`Reconciliation: ${plan.summary.nursingNotes} legacy nursing notes, ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_nurse_notes' } })} mapped; ${plan.summary.visitsUpdated} visits received symptom, diagnosis or medical notes; ${plan.summary.nursingSkipped + plan.summary.visitNotesSkipped} notes skipped for review.`);
+}
+
 const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {
   patients: runPatients,
   attendances: runAttendances,
@@ -450,6 +515,7 @@ const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: bool
   admissions: runAdmissions,
   diagnoses: runDiagnoses,
   vitals: runVitals,
+  notes: runNotes,
   'glucose-labs': runGlucoseLabs,
 };
 
