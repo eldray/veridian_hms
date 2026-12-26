@@ -68,7 +68,7 @@ export function planNotes(input: {
   }
 
   // Notes that belong on the visit itself.
-  type Entry = { at: Date; id: number; target: NoteTarget; value: string; sourceTable: string; sourceKey: string };
+  type Entry = { at: Date; id: number; target: Exclude<NoteTarget, 'nursing'>; value: string; sourceTable: string; sourceKey: string };
   const perVisit = new Map<string, Entry[]>();
   let visitNoteRows = 0, alreadyImported = 0, skipped = 0;
   const add = (sourceTable: string, row: LegacyRow, idField: string, textField: string, attField: string, target: (row: LegacyRow) => NoteTarget, dateFields: string[], label?: (row: LegacyRow) => string | null) => {
