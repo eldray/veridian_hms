@@ -15,6 +15,7 @@ export function classifyVital(name: string | null): VitalField {
   if (/spo2|sp02|oxygen|saturation/i.test(n)) return 'spo2';
   if (/bmi|body\s*mass/i.test(n)) return 'bmi';
   if (/muac|mid.?upper/i.test(n)) return 'muac';
+  if (/fundal|symphysis/i.test(n)) return 'other';
   if (/weight|\bwt\b/i.test(n)) return 'weight';
   if (/height|length|\bht\b/i.test(n)) return 'height';
   return 'other';
