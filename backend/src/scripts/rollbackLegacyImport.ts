@@ -9,7 +9,7 @@ import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
  *   npm run legacy:cutover-rollback -- --phase=attendances                      (dry run: counts only)
  *   npm run legacy:cutover-rollback -- --phase=attendances --apply --confirm-target=<database name>
  *
- * Phases must be rolled back in reverse order (attendances before patients). Records that staff created
+ * Phases that depend on others must be rolled back first (admissions, then attendances and wards, then patients). Records that staff created
  * in Veridian by hand are never touched: only rows listed in legacy_entity_map are removed, and a patient is
  * kept (and reported) if it has any visit that was not imported.
  */
@@ -18,34 +18,69 @@ const prisma = new PrismaClient();
 const argValue = (name: string) => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
 const BATCH = 500;
 
-// Import order. Rollback walks it backwards.
-const PHASE_ORDER: Array<{ phase: string; sourceTable: string }> = [
-  { phase: 'patients', sourceTable: 'Patients' },
-  { phase: 'attendances', sourceTable: 'Attendance' },
-];
+// Phases and what must already be rolled back before each one can be.
+const PHASES: Record<string, { sourceTables: string[]; blockedBy: string[] }> = {
+  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions'] },
+  wards: { sourceTables: ['wards', 'WardBedsTable'], blockedBy: ['admissions'] },
+  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions'] },
+  admissions: { sourceTables: ['Admissions'], blockedBy: [] },
+};
 
-async function main() {
-  const phase = argValue('phase');
-  const apply = process.argv.includes('--apply');
-  const index = PHASE_ORDER.findIndex(p => p.phase === phase);
-  if (index < 0) throw new Error(`Use --phase=<${PHASE_ORDER.map(p => p.phase).join('|')}>`);
-  const target = assertApplyAllowed({ apply, confirmTarget: argValue('confirm-target') });
-  const { sourceTable } = PHASE_ORDER[index];
-  console.log(`Rollback: phase ${phase}, target database "${target}", ${apply ? 'APPLY' : 'dry run'}`);
+const mappedCount = (sourceTables: string[]) => prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: { in: sourceTables } } });
+const chunks = <T,>(list: T[]) => Array.from({ length: Math.ceil(list.length / BATCH) }, (_, i) => list.slice(i * BATCH, (i + 1) * BATCH));
 
-  for (const later of PHASE_ORDER.slice(index + 1)) {
-    const remaining = await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: later.sourceTable } });
-    if (remaining > 0) throw new Error(`Roll back phase "${later.phase}" first (${remaining} of its records are still imported).`);
+async function rollbackAdmissions(apply: boolean) {
+  const maps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Admissions' }, select: { id: true, targetId: true } });
+  console.log(`${maps.length} imported admissions found.`);
+  if (!maps.length || !apply) { if (!apply) console.log(`Dry run: would remove ${maps.length} admissions and clear their ward and bed on the visits.`); return; }
+  const bedMaps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'WardBedsTable' }, select: { targetId: true } });
+  let removed = 0;
+  for (const chunk of chunks(maps)) {
+    const admissions = await prisma.admission.findMany({ where: { id: { in: chunk.map(m => m.targetId) } }, select: { id: true, attendanceId: true } });
+    await prisma.$transaction([
+      prisma.attendance.updateMany({ where: { id: { in: admissions.map(a => a.attendanceId) } }, data: { wardId: null, bedId: null } }),
+      prisma.admission.deleteMany({ where: { id: { in: admissions.map(a => a.id) } } }),
+      prisma.legacyEntityMap.deleteMany({ where: { id: { in: chunk.map(m => m.id) } } }),
+    ]);
+    removed += chunk.length;
+    console.log(`Removed ${removed} / ${maps.length}`);
   }
+  // Free the beds that the import occupied and recount each ward.
+  const bedIds = bedMaps.map(b => b.targetId);
+  if (bedIds.length) {
+    await prisma.bed.updateMany({ where: { id: { in: bedIds }, Attendance: { none: {} } }, data: { isOccupied: false } });
+    const wardIds = (await prisma.bed.findMany({ where: { id: { in: bedIds } }, select: { wardId: true }, distinct: ['wardId'] })).map(b => b.wardId);
+    for (const wardId of wardIds) await prisma.ward.update({ where: { id: wardId }, data: { occupiedBeds: await prisma.bed.count({ where: { wardId, isOccupied: true } }) } });
+  }
+  console.log(`Rolled back ${removed} admissions.`);
+}
 
+async function rollbackWards(apply: boolean) {
+  const maps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: { in: ['wards', 'WardBedsTable'] } }, select: { id: true, targetId: true, targetModel: true } });
+  const wardIds = maps.filter(m => m.targetModel === 'Ward').map(m => m.targetId);
+  const bedIds = maps.filter(m => m.targetModel === 'Bed').map(m => m.targetId);
+  const inUse = new Set((await prisma.attendance.findMany({ where: { OR: [{ wardId: { in: wardIds } }, { bedId: { in: bedIds } }] }, select: { wardId: true } })).map(a => a.wardId));
+  const keepWards = wardIds.filter(id => inUse.has(id));
+  const removeWards = wardIds.filter(id => !inUse.has(id));
+  console.log(`${wardIds.length} imported wards, ${bedIds.length} imported beds (${maps.filter(m => m.targetModel.endsWith('Existing')).length} reused existing ones are only unlinked, never deleted).`);
+  if (keepWards.length) console.log(`${keepWards.length} ward(s) kept because visits still use them.`);
+  if (!apply) { console.log(`Dry run: would remove ${removeWards.length} wards and their imported beds.`); return; }
+  const keepIds = new Set(keepWards);
+  await prisma.$transaction([
+    prisma.bed.deleteMany({ where: { id: { in: bedIds }, wardId: { notIn: [...keepIds] } } }),
+    prisma.ward.deleteMany({ where: { id: { in: removeWards } } }),
+    prisma.legacyEntityMap.deleteMany({ where: { id: { in: maps.filter(m => !(m.targetModel === 'Ward' && keepIds.has(m.targetId))).map(m => m.id) } } }),
+  ]);
+  console.log(`Rolled back ${removeWards.length} wards.`);
+}
+
+async function rollbackPatientsOrAttendances(phase: 'patients' | 'attendances', sourceTable: string, apply: boolean) {
   const maps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable }, select: { id: true, targetId: true } });
   console.log(`${maps.length} imported ${phase} found.`);
   if (!maps.length) return;
-
   let removed = 0;
   let kept = 0;
-  for (let i = 0; i < maps.length; i += BATCH) {
-    const chunk = maps.slice(i, i + BATCH);
+  for (const chunk of chunks(maps)) {
     let ids = chunk.map(m => m.targetId);
     if (phase === 'patients') {
       // Keep any patient that now has a visit we did not import.
@@ -65,6 +100,22 @@ async function main() {
   }
   console.log(apply ? `Rolled back ${removed} ${phase}.` : `Dry run: would remove ${removed} ${phase}.`);
   if (kept) console.log(`${kept} patient(s) were kept because they have visits that were not imported.`);
+}
+
+async function main() {
+  const phase = argValue('phase');
+  const apply = process.argv.includes('--apply');
+  if (!phase || !PHASES[phase]) throw new Error(`Use --phase=<${Object.keys(PHASES).join('|')}>`);
+  const target = assertApplyAllowed({ apply, confirmTarget: argValue('confirm-target') });
+  console.log(`Rollback: phase ${phase}, target database "${target}", ${apply ? 'APPLY' : 'dry run'}`);
+
+  for (const blocker of PHASES[phase].blockedBy) {
+    const remaining = await mappedCount(PHASES[blocker].sourceTables);
+    if (remaining > 0) throw new Error(`Roll back phase "${blocker}" first (${remaining} of its records are still imported).`);
+  }
+  if (phase === 'admissions') return rollbackAdmissions(apply);
+  if (phase === 'wards') return rollbackWards(apply);
+  return rollbackPatientsOrAttendances(phase as 'patients' | 'attendances', PHASES[phase].sourceTables[0], apply);
 }
 
 main()

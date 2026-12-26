@@ -9,6 +9,8 @@ import { planPatients } from '../migration/hospitalbooks/patientPlanner';
 import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
 import { buildAttendanceLookups, PaymentModeValue } from '../migration/hospitalbooks/attendanceMapper';
 import { planAttendances } from '../migration/hospitalbooks/attendancePlanner';
+import { planWards } from '../migration/hospitalbooks/wardMapper';
+import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
 
 /**
  * Cutover import from the HospitalBooks archive into Veridian, one phase at a time.
@@ -169,9 +171,122 @@ async function runAttendances(reader: ArchiveReader, runKey: string, apply: bool
   console.log(`Reconciliation: ${plan.summary.sourceRows} legacy attendances; ${mappedAfter} mapped; ${plan.summary.errors} errors need review.`);
 }
 
+async function writeReport(name: string, apply: boolean, body: unknown) {
+  const outDir = path.resolve(process.cwd(), 'tmp');
+  await mkdir(outDir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const reportPath = path.join(outDir, `cutover-${name}-${apply ? 'apply' : 'dryrun'}-${stamp}.json`);
+  await writeFile(reportPath, JSON.stringify(body, null, 2), 'utf8');
+  console.log(`Report: ${path.relative(process.cwd(), reportPath)}`);
+}
+
+async function mapRows(sourceTable: string) {
+  const rows = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable }, select: { sourceKey: true, targetId: true } });
+  return new Map(rows.map(r => [r.sourceKey, r.targetId]));
+}
+
+/** Wards and beds. A ward already in Veridian with the same name is reused, never changed or duplicated. */
+async function runWards(reader: ArchiveReader, runKey: string, apply: boolean) {
+  const wards = await reader.load('wards');
+  const beds = await reader.load('WardBedsTable', { optional: true });
+  const existingWards = await prisma.ward.findMany({ select: { id: true, wardName: true } });
+  const existingBeds = await prisma.bed.findMany({ select: { wardId: true, bedNumber: true } });
+  const plan = planWards({
+    wards, beds, existingWards, existingBeds,
+    alreadyMappedWards: await mapRows('wards'), alreadyMappedBeds: await mapRows('WardBedsTable'),
+    now: new Date(), newId: () => randomUUID(),
+  });
+  console.log('Wards phase plan');
+  console.log(JSON.stringify(plan.summary, null, 2));
+  for (const w of plan.wards) console.log(`  ward ${w.sourceKey}: ${w.action}${w.data ? ` -> "${w.data.wardName}" (${w.data.wardType}, ${w.data.totalBeds} beds, GHS ${w.data.dailyCashRate}/day)` : ''}${w.issues.length ? ` [${w.issues.join(', ')}]` : ''}`);
+  await writeReport('wards', apply, { runKey, apply, summary: plan.summary, wards: plan.wards.map(w => ({ legacyWardId: w.sourceKey, action: w.action, name: w.data?.wardName ?? null, issues: w.issues, legacySettings: w.legacy })), errors: plan.beds.filter(b => b.action === 'error') });
+  if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
+
+  const createWards = plan.wards.filter(w => w.action === 'create');
+  const matchedWards = plan.wards.filter(w => w.action === 'matched_existing');
+  await prisma.$transaction([
+    prisma.ward.createMany({ data: createWards.map(w => ({ id: w.targetId!, ...w.data! })) }),
+    prisma.legacyEntityMap.createMany({ data: [
+      ...createWards.map(w => ({ sourceTable: 'wards', sourceKey: w.sourceKey, targetModel: 'Ward', targetId: w.targetId!, runKey })),
+      ...matchedWards.map(w => ({ sourceTable: 'wards', sourceKey: w.sourceKey, targetModel: 'WardExisting', targetId: w.targetId!, runKey })),
+    ] }),
+  ]);
+  const createBeds = plan.beds.filter(b => b.action === 'create');
+  await prisma.$transaction([
+    prisma.bed.createMany({ data: createBeds.map(b => ({ id: b.targetId!, wardId: b.wardTargetId!, bedNumber: b.bedNumber })) }),
+    prisma.legacyEntityMap.createMany({ data: createBeds.map(b => ({ sourceTable: 'WardBedsTable', sourceKey: b.sourceKey, targetModel: 'Bed', targetId: b.targetId!, runKey })) }),
+  ]);
+  console.log(`Created ${createWards.length} wards and ${createBeds.length} beds; reused ${matchedWards.length} existing wards.`);
+  console.log(`Reconciliation: ${plan.summary.legacyWards} legacy wards, ${plan.summary.legacyBeds} legacy beds; ${plan.summary.errors} errors need review.`);
+}
+
+/** One admission for every imported inpatient visit; open stays get their ward and bed and mark the bed occupied. */
+async function runAdmissions(_reader: ArchiveReader, runKey: string, apply: boolean) {
+  const attendanceMap = await mapRows('Attendance');
+  if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
+  const rows = await prisma.attendance.findMany({
+    where: { encounterCategory: 'ipd', attendanceNumber: { startsWith: 'HB-' } },
+    select: { id: true, dateTime: true, finalizedAt: true, createdAt: true, status: true, attendanceType: true, clinicalNotes: true },
+  });
+  const visits: ImportedInpatientVisit[] = rows.map(r => {
+    const legacy = ((r.clinicalNotes as any)?.legacy ?? {}) as Record<string, any>;
+    return {
+      id: r.id, legacyAttendanceId: String(legacy.attendanceId ?? ''), dateTime: r.dateTime, finalizedAt: r.finalizedAt, createdAt: r.createdAt,
+      status: r.status, attendanceType: r.attendanceType, legacyWardId: legacy.wardId ?? null, legacyBedId: legacy.bedId ?? null, legacyOutcome: legacy.outcome ?? null,
+    };
+  }).filter(v => v.legacyAttendanceId);
+  const plan = planAdmissions({
+    visits, alreadyMapped: await mapRows('Admissions'),
+    wardMap: await mapRows('wards'), bedMap: await mapRows('WardBedsTable'), newId: () => randomUUID(),
+  });
+  console.log('Admissions phase plan');
+  console.log(JSON.stringify(plan.summary, null, 2));
+  await writeReport('admissions', apply, {
+    runKey, apply, summary: plan.summary,
+    flagged: plan.items.filter(i => i.action === 'create' && i.issues.length).map(i => ({ legacyAttendanceId: i.sourceKey, openStay: !i.admission!.dischargeDate, issues: i.issues })),
+  });
+  if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
+
+  const toCreate = plan.items.filter(i => i.action === 'create' && i.admission);
+  let created = 0;
+  for (let i = 0; i < toCreate.length; i += BATCH) {
+    const chunk = toCreate.slice(i, i + BATCH);
+    await prisma.$transaction([
+      prisma.admission.createMany({ data: chunk.map(c => ({ id: c.targetId!, ...c.admission! })) }),
+      prisma.legacyEntityMap.createMany({ data: chunk.map(c => ({ sourceTable: 'Admissions', sourceKey: c.sourceKey, targetModel: 'Admission', targetId: c.targetId!, runKey })) }),
+    ]);
+    created += chunk.length;
+    console.log(`Created ${created} / ${toCreate.length}`);
+  }
+  // Attach ward (all stays) and bed (open stays) to the visits: one update per distinct ward/bed pair.
+  const groups = new Map<string, { wardId: string | null; bedId: string | null; ids: string[] }>();
+  for (const c of toCreate) {
+    if (!c.wardId && !c.bedId) continue;
+    const key = `${c.wardId}|${c.bedId}`;
+    const g = groups.get(key) ?? { wardId: c.wardId, bedId: c.bedId, ids: [] };
+    g.ids.push(c.attendanceId);
+    groups.set(key, g);
+  }
+  for (const g of groups.values()) {
+    for (let i = 0; i < g.ids.length; i += BATCH) {
+      await prisma.attendance.updateMany({ where: { id: { in: g.ids.slice(i, i + BATCH) } }, data: { wardId: g.wardId, bedId: g.bedId } });
+    }
+  }
+  const occupiedBeds = [...new Set(toCreate.map(c => c.bedId).filter((b): b is string => !!b))];
+  if (occupiedBeds.length) await prisma.bed.updateMany({ where: { id: { in: occupiedBeds } }, data: { isOccupied: true } });
+  const wardIds = [...new Set(toCreate.map(c => c.wardId).filter((w): w is string => !!w))];
+  for (const wardId of wardIds) {
+    await prisma.ward.update({ where: { id: wardId }, data: { occupiedBeds: await prisma.bed.count({ where: { wardId, isOccupied: true } }) } });
+  }
+  const mappedAfter = await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Admissions' } });
+  console.log(`Reconciliation: ${plan.summary.inpatientVisits} inpatient visits; ${mappedAfter} admissions mapped; ${plan.summary.withBed} open patients placed in a bed.`);
+}
+
 const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {
   patients: runPatients,
   attendances: runAttendances,
+  wards: runWards,
+  admissions: runAdmissions,
 };
 
 async function main() {
