@@ -16,8 +16,6 @@ const vitalList = [
   { Vital_ID: 1, Name: 'Weight', Unit: 'Kilograms' },
   { Vital_ID: 9, Name: 'SPO2', Unit: 'Percentage' },
   { Vital_ID: 10, Name: 'RBS', Unit: 'mmol/L' },
-  // ID 11 is deliberately an unknown placeholder: its actual archived lookup row is not in the SQL seed dump.
-  { Vital_ID: 11, Name: 'Fundal Height', Unit: 'cm' },
 ];
 const dates = [
   { date_id: 1, attendance_id: 100, value_date: '2025-02-01T09:00:00Z', created_on: '2025-02-01T09:01:00Z' },
@@ -53,10 +51,10 @@ describe('legacy vitals', () => {
     const plan = planVitals(base);
     const first = plan.items.find(i => i.sourceKey === '1')!.data!;
     expect(first).toMatchObject({ attendanceId: 'att-100', patientId: 'pat-1', temperature: 37.2, pulse: 78, height: null, bloodPressure: '120/80', recordedAt: new Date('2025-02-01T09:00:00Z') });
-    expect(first.notes).toContain('Fundal Height: 28 cm');
+    expect(first.notes).toContain('Vital 11: 28');
     expect(plan.decodeTable['ID 3: Temperature (Degree Celcius) -> temperature']).toBe(2);
     expect(plan.decodeTable['ID 10: RBS (mmol/L) -> other']).toBe(1);
-    expect(plan.decodeTable['ID 11: Fundal Height (cm) -> other']).toBe(1);
+    expect(plan.summary.issueCounts.unknown_vital).toBe(1);
     expect(plan.items.find(i => i.sourceKey === '4')!.data!.notes).toContain('RBS: 5.8 mmol/L');
     expect(plan.items.find(i => i.sourceKey === '2')!.data).toMatchObject({ bloodPressure: '110/70', weight: 65.5 });
   });
