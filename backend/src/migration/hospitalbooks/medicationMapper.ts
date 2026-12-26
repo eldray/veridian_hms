@@ -1,0 +1,118 @@
+import { LegacyRow, dateOf, field, isImplausibleDate, num, text } from './legacyRow';
+
+const LEGACY_SYSTEM_START = new Date('2020-09-01T00:00:00Z');
+const truthy = (v: unknown) => v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true';
+
+export const normalizeName = (name: string | null | undefined) => (name ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+export type MedicationLookups = {
+  products: Map<string, string>; // Product_ID -> name
+  productTypes: Map<string, { name: string | null; productId: string | null }>;
+  packages: Map<string, { typeId: string | null; packageId: string | null }>; // Product_Package_ID
+  packageUnits: Map<string, { description: string | null; qty: number | null }>;
+  dosage: Map<string, string>; frequency: Map<string, string>; route: Map<string, string>; form: Map<string, string>;
+};
+
+export function buildMedicationLookups(t: Record<string, LegacyRow[]>): MedicationLookups {
+  const map = (rows: LegacyRow[] | undefined, idField: string, valueFields: string[]) => {
+    const m = new Map<string, string>();
+    for (const r of rows ?? []) {
+      const id = text(field(r, idField));
+      const v = valueFields.map(f => text(field(r, f))).find(x => x);
+      if (id && v) m.set(id, v);
+    }
+    return m;
+  };
+  const productTypes = new Map<string, { name: string | null; productId: string | null }>();
+  for (const r of t.Product_Types ?? []) { const id = text(field(r, 'Product_Type_ID')); if (id) productTypes.set(id, { name: text(field(r, 'Name')), productId: text(field(r, 'Product_ID')) }); }
+  const packages = new Map<string, { typeId: string | null; packageId: string | null }>();
+  for (const r of t.Product_Packages ?? []) { const id = text(field(r, 'Product_Package_ID')); if (id) packages.set(id, { typeId: text(field(r, 'Product_Type_ID')), packageId: text(field(r, 'Package_ID')) }); }
+  const packageUnits = new Map<string, { description: string | null; qty: number | null }>();
+  for (const r of t.Packages ?? []) { const id = text(field(r, 'Package_ID')); if (id) packageUnits.set(id, { description: text(field(r, 'Description')), qty: num(field(r, 'Qty')) }); }
+  return {
+    products: map(t.Products, 'Product_ID', ['Name']), productTypes, packages, packageUnits,
+    dosage: map(t.DosageTable, 'DosageID', ['Description', 'Code']), frequency: map(t.FrequencyTable, 'FrequencyID', ['Name', 'Description', 'Code']),
+    route: map(t.ROATable, 'ROAID', ['Description']), form: map(t.ProductFormTable, 'FormID', ['Description', 'Code']),
+  };
+}
+
+export type MappedMedication = {
+  id: string; attendanceId: string; stockItemId: string | null; name: string; dosage: string | null; frequency: string | null; duration: string | null;
+  quantity: number; route: string | null; instructions: string | null; status: 'dispensed' | 'cancelled'; prescribedAt: Date; dispensedAt: Date | null;
+  prescribedById: string; notes: string; createdAt: Date;
+};
+export type PlannedMedication = { sourceKey: string; action: 'create' | 'already_imported' | 'skipped'; data: MappedMedication | null; issues: string[] };
+export type MedicationPlan = {
+  items: PlannedMedication[];
+  decodeTable: Record<string, number>;
+  summary: { legacyRequests: number; create: number; alreadyImported: number; skipped: number; matchedToStock: number; stopped: number; issueCounts: Record<string, number> };
+};
+
+export function planMedications(input: {
+  requests: LegacyRow[]; lookups: MedicationLookups;
+  attendanceMap: Map<string, string>; attendanceDates: Map<string, Date>;
+  stockByName: Map<string, string | null>; // normalized name -> StockItem id (null when the name is ambiguous)
+  alreadyMapped: Map<string, string>; systemUserId: string; now: Date; newId: () => string;
+}): MedicationPlan {
+  const issueCounts: Record<string, number> = {};
+  const count = (i: string) => { issueCounts[i] = (issueCounts[i] || 0) + 1; };
+  const decodeTable: Record<string, number> = {};
+  const L = input.lookups;
+  const items: PlannedMedication[] = [];
+  let matched = 0, stopped = 0;
+
+  for (const r of input.requests) {
+    const key = text(field(r, 'request_id'));
+    if (!key) { count('request_missing_id'); continue; }
+    if (input.alreadyMapped.has(key)) { items.push({ sourceKey: key, action: 'already_imported', data: null, issues: [] }); continue; }
+    const attendanceId = input.attendanceMap.get(text(field(r, 'attendance_id')) ?? '');
+    if (!attendanceId) { count('attendance_not_imported'); items.push({ sourceKey: key, action: 'skipped', data: null, issues: ['attendance_not_imported'] }); continue; }
+    const issues: string[] = [];
+
+    const pkgId = text(field(r, 'product_package_id'));
+    const pkg = pkgId ? L.packages.get(pkgId) : undefined;
+    const type = pkg?.typeId ? L.productTypes.get(pkg.typeId) : undefined;
+    const productName = type?.productId ? L.products.get(type.productId) ?? null : null;
+    const baseName = type?.name ?? productName;
+    if (!baseName) { issues.push('product_not_found'); count('product_not_found'); }
+    const prefix = text(field(r, 'Prefix'));
+    const name = baseName ? (prefix && !normalizeName(baseName).startsWith(normalizeName(prefix)) ? `${prefix} ${baseName}` : baseName) : `Legacy product package ${pkgId ?? '?'}`;
+    const stockKey = normalizeName(baseName);
+    const stockItemId = stockKey && input.stockByName.has(stockKey) ? input.stockByName.get(stockKey) ?? null : null;
+    if (stockItemId) matched++; else { issues.push('stock_item_not_matched'); count('stock_item_not_matched'); }
+
+    const dosageText = text(field(r, 'DosageID')) ? L.dosage.get(text(field(r, 'DosageID'))!) ?? null : null;
+    const dose = text(field(r, 'Dose'));
+    const dosage = [dose, dosageText].filter(Boolean).join(' ') || null;
+    const frequency = text(field(r, 'Frequency')) ? L.frequency.get(text(field(r, 'Frequency'))!) ?? text(field(r, 'Frequency')) : null;
+    const days = num(field(r, 'Days')) ?? num(field(r, 'Duration'));
+    const duration = days ? `${days} day${days === 1 ? '' : 's'}` : null;
+    const route = text(field(r, 'ROAID')) ? L.route.get(text(field(r, 'ROAID'))!) ?? null : null;
+    const form = text(field(r, 'FormID')) ? L.form.get(text(field(r, 'FormID'))!) ?? null : null;
+    const instructions = text(field(r, 'dosage'));
+    let quantity = Math.round(num(field(r, 'qty')) ?? 0);
+    if (quantity < 1) { quantity = 1; issues.push('quantity_defaulted'); count('quantity_defaulted'); }
+
+    const visitDate = input.attendanceDates.get(attendanceId) ?? input.now;
+    let prescribedAt = dateOf(field(r, 'request_date')) ?? dateOf(field(r, 'EffectDate'));
+    if (!prescribedAt || isImplausibleDate(prescribedAt, input.now, LEGACY_SYSTEM_START)) { if (prescribedAt) { issues.push('implausible_request_date'); count('implausible_request_date'); } prescribedAt = visitDate; }
+    const isStopped = truthy(field(r, 'Stopped'));
+    if (isStopped) stopped++;
+    const status = isStopped ? 'cancelled' : 'dispensed';
+    decodeTable[`Stopped=${isStopped ? 'yes' : 'no'} -> ${status}`] = (decodeTable[`Stopped=${isStopped ? 'yes' : 'no'} -> ${status}`] || 0) + 1;
+
+    const created = dateOf(field(r, 'created_on'));
+    items.push({
+      sourceKey: key, action: 'create', issues,
+      data: {
+        id: input.newId(), attendanceId, stockItemId, name, dosage, frequency, duration, quantity, route,
+        instructions: instructions ?? (form ? `Form: ${form}` : null), status, prescribedAt, dispensedAt: isStopped ? null : prescribedAt,
+        prescribedById: input.systemUserId,
+        notes: `Historical HospitalBooks prescription ${key}${form ? `; form: ${form}` : ''}; legacy physician id: ${text(field(r, 'physician_id')) ?? 'n/a'}; legacy product package: ${pkgId ?? 'n/a'}; original quantity: ${text(field(r, 'qty')) ?? 'n/a'}`,
+        createdAt: created && !isImplausibleDate(created, input.now, LEGACY_SYSTEM_START) ? created : prescribedAt,
+      },
+    });
+  }
+  const tally = (a: string) => items.filter(i => i.action === a).length;
+  return { items, decodeTable, summary: { legacyRequests: input.requests.length, create: tally('create'), alreadyImported: tally('already_imported'), skipped: tally('skipped'), matchedToStock: matched, stopped, issueCounts } };
+}
