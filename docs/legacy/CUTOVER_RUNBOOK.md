@@ -20,7 +20,7 @@ Archives the old system (read-only on the old server) and previews the patients 
 npm run legacy:cutover-all -- --apply --confirm-target=<database name> --backed-up
 ```
 Optional: `--close-stale-open-days=30` imports visits left open for more than 30 days as closed (flagged).
-It archives the old system, then applies every phase in order: patients, wards, attendances, admissions, diagnoses. It stops at the first problem and prints the exact command to resume.
+It archives the old system, then applies every phase in order: patients, wards, attendances, admissions, diagnoses, vitals. It stops at the first problem and prints the exact command to resume.
 4. Read the SUMMARY at the end: every phase prints a `Reconciliation:` line (legacy count versus imported count).
 5. Open a few patients (cash, NHIS, inpatient) and check their visits and diagnoses.
 
