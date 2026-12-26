@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
+import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
 
 /**
  * Undo a cutover import phase, using legacy_entity_map to find exactly what that phase created.
@@ -30,6 +31,18 @@ const PHASES: Record<string, { sourceTables: string[]; blockedBy: string[] }> = 
   diagnoses: { sourceTables: ['Attendance_Diagnosis', 'Diagnosis_List'], blockedBy: [] },
   admissions: { sourceTables: ['Admissions'], blockedBy: ['notes'] },
 };
+
+// Every import phase must have a rollback handler, and rollback must not
+// expose a phase that the import orchestrator cannot run.
+const missingRollbackPhases = CUTOVER_PHASE_ORDER.filter(phase => !PHASES[phase]);
+const unregisteredRollbackPhases = Object.keys(PHASES).filter(
+  phase => !CUTOVER_PHASE_ORDER.includes(phase as (typeof CUTOVER_PHASE_ORDER)[number]),
+);
+if (missingRollbackPhases.length || unregisteredRollbackPhases.length) {
+  throw new Error(
+    `HospitalBooks rollback phase registry mismatch. Missing handlers: ${missingRollbackPhases.join(', ') || 'none'}; unregistered handlers: ${unregisteredRollbackPhases.join(', ') || 'none'}.`,
+  );
+}
 
 const mappedCount = (sourceTables: string[]) => prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: { in: sourceTables } } });
 const chunks = <T,>(list: T[]) => Array.from({ length: Math.ceil(list.length / BATCH) }, (_, i) => list.slice(i * BATCH, (i + 1) * BATCH));

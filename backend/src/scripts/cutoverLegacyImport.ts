@@ -16,6 +16,7 @@ import { planNotes } from '../migration/hospitalbooks/notesMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
 import { chunkValues, planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
+import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
 
 /**
  * Cutover import from the HospitalBooks archive into Veridian, one phase at a time.
@@ -511,7 +512,8 @@ async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
 
 /**
  * Prescriptions become historical Medication records (shown on the visit, never in the pharmacy queue):
- * not stopped -> dispensed, stopped -> cancelled. Linked to a stock item only when the name matches exactly one.
+ * not stopped -> prescribed, stopped -> cancelled. A request date is not evidence of dispensing.
+ * Linked to a stock item only when the name matches exactly one.
  */
 async function runPrescriptions(reader: ArchiveReader, runKey: string, apply: boolean) {
   const attendanceMap = await mapRows('Attendance');
@@ -562,6 +564,18 @@ const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: bool
   prescriptions: runPrescriptions,
   'glucose-labs': runGlucoseLabs,
 };
+
+// Fail fast if a new migration handler is not added to the shared orchestrator
+// and rollback registry, or if the registry names a phase without a handler.
+const missingRegisteredPhases = CUTOVER_PHASE_ORDER.filter(phase => !PHASES[phase]);
+const unregisteredPhases = Object.keys(PHASES).filter(
+  phase => !CUTOVER_PHASE_ORDER.includes(phase as (typeof CUTOVER_PHASE_ORDER)[number]),
+);
+if (missingRegisteredPhases.length || unregisteredPhases.length) {
+  throw new Error(
+    `HospitalBooks cutover phase registry mismatch. Missing handlers: ${missingRegisteredPhases.join(', ') || 'none'}; unregistered handlers: ${unregisteredPhases.join(', ') || 'none'}.`,
+  );
+}
 
 async function main() {
   const phase = argValue('phase');
