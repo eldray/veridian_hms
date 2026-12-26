@@ -233,7 +233,8 @@ async function runWards(reader: ArchiveReader, runKey: string, apply: boolean) {
 
 /** One admission for every imported inpatient visit; open stays get their ward and bed and mark the bed occupied. */
 async function runAdmissions(_reader: ArchiveReader, runKey: string, apply: boolean) {
-  const attendanceMap = await mapRows('Attendance');
+  const attendanceRows = await mapRows('Attendance');
+  const attendanceMap = new Map([...attendanceRows].filter((entry): entry is [string, string] => entry[1] !== null));
   if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
   const rows = await prisma.attendance.findMany({
     where: { encounterCategory: 'ipd', attendanceNumber: { startsWith: 'HB-' } },
