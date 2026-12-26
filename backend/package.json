@@ -49,6 +49,7 @@
     "legacy:definitions": "tsx src/scripts/exportLegacySqlServerDefinitions.ts",
     "legacy:cutover": "tsx src/scripts/cutoverLegacyImport.ts",
     "legacy:cutover-rollback": "tsx src/scripts/rollbackLegacyImport.ts",
+    "legacy:cutover-all": "tsx src/scripts/cutoverAll.ts",
     "legacy:billing-reconcile": "tsx src/scripts/profileLegacyBillingReconciliation.ts",
     "legacy:archive": "tsx src/scripts/archiveLegacySqlServer.ts",
     "legacy:profile": "tsx src/scripts/profileLegacySqlServer.ts",
