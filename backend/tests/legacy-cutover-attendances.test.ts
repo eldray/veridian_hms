@@ -123,4 +123,17 @@ describe('legacy attendance plan', () => {
     const second = planAttendances({ ...base, attendances, patientMap: new Map([['101', 'pat-1']]), alreadyMapped: new Map(first.items.map(i => [i.sourceKey, i.targetId!])) });
     expect(second.summary).toMatchObject({ create: 0, alreadyImported: 2 });
   });
+
+  it('closes stale open visits only when asked, and flags them', () => {
+    const open = row({ Status_ID: 2, OPD_IPD_ID: 2, Start_Dt: '2022-01-05T00:00:00.000Z', Create_Dt: '2022-01-05T08:00:00.000Z', Outcome_ID: 1 });
+    const asIs = mapAttendance(open, ctx());
+    expect(asIs.data!.status).toBe('in_progress');
+    const closed = mapAttendance(open, ctx({ closeStaleOpenAfterDays: 30 }));
+    expect(closed.data!.status).toBe('discharged');
+    expect(closed.data!.finalizedAt).not.toBeNull();
+    expect(closed.issues).toContain('stale_open_closed');
+    expect((closed.data!.clinicalNotes as any).legacy.status).toBe('Pending');
+    const recent = mapAttendance(row({ Status_ID: 2, OPD_IPD_ID: 2, Start_Dt: '2026-12-20T00:00:00.000Z', Create_Dt: '2026-12-20T08:00:00.000Z' }), ctx({ closeStaleOpenAfterDays: 30 }));
+    expect(recent.data!.status).toBe('in_progress');
+  });
 });

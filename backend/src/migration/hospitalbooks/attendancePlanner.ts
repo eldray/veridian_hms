@@ -23,6 +23,7 @@ export function planAttendances(input: {
   now: Date;
   newId: () => string;
   paymentModeOverrides?: Record<string, PaymentModeValue>;
+  closeStaleOpenAfterDays?: number | null;
 }): AttendancePlan {
   const items: PlannedAttendance[] = [];
   const issueCounts: Record<string, number> = {};
@@ -49,6 +50,7 @@ export function planAttendances(input: {
       systemUserId: input.systemUserId,
       now: input.now,
       paymentModeOverrides: input.paymentModeOverrides,
+      closeStaleOpenAfterDays: input.closeStaleOpenAfterDays,
     });
     result.issues.forEach(count);
     if (!result.data || seenNumbers.has(result.data.attendanceNumber)) {
