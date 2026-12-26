@@ -61,6 +61,7 @@ async function runPatients(reader: ArchiveReader, runKey: string, apply: boolean
     runKey, apply, summary: plan.summary,
     conflicts: plan.items.filter(i => i.action === 'conflict').map(i => ({ legacyPatientId: i.sourceKey, issues: i.issues })),
     errors: plan.items.filter(i => i.action === 'error').map(i => ({ legacyPatientId: i.sourceKey, issues: i.issues })),
+    stays_per_legacy_ward: stayCounts,
     flagged: plan.items.filter(i => i.action === 'create' && i.issues.length).map(i => ({ legacyPatientId: i.sourceKey, issues: i.issues })),
   }, null, 2), 'utf8');
   console.log(`Report: ${path.relative(process.cwd(), reportPath)}`);
@@ -198,8 +199,8 @@ async function runWards(reader: ArchiveReader, runKey: string, apply: boolean) {
   });
   console.log('Wards phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
-  for (const w of plan.wards) console.log(`  ward ${w.sourceKey}: ${w.action}${w.data ? ` -> "${w.data.wardName}" (${w.data.wardType}, ${w.data.totalBeds} beds, GHS ${w.data.dailyCashRate}/day)` : ''}${w.issues.length ? ` [${w.issues.join(', ')}]` : ''}`);
-  await writeReport('wards', apply, { runKey, apply, summary: plan.summary, wards: plan.wards.map(w => ({ legacyWardId: w.sourceKey, action: w.action, name: w.data?.wardName ?? null, issues: w.issues, legacySettings: w.legacy })), errors: plan.beds.filter(b => b.action === 'error') });
+  for (const w of plan.wards) console.log(`  ward ${w.sourceKey} "${w.legacyName ?? ''}": ${w.action}${w.data ? ` -> "${w.data.wardName}" (${w.data.wardType}, ${w.data.totalBeds} beds, GHS ${w.data.dailyCashRate}/day)` : ''}${w.issues.length ? ` [${w.issues.join(', ')}]` : ''}`);
+  await writeReport('wards', apply, { runKey, apply, summary: plan.summary, wards: plan.wards.map(w => ({ legacyWardId: w.sourceKey, action: w.action, name: w.legacyName, issues: w.issues, legacySettings: w.legacy })), errors: plan.beds.filter(b => b.action === 'error') });
   if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
 
   const createWards = plan.wards.filter(w => w.action === 'create');
@@ -239,8 +240,11 @@ async function runAdmissions(_reader: ArchiveReader, runKey: string, apply: bool
     visits, alreadyMapped: await mapRows('Admissions'),
     wardMap: await mapRows('wards'), bedMap: await mapRows('WardBedsTable'), newId: () => randomUUID(),
   });
+  const stayCounts: Record<string, number> = {};
+  for (const v of visits) { const k = v.legacyWardId ?? 'none'; stayCounts[k] = (stayCounts[k] || 0) + 1; }
   console.log('Admissions phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
+  console.log(`Inpatient stays per legacy ward id: ${JSON.stringify(stayCounts)}`);
   await writeReport('admissions', apply, {
     runKey, apply, summary: plan.summary,
     flagged: plan.items.filter(i => i.action === 'create' && i.issues.length).map(i => ({ legacyAttendanceId: i.sourceKey, openStay: !i.admission!.dischargeDate, issues: i.issues })),
