@@ -61,7 +61,6 @@ async function runPatients(reader: ArchiveReader, runKey: string, apply: boolean
     runKey, apply, summary: plan.summary,
     conflicts: plan.items.filter(i => i.action === 'conflict').map(i => ({ legacyPatientId: i.sourceKey, issues: i.issues })),
     errors: plan.items.filter(i => i.action === 'error').map(i => ({ legacyPatientId: i.sourceKey, issues: i.issues })),
-    stays_per_legacy_ward: stayCounts,
     flagged: plan.items.filter(i => i.action === 'create' && i.issues.length).map(i => ({ legacyPatientId: i.sourceKey, issues: i.issues })),
   }, null, 2), 'utf8');
   console.log(`Report: ${path.relative(process.cwd(), reportPath)}`);
@@ -246,7 +245,7 @@ async function runAdmissions(_reader: ArchiveReader, runKey: string, apply: bool
   console.log(JSON.stringify(plan.summary, null, 2));
   console.log(`Inpatient stays per legacy ward id: ${JSON.stringify(stayCounts)}`);
   await writeReport('admissions', apply, {
-    runKey, apply, summary: plan.summary,
+    runKey, apply, summary: plan.summary, staysPerLegacyWard: stayCounts,
     flagged: plan.items.filter(i => i.action === 'create' && i.issues.length).map(i => ({ legacyAttendanceId: i.sourceKey, openStay: !i.admission!.dischargeDate, issues: i.issues })),
   });
   if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
