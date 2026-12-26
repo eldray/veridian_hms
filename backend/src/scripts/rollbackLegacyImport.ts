@@ -20,9 +20,10 @@ const BATCH = 500;
 
 // Phases and what must already be rolled back before each one can be.
 const PHASES: Record<string, { sourceTables: string[]; blockedBy: string[] }> = {
-  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions'] },
+  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses'] },
   wards: { sourceTables: ['wards', 'WardBedsTable'], blockedBy: ['admissions'] },
-  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions'] },
+  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses'] },
+  diagnoses: { sourceTables: ['Attendance_Diagnosis', 'Diagnosis_List'], blockedBy: [] },
   admissions: { sourceTables: ['Admissions'], blockedBy: [] },
 };
 
@@ -53,6 +54,31 @@ async function rollbackAdmissions(apply: boolean) {
     for (const wardId of wardIds) await prisma.ward.update({ where: { id: wardId }, data: { occupiedBeds: await prisma.bed.count({ where: { wardId, isOccupied: true } }) } });
   }
   console.log(`Rolled back ${removed} admissions.`);
+}
+
+async function rollbackDiagnoses(apply: boolean) {
+  const rowMaps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Attendance_Diagnosis' }, select: { id: true, targetId: true } });
+  const catalogMaps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Diagnosis_List' }, select: { id: true, targetId: true, targetModel: true } });
+  console.log(`${rowMaps.length} imported visit diagnoses and ${catalogMaps.length} catalogue links found.`);
+  if (!apply) { console.log('Dry run: nothing removed.'); return; }
+  let removed = 0;
+  for (const chunk of chunks(rowMaps)) {
+    await prisma.$transaction([
+      prisma.attendanceDiagnosis.deleteMany({ where: { id: { in: chunk.map(m => m.targetId) } } }),
+      prisma.legacyEntityMap.deleteMany({ where: { id: { in: chunk.map(m => m.id) } } }),
+    ]);
+    removed += chunk.length;
+    console.log(`Removed ${removed} / ${rowMaps.length}`);
+  }
+  // Only catalogue entries this import created, and only if nothing else uses them.
+  const created = catalogMaps.filter(m => m.targetModel === 'Diagnosis').map(m => m.targetId);
+  const stillUsed = new Set((await prisma.attendanceDiagnosis.findMany({ where: { diagnosisId: { in: created } }, select: { diagnosisId: true }, distinct: ['diagnosisId'] })).map(d => d.diagnosisId));
+  const deletable = created.filter(id => !stillUsed.has(id));
+  await prisma.$transaction([
+    prisma.diagnosis.deleteMany({ where: { id: { in: deletable } } }),
+    prisma.legacyEntityMap.deleteMany({ where: { id: { in: catalogMaps.filter(m => m.targetModel !== 'Diagnosis' || !stillUsed.has(m.targetId)).map(m => m.id) } } }),
+  ]);
+  console.log(`Rolled back ${removed} visit diagnoses and ${deletable.length} added catalogue entries.`);
 }
 
 async function rollbackWards(apply: boolean) {
@@ -115,6 +141,7 @@ async function main() {
   }
   if (phase === 'admissions') return rollbackAdmissions(apply);
   if (phase === 'wards') return rollbackWards(apply);
+  if (phase === 'diagnoses') return rollbackDiagnoses(apply);
   return rollbackPatientsOrAttendances(phase as 'patients' | 'attendances', PHASES[phase].sourceTables[0], apply);
 }
 
