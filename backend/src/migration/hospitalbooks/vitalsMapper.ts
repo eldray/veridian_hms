@@ -21,6 +21,8 @@ const LEGACY_VITAL_FIELDS: Record<string, VitalField> = {
   '10': 'other',
 };
 
+export const APPROVED_LEGACY_VITAL_IDS = new Set(Object.keys(LEGACY_VITAL_FIELDS));
+
 export function classifyVital(name: string | null): VitalField {
   const n = name ?? '';
   if (/systolic/i.test(n)) return 'systolic';
@@ -52,7 +54,7 @@ export type PlannedVitals = { sourceKey: string; action: 'create' | 'already_imp
 export type VitalsPlan = {
   items: PlannedVitals[];
   decodeTable: Record<string, number>;
-  summary: { lookupRows: number; legacyReadings: number; legacyValues: number; create: number; alreadyImported: number; skipped: number; issueCounts: Record<string, number> };
+  summary: { lookupRows: number; unapprovedLookupIds: string[]; legacyReadings: number; legacyValues: number; create: number; alreadyImported: number; skipped: number; issueCounts: Record<string, number> };
 };
 
 const num = (v: string | null): number | null => {
@@ -149,5 +151,5 @@ export function planVitals(input: {
     });
   }
   const tally = (a: string) => items.filter(i => i.action === a).length;
-  return { items, decodeTable, summary: { lookupRows: input.vitalList.length, legacyReadings: input.dates.length, legacyValues: input.signs.length, create: tally('create'), alreadyImported: tally('already_imported'), skipped: tally('skipped'), issueCounts } };
+  return { items, decodeTable, summary: { lookupRows: input.vitalList.length, unapprovedLookupIds: input.vitalList.map(v => text(field(v, 'Vital_ID'))).filter((id): id is string => !!id && !APPROVED_LEGACY_VITAL_IDS.has(id)), legacyReadings: input.dates.length, legacyValues: input.signs.length, create: tally('create'), alreadyImported: tally('already_imported'), skipped: tally('skipped'), issueCounts } };
 }
