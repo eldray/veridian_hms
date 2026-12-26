@@ -52,7 +52,7 @@ export type PlannedVitals = { sourceKey: string; action: 'create' | 'already_imp
 export type VitalsPlan = {
   items: PlannedVitals[];
   decodeTable: Record<string, number>;
-  summary: { legacyReadings: number; legacyValues: number; create: number; alreadyImported: number; skipped: number; issueCounts: Record<string, number> };
+  summary: { lookupRows: number; legacyReadings: number; legacyValues: number; create: number; alreadyImported: number; skipped: number; issueCounts: Record<string, number> };
 };
 
 const num = (v: string | null): number | null => {
@@ -73,7 +73,11 @@ export function planVitals(input: {
   for (const v of input.vitalList) {
     const id = text(field(v, 'Vital_ID')); if (!id) continue;
     const name = text(field(v, 'Name')) ?? `vital ${id}`;
-    vitalInfo.set(id, { name, unit: text(field(v, 'Unit')), field: LEGACY_VITAL_FIELDS[id] ?? classifyVital(name) });
+    const unit = text(field(v, 'Unit'));
+    const mappedField = LEGACY_VITAL_FIELDS[id] ?? classifyVital(name);
+    vitalInfo.set(id, { name, unit, field: mappedField });
+    const decodeKey = `ID ${id}: ${name}${unit ? ` (${unit})` : ''} -> ${mappedField}`;
+    decodeTable[decodeKey] = 0;
   }
   const signsByDate = new Map<string, LegacyRow[]>();
   for (const s of input.signs) { const d = text(field(s, 'date_id')); if (d) { const list = signsByDate.get(d) ?? []; list.push(s); signsByDate.set(d, list); } }
@@ -95,7 +99,14 @@ export function planVitals(input: {
     for (const s of signsByDate.get(key) ?? []) {
       const info = vitalInfo.get(text(field(s, 'vital_id')) ?? '');
       const raw = text(field(s, 'value'));
-      if (!info) { issues.push('unknown_vital'); count('unknown_vital'); if (raw) notes.push(`Vital ${text(field(s, 'vital_id'))}: ${raw}`); continue; }
+      if (!info) {
+        issues.push('unknown_vital'); count('unknown_vital');
+        const unknownId = text(field(s, 'vital_id')) ?? 'missing';
+        const decodeKey = `ID ${unknownId}: not found in Vital_Signs lookup -> review`;
+        decodeTable[decodeKey] = (decodeTable[decodeKey] || 0) + 1;
+        if (raw) notes.push(`Vital ${unknownId}: ${raw}`);
+        continue;
+      }
       const decodeKey = `ID ${text(field(s, 'vital_id'))}: ${info.name}${info.unit ? ` (${info.unit})` : ''} -> ${info.field}`;
       decodeTable[decodeKey] = (decodeTable[decodeKey] || 0) + 1;
       if (raw === null || raw === '') continue;
@@ -138,5 +149,5 @@ export function planVitals(input: {
     });
   }
   const tally = (a: string) => items.filter(i => i.action === a).length;
-  return { items, decodeTable, summary: { legacyReadings: input.dates.length, legacyValues: input.signs.length, create: tally('create'), alreadyImported: tally('already_imported'), skipped: tally('skipped'), issueCounts } };
+  return { items, decodeTable, summary: { lookupRows: input.vitalList.length, legacyReadings: input.dates.length, legacyValues: input.signs.length, create: tally('create'), alreadyImported: tally('already_imported'), skipped: tally('skipped'), issueCounts } };
 }
