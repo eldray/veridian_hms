@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planGlucoseLabs } from '../src/migration/hospitalbooks/glucoseLabMapper';
+import { chunkValues, planGlucoseLabs } from '../src/migration/hospitalbooks/glucoseLabMapper';
 
 describe('HospitalBooks glucose laboratory mapping', () => {
   const base = {
@@ -16,6 +16,13 @@ describe('HospitalBooks glucose laboratory mapping', () => {
     systemUserId: 'system-user', now: new Date('2026-12-26T12:00:00Z'),
     newId: (() => { let i = 0; return () => `lab-${++i}`; })(),
   };
+  it('splits large database lookup lists into bounded batches', () => {
+    const values = Array.from({ length: 32_765 }, (_, index) => `attendance-${index}`);
+    const batches = chunkValues(values, 500);
+    expect(batches).toHaveLength(66);
+    expect(Math.max(...batches.map(batch => batch.length))).toBe(500);
+    expect(batches.flat()).toEqual(values);
+  });
   it('maps RBS and FBS to their own Veridian lab templates and result fields', () => {
     const plan = planGlucoseLabs(base);
     expect(plan.summary).toMatchObject({ legacyGlucoseReadings: 2, create: 2, skipped: 0 });
