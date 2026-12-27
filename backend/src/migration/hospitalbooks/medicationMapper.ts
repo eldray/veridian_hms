@@ -21,7 +21,7 @@ const FREQUENCY_CODES: Record<string, string> = {
   qid: 'QID', qds: 'QID', fourtimesdaily: 'QID', every6hours: 'QID',
   stat: 'STAT', st: 'STAT', once: 'STAT', onetime: 'STAT', singledose: 'STAT',
   prn: 'PRN', sos: 'SOS', nocte: 'NOCTE', mane: 'MANE',
-  qod: 'QOD', alternateDays: 'QOD', everyotherday: 'QOD',
+  qod: 'QOD', alternatedays: 'QOD', everyotherday: 'QOD',
 };
 const frequencyCode = (value: unknown): string | null => {
   const key = String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
