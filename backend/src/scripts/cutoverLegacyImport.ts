@@ -163,9 +163,12 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
     const existingMap = mapped.get(username);
     const exact = exactTarget.get(username);
     const normalized = normalizedTargets.get(username.toLowerCase()) ?? [];
-    const systemAccount = /^(nt authority\\\\|nt service\\\\)/i.test(username);
+    const systemAccount = /^(nt authority\\|nt service\\)/i.test(username);
     const role = roleFor(username);
+    const sourceRoleEvidence = [...(defaultsByUser.get(username.trim().toLowerCase()) ?? new Set<string>())].filter(Boolean);
+    const roleConflict = !LEGACY_MANUAL_USER_ROLES[username.trim().toLowerCase()] && new Set(sourceRoleEvidence.map(value => value.trim().toLowerCase())).size > 1;
     const issues: string[] = [];
+    if (roleConflict) issues.push('conflicting_legacy_role_evidence');
     if (systemAccount) issues.push('system_account_excluded');
     else if (existingMap && !targetUsers.some(user => user.id === existingMap)) issues.push('stale_user_crosswalk');
     else if (normalized.length && !exact) issues.push('case_variant_target_conflict');
