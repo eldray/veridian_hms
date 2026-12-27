@@ -48,6 +48,8 @@ export function planPatients(input: {
   existingFolders: Set<string>; // folder numbers already in Veridian (any source)
   now: Date;
   newId: () => string;
+  legacyUsers?: Map<string, string>;
+  systemUserId?: string;
 }): PatientPlan {
   const cardsByPatient = groupBy(input.cards, 'Patient_ID');
   const otherByPatient = groupBy(input.otherInfo, 'Patient_ID');
@@ -75,6 +77,8 @@ export function planPatients(input: {
       otherInfo: otherByPatient.get(sourceKey)?.[0] ?? null,
       lookups: input.lookups,
       now: input.now,
+      legacyUsers: input.legacyUsers,
+      systemUserId: input.systemUserId,
     });
     const issues = [...mapped.issues];
 
