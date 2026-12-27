@@ -21,6 +21,7 @@ const BATCH = 500;
 
 // Phases and what must already be rolled back before each one can be.
 const PHASES: Record<string, { sourceTables: string[]; blockedBy: string[] }> = {
+  users: { sourceTables: ['App_Menu_Users'], blockedBy: ['patients', 'wards', 'attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes', 'prescriptions'] },
   patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes', 'prescriptions'] },
   wards: { sourceTables: ['wards', 'WardBedsTable'], blockedBy: ['admissions'] },
   attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes', 'prescriptions'] },
