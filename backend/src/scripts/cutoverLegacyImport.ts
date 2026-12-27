@@ -195,7 +195,7 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
     runKey, apply, summary,
     review: planned.filter(item => item.action === 'review').map(item => ({ username: item.username, issues: item.issues })),
     excluded: planned.filter(item => item.action === 'excluded').map(item => item.username),
-    rolePolicy: 'Reviewed manual role decisions take precedence; legacy Clearing Officer maps to Veridian admin (System Admin); Wid-Wife maps to midwife; unknown or conflicting role evidence receives restricted records role.',
+    rolePolicy: 'Reviewed manual role decisions take precedence; legacy Clearing Officer maps to Veridian admin (System Admin); Wid-Wife maps to midwife; unknown role evidence receives restricted records role; conflicting role evidence stops for review.',
     passwordPolicy: 'No legacy password material is read or copied. New accounts receive a random unusable password hash and can sign in only after an administrator-approved password reset.',
   });
   if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
