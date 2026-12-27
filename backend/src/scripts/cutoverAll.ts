@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
-import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
+import { CUTOVER_INDEPENDENT_PREVIEW_PHASES, CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
 
 /**
  * One command for the whole HospitalBooks -> Veridian migration.
@@ -31,7 +31,7 @@ const PHASES: string[] = [...CUTOVER_PHASE_ORDER];
 // New archive runs use the corrected mapper and must not be subjected to this historical repair.
 const PRESCRIPTION_REPAIR_RUN_KEY = 'hospitalbooks-recopy-2026-12-17';
 // Phases whose dry run does not need earlier phases to have been applied first.
-const INDEPENDENT_PHASES = new Set(['users', 'patients', 'wards']);
+const INDEPENDENT_PHASES = new Set<string>(CUTOVER_INDEPENDENT_PREVIEW_PHASES);
 
 const argValue = (name: string) => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
 const flag = (name: string) => process.argv.includes(`--${name}`);
@@ -90,6 +90,12 @@ async function main() {
   }
 
   let phases = PHASES.filter(p => (only ? only.includes(p) : true) && (from ? PHASES.indexOf(p) >= PHASES.indexOf(from) : true));
+  // The unqualified rehearsal always previews staff accounts first. Keep this explicit
+  // rather than relying on a Set filter so a future registry edit cannot omit users.
+  if (!apply && !only && !from) phases = [...CUTOVER_INDEPENDENT_PREVIEW_PHASES];
+  if (!apply && !only && !from && phases[0] !== 'users') {
+    throw new Error('Default cutover preview must start with the users phase; refusing to run an incomplete preview.');
+  }
   const selectedPhases = [...phases];
 
   if (rollback) {
@@ -113,7 +119,7 @@ async function main() {
 
   if (!skipArchive) {
     const archived = await run('archive old system (read-only on the old server)', 'legacy:archive', ['--execute', `--run-key=${runKey}`]);
-    if (!archived.ok) { printSummary(); await writeSummary({ mode: 'migrate', apply, target, runKey }); process.exitCode = 1; return; }
+    if (!archived.ok) { printSummary(); await writeSummary({ mode: 'migrate', apply, target, runKey, plannedPhases: phases }); process.exitCode = 1; return; }
   }
 
   if (!apply) {
