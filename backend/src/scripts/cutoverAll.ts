@@ -158,6 +158,20 @@ async function main() {
       return;
     }
   }
+  if (selectedPhases.includes('prescriptions') && runKey === PRESCRIPTION_REPAIR_RUN_KEY) {
+    const repairArgs = [`--run-key=${runKey}`, ...(apply ? ['--apply', `--confirm-target=${target}`, '--backed-up'] : [])];
+    const repaired = await run(
+      `${apply ? 'apply' : 'preview'} historical prescription directions repair`,
+      'legacy:prescriptions-directions-repair',
+      repairArgs,
+    );
+    if (!repaired.ok) {
+      printSummary();
+      await writeSummary({ mode: 'migrate', apply, target, runKey });
+      process.exitCode = 1;
+      return;
+    }
+  }
 
   printSummary();
   await writeSummary({ mode: 'migrate', apply, target, runKey });
