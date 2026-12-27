@@ -41,7 +41,7 @@ describe('legacy prescriptions', () => {
     });
     const plan = planMedications({
       ...base,
-      lookups: { ...lookups, ...directionLookups },
+      lookups: { ...lookups, dosage: directionLookups.dosage, frequency: directionLookups.frequency, legacyFrequency: directionLookups.legacyFrequency, route: directionLookups.route },
       requests: [{ request_id: 80, attendance_id: 100, product_package_id: 100, qty: 1, DosageID: 0, Dose: '1500 i.u', Frequency: 8, ROAID: 0 }],
     });
     expect(plan.items[0].data).toMatchObject({ dosage: '1500 i.u', frequency: 'Every 8 hours', route: null });
