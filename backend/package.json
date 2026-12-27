@@ -52,6 +52,7 @@
     "legacy:cutover-rollback": "tsx src/scripts/rollbackLegacyImport.ts",
     "legacy:cutover-all": "tsx src/scripts/cutoverAll.ts",
     "legacy:service-coverage": "tsx src/scripts/profileLegacyServiceCoverage.ts",
+    "apply:legacy-owner-lab-mappings": "tsx src/scripts/applyLegacyOwnerLabMappings.ts",
     "legacy:service-suggestions": "tsx src/scripts/suggestLegacyServiceMappings.ts",
     "legacy:billing-reconcile": "tsx src/scripts/profileLegacyBillingReconciliation.ts",
     "legacy:archive": "tsx src/scripts/archiveLegacySqlServer.ts",
