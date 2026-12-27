@@ -216,6 +216,46 @@ async function rollbackPatientsOrAttendances(phase: 'patients' | 'attendances', 
   if (kept) console.log(`${kept} patient(s) were kept because they have visits that were not imported.`);
 }
 
+
+async function rollbackUsers(apply: boolean) {
+  const maps = await prisma.legacyEntityMap.findMany({
+    where: { sourceSystem: 'hospitalbooks', sourceTable: 'App_Menu_Users' },
+    select: { id: true, targetId: true, targetModel: true, sourceKey: true },
+  });
+  const imported = maps.filter(map => map.targetModel === 'User');
+  const linked = maps.filter(map => map.targetModel === 'UserExisting');
+  console.log(`${imported.length} imported staff accounts and ${linked.length} exact pre-existing accounts linked.`);
+  if (!apply) {
+    console.log(`Dry run: would remove only ${imported.length} accounts created by this import; existing Veridian accounts are never deleted.`);
+    return;
+  }
+  let removed = 0;
+  let retained = 0;
+  for (const map of maps) {
+    if (map.targetModel === 'UserExisting') {
+      await prisma.legacyEntityMap.delete({ where: { id: map.id } });
+      continue;
+    }
+    const user = await prisma.user.findUnique({ where: { id: map.targetId }, select: { id: true } });
+    if (!user) {
+      await prisma.legacyEntityMap.delete({ where: { id: map.id } });
+      continue;
+    }
+    try {
+      await prisma.$transaction(async tx => {
+        await tx.user.delete({ where: { id: map.targetId } });
+        await tx.legacyEntityMap.delete({ where: { id: map.id } });
+      });
+      removed++;
+    } catch {
+      // A user who has acquired dependent operational/audit data is retained rather than force-deleted.
+      retained++;
+      console.warn(`Retained imported account ${map.sourceKey}: dependent records still reference it.`);
+    }
+  }
+  console.log(`Rolled back ${removed} imported accounts; ${retained} retained because dependent records reference them. Existing accounts were not deleted.`);
+}
+
 async function main() {
   const phase = argValue('phase');
   const apply = process.argv.includes('--apply');
@@ -227,7 +267,7 @@ async function main() {
     const remaining = await mappedCount(PHASES[blocker].sourceTables);
     if (remaining > 0) throw new Error(`Roll back phase "${blocker}" first (${remaining} of its records are still imported).`);
   }
-  if (phase === 'admissions') return rollbackAdmissions(apply);
+  if (phase === 'users') return rollbackUsers(apply);\n  if (phase === 'admissions') return rollbackAdmissions(apply);
   if (phase === 'wards') return rollbackWards(apply);
   if (phase === 'diagnoses') return rollbackDiagnoses(apply);
   if (phase === 'vitals') return rollbackVitals(apply);
