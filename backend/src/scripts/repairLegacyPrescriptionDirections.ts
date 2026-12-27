@@ -23,7 +23,7 @@ function oldImportedDirections(row: LegacyRow, lookups: ReturnType<typeof buildM
   const routeId = text(field(row, 'ROAID'));
   return {
     dosage: [dose, dosageText].filter(Boolean).join(' ') || null,
-    frequency: frequencyId ? lookups.legacyFrequency.get(frequencyId) ?? frequencyId : null,
+    frequency: frequencyId ? lookups.originalFrequency.get(frequencyId) ?? frequencyId : null,
     route: routeId ? lookups.route.get(routeId) ?? null : null,
   };
 }
