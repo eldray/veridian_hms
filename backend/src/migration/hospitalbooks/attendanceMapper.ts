@@ -1,4 +1,5 @@
 import { LegacyRow, buildLookup, dateOf, field, isImplausibleDate, num, text, withoutBinary } from './legacyRow';
+import { resolveLegacyActorId } from './legacyActor';
 
 export type PaymentModeValue = 'cash' | 'nhis' | 'private_insurance' | 'corporate';
 export type AttendanceTypeValue =
@@ -121,6 +122,7 @@ export function mapAttendance(
     patientTargetId: string | null;
     lookups: AttendanceLookups;
     systemUserId: string;
+    legacyUsers?: Map<string, string>;
     now: Date;
     paymentModeOverrides?: Record<string, PaymentModeValue>;
     /** Off by default. When set, a visit still open in the legacy data after this many days is imported as closed and flagged. */
@@ -207,10 +209,10 @@ export function mapAttendance(
       encounterCategory,
       visitCategory,
       finalizedAt: closed ? endValid ?? dateTime : null,
-      finalizedById: closed ? context.systemUserId : null,
+      finalizedById: closed ? resolveLegacyActorId(row, context.legacyUsers, context.systemUserId, ['modify_by', 'modifyby', 'updatedby', 'updated_by', 'action_by', 'processed_user', 'approved_by', 'posted', 'modified_by']) : null,
       clinicalOutcome: status === 'expired' ? 'deceased' : null,
       deathDateTime: status === 'expired' ? endValid ?? dateTime : null,
-      createdById: context.systemUserId,
+      createdById: resolveLegacyActorId(row, context.legacyUsers, context.systemUserId),
       createdAt,
       clinicalNotes: {
         legacy: {

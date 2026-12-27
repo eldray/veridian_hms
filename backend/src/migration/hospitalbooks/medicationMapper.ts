@@ -1,4 +1,5 @@
 import { LegacyRow, dateOf, field, isImplausibleDate, num, text } from './legacyRow';
+import { resolveLegacyActorId } from './legacyActor';
 
 const LEGACY_SYSTEM_START = new Date('2020-09-01T00:00:00Z');
 const truthy = (v: unknown) => v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true';
@@ -74,7 +75,7 @@ export function planMedications(input: {
   requests: LegacyRow[]; lookups: MedicationLookups;
   attendanceMap: Map<string, string>; attendanceDates: Map<string, Date>;
   stockByName: Map<string, string | null>; // normalized name -> StockItem id (null when the name is ambiguous)
-  alreadyMapped: Map<string, string>; systemUserId: string; now: Date; newId: () => string;
+  alreadyMapped: Map<string, string>; systemUserId: string; legacyUsers?: Map<string, string>; now: Date; newId: () => string;
 }): MedicationPlan {
   const issueCounts: Record<string, number> = {};
   const count = (i: string) => { issueCounts[i] = (issueCounts[i] || 0) + 1; };
@@ -126,7 +127,7 @@ export function planMedications(input: {
       data: {
         id: input.newId(), attendanceId, stockItemId, name, dosage, frequency, duration, quantity, route,
         instructions: instructions ?? (form ? `Form: ${form}` : null), status, prescribedAt, dispensedAt: null,
-        prescribedById: input.systemUserId,
+        prescribedById: resolveLegacyActorId(r, input.legacyUsers, input.systemUserId),
         notes: `Historical HospitalBooks prescription ${key}${form ? `; form: ${form}` : ''}; legacy physician id: ${text(field(r, 'physician_id')) ?? 'n/a'}; legacy product package: ${pkgId ?? 'n/a'}; original quantity: ${text(field(r, 'qty')) ?? 'n/a'}`,
         createdAt: created && !isImplausibleDate(created, input.now, LEGACY_SYSTEM_START) ? created : prescribedAt,
       },

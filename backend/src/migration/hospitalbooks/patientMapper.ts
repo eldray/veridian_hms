@@ -1,4 +1,5 @@
 import { LegacyRow, buildLookup, dateOf, field, isImplausibleDate, num, text, withoutBinary } from './legacyRow';
+import { resolveLegacyActorId } from './legacyActor';
 
 export const NHIS_PAYMENT_MODE_ID = '2'; // confirmed from the legacy views: Payment_Mode_ID = 2 is the NHIS card
 
@@ -65,7 +66,7 @@ function isAutoCashCard(card: LegacyRow): boolean {
 
 export function mapPatient(
   row: LegacyRow,
-  context: { cards: LegacyRow[]; otherInfo: LegacyRow | null; lookups: LegacyLookups; now: Date },
+  context: { cards: LegacyRow[]; otherInfo: LegacyRow | null; lookups: LegacyLookups; now: Date; legacyUsers?: Map<string, string>; systemUserId?: string },
 ): PatientMapResult {
   const issues: string[] = [];
   const { cards, otherInfo, lookups, now } = context;
@@ -119,7 +120,9 @@ export function mapPatient(
   if (otherInsurance.length) issues.push('other_card_types');
 
   const registeredAt = dateOf(field(row, 'Create_Dt')) ?? dateOf(field(row, 'Enroll_Dt')) ?? now;
-  const registeredBy = text(field(row, 'Create_by', 'Create_By')) ?? 'legacy-import';
+  const registeredBy = context.legacyUsers?.size
+    ? resolveLegacyActorId(row, context.legacyUsers, context.systemUserId ?? 'legacy-import')
+    : text(field(row, 'Create_by', 'Create_By')) ?? 'legacy-import';
 
   const cardSummary = sortedCards.map(card => ({
     cardId: text(field(card, 'Card_ID')),

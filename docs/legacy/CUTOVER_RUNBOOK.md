@@ -6,11 +6,16 @@ Everything runs from the `backend` folder on the hospital PC. One command does t
 1. Make sure the old server settings are in `backend/.env` (`LEGACY_SQLSERVER_*`) and `DATABASE_URL` points at the Veridian database.
 2. Rehearse on a copy or the development database: run the preview, then the full run, check the app, then roll back and fix anything.
 
+## Staff accounts and identity links
+The first phase imports the archived Medisys usernames from `App_Menu_Users` before any patient or transaction phase. It preserves exact username spelling, uses reviewed role decisions where available, maps legacy `Clearing Officer` to Veridian `admin` (System Admin) and `Wid-Wife` to `midwife`, and assigns the restricted `records` role when role evidence is missing; conflicting role evidence is stopped for review. Exact existing Veridian accounts are linked without changing them; case-only username collisions are stopped for review. New accounts are active but receive a random, unusable password hash: legacy passwords are never read or copied. Each staff member must complete the administrator-approved password reset flow before signing in.
+
+The phase writes `App_Menu_Users` to `legacy_entity_map` so the exact legacy username resolves to the target User ID. Patient registration, attendance creation/finalization, diagnoses, vital observations, glucose laboratory results, nursing/medical notes and prescriptions resolve archived actor usernames against that crosswalk. Matching is case-insensitive on the complete username only; it does not fuzzy-match names such as `Abdul.Aziz` and `Amidu.Abdul-aziz`. Missing or unmatched actors use the controlled inactive `legacy-import` account and remain available for reconciliation. Rollback removes only accounts created by this migration, never pre-existing Veridian users, and retains any imported account that has acquired dependent records.
+
 ## Preview (writes nothing to Veridian)
 ```
 npm run legacy:cutover-all
 ```
-Archives the old system (read-only on the old server) and previews the patients and wards phases.
+Archives the old system (read-only on the old server) and previews the independent users, patients and wards phases.
 
 ## The real run
 1. Stop staff using the old system (final changes must be in before the archive).
@@ -20,7 +25,7 @@ Archives the old system (read-only on the old server) and previews the patients 
 npm run legacy:cutover-all -- --apply --confirm-target=<database name> --backed-up
 ```
 Optional: `--close-stale-open-days=30` imports visits left open for more than 30 days as closed (flagged).
-It archives the old system, then applies every registered phase in order: patients, wards, attendances, admissions, diagnoses, vitals, glucose labs, notes, prescriptions. It stops at the first problem and prints the exact command to resume.
+It archives the old system, then applies every registered phase in order: users, patients, wards, attendances, admissions, diagnoses, vitals, glucose labs, notes, prescriptions. It stops at the first problem and prints the exact command to resume.
 
 For the historical archive key `hospitalbooks-recopy-2026-12-17` only, the command runs two guarded repairs after the prescriptions phase: first the dispensing-state repair, then the prescription-directions repair. The directions repair re-reads the archived request and lookup rows, prefers the readable frequency description, removes the misleading `Unspecified` dosage/route lookup labels, and updates only records whose direction fields still exactly match the old importer output. It leaves records with changed direction fields untouched and reports them for review. Neither repair changes clinical status beyond the separately guarded dispensing-state correction. New archive runs do not run these historical repairs.
 4. Read the SUMMARY at the end: every phase prints a `Reconciliation:` line (legacy count versus imported count).

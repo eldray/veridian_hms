@@ -6,6 +6,7 @@
  * or an unregistered handler is added.
  */
 export const CUTOVER_PHASE_ORDER = [
+  'users',
   'patients',
   'wards',
   'attendances',

@@ -1,4 +1,5 @@
 import { LegacyRow, dateOf, field, isImplausibleDate, text } from './legacyRow';
+import { resolveLegacyActorId } from './legacyActor';
 
 export function chunkValues<T>(values: T[], size: number): T[][] {
   if (!Number.isInteger(size) || size < 1) throw new Error('Batch size must be a positive integer');
@@ -18,7 +19,7 @@ export function planGlucoseLabs(input: {
   attendanceDates: Map<string, Date>; templates: Map<string, { id: string }>;
   services: Map<string, string>; alreadyMapped: Map<string, string>;
   existing: Array<{ attendanceId: string; templateId: string; completedAt: Date | null; result: unknown }>;
-  systemUserId: string; now: Date; newId: () => string;
+  systemUserId: string; legacyUsers?: Map<string, string>; now: Date; newId: () => string;
 }) {
   const dates = new Map<string, LegacyRow>(input.dates.map(d => [text(field(d, 'date_id')) ?? '', d] as const));
   const items: Array<{sourceKey:string;action:'create'|'already_imported'|'skipped';issues:string[];data:any|null}> = [];
@@ -84,7 +85,7 @@ export function planGlucoseLabs(input: {
         normalRange: definition.range, units: 'mmol/L',
         requestedAt: recordedAt, completedAt: recordedAt,
         notes: `Historical HospitalBooks ${definition.name} result; original value: ${raw} mmol/L; source Vital_ID: ${vitalId}; source sign_id: ${sourceKey}`,
-        createdById: input.systemUserId,
+        createdById: resolveLegacyActorId(sign, input.legacyUsers, input.systemUserId),
       },
     });
   }

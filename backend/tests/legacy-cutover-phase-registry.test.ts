@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CUTOVER_PHASE_ORDER } from '../src/migration/hospitalbooks/cutoverPhases';
+import { LEGACY_MANUAL_USER_ROLES } from '../src/migration/hospitalbooks/legacyUserRoleMap';
 
 const readScript = (relativePath: string) =>
   readFileSync(new URL(relativePath, import.meta.url), 'utf8');
@@ -14,6 +15,13 @@ function declaredPhaseKeys(source: string): string[] {
 }
 
 describe('HospitalBooks cutover phase registry', () => {
+  it('starts with user accounts and preserves the explicitly reviewed role assignments', () => {
+    expect(CUTOVER_PHASE_ORDER[0]).toBe('users');
+    expect(LEGACY_MANUAL_USER_ROLES['emmanuel.appiah']).toBe('admin');
+    expect(LEGACY_MANUAL_USER_ROLES['sa']).toBe('super_admin');
+    expect(LEGACY_MANUAL_USER_ROLES['amidu.abdul-aziz']).toBe('nurse');
+    expect(LEGACY_MANUAL_USER_ROLES['abdul.aziz']).toBe('nurse');
+  });
   it('keeps every import handler and rollback handler aligned with the canonical phase order', () => {
     const importScript = readScript('../src/scripts/cutoverLegacyImport.ts');
     const rollbackScript = readScript('../src/scripts/rollbackLegacyImport.ts');
@@ -27,6 +35,7 @@ describe('HospitalBooks cutover phase registry', () => {
     const orchestrator = readScript('../src/scripts/cutoverAll.ts');
 
     expect(orchestrator).toContain('CUTOVER_PHASE_ORDER');
+    expect(orchestrator).toContain("new Set(['users', 'patients', 'wards'])");
     expect(orchestrator).toContain("'hospitalbooks-recopy-2026-12-17'");
     expect(orchestrator).toContain("'legacy:prescriptions-repair'");
     expect(orchestrator).toContain("'legacy:prescriptions-directions-repair'");
