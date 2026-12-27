@@ -117,6 +117,7 @@ export const seedRequisitions = async (
   const items: Prisma.RequisitionItemCreateManyInput[] = [];
   let fulfilledLines = 0;
   let shortLines = 0;
+  const expectedItemCounts = new Map<string, number>();
 
   for (const plan of requisitions) {
     const ward = plan.requestingWardName ? lookups.wardByName.get(plan.requestingWardName) : null;
@@ -126,8 +127,15 @@ export const seedRequisitions = async (
     const supplyingDepartmentId = lookups.departmentIdByName.get(plan.supplyingDepartmentName)
       ?? lookups.departmentIdByName.get('Pharmacy')
       ?? null;
-    if (!supplyingDepartmentId) continue;
-    if (!ward && !requestingDepartmentId) continue;
+    if (!supplyingDepartmentId) {
+      throw new Error(`Cannot seed requisition ${plan.requisitionNumber}: supplying department "${plan.supplyingDepartmentName}" was not found.`);
+    }
+    if (!ward && !requestingDepartmentId) {
+      throw new Error(`Cannot seed requisition ${plan.requisitionNumber}: requesting department "${plan.requestingDepartmentName}" was not found.`);
+    }
+    if (plan.items.length === 0) {
+      throw new Error(`Cannot seed requisition ${plan.requisitionNumber}: generator produced no item lines.`);
+    }
 
     const status = pickEnum(ENUMS.requisitionStatus, plan.status) ?? ENUMS.requisitionStatus.draft;
     // The plan's own timestamps decide who signed what: a submitted requisition has been
@@ -158,7 +166,9 @@ export const seedRequisitions = async (
 
     plan.items.forEach((line, position) => {
       const stock = lookups.stockSlot(line.stockItemSlot);
-      if (!stock) return;
+      if (!stock) {
+        throw new Error(`Cannot seed requisition ${plan.requisitionNumber}: stock slot ${line.stockItemSlot} did not resolve to a stock item.`);
+      }
       const quantityRequested = Math.max(1, line.quantityRequested);
       const quantityApproved = approved ? Math.max(0, line.quantityApproved ?? quantityRequested) : 0;
       let quantityFulfilled = 0;
@@ -220,11 +230,32 @@ export const seedRequisitions = async (
         updatedAt: plan.fulfilledAt ?? plan.approvedAt ?? plan.createdAt,
       });
     });
+    expectedItemCounts.set(id, plan.items.length);
   }
 
   await writeMany('requisitions', (part) => prisma.requisition.createMany({ data: part, skipDuplicates: true }), headers, stats, planned);
   await writeMany('requisition items', (part) => prisma.requisitionItem.createMany({ data: part }), items, stats, planned);
-  console.log(`✅ ${headers.length} requisitions, ${fulfilledLines} lines issued${shortLines ? `, ${shortLines} short of stock` : ''}`);
+
+  // Verify the persisted relation, not just the in-memory plan. This catches a seed
+  // that creates visible requisition headers while silently losing their item rows.
+  const persisted = await prisma.requisition.findMany({
+    where: { id: { in: [...expectedItemCounts.keys()] } },
+    select: { id: true, requisitionNumber: true, _count: { select: { items: true } } },
+  });
+  const persistedById = new Map(persisted.map((row) => [row.id, row]));
+  const missingOrIncomplete = [...expectedItemCounts.entries()].flatMap(([id, expected]) => {
+    const row = persistedById.get(id);
+    const actual = row?._count.items ?? 0;
+    return actual === expected ? [] : [{ requisitionNumber: row?.requisitionNumber ?? id, expected, actual }];
+  });
+  if (missingOrIncomplete.length > 0) {
+    const details = missingOrIncomplete.slice(0, 10)
+      .map((row) => `${row.requisitionNumber}: expected ${row.expected}, persisted ${row.actual}`)
+      .join('; ');
+    throw new Error(`Requisition seed integrity check failed for ${missingOrIncomplete.length} requests. ${details}`);
+  }
+
+  console.log(`✅ ${headers.length} requisitions with ${items.length} persisted item lines, ${fulfilledLines} lines issued${shortLines ? `, ${shortLines} short of stock` : ''}`);
 };
 
 /**
