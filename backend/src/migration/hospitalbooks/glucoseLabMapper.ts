@@ -1,4 +1,5 @@
 import { LegacyRow, dateOf, field, isImplausibleDate, text } from './legacyRow';
+import { resolveLegacyActorId } from './legacyActor';
 
 export function chunkValues<T>(values: T[], size: number): T[][] {
   if (!Number.isInteger(size) || size < 1) throw new Error('Batch size must be a positive integer');
