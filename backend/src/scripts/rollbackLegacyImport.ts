@@ -267,7 +267,8 @@ async function main() {
     const remaining = await mappedCount(PHASES[blocker].sourceTables);
     if (remaining > 0) throw new Error(`Roll back phase "${blocker}" first (${remaining} of its records are still imported).`);
   }
-  if (phase === 'users') return rollbackUsers(apply);\n  if (phase === 'admissions') return rollbackAdmissions(apply);
+  if (phase === 'users') return rollbackUsers(apply);
+  if (phase === 'admissions') return rollbackAdmissions(apply);
   if (phase === 'wards') return rollbackWards(apply);
   if (phase === 'diagnoses') return rollbackDiagnoses(apply);
   if (phase === 'vitals') return rollbackVitals(apply);
