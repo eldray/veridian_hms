@@ -1,6 +1,8 @@
 import { attendanceAdmissionType } from '../utils/admissionType';
 import { formatDate } from '../utils/dateFormat';
 import { useSmartBack } from '../utils/useSmartBack';
+import { getLatestVitalsRecord } from '../utils/latestVitals';
+import { VitalsStrip } from '../components/medical-entries/VitalsStrip';
 // src/pages/Antenatal.tsx — restructured
 import { normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -575,7 +577,7 @@ const prescribedMeds = medicationsList.filter((m: any) => m.status === 'prescrib
       .then((v: any[]) => {
         const list = Array.isArray(v) ? v : [];
         setAllVitals(list);
-        setLatestVitals(list.length ? list[list.length - 1] : null);
+        setLatestVitals(getLatestVitalsRecord(list));
       })
       .catch(() => { setAllVitals([]); setLatestVitals(null); });
   }, [selectedAttendanceId]);
@@ -1127,36 +1129,12 @@ useEffect(() => {
         </div>
       )}
 
-      {/* ── VITALS STRIP (always visible, matching MedicalEntries) ────────── */}
+      {/* ── Latest observations for the selected maternal visit ─────────────── */}
       {currentAttendance && (
-        <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] px-5 py-3"
-          style={{ boxShadow: 'var(--shadow-sm)' }}>
-          {latestVitals ? (
-            <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
-              {[
-                { icon: <Gauge className="w-3.5 h-3.5 text-[var(--icon-cyan-text)]" />, value: latestVitals.bloodPressure || '—', label: 'BP' },
-                { icon: <Thermometer className="w-3.5 h-3.5 text-[var(--icon-orange-text)]" />, value: latestVitals.temperature ? `${latestVitals.temperature}°` : '—', label: 'Temp' },
-                { icon: <Heart className="w-3.5 h-3.5 text-[var(--icon-red-text)]" />, value: latestVitals.pulse || '—', label: 'Pulse' },
-                { icon: <Wind className="w-3.5 h-3.5 text-teal-500" />, value: latestVitals.respiration || '—', label: 'Resp' },
-                { icon: <Droplets className="w-3.5 h-3.5 text-sky-500" />, value: latestVitals.spo2 ? `${latestVitals.spo2}%` : '—', label: 'SpO₂' },
-                { icon: <Weight className="w-3.5 h-3.5 text-[var(--icon-yellow-text)]" />, value: latestVitals.weight ? `${latestVitals.weight}kg` : '—', label: 'Weight' },
-                { icon: <Ruler className="w-3.5 h-3.5 text-[var(--icon-cyan-text)]" />, value: latestVitals.height ? `${latestVitals.height}cm` : '—', label: 'Height' },
-                { icon: <Activity className="w-3.5 h-3.5 text-violet-500" />, value: latestVitals.bmi || '—', label: 'BMI' },
-                { icon: <Activity className="w-3.5 h-3.5 text-[var(--icon-indigo-text)]" />, value: latestVitals.muac || '—', label: 'MUAC' },
-              ].map((v, i) => (
-                <div key={i} className="flex flex-col items-center gap-0.5">
-                  {v.icon}
-                  <span className="text-xs font-bold leading-tight text-[var(--text-primary)]">{v.value}</span>
-                  <span className="text-[9px] text-[var(--text-tertiary)] leading-tight">{v.label}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex items-center justify-center gap-2 py-2 text-[11px] text-[var(--text-tertiary)]">
-              <Activity className="w-3.5 h-3.5" /> No vitals recorded for this visit yet
-            </div>
-          )}
-        </div>
+        <VitalsStrip
+          vitals={latestVitals}
+          emptyLabel="No vitals recorded for this visit yet"
+        />
       )}
 
       {/* ── MAIN CONTENT ──────────────────────────────────────────────────── */}

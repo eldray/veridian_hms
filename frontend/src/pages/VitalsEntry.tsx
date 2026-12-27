@@ -1,4 +1,5 @@
 import { useSmartBack } from '../utils/useSmartBack';
+import { getLatestVitalsRecord } from '../utils/latestVitals';
 // src/pages/VitalsEntry.tsx - FIXED with refresh and proper vitals display
 import { useLiveRefresh } from '../api/realtime';
 import { confirmDialog } from '../context/ConfirmDialog';
@@ -91,7 +92,7 @@ export default function VitalsEntry() {
     return attendances.filter(a => a.patientId === selectedPatientId);
   }, [attendances, selectedPatientId]);
 
-  const latestVitals = vitalsList.length > 0 ? vitalsList[vitalsList.length - 1] : null;
+  const latestVitals = getLatestVitalsRecord(vitalsList);
   
   // ============================================
   // LOAD DATA

@@ -32,6 +32,8 @@ export const VitalsStrip: React.FC<VitalsStripProps> = ({
   flags,
 }) => {
   const levels = flags ?? evaluateVitals(vitals).flags;
+  const recordedAt = vitals?.recordedAt ? new Date(vitals.recordedAt) : null;
+  const hasRecordedAt = recordedAt !== null && Number.isFinite(recordedAt.getTime());
   const tone = (present: boolean, level?: VitalLevel) => (!present ? 'text-[var(--text-tertiary)]' : COLOR[level ?? 'ok']);
 
   const tiles = vitals
@@ -54,6 +56,15 @@ export const VitalsStrip: React.FC<VitalsStripProps> = ({
       style={{ boxShadow: 'var(--shadow-sm)' }}
     >
       {vitals ? (
+        <>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">Latest recorded observations</span>
+          {hasRecordedAt && recordedAt && (
+            <time className="text-[10px] text-[var(--text-tertiary)]" dateTime={recordedAt.toISOString()}>
+              {recordedAt.toLocaleString()}
+            </time>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
           {tiles.map((t) => (
             <div key={t.label} className="flex flex-col items-center gap-0.5">
@@ -65,6 +76,7 @@ export const VitalsStrip: React.FC<VitalsStripProps> = ({
             </div>
           ))}
         </div>
+        </>
       ) : (
         <div className="flex items-center justify-center gap-2 py-2 text-[11px] text-[var(--text-tertiary)]">
           <Activity className="w-3.5 h-3.5" /> {emptyLabel}
