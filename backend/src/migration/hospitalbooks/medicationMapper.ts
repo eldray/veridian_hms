@@ -11,7 +11,21 @@ export type MedicationLookups = {
   productTypes: Map<string, { name: string | null; productId: string | null }>;
   packages: Map<string, { typeId: string | null; packageId: string | null }>; // Product_Package_ID
   packageUnits: Map<string, { description: string | null; qty: number | null }>;
-  dosage: Map<string, string>; frequency: Map<string, string>; legacyFrequency: Map<string, string>; route: Map<string, string>; form: Map<string, string>;
+  dosage: Map<string, string>; frequency: Map<string, string>; originalFrequency: Map<string, string>; legacyFrequency: Map<string, string>; route: Map<string, string>; form: Map<string, string>;
+};
+
+const FREQUENCY_CODES: Record<string, string> = {
+  od: 'OD', daily: 'OD', oncedaily: 'OD', onceaday: 'OD', every24hours: 'OD',
+  bd: 'BD', bid: 'BD', twicedaily: 'BD', twiceaday: 'BD', every12hours: 'BD',
+  tds: 'TDS', tid: 'TDS', threetimesdaily: 'TDS', every8hours: 'TDS',
+  qid: 'QID', qds: 'QID', fourtimesdaily: 'QID', every6hours: 'QID',
+  stat: 'STAT', st: 'STAT', once: 'STAT', onetime: 'STAT', singledose: 'STAT',
+  prn: 'PRN', sos: 'SOS', nocte: 'NOCTE', mane: 'MANE',
+  qod: 'QOD', alternateDays: 'QOD', everyotherday: 'QOD',
+};
+const frequencyCode = (value: unknown): string | null => {
+  const key = String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  return FREQUENCY_CODES[key] ?? null;
 };
 
 export function buildMedicationLookups(t: Record<string, LegacyRow[]>): MedicationLookups {
