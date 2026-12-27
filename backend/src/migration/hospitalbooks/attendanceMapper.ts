@@ -209,7 +209,7 @@ export function mapAttendance(
       encounterCategory,
       visitCategory,
       finalizedAt: closed ? endValid ?? dateTime : null,
-      finalizedById: closed ? resolveLegacyActorId(row, context.legacyUsers, context.systemUserId) : null,
+      finalizedById: closed ? resolveLegacyActorId(row, context.legacyUsers, context.systemUserId, ['modify_by', 'modifyby', 'updatedby', 'updated_by', 'action_by', 'processed_user', 'approved_by', 'posted', 'modified_by']) : null,
       clinicalOutcome: status === 'expired' ? 'deceased' : null,
       deathDateTime: status === 'expired' ? endValid ?? dateTime : null,
       createdById: resolveLegacyActorId(row, context.legacyUsers, context.systemUserId),
