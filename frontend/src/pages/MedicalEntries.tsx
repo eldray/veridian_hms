@@ -2,6 +2,8 @@ import { attendanceAdmissionType } from '../utils/admissionType';
 import { formatDate } from '../utils/dateFormat';
 import { formatPrescriptionDisplay, normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 import { useSmartBack } from '../utils/useSmartBack';
+import { getLatestVitalsRecord } from '../utils/latestVitals';
+import { VitalsStrip } from '../components/medical-entries/VitalsStrip';
 // src/pages/MedicalEntries.tsx - UPDATED with Tab View like Antenatal
 import { useLiveRefresh } from '../api/realtime';
 import { confirmDialog } from '../context/ConfirmDialog';
@@ -806,7 +808,7 @@ if (!selectedAttendanceId || modalType) return;
 await refreshAttendance(selectedAttendanceId);
 const v = await getVitalsByAttendance(selectedAttendanceId).catch(() => null);
 if (v) {
-    setLatestVitals(v.length ? v[v.length - 1] : null);
+    setLatestVitals(getLatestVitalsRecord(v));
     setAllVitals(v); // Update full list for vitals tab
 }
 });
@@ -817,7 +819,7 @@ getVitalsByAttendance(selectedAttendanceId)
 .then(v => {
     const list = Array.isArray(v) ? v : [];
     setAllVitals(list);
-    setLatestVitals(list.length ? list[list.length - 1] : null);
+    setLatestVitals(getLatestVitalsRecord(list));
 })
 .catch(() => { setLatestVitals(null); setAllVitals([]); });
 }, [selectedAttendanceId]);
@@ -1910,31 +1912,12 @@ Family: <strong className="text-[var(--text-primary)]">{history.relation}</stron
 )}
 </div>
 {/* ── VITALS STRIP (Persistent Summary) ───────────────────────────────── */}
-{latestVitals && (
-<div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] px-5 py-3"
-style={{ boxShadow: 'var(--shadow-sm)' }}>
-<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
-{[
-{ icon: <Gauge className="w-3.5 h-3.5 text-[var(--icon-blue-text)]" />, value: latestVitals.bloodPressure || '—', label: 'BP', type: 'bp' },
-{ icon: <Thermometer className="w-3.5 h-3.5 text-[var(--icon-yellow-text)]" />, value: latestVitals.temperature ? `${latestVitals.temperature}°` : '—', label: 'Temp', type: 'temp' },
-{ icon: <Heart className="w-3.5 h-3.5 text-[var(--icon-red-text)]" />, value: latestVitals.pulse || '—', label: 'Pulse', type: 'pulse' },
-{ icon: <Wind className="w-3.5 h-3.5 text-[var(--icon-cyan-text)]" />, value: latestVitals.respiration || '—', label: 'Resp', type: null },
-{ icon: <Droplets className="w-3.5 h-3.5 text-[var(--icon-blue-text)]" />, value: latestVitals.spo2 ? `${latestVitals.spo2}%` : '—', label: 'SpO₂', type: 'spo2' },
-{ icon: <Weight className="w-3.5 h-3.5 text-[var(--icon-yellow-text)]" />, value: latestVitals.weight ? `${latestVitals.weight}kg` : '—', label: 'Weight', type: null },
-{ icon: <Ruler className="w-3.5 h-3.5 text-[var(--icon-cyan-text)]" />, value: latestVitals.height ? `${latestVitals.height}cm` : '—', label: 'Height', type: null },
-{ icon: <Activity className="w-3.5 h-3.5 text-[var(--icon-purple-text)]" />, value: latestVitals.bmi || '—', label: 'BMI', type: null },
-{ icon: <Activity className="w-3.5 h-3.5 text-[var(--icon-purple-text)]" />, value: latestVitals.muac || '—', label: 'MUAC', type: null },
-].map((v, i) => (
-<div key={i} className="flex flex-col items-center gap-0.5">
-{v.icon}
-<span className={`text-xs font-bold leading-tight ${v.type ? getVitalColor(v.type, v.value) : 'text-[var(--text-primary)]'}`}>
-{v.value}
-</span>
-<span className="text-[9px] text-[var(--text-tertiary)] leading-tight">{v.label}</span>
-</div>
-))}
-</div>
-</div>
+{selectedAttendanceId && (
+  <VitalsStrip
+    vitals={latestVitals}
+    emptyLabel="No vitals recorded for this visit yet"
+    className="shadow-sm"
+  />
 )}
 {/* ── ENTRIES PANEL + NOTES ───────────────────────────────────── */}
 <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-start">
