@@ -142,7 +142,7 @@ async function main() {
     if (!r.ok) {
       printSummary();
       console.log(`\nStopped at "${phase}". Fix the problem, then resume with:\n  npm run legacy:cutover-all -- ${apply ? `--apply --confirm-target=${target} --backed-up ` : ''}--run-key=${runKey} --skip-archive --from=${phase}`);
-      await writeSummary({ mode: 'migrate', apply, target, runKey });
+      await writeSummary({ mode: 'migrate', apply, target, runKey, plannedPhases: phases });
       process.exitCode = 1;
       return;
     }
@@ -159,7 +159,7 @@ async function main() {
     );
     if (!repaired.ok) {
       printSummary();
-      await writeSummary({ mode: 'migrate', apply, target, runKey });
+      await writeSummary({ mode: 'migrate', apply, target, runKey, plannedPhases: phases });
       process.exitCode = 1;
       return;
     }
@@ -173,14 +173,14 @@ async function main() {
     );
     if (!repaired.ok) {
       printSummary();
-      await writeSummary({ mode: 'migrate', apply, target, runKey });
+      await writeSummary({ mode: 'migrate', apply, target, runKey, plannedPhases: phases });
       process.exitCode = 1;
       return;
     }
   }
 
   printSummary();
-  await writeSummary({ mode: 'migrate', apply, target, runKey });
+  await writeSummary({ mode: 'migrate', apply, target, runKey, plannedPhases: phases });
   console.log(apply ? '\nMigration finished. Check the Reconciliation lines above, then open a few patients in the app.' : '\nPreview finished. Nothing was written to Veridian (the archive copy is the only thing stored).');
 }
 
