@@ -49,6 +49,9 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(orchestrator).toContain('CUTOVER_PHASE_ORDER');
     expect(orchestrator).toContain('CUTOVER_INDEPENDENT_PREVIEW_PHASES');
     expect(orchestrator).toContain("phases[0] !== 'users'");
+    expect(orchestrator.indexOf('const selectedPhases = [...phases]')).toBeGreaterThan(
+      orchestrator.indexOf('phases = phases.filter(p => INDEPENDENT_PHASES.has(p))'),
+    );
     expect(orchestrator).toContain("'hospitalbooks-recopy-2026-12-17'");
     expect(orchestrator).toContain("'legacy:prescriptions-repair'");
     expect(orchestrator).toContain("'legacy:prescriptions-directions-repair'");
