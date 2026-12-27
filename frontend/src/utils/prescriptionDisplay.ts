@@ -7,7 +7,7 @@ const FREQUENCY_ALIASES: Record<string, string> = {
   bd: 'BD', bid: 'BD', twicedaily: 'BD', twiceaday: 'BD', every12hours: 'BD',
   tds: 'TDS', tid: 'TDS', threetimesdaily: 'TDS', every8hours: 'TDS',
   qid: 'QID', qds: 'QID', fourtimesdaily: 'QID', every6hours: 'QID',
-  stat: 'STAT', st: 'STAT', prn: 'PRN', sos: 'SOS', qod: 'QOD', alternateDays: 'QOD', everyotherday: 'QOD',
+  stat: 'STAT', st: 'STAT', prn: 'PRN', sos: 'SOS', qod: 'QOD', alternatedays: 'QOD', everyotherday: 'QOD',
   nocte: 'NOCTE', mane: 'MANE',
 };
 
