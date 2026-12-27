@@ -1,4 +1,5 @@
 import { LegacyRow, dateOf, field, isImplausibleDate, text } from './legacyRow';
+import { resolveLegacyActorId } from './legacyActor';
 
 const LEGACY_SYSTEM_START = new Date('2020-09-01T00:00:00Z');
 
@@ -26,7 +27,7 @@ export function planDiagnoses(input: {
   existingDiagnoses: { id: string; icdCode: string }[];
   alreadyMappedCatalog: Map<string, string>; alreadyMappedRows: Map<string, string>;
   attendanceMap: Map<string, string>; attendanceDates: Map<string, Date>;
-  systemUserId: string; now: Date; newId: () => string;
+  systemUserId: string; legacyUsers?: Map<string, string>; now: Date; newId: () => string;
 }): DiagnosisPlan {
   const issueCounts: Record<string, number> = {};
   const count = (i: string) => { issueCounts[i] = (issueCounts[i] || 0) + 1; };
@@ -80,7 +81,7 @@ export function planDiagnoses(input: {
     let date = dateOf(field(r, 'Diagnosis_Dt'));
     if (!date || isImplausibleDate(date, input.now, LEGACY_SYSTEM_START)) { if (date) { issues.push('implausible_diagnosis_date'); count('implausible_diagnosis_date'); } date = visitDate; }
     const isPrimary = hasMarkedPrimary.has(att!) ? input.primaryByAttendance.get(att!) === dx : seenFirst.get(att!) === key;
-    rows.push({ sourceKey: key, action: 'create', issues, data: { id: input.newId(), attendanceId, diagnosisId: target.id, diagnosisType: isPrimary ? 'primary' : 'additional', icdCode: target.code, date, createdAt: isImplausibleDate(createdAt, input.now, LEGACY_SYSTEM_START) ? visitDate : createdAt, createdById: input.systemUserId } });
+    rows.push({ sourceKey: key, action: 'create', issues, data: { id: input.newId(), attendanceId, diagnosisId: target.id, diagnosisType: isPrimary ? 'primary' : 'additional', icdCode: target.code, date, createdAt: isImplausibleDate(createdAt, input.now, LEGACY_SYSTEM_START) ? visitDate : createdAt, createdById: resolveLegacyActorId(r, input.legacyUsers, input.systemUserId) } });
   }
 
   const create = rows.filter(r => r.action === 'create' && r.data).length;
