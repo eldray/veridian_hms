@@ -53,6 +53,9 @@ describe('legacy prescriptions', () => {
         { FrequencyID: 1, Name: 'ONE TIME', Description: 'One time' },
         { FrequencyID: 2, Name: 'EVERY SECOND', Description: 'Every second' },
         { FrequencyID: 3, Name: 'Twice daily', Description: 'Twice daily' },
+        { FrequencyID: 4, Code: '0hrs', Name: '0 hrs', Description: '0 hours' },
+        { FrequencyID: 5, Code: '12hrs', Name: '12 hrs', Description: '12 hours' },
+        { FrequencyID: 6, Code: '24hrs', Name: '24 hrs', Description: '24 hours' },
       ],
     });
     expect(frequencyLookups.frequency.get('1')).toBe('STAT');
