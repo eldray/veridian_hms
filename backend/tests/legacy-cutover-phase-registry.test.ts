@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CUTOVER_PHASE_ORDER } from '../src/migration/hospitalbooks/cutoverPhases';
+import { CUTOVER_INDEPENDENT_PREVIEW_PHASES, CUTOVER_PHASE_ORDER } from '../src/migration/hospitalbooks/cutoverPhases';
+import { extractLegacyUsernames } from '../src/migration/hospitalbooks/legacyRow';
 import { LEGACY_MANUAL_USER_ROLES } from '../src/migration/hospitalbooks/legacyUserRoleMap';
 
 const readScript = (relativePath: string) =>
@@ -22,6 +23,17 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(LEGACY_MANUAL_USER_ROLES['amidu.abdul-aziz']).toBe('nurse');
     expect(LEGACY_MANUAL_USER_ROLES['abdul.aziz']).toBe('nurse');
   });
+  it('previews staff accounts first and reads the exact legacy App_Menu_Users username column', () => {
+    expect(CUTOVER_INDEPENDENT_PREVIEW_PHASES).toEqual(['users', 'patients', 'wards']);
+    expect(extractLegacyUsernames([
+      { SysUser_Name: 'Emmanuel.Appiah' },
+      { SysUser_Name: 'fouzia.alhassan' },
+      { SysUser_Name: 'Emmanuel.Appiah' },
+      { Name: 'fallback.user' },
+    ])).toEqual(['Emmanuel.Appiah', 'fallback.user', 'fouzia.alhassan']);
+    expect(extractLegacyUsernames([{ SysUser_Name: '   ' }])).toEqual([]);
+  });
+
   it('keeps every import handler and rollback handler aligned with the canonical phase order', () => {
     const importScript = readScript('../src/scripts/cutoverLegacyImport.ts');
     const rollbackScript = readScript('../src/scripts/rollbackLegacyImport.ts');
@@ -35,7 +47,8 @@ describe('HospitalBooks cutover phase registry', () => {
     const orchestrator = readScript('../src/scripts/cutoverAll.ts');
 
     expect(orchestrator).toContain('CUTOVER_PHASE_ORDER');
-    expect(orchestrator).toContain("new Set(['users', 'patients', 'wards'])");
+    expect(orchestrator).toContain('CUTOVER_INDEPENDENT_PREVIEW_PHASES');
+    expect(orchestrator).toContain("phases[0] !== 'users'");
     expect(orchestrator).toContain("'hospitalbooks-recopy-2026-12-17'");
     expect(orchestrator).toContain("'legacy:prescriptions-repair'");
     expect(orchestrator).toContain("'legacy:prescriptions-directions-repair'");

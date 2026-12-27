@@ -7,7 +7,7 @@ Everything runs from the `backend` folder on the hospital PC. One command does t
 2. Rehearse on a copy or the development database: run the preview, then the full run, check the app, then roll back and fix anything.
 
 ## Staff accounts and identity links
-The first phase imports the archived Medisys usernames from `App_Menu_Users` before any patient or transaction phase. It preserves exact username spelling, uses reviewed role decisions where available, maps legacy `Clearing Officer` to Veridian `admin` (System Admin) and `Wid-Wife` to `midwife`, and assigns the restricted `records` role when role evidence is missing; conflicting role evidence is stopped for review. Exact existing Veridian accounts are linked without changing them; case-only username collisions are stopped for review. New accounts are active but receive a random, unusable password hash: legacy passwords are never read or copied. Each staff member must complete the administrator-approved password reset flow before signing in.
+The first phase imports the archived Medisys usernames from `App_Menu_Users.SysUser_Name` (with documented legacy column fallbacks) before any patient or transaction phase. The default preview explicitly runs `users`, `patients`, then `wards`; its JSON summary records the planned phase list. An empty username extraction is a hard error, not a successful zero-user preview. It preserves exact username spelling, uses reviewed role decisions where available, maps legacy `Clearing Officer` to Veridian `admin` (System Admin) and `Wid-Wife` to `midwife`, and assigns the restricted `records` role when role evidence is missing; conflicting role evidence is stopped for review. Exact existing Veridian accounts are linked without changing them; case-only username collisions are stopped for review. New accounts are active but receive a random, unusable password hash: legacy passwords are never read or copied. Each staff member must complete the administrator-approved password reset flow before signing in.
 
 The phase writes `App_Menu_Users` to `legacy_entity_map` so the exact legacy username resolves to the target User ID. Patient registration, attendance creation/finalization, diagnoses, vital observations, glucose laboratory results, nursing/medical notes and prescriptions resolve archived actor usernames against that crosswalk. Matching is case-insensitive on the complete username only; it does not fuzzy-match names such as `Abdul.Aziz` and `Amidu.Abdul-aziz`. Missing or unmatched actors use the controlled inactive `legacy-import` account and remain available for reconciliation. Rollback removes only accounts created by this migration, never pre-existing Veridian users, and retains any imported account that has acquired dependent records.
 
@@ -15,7 +15,7 @@ The phase writes `App_Menu_Users` to `legacy_entity_map` so the exact legacy use
 ```
 npm run legacy:cutover-all
 ```
-Archives the old system (read-only on the old server) and previews the independent users, patients and wards phases.
+Archives the old system (read-only on the old server) and previews the independent users, patients and wards phases, in that order. Confirm the SUMMARY and `plannedPhases` in `tmp/cutover-all-*.json` include `users` first and inspect `tmp/cutover-users-dryrun-*.json` for the staff-account counts.
 
 ## The real run
 1. Stop staff using the old system (final changes must be in before the archive).
