@@ -96,8 +96,6 @@ async function main() {
   if (!apply && !only && !from && phases[0] !== 'users') {
     throw new Error('Default cutover preview must start with the users phase; refusing to run an incomplete preview.');
   }
-  const selectedPhases = [...phases];
-
   if (rollback) {
     console.log(`Rollback of imported phases on database "${target}" (${apply ? 'APPLY' : 'dry run'})`);
     for (const phase of [...phases].reverse()) {
@@ -126,6 +124,9 @@ async function main() {
     phases = phases.filter(p => INDEPENDENT_PHASES.has(p));
     console.log(`\nPreview mode: only ${phases.join(' and ')} can be previewed before earlier phases are applied. Use --apply to run everything.`);
   }
+  // Repairs are eligible only when their owning phase is actually selected and run.
+  // Capture this after preview filtering to prevent out-of-sequence repairs in dry-run mode.
+  const selectedPhases = [...phases];
 
   const extra: string[] = [];
   const stale = argValue('close-stale-open-days');
