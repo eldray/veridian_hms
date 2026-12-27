@@ -20,6 +20,7 @@ export function planAttendances(input: {
   patientMap: Map<string, string>; // legacy Patient_ID -> Veridian patient id
   alreadyMapped: Map<string, string>; // legacy Attendance_ID -> Veridian attendance id
   systemUserId: string;
+  legacyUsers?: Map<string, string>;
   now: Date;
   newId: () => string;
   paymentModeOverrides?: Record<string, PaymentModeValue>;
@@ -48,6 +49,7 @@ export function planAttendances(input: {
       patientTargetId: patientKey ? input.patientMap.get(patientKey) ?? null : null,
       lookups: input.lookups,
       systemUserId: input.systemUserId,
+      legacyUsers: input.legacyUsers,
       now: input.now,
       paymentModeOverrides: input.paymentModeOverrides,
       closeStaleOpenAfterDays: input.closeStaleOpenAfterDays,
