@@ -29,10 +29,24 @@ describe('legacy prescriptions', () => {
   it('builds a historical prescription without claiming it was dispensed', () => {
     const plan = planMedications(base);
     const m = plan.items.find(i => i.sourceKey === '1')!.data!;
-    expect(m).toMatchObject({ attendanceId: 'att-100', stockItemId: 'stock-1', name: 'Tab. Paracetamol 500mg Tablet', dosage: '1 three times daily', route: 'Oral', duration: '5 days', quantity: 20, status: 'prescribed', prescribedById: 'sys' });
+    expect(m).toMatchObject({ attendanceId: 'att-100', stockItemId: 'stock-1', name: 'Tab. Paracetamol 500mg Tablet', dosage: '1', route: 'Oral', duration: '5 days', quantity: 20, status: 'prescribed', prescribedById: 'sys' });
     expect(m.dispensedAt).toBeNull();
     expect(m.notes).toContain('legacy physician id: 7');
   });
+  it('uses the readable frequency description and does not append unspecified lookup labels to a supplied dose', () => {
+    const directionLookups = buildMedicationLookups({
+      DosageTable: [{ DosageID: 0, Code: '—', Description: 'Unspecified' }],
+      FrequencyTable: [{ FrequencyID: 8, Name: 'TIME', Description: 'Every 8 hours' }],
+      ROATable: [{ ROAID: 0, Description: 'Unspecified' }],
+    });
+    const plan = planMedications({
+      ...base,
+      lookups: { ...lookups, dosage: directionLookups.dosage, frequency: directionLookups.frequency, legacyFrequency: directionLookups.legacyFrequency, route: directionLookups.route },
+      requests: [{ request_id: 80, attendance_id: 100, product_package_id: 100, qty: 1, DosageID: 0, Dose: '1500 i.u', Frequency: 8, ROAID: 0 }],
+    });
+    expect(plan.items[0].data).toMatchObject({ dosage: '1500 i.u', frequency: 'Every 8 hours', route: null });
+  });
+
   it('cancels stopped prescriptions, defaults quantity, repairs dates and never links ambiguous stock names', () => {
     const plan = planMedications(base);
     const stopped = plan.items.find(i => i.sourceKey === '2')!;

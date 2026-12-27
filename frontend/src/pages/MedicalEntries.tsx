@@ -1,5 +1,5 @@
 import { attendanceAdmissionType } from '../utils/admissionType';
-import { formatDate } from '../utils/dateFormat';
+import { formatDate, formatDateTime } from '../utils/dateFormat';
 import { formatPrescriptionDisplay, normalizePrescriptionFrequency, normalizePrescriptionDuration } from '../utils/prescriptionDisplay';
 import { useSmartBack } from '../utils/useSmartBack';
 import { getLatestVitalsRecord } from '../utils/latestVitals';
@@ -2058,7 +2058,7 @@ onEdit={canAddEntries ? () => handleEditNote('assessment', i) : undefined} />
                                                     <Td>{med.route || '—'}</Td>
                                                     <Td><StatusBadge status={med.status} /></Td>
                                                     <Td>
-                                                        <p>{med.prescribedAt ? new Date(med.prescribedAt).toLocaleString() : med.createdAt ? new Date(med.createdAt).toLocaleString() : '—'}</p>
+                                                        <p>{med.prescribedAt ? formatDateTime(med.prescribedAt) : med.createdAt ? formatDateTime(med.createdAt) : '—'}</p>
                                                         <p className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{med.User_Medication_prescribedByIdToUser?.fullName || med.user_Medication_prescribedByIdToUser?.fullName || med.prescribedBy?.fullName || 'Unknown user'}</p>
                                                     </Td>
                                                     <Td>
@@ -2103,7 +2103,7 @@ onEdit={canAddEntries ? () => handleEditNote('assessment', i) : undefined} />
                                                         <Td>GHS {unitCost.toFixed(2)}</Td>
                                                         <Td className="font-semibold text-[var(--text-primary)]">GHS {(unitCost * qty).toFixed(2)}</Td>
                                                         <Td>
-                                                            <p>{med.dispensedAt ? new Date(med.dispensedAt).toLocaleString() : '—'}</p>
+                                                            <p>{med.dispensedAt ? formatDateTime(med.dispensedAt) : '—'}</p>
                                                             {med.User_Medication_dispensedByIdToUser?.fullName && (
                                                                 <p className="text-[10px] text-[var(--text-tertiary)] mt-0.5">{med.User_Medication_dispensedByIdToUser.fullName}</p>
                                                             )}

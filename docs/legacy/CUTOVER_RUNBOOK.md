@@ -22,7 +22,7 @@ npm run legacy:cutover-all -- --apply --confirm-target=<database name> --backed-
 Optional: `--close-stale-open-days=30` imports visits left open for more than 30 days as closed (flagged).
 It archives the old system, then applies every registered phase in order: patients, wards, attendances, admissions, diagnoses, vitals, glucose labs, notes, prescriptions. It stops at the first problem and prints the exact command to resume.
 
-For the historical archive key `hospitalbooks-recopy-2026-12-17` only, the command also runs the guarded prescription dispensing-state repair immediately after the prescriptions phase. The repair is idempotent: it corrects the original 140,452 misclassified records once, and reports a no-op if they have already been corrected. New archive runs do not run this historical repair because the prescription mapper now imports requests as `prescribed` unless dispensing evidence exists.
+For the historical archive key `hospitalbooks-recopy-2026-12-17` only, the command runs two guarded repairs after the prescriptions phase: first the dispensing-state repair, then the prescription-directions repair. The directions repair re-reads the archived request and lookup rows, prefers the readable frequency description, removes the misleading `Unspecified` dosage/route lookup labels, and updates only records whose direction fields still exactly match the old importer output. It leaves records with changed direction fields untouched and reports them for review. Neither repair changes clinical status beyond the separately guarded dispensing-state correction. New archive runs do not run these historical repairs.
 4. Read the SUMMARY at the end: every phase prints a `Reconciliation:` line (legacy count versus imported count).
 5. For the vitals phase, review the generated `cutover-vitals-*.json` report before applying. Values outside the configured clinical plausibility ranges are retained verbatim in historical notes and excluded from structured vital fields; fractional pulse/respiration values are also retained in notes because Veridian stores those fields as integers. Incomplete systolic/diastolic blood-pressure readings remain outside the structured BP field and retain their original source units in notes. Resolve flagged records from source evidence rather than normalizing or guessing values. FBS/RBS readings are handled by the separate glucose-labs phase, not duplicated in vitals.
 6. Open a few patients (cash, NHIS, inpatient) and check their visits and diagnoses.
@@ -41,7 +41,7 @@ After reviewing the report and confirming a database backup, the guarded apply i
 ```
 npm run legacy:prescriptions-repair -- --apply --confirm-target=veridian_hms
 ```
-It refuses to change data unless the exact expected archive set and lack of downstream dispensing, claim, and stock-transaction links are confirmed.
+It refuses to change data unless the exact expected archive set and lack of downstream dispensing, claim, and stock-transaction links are confirmed. The orchestrator then runs the directions repair using the same archive key; it only updates dosage, frequency and route values that still match the old imported values.
 
 ## Undo
 ```
@@ -55,4 +55,4 @@ Removes only what the migration imported, in the safe order. Records staff creat
 3. Add or update the phase's tests and reconciliation output.
 4. Update this runbook if the operator sequence, prerequisites, resume behavior, or rollback behavior changes.
 
-Both scripts validate their handler keys against the shared registry, and `legacy-cutover-phase-registry.test.ts` checks that import and rollback stay in sync. For a new post-phase repair or reconciliation step, wire it into `cutoverAll.ts` with explicit run-key/eligibility guards and document it here; do not silently add a one-off correction to every future archive run.
+Both scripts validate their handler keys against the shared registry, and `legacy-cutover-phase-registry.test.ts` checks that import and rollback stay in sync. Post-phase repairs must be wired into `cutoverAll.ts` with explicit run-key/eligibility guards and documented here; do not silently add a one-off correction to every future archive run.
