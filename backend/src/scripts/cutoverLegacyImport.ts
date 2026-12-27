@@ -225,7 +225,7 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
             sourceSystem: 'hospitalbooks',
             sourceTable: 'App_Menu_Users',
             sourceKey: item.username,
-            targetModel: 'User',
+            targetModel: item.action === 'create' ? 'User' : 'UserExisting',
             targetId,
             runKey,
           },
