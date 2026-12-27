@@ -24,7 +24,7 @@ const FREQUENCY_CODES: Record<string, string> = {
   qod: 'QOD', alternatedays: 'QOD', everyotherday: 'QOD',
   '0hrs': '0HR', '0hr': '0HR', '0h': '0HR',
   '12hrs': '12HRS', '12hr': '12HRS', '12h': '12HRS',
-  '24hrs': '24HRS', '24hr': '24HRS', '24h': '24HRS',
+  '24hrs': '24RS', '24hr': '24RS', '24h': '24RS',
 };
 const normalizeLegacyFrequency = (value: unknown): string | null => {
   const raw = String(value ?? '').trim();
