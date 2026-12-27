@@ -82,13 +82,34 @@ describe('legacy vitals', () => {
     expect(bad.data!.recordedAt).toEqual(new Date('2025-02-01T08:00:00Z'));
     expect(plan.items.find(i => i.sourceKey === '3')).toMatchObject({ action: 'skipped', issues: ['attendance_not_imported'] });
     const odd = plan.items.find(i => i.sourceKey === '4')!;
-    expect(odd.data!.temperature).toBe(370);
+    expect(odd.data!.temperature).toBeNull();
+    expect(odd.data!.notes).toContain('Temperature: 370 Degree Celcius');
     expect(odd.issues).toEqual(expect.arrayContaining(['implausible_temperature', 'non_numeric_value']));
     expect(odd.data!.notes).toContain('Pulse Rate: fast');
     expect(odd.data!.respiration).toBeNull();
     expect(odd.data!.notes).toContain('Respiration: 16.5 Breaths per minute');
     expect(odd.issues).toContain('fractional_respiration');
     expect(plan.items.find(i => i.sourceKey === '5')!.action).toBe('skipped');
+  });
+  it('keeps implausible numeric values in historical notes instead of structured clinical fields', () => {
+    const outOfRangeSigns = [
+      { sign_id: 201, date_id: 1, vital_id: 3, value: '360' },
+      { sign_id: 202, date_id: 1, vital_id: 4, value: '0' },
+      { sign_id: 203, date_id: 1, vital_id: 5, value: '0' },
+      { sign_id: 204, date_id: 1, vital_id: 1, value: '0' },
+      { sign_id: 205, date_id: 1, vital_id: 6, value: '0' },
+      { sign_id: 206, date_id: 1, vital_id: 9, value: '0' },
+    ];
+    const reading = planVitals({ ...base, signs: outOfRangeSigns }).items.find(i => i.sourceKey === '1')!;
+    expect(reading.action).toBe('create');
+    expect(reading.data).toMatchObject({
+      temperature: null, pulse: null, respiration: null, weight: null, height: null, spo2: null,
+    });
+    expect(reading.issues).toEqual(expect.arrayContaining([
+      'implausible_temperature', 'implausible_pulse', 'implausible_respiration',
+      'implausible_weight', 'implausible_height', 'implausible_spo2',
+    ]));
+    for (const original of ['360', '0']) expect(reading.data!.notes).toContain(original);
   });
   it('is idempotent', () => {
     expect(planVitals({ ...base, alreadyMapped: new Map(dates.map(d => [String(d.date_id), 'x'])) }).summary.create).toBe(0);
