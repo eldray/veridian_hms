@@ -22,10 +22,15 @@ const FREQUENCY_CODES: Record<string, string> = {
   stat: 'STAT', st: 'STAT', once: 'STAT', onetime: 'STAT', singledose: 'STAT',
   prn: 'PRN', sos: 'SOS', nocte: 'NOCTE', mane: 'MANE',
   qod: 'QOD', alternatedays: 'QOD', everyotherday: 'QOD',
+  '0hrs': '0 HRS', '0hr': '0 HRS', '0h': '0 HRS',
+  '12hrs': '12 HRS', '12hr': '12 HRS', '12h': '12 HRS',
+  '24hrs': '24 HRS', '24hr': '24 HRS', '24h': '24 HRS',
 };
-const frequencyCode = (value: unknown): string | null => {
-  const key = String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-  return FREQUENCY_CODES[key] ?? null;
+const normalizeLegacyFrequency = (value: unknown): string | null => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return FREQUENCY_CODES[key] ?? raw.toUpperCase();
 };
 
 export function buildMedicationLookups(t: Record<string, LegacyRow[]>): MedicationLookups {
@@ -47,8 +52,23 @@ export function buildMedicationLookups(t: Record<string, LegacyRow[]>): Medicati
   return {
     products: map(t.Products, 'Product_ID', ['Name']), productTypes, packages, packageUnits,
     dosage: map(t.DosageTable, 'DosageID', ['Description', 'Code']),
-    // Frequency.Name contains short legacy labels in some archives; Description is the readable instruction.
-    frequency: map(t.FrequencyTable, 'FrequencyID', ['Description', 'Name', 'Code']),
+    // Preserve the original description-first value for safe comparison by the guarded repair.
+    originalFrequency: map(t.FrequencyTable, 'FrequencyID', ['Description', 'Name', 'Code']),
+    // A real code or recognizable name takes priority; timing labels (0/12/24 hours) are
+    // retained as administration-time markers, not incorrectly converted to daily frequencies.
+    frequency: (() => {
+      const result = new Map<string, string>();
+      for (const row of t.FrequencyTable ?? []) {
+        const id = text(field(row, 'FrequencyID'));
+        if (!id) continue;
+        const code = normalizeLegacyFrequency(field(row, 'Code'));
+        const name = normalizeLegacyFrequency(field(row, 'Name'));
+        const description = normalizeLegacyFrequency(field(row, 'Description'));
+        const value = code ?? name ?? description;
+        if (value) result.set(id, value);
+      }
+      return result;
+    })(),
     legacyFrequency: map(t.FrequencyTable, 'FrequencyID', ['Name', 'Description', 'Code']),
     route: map(t.ROATable, 'ROAID', ['Description']), form: map(t.ProductFormTable, 'FormID', ['Description', 'Code']),
   };
