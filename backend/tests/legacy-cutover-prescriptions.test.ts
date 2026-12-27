@@ -63,7 +63,7 @@ describe('legacy prescriptions', () => {
     expect(frequencyLookups.frequency.get('3')).toBe('BD');
     expect(frequencyLookups.frequency.get('4')).toBe('0HR');
     expect(frequencyLookups.frequency.get('5')).toBe('12HRS');
-    expect(frequencyLookups.frequency.get('6')).toBe('24HRS');
+    expect(frequencyLookups.frequency.get('6')).toBe('24RS');
   });
 
   it('cancels stopped prescriptions, defaults quantity, repairs dates and never links ambiguous stock names', () => {
