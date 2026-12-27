@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { seedAvatarUrl } from '../src/seed/testSeed/avatars.js';
+import { seedAvatarImages } from '../src/seed/testSeed/avatars.js';
 
-describe('demo seed avatar storage URLs', () => {
-  it('uses the protected patient upload route for photographic demo portraits', () => {
-    expect(seedAvatarUrl('patients', 'seed-123.jpg')).toBe('/uploads/patients/seed-123.jpg');
-  });
+describe('demo seed avatar generation', () => {
+  it.each(['patients', 'users'] as const)(
+    'keeps %s demo portraits empty and offline',
+    async (category) => {
+      const keys = category === 'patients'
+        ? ['seed-patient-123', 'seed-patient-456']
+        : ['seed-user-123', 'seed-user-456'];
 
-  it('uses the protected API upload route for staff photographic demo portraits', () => {
-    expect(seedAvatarUrl('users', 'seed-456.jpg')).toBe('/api/uploads/users/seed-456.jpg');
-  });
+      const images = await seedAvatarImages(category, keys);
+
+      // Demo seeding must not generate remote portrait URLs. Real images are
+      // added only through the application's authenticated upload workflow.
+      expect(images).toBeInstanceOf(Map);
+      expect(images.size).toBe(0);
+      for (const key of keys) {
+        expect(images.has(key)).toBe(false);
+      }
+    },
+  );
 });
