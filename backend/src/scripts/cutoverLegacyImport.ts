@@ -10,13 +10,14 @@ import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
 import { buildAttendanceLookups, PaymentModeValue } from '../migration/hospitalbooks/attendanceMapper';
 import { planAttendances } from '../migration/hospitalbooks/attendancePlanner';
 import { planWards } from '../migration/hospitalbooks/wardMapper';
-import { APPROVED_LEGACY_VITAL_IDS, planVitals } from '../migration/hospitalbooks/vitalsMapper';
+import { APPROVED_LEGACY_VITAL_IDS, classifyVital, planVitals } from '../migration/hospitalbooks/vitalsMapper';
 import { buildMedicationLookups, normalizeName, planMedications } from '../migration/hospitalbooks/medicationMapper';
 import { planNotes } from '../migration/hospitalbooks/notesMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
 import { chunkValues, planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
 import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
+import { dateOf, field, text } from '../migration/hospitalbooks/legacyRow';
 
 /**
  * Cutover import from the HospitalBooks archive into Veridian, one phase at a time.
@@ -360,7 +361,13 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
   if (apply && unapprovedLookupIds.length) {
     throw new Error(`Vitals apply blocked: unreviewed HospitalBooks Vital_ID(s) ${unapprovedLookupIds.join(', ')}. Run the dry-run phase, inspect the complete decode table, approve/map each ID, then retry.`);
   }
-  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, patientId: true, dateTime: true } });
+  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, attendanceNumber: true, patientId: true, dateTime: true } });
+  const patients = await prisma.patient.findMany({
+    where: { id: { in: attendances.map(a => a.patientId).filter((id): id is string => !!id) } },
+    select: { id: true, folderNumber: true },
+  });
+  const patientFolders = new Map(patients.map(patient => [patient.id, patient.folderNumber]));
+  const attendanceById = new Map(attendances.map(attendance => [attendance.id, attendance]));
   const systemUserId = await ensureSystemUser(apply);
   const alreadyMappedRows = await mapRows('attendance_vital_dates');
   const alreadyMapped = new Map([...alreadyMappedRows].filter((entry): entry is [string, string] => entry[1] !== null));
@@ -375,9 +382,92 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
   console.log(JSON.stringify(plan.summary, null, 2));
   console.log('Decode table (confirm each legacy vital went to the right field before applying):');
   for (const [line, n] of Object.entries(plan.decodeTable).sort()) console.log(`  ${String(n).padStart(7)}  ${line}`);
+  const vitalLookup = new Map(vitalList.map(v => {
+    const id = text(field(v, 'Vital_ID')) ?? '';
+    return [id, { name: text(field(v, 'Name')) ?? `Vital ${id}`, unit: text(field(v, 'Unit')) }] as const;
+  }));
+  const datesById = new Map(dates.map(d => [text(field(d, 'date_id')) ?? '', d] as const));
+  const signsByDate = new Map<string, typeof signs>();
+  for (const sign of signs) {
+    const dateId = text(field(sign, 'date_id'));
+    if (!dateId) continue;
+    const list = signsByDate.get(dateId) ?? [];
+    list.push(sign);
+    signsByDate.set(dateId, list);
+  }
+  const issueGuidance: Record<string, string> = {
+    fractional_pulse: 'Pulse is stored as an integer in Veridian; the original fractional value is retained in notes.',
+    fractional_respiration: 'Respiration is stored as an integer in Veridian; the original fractional value is retained in notes.',
+    implausible_temperature: 'Temperature is outside the configured review range of 30–45; the original value and source unit are retained.',
+    implausible_pulse: 'Pulse is outside the configured review range of 20–260; the original value and source unit are retained.',
+    implausible_respiration: 'Respiration is outside the configured review range of 4–100; the original value and source unit are retained.',
+    implausible_spo2: 'SpO₂ is outside the configured review range of 30–100; the original value and source unit are retained.',
+    implausible_weight: 'Weight is outside the configured review range of 0.3–400; the original value and source unit are retained.',
+    implausible_height: 'Height is outside the configured review range of 20–260; the original value and source unit are retained.',
+    incomplete_blood_pressure: 'Only one blood-pressure component was supplied; it is retained in notes rather than a complete BP field.',
+    non_numeric_value: 'The source value is not numeric; it is retained in notes.',
+    implausible_reading_date: 'The source reading date is outside the accepted date range; attendance date is used.',
+    empty_reading: 'No usable vital value was present; this reading is skipped.',
+  };
+  const flagged = plan.items.filter(item => item.issues.length).map(item => {
+    const legacyDate = datesById.get(item.sourceKey);
+    const legacyAttendanceId = legacyDate ? text(field(legacyDate, 'attendance_id')) : null;
+    const targetAttendanceId = legacyAttendanceId ? attendanceMap.get(legacyAttendanceId) ?? null : null;
+    const attendance = targetAttendanceId ? attendanceById.get(targetAttendanceId) : undefined;
+    const originalDate = legacyDate ? dateOf(field(legacyDate, 'value_date')) : null;
+    const usedAttendanceDateFallback = !originalDate || item.issues.includes('implausible_reading_date');
+    const effectiveDate = item.data?.recordedAt ?? (usedAttendanceDateFallback ? attendance?.dateTime ?? null : originalDate);
+    const createdOn = legacyDate ? dateOf(field(legacyDate, 'created_on')) : null;
+    const sourceValues = (signsByDate.get(item.sourceKey) ?? []).map(sign => {
+      const vitalId = text(field(sign, 'vital_id')) ?? '';
+      const lookup = vitalLookup.get(vitalId);
+      const value = text(field(sign, 'value'));
+      const mappedField = vitalId === '10' || vitalId === '11' ? 'glucose lab phase (not a Vitals field)' :
+        ({ '1': 'weight', '2': 'bp', '3': 'temperature', '4': 'pulse', '5': 'respiration', '6': 'height', '7': 'systolic', '8': 'diastolic', '9': 'spo2' } as Record<string, string>)[vitalId] ??
+        classifyVital(lookup?.name ?? null);
+      return {
+        legacySignId: text(field(sign, 'sign_id')),
+        legacyVitalId: vitalId || null,
+        measurement: lookup?.name ?? `Unknown Vital_ID ${vitalId || '(missing)'}`,
+        originalValue: value,
+        originalUnit: lookup?.unit ?? null,
+        mappedTo: mappedField,
+      };
+    });
+    const mapped = item.data ? {
+      recordedAt: item.data.recordedAt.toISOString(),
+      bloodPressure: item.data.bloodPressure,
+      temperature: item.data.temperature,
+      pulse: item.data.pulse,
+      respiration: item.data.respiration,
+      spo2: item.data.spo2,
+      weight: item.data.weight,
+      height: item.data.height,
+      bmi: item.data.bmi,
+      muac: item.data.muac,
+      notes: item.data.notes,
+    } : null;
+    return {
+      legacyReadingId: item.sourceKey,
+      action: item.action,
+      issues: item.issues,
+      issueExplanations: item.issues.map(issue => ({ code: issue, explanation: issueGuidance[issue] ?? 'Review the source reading before import.' })),
+      legacyAttendanceId,
+      attendanceNumber: attendance?.attendanceNumber ?? null,
+      patientFolderNumber: attendance?.patientId ? patientFolders.get(attendance.patientId) ?? null : null,
+      originalReadingDate: originalDate?.toISOString() ?? null,
+      usedAttendanceDateFallback,
+      attendanceDateFallback: usedAttendanceDateFallback ? attendance?.dateTime?.toISOString() ?? null : null,
+      effectiveRecordedAt: effectiveDate?.toISOString() ?? null,
+      legacyCreatedOn: createdOn?.toISOString() ?? null,
+      sourceValues,
+      mappedVitals: mapped,
+    };
+  });
   await writeReport('vitals', apply, {
     runKey, apply, summary: plan.summary, decodeTable: plan.decodeTable,
-    flagged: plan.items.filter(i => i.issues.length).slice(0, 5000).map(i => ({ legacyReadingId: i.sourceKey, action: i.action, issues: i.issues })),
+    flaggedCount: flagged.length,
+    flagged,
   });
   if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
 
