@@ -98,6 +98,8 @@ export function planVitals(input: {
     const issues: string[] = [];
     const values: Partial<Record<VitalField, number>> = {};
     let bp: string | null = null;
+    let systolicUnit: string | null = null;
+    let diastolicUnit: string | null = null;
     const notes: string[] = [];
     for (const s of signsByDate.get(key) ?? []) {
       const info = vitalInfo.get(text(field(s, 'vital_id')) ?? '');
@@ -139,10 +141,17 @@ export function planVitals(input: {
         notes.push(`${info.name}: ${raw}${info.unit ? ` ${info.unit}` : ''}`);
         continue;
       }
+      if (info.field === 'systolic') systolicUnit = info.unit;
+      if (info.field === 'diastolic') diastolicUnit = info.unit;
       values[info.field] = parsed;
     }
     if (!bp && values.systolic !== undefined && values.diastolic !== undefined) bp = `${values.systolic}/${values.diastolic}`;
-    else if (values.systolic !== undefined || values.diastolic !== undefined) { notes.push(`Blood pressure part: ${values.systolic ?? '?'} / ${values.diastolic ?? '?'}`); issues.push('incomplete_blood_pressure'); count('incomplete_blood_pressure'); }
+    else if (values.systolic !== undefined || values.diastolic !== undefined) {
+      const systolic = values.systolic === undefined ? '?' : `${values.systolic}${systolicUnit ? ` ${systolicUnit}` : ''}`;
+      const diastolic = values.diastolic === undefined ? '?' : `${values.diastolic}${diastolicUnit ? ` ${diastolicUnit}` : ''}`;
+      notes.push(`Blood pressure part: ${systolic} / ${diastolic}`);
+      issues.push('incomplete_blood_pressure'); count('incomplete_blood_pressure');
+    }
 
     const visitDate = input.attendanceDates.get(attendanceId) ?? input.now;
     let recordedAt = dateOf(field(d, 'value_date'));

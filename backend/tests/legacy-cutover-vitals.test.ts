@@ -91,6 +91,24 @@ describe('legacy vitals', () => {
     expect(odd.issues).toContain('fractional_respiration');
     expect(plan.items.find(i => i.sourceKey === '5')!.action).toBe('skipped');
   });
+  it('retains source units for incomplete systolic and diastolic blood-pressure readings', () => {
+    const plan = planVitals({
+      ...base,
+      dates: [dates[0], { ...dates[0], date_id: 6 }],
+      signs: [
+        { sign_id: 301, date_id: 1, vital_id: 7, value: '112' },
+        { sign_id: 302, date_id: 6, vital_id: 8, value: '62' },
+      ],
+    });
+    const systolicOnly = plan.items.find(i => i.sourceKey === '1')!;
+    const diastolicOnly = plan.items.find(i => i.sourceKey === '6')!;
+    expect(systolicOnly.issues).toContain('incomplete_blood_pressure');
+    expect(systolicOnly.data!.bloodPressure).toBeNull();
+    expect(systolicOnly.data!.notes).toContain('Blood pressure part: 112 Millimeters of Mercury / ?');
+    expect(diastolicOnly.issues).toContain('incomplete_blood_pressure');
+    expect(diastolicOnly.data!.bloodPressure).toBeNull();
+    expect(diastolicOnly.data!.notes).toContain('Blood pressure part: ? / 62 Millimeters of Mercury');
+  });
   it('keeps implausible numeric values in historical notes instead of structured clinical fields', () => {
     const outOfRangeSigns = [
       { sign_id: 201, date_id: 1, vital_id: 3, value: '360' },
