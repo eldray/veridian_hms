@@ -188,31 +188,36 @@ export const seedRequisitions = async (
           transactionDate: plan.fulfilledAt ?? plan.createdAt,
           requisitionId: id,
         });
-        if (!outcome.ok) { shortLines++; return; }
-        quantityFulfilled = move;
-        fulfilledLines++;
+        if (!outcome.ok) {
+          // Keep the requested line visible even when the store cannot fulfil it in full.
+          // Availability affects quantityFulfilled, never whether the request line exists.
+          shortLines++;
+        } else {
+          quantityFulfilled = move;
+          fulfilledLines++;
 
-        // A department request receives the same lots into its own location; a ward
-        // request consumes them where they are needed and holds nothing.
-        if (!ward && requestingDepartmentId) {
-          for (const allocation of outcome.allocations) {
-            ledger.receive({
-              stockItemId: stock.id,
-              quantity: allocation.quantity,
-              batchNumber: allocation.batchNumber,
-              expiryDate: allocation.expiryDate,
-              costPrice: Number(allocation.costPrice),
-              departmentId: requestingDepartmentId,
-              wardId: null,
-              receivedDate: plan.fulfilledAt ?? plan.createdAt,
-              reference: `REQ-${plan.requisitionNumber}`,
-              notes: `Received from ${plan.supplyingDepartmentName} on requisition ${plan.requisitionNumber}.`,
-              performedBy: lookups.actorId(plan.fulfilledBy),
-              transactionType: 'transfer_in',
-              transactionDate: plan.fulfilledAt ?? plan.createdAt,
-              requisitionId: id,
-              existingBatchId: ledger.batchIdAtLocation(stock.id, allocation.batchNumber, requestingDepartmentId),
-            });
+          // A department request receives the same lots into its own location; a ward
+          // request consumes them where they are needed and holds nothing.
+          if (!ward && requestingDepartmentId) {
+            for (const allocation of outcome.allocations) {
+              ledger.receive({
+                stockItemId: stock.id,
+                quantity: allocation.quantity,
+                batchNumber: allocation.batchNumber,
+                expiryDate: allocation.expiryDate,
+                costPrice: Number(allocation.costPrice),
+                departmentId: requestingDepartmentId,
+                wardId: null,
+                receivedDate: plan.fulfilledAt ?? plan.createdAt,
+                reference: `REQ-${plan.requisitionNumber}`,
+                notes: `Received from ${plan.supplyingDepartmentName} on requisition ${plan.requisitionNumber}.`,
+                performedBy: lookups.actorId(plan.fulfilledBy),
+                transactionType: 'transfer_in',
+                transactionDate: plan.fulfilledAt ?? plan.createdAt,
+                requisitionId: id,
+                existingBatchId: ledger.batchIdAtLocation(stock.id, allocation.batchNumber, requestingDepartmentId),
+              });
+            }
           }
         }
       }
