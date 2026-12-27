@@ -21,6 +21,43 @@ const COLOR: Record<'ok' | VitalLevel, string> = {
 const has = (v: unknown) => v !== null && v !== undefined && v !== '';
 
 /**
+ * Hospital timestamps are displayed in Ghana time, regardless of the workstation's timezone.
+ * SQL datetime strings without an offset are interpreted as Ghana local time (UTC+0).
+ */
+const parseGhanaTimestamp = (value: string | Date): Date | null => {
+  if (value instanceof Date) {
+    return Number.isFinite(value.getTime()) ? value : null;
+  }
+
+  const timestamp = value.trim();
+  if (!timestamp) return null;
+
+  // An ISO datetime without a zone is a database-local timestamp. Ghana is UTC+0,
+  // so append Z rather than letting the browser interpret it in its own timezone.
+  const hasExplicitZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp);
+  const normalized = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(timestamp) && !hasExplicitZone
+    ? `${timestamp.replace(' ', 'T')}Z`
+    : timestamp;
+  const parsed = new Date(normalized);
+  return Number.isFinite(parsed.getTime()) ? parsed : null;
+};
+
+const formatGhanaTimestamp = (value: string | Date): string | null => {
+  const date = parseGhanaTimestamp(value);
+  if (!date) return null;
+
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Accra',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date);
+};
+
+/**
  * The vitals strip used on Medical Entries: icon, value and label for each reading in a simple card.
  * Blood pressure, temperature, pulse and SpO2 are coloured (green normal, yellow or red when abnormal);
  * the other readings stay in the normal text colour.
@@ -32,8 +69,9 @@ export const VitalsStrip: React.FC<VitalsStripProps> = ({
   flags,
 }) => {
   const levels = flags ?? evaluateVitals(vitals).flags;
-  const recordedAt = vitals?.recordedAt ? new Date(vitals.recordedAt) : null;
-  const hasRecordedAt = recordedAt !== null && Number.isFinite(recordedAt.getTime());
+  const timestampValue = vitals?.recordedAt ?? vitals?.createdAt;
+  const formattedTimestamp = has(timestampValue) ? formatGhanaTimestamp(timestampValue) : null;
+  const parsedTimestamp = has(timestampValue) ? parseGhanaTimestamp(timestampValue) : null;
   const tone = (present: boolean, level?: VitalLevel) => (!present ? 'text-[var(--text-tertiary)]' : COLOR[level ?? 'ok']);
 
   const tiles = vitals
@@ -59,9 +97,9 @@ export const VitalsStrip: React.FC<VitalsStripProps> = ({
         <>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">Latest recorded observations</span>
-          {hasRecordedAt && recordedAt && (
-            <time className="text-[10px] text-[var(--text-tertiary)]" dateTime={recordedAt.toISOString()}>
-              {recordedAt.toLocaleString()}
+          {formattedTimestamp && parsedTimestamp && (
+            <time className="text-[10px] text-[var(--text-tertiary)]" dateTime={parsedTimestamp.toISOString()} title="Ghana local time (Africa/Accra)">
+              {formattedTimestamp} (GMT)
             </time>
           )}
         </div>
