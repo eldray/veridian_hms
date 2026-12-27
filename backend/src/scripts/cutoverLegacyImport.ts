@@ -49,7 +49,9 @@ async function runPatients(reader: ArchiveReader, runKey: string, apply: boolean
   });
   const existing = await prisma.patient.findMany({ select: { folderNumber: true } });
 
-  const legacyUsers = await loadLegacyUserMap(apply);\n  const systemUserId = await ensureSystemUser(apply);\n  const plan = planPatients({
+  const legacyUsers = await loadLegacyUserMap(apply);
+  const systemUserId = await ensureSystemUser(apply);
+  const plan = planPatients({
     patients, cards, otherInfo,
     lookups: buildLookups(lookupTables),
     alreadyMapped: new Map(mapped.map(m => [m.sourceKey, m.targetId])),
@@ -291,7 +293,7 @@ async function runAttendances(reader: ArchiveReader, runKey: string, apply: bool
     lookups: buildAttendanceLookups(lookupTables),
     patientMap: new Map(patientMapRows.map(m => [m.sourceKey, m.targetId])),
     alreadyMapped: new Map(mappedRows.map(m => [m.sourceKey, m.targetId])),
-    systemUserId,
+    systemUserId, legacyUsers,
     now: new Date(),
     newId: () => randomUUID(),
     paymentModeOverrides: parsePaymentModeOverrides(),
@@ -747,7 +749,9 @@ async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
       ...chunk.map(c => {
         const row = current.get(c.attendanceId) ?? {};
         const data: Record<string, string> = {};
-        for (const [name, value] of Object.entries(c.fields)) data[name] = [row[name], value].filter(Boolean).join('\n\n');
+        for (const [name, value] of Object.entries(c.fields)) data[name] = [row[name], value].filter(Boolean).join('
+
+');
         return prisma.attendance.update({ where: { id: c.attendanceId }, data });
       }),
       prisma.legacyEntityMap.createMany({ data: chunk.flatMap(c => c.contributions.map(k => ({ sourceTable: k.sourceTable, sourceKey: k.sourceKey, targetModel: 'AttendanceNotes', targetId: c.attendanceId, runKey }))) }),
@@ -802,7 +806,8 @@ async function runPrescriptions(reader: ArchiveReader, runKey: string, apply: bo
   console.log(`Reconciliation: ${plan.summary.legacyRequests} legacy prescriptions; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_product_requests' } })} mapped; ${plan.summary.skipped} skipped for review.`);
 }
 
-const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {\n  users: runUsers,
+const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {
+  users: runUsers,
   patients: runPatients,
   attendances: runAttendances,
   wards: runWards,
