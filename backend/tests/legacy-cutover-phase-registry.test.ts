@@ -33,6 +33,13 @@ describe('HospitalBooks cutover phase registry', () => {
     ])).toEqual(['Emmanuel.Appiah', 'fallback.user', 'fouzia.alhassan']);
     expect(extractLegacyUsernames([{ SysUser_Name: '   ' }])).toEqual([]);
   });
+  it('writes account-level role and identity decisions to the users preview report', () => {
+    const importer = readScript('../src/scripts/cutoverLegacyImport.ts');
+    expect(importer).toContain('accounts: planned.filter(item => item.action !== \'excluded\')');
+    expect(importer).toContain('sourceRoleEvidence: item.sourceRoleEvidence');
+    expect(importer).toContain('manualRole: item.manualRole');
+    expect(importer).toContain('targetId: item.targetId');
+  });
 
   it('keeps every import handler and rollback handler aligned with the canonical phase order', () => {
     const importScript = readScript('../src/scripts/cutoverLegacyImport.ts');

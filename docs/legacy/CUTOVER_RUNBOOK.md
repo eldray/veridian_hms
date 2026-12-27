@@ -15,7 +15,7 @@ The phase writes `App_Menu_Users` to `legacy_entity_map` so the exact legacy use
 ```
 npm run legacy:cutover-all
 ```
-Archives the old system (read-only on the old server) and previews the independent users, patients and wards phases, in that order. Confirm the SUMMARY and `plannedPhases` in `tmp/cutover-all-*.json` include `users` first and inspect `tmp/cutover-users-dryrun-*.json` for the staff-account counts.
+Archives the old system (read-only on the old server) and previews the independent users, patients and wards phases, in that order. Confirm the SUMMARY and `plannedPhases` in `tmp/cutover-all-*.json` include `users` first. Inspect `tmp/cutover-users-dryrun-*.json`: the `accounts` array lists every eligible username, proposed role, action (`create` or exact `link`), target ID when linked, source role evidence, manual role override and issue codes. Review the full list before applying; the summary count and empty review list alone are not sufficient approval.
 
 ## The real run
 1. Stop staff using the old system (final changes must be in before the archive).
