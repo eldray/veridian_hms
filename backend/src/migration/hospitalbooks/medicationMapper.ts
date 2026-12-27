@@ -10,7 +10,7 @@ export type MedicationLookups = {
   productTypes: Map<string, { name: string | null; productId: string | null }>;
   packages: Map<string, { typeId: string | null; packageId: string | null }>; // Product_Package_ID
   packageUnits: Map<string, { description: string | null; qty: number | null }>;
-  dosage: Map<string, string>; frequency: Map<string, string>; route: Map<string, string>; form: Map<string, string>;
+  dosage: Map<string, string>; frequency: Map<string, string>; legacyFrequency: Map<string, string>; route: Map<string, string>; form: Map<string, string>;
 };
 
 export function buildMedicationLookups(t: Record<string, LegacyRow[]>): MedicationLookups {
@@ -31,9 +31,31 @@ export function buildMedicationLookups(t: Record<string, LegacyRow[]>): Medicati
   for (const r of t.Packages ?? []) { const id = text(field(r, 'Package_ID')); if (id) packageUnits.set(id, { description: text(field(r, 'Description')), qty: num(field(r, 'Qty')) }); }
   return {
     products: map(t.Products, 'Product_ID', ['Name']), productTypes, packages, packageUnits,
-    dosage: map(t.DosageTable, 'DosageID', ['Description', 'Code']), frequency: map(t.FrequencyTable, 'FrequencyID', ['Name', 'Description', 'Code']),
+    dosage: map(t.DosageTable, 'DosageID', ['Description', 'Code']),
+    // Frequency.Name contains short legacy labels in some archives; Description is the readable instruction.
+    frequency: map(t.FrequencyTable, 'FrequencyID', ['Description', 'Name', 'Code']),
+    legacyFrequency: map(t.FrequencyTable, 'FrequencyID', ['Name', 'Description', 'Code']),
     route: map(t.ROATable, 'ROAID', ['Description']), form: map(t.ProductFormTable, 'FormID', ['Description', 'Code']),
   };
+}
+
+
+const isUnspecified = (value: string | null): boolean =>
+  !value || /^(?:unspecified|not specified|none|n\/?a|null|-)$/i.test(value.trim());
+
+export function mapMedicationDirections(row: LegacyRow, lookups: MedicationLookups) {
+  const dosageText = text(field(row, 'DosageID')) ? lookups.dosage.get(text(field(row, 'DosageID'))!) ?? null : null;
+  const dose = text(field(row, 'Dose'));
+  // Dose is the actual prescribed instruction. DosageID=0 is only the lookup label "Unspecified";
+  // appending that label made valid directions read, for example, "1500 i.u Unspecified".
+  const dosage = dose ?? (isUnspecified(dosageText) ? null : dosageText);
+  const frequencyId = text(field(row, 'Frequency'));
+  const frequencyValue = frequencyId && frequencyId !== '-1' ? lookups.frequency.get(frequencyId) ?? null : null;
+  const frequency = isUnspecified(frequencyValue) ? null : frequencyValue;
+  const routeId = text(field(row, 'ROAID'));
+  const routeValue = routeId ? lookups.route.get(routeId) ?? null : null;
+  const route = isUnspecified(routeValue) ? null : routeValue;
+  return { dosage, frequency, route };
 }
 
 export type MappedMedication = {
@@ -81,13 +103,10 @@ export function planMedications(input: {
     const stockItemId = stockKey && input.stockByName.has(stockKey) ? input.stockByName.get(stockKey) ?? null : null;
     if (stockItemId) matched++; else { issues.push('stock_item_not_matched'); count('stock_item_not_matched'); }
 
-    const dosageText = text(field(r, 'DosageID')) ? L.dosage.get(text(field(r, 'DosageID'))!) ?? null : null;
-    const dose = text(field(r, 'Dose'));
-    const dosage = [dose, dosageText].filter(Boolean).join(' ') || null;
-    const frequency = text(field(r, 'Frequency')) ? L.frequency.get(text(field(r, 'Frequency'))!) ?? text(field(r, 'Frequency')) : null;
+    const directions = mapMedicationDirections(r, L);
+    const { dosage, frequency, route } = directions;
     const days = num(field(r, 'Days')) ?? num(field(r, 'Duration'));
     const duration = days ? `${days} day${days === 1 ? '' : 's'}` : null;
-    const route = text(field(r, 'ROAID')) ? L.route.get(text(field(r, 'ROAID'))!) ?? null : null;
     const form = text(field(r, 'FormID')) ? L.form.get(text(field(r, 'FormID'))!) ?? null : null;
     const instructions = text(field(r, 'dosage'));
     let quantity = Math.round(num(field(r, 'qty')) ?? 0);
