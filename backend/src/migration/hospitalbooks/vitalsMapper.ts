@@ -67,7 +67,7 @@ const num = (v: string | null): number | null => {
 export function planVitals(input: {
   vitalList: LegacyRow[]; dates: LegacyRow[]; signs: LegacyRow[];
   attendanceMap: Map<string, string>; attendancePatient: Map<string, string>; attendanceDates: Map<string, Date>;
-  alreadyMapped: Map<string, string>; systemUserId: string; now: Date; newId: () => string;
+  alreadyMapped: Map<string, string>; systemUserId: string; legacyUsers?: Map<string, string>; now: Date; newId: () => string;
 }): VitalsPlan {
   const issueCounts: Record<string, number> = {};
   const count = (i: string) => { issueCounts[i] = (issueCounts[i] || 0) + 1; };
@@ -164,7 +164,7 @@ export function planVitals(input: {
       data: {
         id: input.newId(), attendanceId, patientId, bloodPressure: bp, temperature: values.temperature ?? null, pulse: values.pulse ?? null, respiration: values.respiration ?? null,
         spo2: values.spo2 ?? null, weight: values.weight ?? null, height: values.height ?? null, bmi: values.bmi ?? null, muac: values.muac ?? null,
-        notes: notes.length ? notes.join('; ') : null, recordedById: input.systemUserId, recordedAt,
+        notes: notes.length ? notes.join('; ') : null, recordedById: resolveLegacyActorId(d, input.legacyUsers, input.systemUserId), recordedAt,
         createdAt: created && !isImplausibleDate(created, input.now, LEGACY_SYSTEM_START) ? created : recordedAt,
       },
     });
