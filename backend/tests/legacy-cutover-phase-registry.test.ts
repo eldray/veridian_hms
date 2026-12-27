@@ -27,6 +27,7 @@ describe('HospitalBooks cutover phase registry', () => {
     const orchestrator = readScript('../src/scripts/cutoverAll.ts');
 
     expect(orchestrator).toContain('CUTOVER_PHASE_ORDER');
+    expect(orchestrator).toContain("new Set(['users', 'patients', 'wards'])");
     expect(orchestrator).toContain("'hospitalbooks-recopy-2026-12-17'");
     expect(orchestrator).toContain("'legacy:prescriptions-repair'");
     expect(orchestrator).toContain("'legacy:prescriptions-directions-repair'");
