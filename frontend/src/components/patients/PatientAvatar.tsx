@@ -13,35 +13,6 @@ export interface PatientAvatarProps {
   fallbackIcon?: React.ElementType<{ className?: string }>;
 }
 
-// Illustrative portraits are used only when a patient has no usable uploaded
-// photograph. They are not represented as the patient's real identity.
-const PLACEHOLDER_PORTRAITS = [
-  'https://randomuser.me/api/portraits/men/11.jpg',
-  'https://randomuser.me/api/portraits/women/12.jpg',
-  'https://randomuser.me/api/portraits/men/32.jpg',
-  'https://randomuser.me/api/portraits/women/32.jpg',
-  'https://randomuser.me/api/portraits/men/45.jpg',
-  'https://randomuser.me/api/portraits/women/45.jpg',
-  'https://randomuser.me/api/portraits/men/56.jpg',
-  'https://randomuser.me/api/portraits/women/56.jpg',
-  'https://randomuser.me/api/portraits/men/65.jpg',
-  'https://randomuser.me/api/portraits/women/65.jpg',
-  'https://randomuser.me/api/portraits/men/75.jpg',
-  'https://randomuser.me/api/portraits/women/75.jpg',
-  'https://randomuser.me/api/portraits/men/82.jpg',
-  'https://randomuser.me/api/portraits/women/82.jpg',
-  'https://randomuser.me/api/portraits/men/90.jpg',
-  'https://randomuser.me/api/portraits/women/90.jpg',
-];
-
-const getPortraitIndex = (value: string) => {
-  let hash = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash * 31 + value.charCodeAt(index)) | 0;
-  }
-  return Math.abs(hash) % PLACEHOLDER_PORTRAITS.length;
-};
-
 /**
  * Patient photo URLs are stored in both legacy forms:
  *   /uploads/patients/<filename>
@@ -97,9 +68,7 @@ export const PatientAvatar: React.FC<PatientAvatarProps> = ({
   const rawImageUrl = imageUrlProp ?? patient?.imageUrl ?? patient?.photoUrl ?? patient?.photo ?? '';
   const safeImageUrl = resolvePatientPhotoUrl(rawImageUrl);
   const name = nameProp ?? (patient ? getPatientName(patient) : '');
-  const patientKey = String(patient?.id ?? patient?.patientId ?? patient?.folderNumber ?? name ?? 'unknown-patient');
-  const placeholderUrl = PLACEHOLDER_PORTRAITS[getPortraitIndex(patientKey)];
-  const displayImageUrl = safeImageUrl || placeholderUrl;
+  const displayImageUrl = safeImageUrl;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -116,8 +85,8 @@ export const PatientAvatar: React.FC<PatientAvatarProps> = ({
   return (
     <div
       className={`${dimensions} shrink-0 overflow-hidden flex items-center justify-center ${className}`}
-      aria-label={name ? (safeImageUrl ? `Photo of ${name}` : `Illustrative placeholder portrait for ${name}; not a verified patient photo`) : 'Patient portrait'}
-      title={safeImageUrl ? (name ? `Photo of ${name}` : 'Patient photo') : 'Illustrative placeholder portrait — not a verified patient photo'}
+      aria-label={name ? (safeImageUrl ? `Photo of ${name}` : `No photo available for ${name}`) : 'Patient portrait'}
+      title={safeImageUrl ? (name ? `Photo of ${name}` : 'Patient photo') : 'No photo uploaded'}
     >
       {showImage ? (
         <img
