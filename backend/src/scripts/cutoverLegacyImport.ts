@@ -18,7 +18,7 @@ import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
 import { chunkValues, planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
 import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
-import { dateOf, field, text } from '../migration/hospitalbooks/legacyRow';
+import { dateOf, extractLegacyUsernames, field, text } from '../migration/hospitalbooks/legacyRow';
 import { LEGACY_MANUAL_USER_ROLES } from '../migration/hospitalbooks/legacyUserRoleMap';
 
 /**
@@ -128,7 +128,10 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
     roles.add(roleLabels.get(roleId) ?? '');
     defaultsByUser.set(key, roles);
   }
-  const usernames = [...new Set(menuRows.map(row => text(field(row, 'Name'))?.trim()).filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b));
+  const usernames = extractLegacyUsernames(menuRows);
+  if (usernames.length === 0) {
+    throw new Error(`App_Menu_Users contains ${menuRows.length} rows but no usernames were found. Expected SysUser_Name (or a supported username column); refusing to continue with an empty staff-account phase.`);
+  }
   const existingMaps = await prisma.legacyEntityMap.findMany({
     where: { sourceSystem: 'hospitalbooks', sourceTable: 'App_Menu_Users' },
     select: { sourceKey: true, targetId: true },
