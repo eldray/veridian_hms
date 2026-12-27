@@ -48,6 +48,7 @@
     "legacy:discover": "tsx src/scripts/discoverLegacySqlServer.ts",
     "legacy:definitions": "tsx src/scripts/exportLegacySqlServerDefinitions.ts",
     "legacy:cutover": "tsx src/scripts/cutoverLegacyImport.ts",
+    "legacy:users-import": "tsx src/scripts/cutoverLegacyImport.ts --phase=users",
     "legacy:prescriptions-repair": "tsx src/scripts/repairLegacyPrescriptionDispensingState.ts",
     "legacy:cutover-rollback": "tsx src/scripts/rollbackLegacyImport.ts",
     "legacy:cutover-all": "tsx src/scripts/cutoverAll.ts",
