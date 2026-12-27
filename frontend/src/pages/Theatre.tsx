@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
 import { getPatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
+import { formatDateTime } from '../utils/dateFormat';
 import { useNavigate } from 'react-router-dom';
 import { useLiveRefresh } from '../api/realtime';
 import { useWorklistStore } from '../store/worklistStore';
@@ -34,7 +35,6 @@ import {
   StatCard,
   statusTone,
   TD,
-  TD_MONO,
   TH,
   TH_ROW,
   TR,
@@ -169,6 +169,82 @@ export default function Theatre() {
     });
   };
 
+  // ── Pieces of a row, shared by the table (wide screens) and the cards (narrow ones) ──
+  const statusOf = (item: any) => (isOutstanding ? item.attendanceStatus : item.status);
+  const statusBadge = (item: any) => (
+    <Badge tone={statusTone(statusOf(item))} dot size="sm">
+      {STATUS_LABELS[statusOf(item)] ?? humanStatus(statusOf(item))}
+    </Badge>
+  );
+  const priorityBadge = (item: any) => (isDone ? null : (
+    <Badge tone={PRIORITY_TONES[item.priority] ?? 'blue'} dot size="sm">
+      {PRIORITY_LABELS[item.priority] ?? 'ROUTINE'}
+    </Badge>
+  ));
+  const patientSub = (item: any) => [
+    item.patient?.age != null && item.patient?.age !== '' ? `${item.patient.age} years` : null,
+    item.patient?.gender,
+    getPatientFolderNumber(item) || null,
+  ].filter(Boolean).join(' · ');
+  const locationLabel = (item: any) => (
+    <span className="inline-flex items-start gap-1 text-[var(--text-secondary)]">
+      <Bed className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <span className="min-w-0 break-words">
+        {item.location?.bed || item.location?.ward || 'Theatre'}
+        {item.location?.ward && item.location?.bed && <span className="block text-xs">({item.location.ward})</span>}
+      </span>
+    </span>
+  );
+  const proceduresCell = (item: any) => (
+    <>
+      <p className="line-clamp-2 break-words text-sm text-[var(--text-primary)]">
+        {item.procedureNames || item.nextProcedure?.name || '—'}
+      </p>
+      <p className="text-[10px] text-[var(--text-tertiary)]">
+        {item.procedureCount || 0} procedure{(item.procedureCount || 0) === 1 ? '' : 's'}
+        {!isDone && item.scheduledCount ? ` · ${item.scheduledCount} scheduled` : ''}
+      </p>
+    </>
+  );
+  const scheduleHeading = isDone ? 'Completed' : isOutstanding ? 'Owing' : 'Schedule';
+  const scheduleCell = (item: any) => {
+    if (isDone) {
+      return (
+        <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+          <CheckCircle className="h-3.5 w-3.5 shrink-0" /> {item.completedCount || 0} completed
+        </span>
+      );
+    }
+    const when = isOutstanding
+      ? `owing ${Math.floor((item.waitTime || 0) / 60)}h ${(item.waitTime || 0) % 60}m`
+      : item.status === 'in_progress' ? 'In progress' : scheduleLabel(item.earliestScheduledDate);
+    return (
+      <div className="space-y-0.5 text-xs">
+        <p className="flex items-start gap-1 text-[var(--text-secondary)]">
+          <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="break-words">{item.earliestScheduledDate ? formatDateTime(item.earliestScheduledDate) : 'Not scheduled'}</span>
+        </p>
+        <p className="flex items-center gap-1 text-[var(--text-tertiary)]">
+          <Clock className="h-3.5 w-3.5 shrink-0" /> {when}
+        </p>
+      </div>
+    );
+  };
+  const actionLabel = isDone ? 'View Report' : isOutstanding ? 'Complete' : 'Manage';
+  const actionAccent = isDone ? 'blue' : isOutstanding ? 'orange' : 'purple';
+  const actionButton = (item: any, fullWidth = false) => (
+    <Button
+      size="sm"
+      variant="soft"
+      accent={actionAccent}
+      icon={isDone ? FileText : Eye}
+      fullWidth={fullWidth}
+      onClick={(e) => { e.stopPropagation(); handlePatientClick(item); }}
+    >
+      {actionLabel}
+    </Button>
+  );
+
   const queueHeader = (
     <PageHeader
       title="Theatre Management"
@@ -268,127 +344,107 @@ export default function Theatre() {
             )}
           </div>
         ) : (
-          <div
-            className="flex-1 min-h-0 min-w-0 overflow-auto overscroll-contain"
-            style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--border-color) transparent' }}
-          >
-            <table className="w-full min-w-[980px] text-sm">
-              <thead className={cn(TH_ROW, 'sticky top-0 z-10')}>
-                <tr>
-                  <th className={TH}>Patient</th>
-                  <th className={TH}>Folder #</th>
-                  <th className={TH}>Attendance #</th>
-                  <th className={TH}>Visit date</th>
-                  <th className={TH}>Location</th>
-                  <th className={cn(TH, 'text-center')}>Status</th>
-                  <th className={TH}>Procedures</th>
-                  <th className={TH}>{isDone ? 'Completed' : 'Scheduled'}</th>
-                  {!isDone && <th className={TH}>Priority</th>}
-                  <th className={TH}>{isDone ? 'Done' : isOutstanding ? 'Visit status' : 'Starts'}</th>
-                  <th className={cn(TH, 'text-center')}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedPatients.map((item: any) => (
-                  <tr
-                    key={item.id}
-                    className={cn(TR, 'cursor-pointer')}
-                    onClick={() => handlePatientClick(item)}
-                  >
-                    <td className={TD}>
-                      <div className="flex items-center gap-3">
-                        <PatientAvatar patient={item.patient} size="sm" />
-                        <div>
-                          <p className="font-medium text-[var(--text-primary)] text-sm">{getPatientName(item)}</p>
-                          <p className="text-xs text-[var(--text-secondary)]">
-                            {item.patient?.age} years • {item.patient?.gender}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className={TD_MONO}>{getPatientFolderNumber(item) || '—'}</td>
-                    <td className={TD_MONO}>{getAttendanceNumber(item) || '—'}</td>
-                    <td className={cn(TD, 'text-xs text-[var(--text-secondary)]')}>
-                      {item.attendanceDateTime ? new Date(item.attendanceDateTime).toLocaleString() : '—'}
-                    </td>
-                    <td className={TD}>
-                      <div className="flex items-center gap-1 text-[var(--text-secondary)]">
-                        <Bed className="w-3.5 h-3.5" />
-                        <span>{item.location?.bed || item.location?.ward || 'Theatre'}</span>
-                        {item.location?.ward && item.location?.bed && (
-                          <span className="text-xs">({item.location.ward})</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className={cn(TD, 'text-center')}>
-                      <Badge tone={statusTone(isOutstanding ? item.attendanceStatus : item.status)} dot size="sm">
-                        {STATUS_LABELS[isOutstanding ? item.attendanceStatus : item.status]
-                          ?? humanStatus(isOutstanding ? item.attendanceStatus : item.status)}
-                      </Badge>
-                    </td>
-                    <td className={cn(TD, 'whitespace-normal')}>
-                      <p className="text-sm text-[var(--text-primary)] max-w-[220px] truncate">
-                        {item.procedureNames || item.nextProcedure?.name || '—'}
-                      </p>
-                      <p className="text-[10px] text-[var(--text-tertiary)]">
-                        {item.procedureCount || 0} procedure{(item.procedureCount || 0) === 1 ? '' : 's'}
-                        {!isDone && item.scheduledCount ? ` • ${item.scheduledCount} scheduled` : ''}
-                      </p>
-                    </td>
-                    <td className={cn(TD, 'text-xs text-[var(--text-secondary)]')}>
-                      {isDone ? (
-                        `${item.completedCount || 0} completed`
-                      ) : (
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {item.earliestScheduledDate
-                            ? new Date(item.earliestScheduledDate).toLocaleString()
-                            : 'Not scheduled'}
-                        </div>
-                      )}
-                    </td>
-                    {!isDone && (
-                      <td className={TD}>
-                        <Badge tone={PRIORITY_TONES[item.priority] ?? 'blue'} dot size="sm">
-                          {PRIORITY_LABELS[item.priority] ?? 'ROUTINE'}
-                        </Badge>
-                      </td>
-                    )}
-                    <td className={TD}>
-                      {isDone ? (
-                        <span className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-                          <CheckCircle className="w-3.5 h-3.5" />
-                          {item.status === 'completed' ? 'Completed' : humanStatus(item.status)}
-                        </span>
-                      ) : isOutstanding ? (
-                        <span className="flex items-center gap-1 text-xs text-[var(--text-tertiary)]">
-                          <Clock className="w-3.5 h-3.5" />
-                          owing {Math.floor((item.waitTime || 0) / 60)}h {(item.waitTime || 0) % 60}m
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-                          <Clock className="w-3.5 h-3.5" />
-                          {item.status === 'in_progress' ? 'In progress' : scheduleLabel(item.earliestScheduledDate)}
-                        </span>
-                      )}
-                    </td>
-                    <td className={cn(TD, 'text-center')}>
-                      <Button
-                        size="sm"
-                        variant="soft"
-                        accent={isDone ? 'blue' : isOutstanding ? 'orange' : 'purple'}
-                        icon={isDone ? FileText : Eye}
-                        className="mx-auto"
-                        onClick={(e) => { e.stopPropagation(); handlePatientClick(item); }}
-                      >
-                        {isDone ? 'View Report' : isOutstanding ? 'Complete' : 'Manage'}
-                      </Button>
-                    </td>
+          <>
+            {/* Narrow screens: one card per patient, so nothing scrolls sideways */}
+            <div className="divide-y divide-[var(--border-color)] xl:hidden">
+              {paginatedPatients.map((item: any) => (
+                <div
+                  key={item.id}
+                  className="cursor-pointer space-y-3 px-4 py-3 transition-colors hover:bg-[var(--bg-main)]"
+                  onClick={() => handlePatientClick(item)}
+                >
+                  <div className="flex items-start gap-3">
+                    <PatientAvatar patient={item.patient} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-[var(--text-primary)]">{getPatientName(item)}</p>
+                      <p className="break-words text-xs text-[var(--text-secondary)]">{patientSub(item)}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      {statusBadge(item)}
+                      {priorityBadge(item)}
+                    </div>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+                    <div className="min-w-0">
+                      <dt className="text-[var(--text-tertiary)]">Visit</dt>
+                      <dd className="font-mono text-[var(--text-primary)]">{getAttendanceNumber(item) || '—'}</dd>
+                      <dd className="text-[var(--text-secondary)]">{item.attendanceDateTime ? formatDateTime(item.attendanceDateTime) : '—'}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[var(--text-tertiary)]">Location</dt>
+                      <dd>{locationLabel(item)}</dd>
+                    </div>
+                    <div className="col-span-2 min-w-0">
+                      <dt className="text-[var(--text-tertiary)]">Procedures</dt>
+                      <dd>{proceduresCell(item)}</dd>
+                    </div>
+                    <div className="col-span-2 min-w-0">
+                      <dt className="text-[var(--text-tertiary)]">{scheduleHeading}</dt>
+                      <dd>{scheduleCell(item)}</dd>
+                    </div>
+                  </dl>
+                  {actionButton(item, true)}
+                </div>
+              ))}
+            </div>
+
+            {/* Wide screens: a fixed-layout table that always fits its container (cells wrap; no sideways scroll) */}
+            <div className="hidden min-w-0 xl:block">
+              <table className="w-full table-fixed text-sm">
+                <colgroup>
+                  <col style={{ width: '23%' }} />
+                  <col style={{ width: '14%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '17%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '11%' }} />
+                </colgroup>
+                <thead className={TH_ROW}>
+                  <tr>
+                    <th className={cn(TH, 'whitespace-normal px-3')}>Patient</th>
+                    <th className={cn(TH, 'whitespace-normal px-3')}>Visit</th>
+                    <th className={cn(TH, 'whitespace-normal px-3')}>Location</th>
+                    <th className={cn(TH, 'whitespace-normal px-3')}>Status</th>
+                    <th className={cn(TH, 'whitespace-normal px-3')}>Procedures</th>
+                    <th className={cn(TH, 'whitespace-normal px-3')}>{scheduleHeading}</th>
+                    <th className={cn(TH, 'whitespace-normal px-3 text-center')}>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {paginatedPatients.map((item: any) => (
+                    <tr key={item.id} className={cn(TR, 'cursor-pointer')} onClick={() => handlePatientClick(item)}>
+                      <td className={cn(TD, 'whitespace-normal px-3 py-2.5')}>
+                        <div className="flex items-center gap-3">
+                          <PatientAvatar patient={item.patient} size="sm" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-[var(--text-primary)]">{getPatientName(item)}</p>
+                            <p className="break-words text-xs text-[var(--text-secondary)]">{patientSub(item)}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className={cn(TD, 'whitespace-normal px-3 py-2.5')}>
+                        <p className="break-all font-mono text-xs text-[var(--text-primary)]">{getAttendanceNumber(item) || '—'}</p>
+                        <p className="text-xs text-[var(--text-secondary)]">{item.attendanceDateTime ? formatDateTime(item.attendanceDateTime) : '—'}</p>
+                      </td>
+                      <td className={cn(TD, 'whitespace-normal px-3 py-2.5')}>{locationLabel(item)}</td>
+                      <td className={cn(TD, 'whitespace-normal px-3 py-2.5')}>
+                        <div className="flex flex-col items-start gap-1">
+                          {statusBadge(item)}
+                          {priorityBadge(item)}
+                        </div>
+                      </td>
+                      <td className={cn(TD, 'whitespace-normal px-3 py-2.5')}>{proceduresCell(item)}</td>
+                      <td className={cn(TD, 'whitespace-normal px-3 py-2.5')}>{scheduleCell(item)}</td>
+                      <td className={cn(TD, 'whitespace-normal px-3 py-2.5 text-center')}>
+                        <div className="flex justify-center">{actionButton(item)}</div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
 
