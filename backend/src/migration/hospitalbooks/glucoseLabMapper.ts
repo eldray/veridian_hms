@@ -85,7 +85,7 @@ export function planGlucoseLabs(input: {
         normalRange: definition.range, units: 'mmol/L',
         requestedAt: recordedAt, completedAt: recordedAt,
         notes: `Historical HospitalBooks ${definition.name} result; original value: ${raw} mmol/L; source Vital_ID: ${vitalId}; source sign_id: ${sourceKey}`,
-        createdById: resolveLegacyActorId(row, input.legacyUsers, input.systemUserId),
+        createdById: resolveLegacyActorId(sign, input.legacyUsers, input.systemUserId),
       },
     });
   }
