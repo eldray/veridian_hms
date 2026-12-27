@@ -29,5 +29,6 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(orchestrator).toContain('CUTOVER_PHASE_ORDER');
     expect(orchestrator).toContain("'hospitalbooks-recopy-2026-12-17'");
     expect(orchestrator).toContain("'legacy:prescriptions-repair'");
+    expect(orchestrator).toContain("'legacy:prescriptions-directions-repair'");
   });
 });
