@@ -751,7 +751,7 @@ async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
       ...chunk.map(c => {
         const row = current.get(c.attendanceId) ?? {};
         const data: Record<string, string> = {};
-        for (const [name, value] of Object.entries(c.fields)) data[name] = [row[name], value].filter(Boolean).join('\\n\\n');
+        for (const [name, value] of Object.entries(c.fields)) data[name] = [row[name], value].filter(Boolean).join('\n\n');
         return prisma.attendance.update({ where: { id: c.attendanceId }, data });
       }),
       prisma.legacyEntityMap.createMany({ data: chunk.flatMap(c => c.contributions.map(k => ({ sourceTable: k.sourceTable, sourceKey: k.sourceKey, targetModel: 'AttendanceNotes', targetId: c.attendanceId, runKey }))) }),
