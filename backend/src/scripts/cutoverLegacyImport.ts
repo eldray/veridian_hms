@@ -182,7 +182,7 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
     else if (exact && !exact.isActive) issues.push('existing_target_account_inactive');
     else if (exact && exact.role !== role) issues.push('existing_target_role_differs');
     else if (!validRoles.has(role)) issues.push('target_role_not_seeded');
-    return { username, role, targetId: existingMap ?? exact?.id ?? null, action: systemAccount ? 'excluded' as const : issues.length ? 'review' as const : existingMap || exact ? 'link' as const : 'create' as const, issues };
+    return { username, role, targetId: existingMap ?? exact?.id ?? null, action: systemAccount ? 'excluded' as const : issues.length ? 'review' as const : existingMap || exact ? 'link' as const : 'create' as const, issues, sourceRoleEvidence, manualRole: LEGACY_MANUAL_USER_ROLES[username.trim().toLowerCase()] ?? null };
   });
   const summary = {
     sourceMenuRows: menuRows.length,
@@ -198,6 +198,17 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
   console.log(JSON.stringify(summary, null, 2));
   await writeReport('users', apply, {
     runKey, apply, summary,
+    // Include the complete account-level plan so reviewers can validate every proposed identity,
+    // role source and existing-account crosswalk before authorizing any writes.
+    accounts: planned.filter(item => item.action !== 'excluded').map(item => ({
+      username: item.username,
+      role: item.role,
+      action: item.action,
+      targetId: item.targetId,
+      sourceRoleEvidence: item.sourceRoleEvidence,
+      manualRole: item.manualRole,
+      issues: item.issues,
+    })),
     review: planned.filter(item => item.action === 'review').map(item => ({ username: item.username, issues: item.issues })),
     excluded: planned.filter(item => item.action === 'excluded').map(item => item.username),
     rolePolicy: 'Reviewed manual role decisions take precedence; legacy Clearing Officer maps to Veridian admin (System Admin); Wid-Wife maps to midwife; unknown role evidence receives restricted records role; conflicting role evidence stops for review.',
