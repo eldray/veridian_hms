@@ -5,7 +5,9 @@ const prisma = new PrismaClient();
 const SOURCE_SYSTEM = 'sqlserver';
 const SOURCE_DATABASE = 'HospitalBooks';
 const SOURCE_SCHEMA = 'dbo';
-const RUN_KEY = 'hospitalbooks-full-archive-2026-12-10';
+// Default to the latest completed recopy; pass --run-key=<key> to audit another snapshot.
+const RUN_KEY = process.argv.find(arg => arg.startsWith('--run-key='))?.slice('--run-key='.length)
+  ?? 'hospitalbooks-recopy-2026-12-17';
 const SOURCE_CODES = new Set([
   'HINVES08', // Creatinine / RFT
   'HINVES10', // LFT
