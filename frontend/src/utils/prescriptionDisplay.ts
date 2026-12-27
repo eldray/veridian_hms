@@ -1,12 +1,12 @@
 /**
  * Shared display convention for medication directions.
- * Examples: 1g X TDS X 5 DAYS; 500ml X BD X 24 HRS.
+ * Examples: 1g X TDS X 5 DAYS; 500ml X BD X 24HRS.
  */
 const FREQUENCY_ALIASES: Record<string, string> = {
   once: 'STAT', onetime: 'STAT', singledose: 'STAT',
-  '0hrs': '0 HRS', '0hr': '0 HRS', '0h': '0 HRS',
-  '12hrs': '12 HRS', '12hr': '12 HRS', '12h': '12 HRS',
-  '24hrs': '24 HRS', '24hr': '24 HRS', '24h': '24 HRS',
+  '0hrs': '0HR', '0hr': '0HR', '0h': '0HR',
+  '12hrs': '12HRS', '12hr': '12HRS', '12h': '12HRS',
+  '24hrs': '24HRS', '24hr': '24HRS', '24h': '24HRS',
   od: 'OD', daily: 'OD', oncedaily: 'OD', onceaday: 'OD', every24hours: 'OD',
   bd: 'BD', bid: 'BD', twicedaily: 'BD', twiceaday: 'BD', every12hours: 'BD',
   tds: 'TDS', tid: 'TDS', threetimesdaily: 'TDS', every8hours: 'TDS',
