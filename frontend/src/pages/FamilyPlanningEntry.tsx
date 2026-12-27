@@ -14,6 +14,7 @@ import { useFamilyPlanningStore } from '../store/familyPlanningStore';
 import { useAttendanceStore } from '../store/attendanceStore';
 import { usePatientStore } from '../store/patientStore';
 import { useSmartBack } from '../utils/useSmartBack';
+import { getLatestVitalsRecord } from '../utils/latestVitals';
 import { getPatientName, getPatientFolderNumber } from '../utils/patient';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
 import { PatientAttendanceSelector } from '../components/vitals/PatientAttendanceSelector';
@@ -242,7 +243,7 @@ export default function FamilyPlanningEntryPage() {
       .then((list) => {
         if (!live) return;
         const rows = Array.isArray(list) ? list : [];
-        setVitals(rows.length ? rows[rows.length - 1] : null);
+        setVitals(getLatestVitalsRecord(rows));
       })
       .catch(() => { if (live) setVitals(null); });
     return () => { live = false; };
