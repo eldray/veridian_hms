@@ -5,6 +5,6 @@
  { "sourceServiceId": 613, "expectDescription": "RFT", "targetCode": "INVE112", "note": "Owner-confirmed 2026-12-27. Renal function test. Matching components filled; the rest kept as legacy text." },
  { "sourceServiceId": 644, "expectDescription": "ELECTROLYTE", "targetCode": "INVE07E", "note": "Owner-confirmed 2026-12-27. Serum electrolytes. Sodium, potassium, chloride filled; legacy calcium (no equivalent field) kept as legacy text." },
  { "sourceServiceId": 733, "expectDescription": "HBV", "targetCode": "INVE64D", "note": "Owner-confirmed 2026-12-27. Hepatitis B profile. Matching markers filled; the rest kept as legacy text." },
- { "sourceServiceId": 630, "expectDescription": "PYLORI", "targetCode": "LOCAL-HPYLORI-STOOL", "note": "Owner-confirmed 2026-12-27. Stool H. pylori maps to its own stool entry, separate from the blood antigen test. Legacy values kept exactly." },
+ { "sourceServiceId": 630, "expectDescription": "PYLOR", "targetCode": "LOCAL-HPYLORI-STOOL", "note": "Owner-confirmed 2026-12-27. Stool H. pylori maps to its own stool entry, separate from the blood antigen test. Legacy values kept exactly." },
  { "sourceServiceId": 650, "expectDescription": "CARDIAC", "targetCode": "LOCAL-CARDIAC-PROFILE", "note": "Owner-confirmed 2026-12-27. Cardiac profile. CK-MB, total CK and LDH filled; CAR INFARC RISK kept as legacy text; no units or ranges inferred." }
 ]
