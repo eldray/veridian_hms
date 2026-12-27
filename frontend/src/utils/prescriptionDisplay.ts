@@ -3,11 +3,11 @@
  * Examples: 1g X TDS X 5 DAYS; 500ml X BD X 24 HRS.
  */
 const FREQUENCY_ALIASES: Record<string, string> = {
-  once: 'DLY', od: 'DLY', dly: 'DLY', daily: 'DLY', oncedaily: 'DLY', onceaday: 'DLY',
-  bd: 'BD', bid: 'BD', twicedaily: 'BD', twiceaday: 'BD',
-  tds: 'TDS', tid: 'TDS', threetimesdaily: 'TDS',
-  qid: 'QID', qds: 'QDS', fourtimesdaily: 'QID',
-  stat: 'ST', st: 'ST', prn: 'PRN',
+  once: 'STAT', onetime: 'STAT', singledose: 'STAT',\n  od: 'OD', daily: 'OD', oncedaily: 'OD', onceaday: 'OD', every24hours: 'OD',
+  bd: 'BD', bid: 'BD', twicedaily: 'BD', twiceaday: 'BD', every12hours: 'BD',
+  tds: 'TDS', tid: 'TDS', threetimesdaily: 'TDS', every8hours: 'TDS',
+  qid: 'QID', qds: 'QID', fourtimesdaily: 'QID', every6hours: 'QID',
+  stat: 'STAT', st: 'STAT', prn: 'PRN', sos: 'SOS', qod: 'QOD', alternateDays: 'QOD', everyotherday: 'QOD',
   nocte: 'NOCTE', mane: 'MANE',
 };
 
