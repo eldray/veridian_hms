@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
@@ -18,6 +19,7 @@ import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalboo
 import { chunkValues, planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
 import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
 import { dateOf, field, text } from '../migration/hospitalbooks/legacyRow';
+import { LEGACY_MANUAL_USER_ROLES } from '../migration/hospitalbooks/legacyUserRoleMap';
 
 /**
  * Cutover import from the HospitalBooks archive into Veridian, one phase at a time.
@@ -95,6 +97,143 @@ async function runPatients(reader: ArchiveReader, runKey: string, apply: boolean
 
   const mappedAfter = await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Patients' } });
   console.log(`Reconciliation: ${plan.summary.sourceRows} legacy patients; ${mappedAfter} mapped; ${plan.summary.conflicts} conflicts and ${plan.summary.errors} errors need review.`);
+}
+
+
+/**
+ * Create the legacy Medisys accounts before any operational rows are imported.
+ * Exact usernames are preserved. Existing exact matches are linked but never changed;
+ * case-only or ambiguous matches are reported, never merged.
+ */
+async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
+  const menuRows = await reader.load('App_Menu_Users');
+  const defaults = await reader.load('User_Defaults', { optional: true });
+  const roleRows = await reader.load('UserRolesTable', { optional: true });
+  const roleLabels = new Map<string, string>();
+  for (const row of roleRows) {
+    const id = text(field(row, 'RoleID', 'Role_Id'));
+    const label = text(field(row, 'Description', 'RoleName', 'Name'));
+    if (id && label) roleLabels.set(id, label);
+  }
+  const defaultsByUser = new Map<string, Set<string>>();
+  for (const row of defaults) {
+    const username = text(field(row, 'SysUser_Name', 'Sys_User_Name', 'UserName', 'Username'));
+    const roleId = text(field(row, 'RoleID', 'Role_Id'));
+    if (!username || !roleId) continue;
+    const key = username.trim().toLowerCase();
+    const roles = defaultsByUser.get(key) ?? new Set<string>();
+    roles.add(roleLabels.get(roleId) ?? '');
+    defaultsByUser.set(key, roles);
+  }
+  const usernames = [...new Set(menuRows.map(row => text(field(row, 'Name'))?.trim()).filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b));
+  const existingMaps = await prisma.legacyEntityMap.findMany({
+    where: { sourceSystem: 'hospitalbooks', sourceTable: 'App_Menu_Users' },
+    select: { sourceKey: true, targetId: true },
+  });
+  const mapped = new Map(existingMaps.map(row => [row.sourceKey, row.targetId]));
+  const targetUsers = await prisma.user.findMany({ select: { id: true, username: true } });
+  const exactTarget = new Map(targetUsers.map(user => [user.username, user]));
+  const normalizedTargets = new Map<string, string[]>();
+  for (const user of targetUsers) {
+    const key = user.username.trim().toLowerCase();
+    normalizedTargets.set(key, [...(normalizedTargets.get(key) ?? []), user.username]);
+  }
+  const validRoles = new Set((await prisma.role.findMany({ select: { name: true } })).map(role => role.name));
+  const roleFor = (username: string) => {
+    const key = username.trim().toLowerCase();
+    const manual = LEGACY_MANUAL_USER_ROLES[key];
+    if (manual) return manual;
+    const sourceRoles = [...(defaultsByUser.get(key) ?? new Set<string>())].filter(Boolean);
+    const distinct = [...new Set(sourceRoles.map(value => {
+      const normalized = value.trim().toLowerCase().replace(/[^a-z]/g, '');
+      if (normalized === 'clearingofficer' || normalized === 'systemadmin') return 'admin';
+      if (normalized === 'widwife' || normalized === 'midwife') return 'midwife';
+      if (normalized === 'doctor') return 'doctor';
+      if (normalized === 'nurse') return 'nurse';
+      if (normalized === 'labtechnician' || normalized === 'labtech') return 'lab_tech';
+      if (normalized === 'pharmacist') return 'pharmacist';
+      if (normalized === 'accounts' || normalized === 'accountant') return 'accounts';
+      if (normalized === 'records' || normalized === 'recordsofficer') return 'records';
+      return 'records';
+    }))];
+    return distinct.length === 1 ? distinct[0] : 'records';
+  };
+
+  const planned = usernames.map(username => {
+    const existingMap = mapped.get(username);
+    const exact = exactTarget.get(username);
+    const normalized = normalizedTargets.get(username.toLowerCase()) ?? [];
+    const systemAccount = /^(nt authority\\\\|nt service\\\\)/i.test(username);
+    const role = roleFor(username);
+    const issues: string[] = [];
+    if (systemAccount) issues.push('system_account_excluded');
+    else if (existingMap && !targetUsers.some(user => user.id === existingMap)) issues.push('stale_user_crosswalk');
+    else if (normalized.length && !exact) issues.push('case_variant_target_conflict');
+    else if (exact && existingMap && existingMap !== exact.id) issues.push('crosswalk_target_mismatch');
+    else if (!validRoles.has(role)) issues.push('target_role_not_seeded');
+    return { username, role, targetId: existingMap ?? exact?.id ?? null, action: systemAccount ? 'excluded' as const : issues.length ? 'review' as const : existingMap || exact ? 'link' as const : 'create' as const, issues };
+  });
+  const summary = {
+    sourceMenuRows: menuRows.length,
+    distinctUsernames: usernames.length,
+    create: planned.filter(item => item.action === 'create').length,
+    linkExistingExact: planned.filter(item => item.action === 'link').length,
+    alreadyMapped: planned.filter(item => mapped.has(item.username)).length,
+    excludedSystemAccounts: planned.filter(item => item.action === 'excluded').length,
+    review: planned.filter(item => item.action === 'review').length,
+    roleCounts: Object.fromEntries([...new Set(planned.map(item => item.role))].sort().map(role => [role, planned.filter(item => item.role === role && item.action !== 'excluded').length])),
+  };
+  console.log('Legacy users phase plan');
+  console.log(JSON.stringify(summary, null, 2));
+  await writeReport('users', apply, {
+    runKey, apply, summary,
+    review: planned.filter(item => item.action === 'review').map(item => ({ username: item.username, issues: item.issues })),
+    excluded: planned.filter(item => item.action === 'excluded').map(item => item.username),
+    rolePolicy: 'Reviewed manual role decisions take precedence; legacy Clearing Officer maps to Veridian admin (System Admin); Wid-Wife maps to midwife; unknown or conflicting role evidence receives restricted records role.',
+    passwordPolicy: 'No legacy password material is read or copied. New accounts receive a random unusable password hash and can sign in only after an administrator-approved password reset.',
+  });
+  if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
+  if (summary.review) throw new Error(`Users phase has ${summary.review} identity/role conflicts. Resolve them before applying; no user rows were written.`);
+
+  let created = 0;
+  let linked = 0;
+  for (const item of planned.filter(item => item.action === 'create' || item.action === 'link')) {
+    const targetId = item.targetId ?? randomUUID();
+    const password = item.action === 'create'
+      ? await bcrypt.hash(randomBytes(48).toString('hex'), 12)
+      : null;
+    await prisma.$transaction(async tx => {
+      if (item.action === 'create') {
+        await tx.user.create({
+          data: {
+            id: targetId,
+            username: item.username,
+            fullName: item.username,
+            password: password!,
+            role: item.role as any,
+            roles: { connect: { name: item.role } },
+            isActive: true,
+          },
+        });
+        created++;
+      } else {
+        linked++;
+      }
+      if (!mapped.has(item.username)) {
+        await tx.legacyEntityMap.create({
+          data: {
+            sourceSystem: 'hospitalbooks',
+            sourceTable: 'App_Menu_Users',
+            sourceKey: item.username,
+            targetModel: 'User',
+            targetId,
+            runKey,
+          },
+        });
+      }
+    });
+  }
+  console.log(`Reconciliation: ${created} legacy staff accounts created, ${linked} exact existing accounts linked, ${summary.excludedSystemAccounts} system accounts excluded.`);
 }
 
 const SYSTEM_USERNAME = 'legacy-import';
@@ -643,7 +782,7 @@ async function runPrescriptions(reader: ArchiveReader, runKey: string, apply: bo
   console.log(`Reconciliation: ${plan.summary.legacyRequests} legacy prescriptions; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_product_requests' } })} mapped; ${plan.summary.skipped} skipped for review.`);
 }
 
-const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {
+const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: boolean) => Promise<void>> = {\n  users: runUsers,
   patients: runPatients,
   attendances: runAttendances,
   wards: runWards,
