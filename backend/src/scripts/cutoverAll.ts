@@ -22,8 +22,8 @@ import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
  *
  * Other options: --only=patients,wards   --from=<phase>   --close-stale-open-days=30   --payment-mode-map=<moduleId>:<mode>,...
  * Each phase is also still runnable on its own with legacy:cutover. The shared phase registry drives this script;
- * add new phases there and provide matching import and rollback handlers. The one-time prescription repair
- * runs automatically only for its original archive run key, after the prescriptions phase.
+ * add new phases there and provide matching import and rollback handlers. The historical prescription state and directions repairs
+ * run automatically only for their original archive run key, after the prescriptions phase.
  */
 
 const PHASES: string[] = [...CUTOVER_PHASE_ORDER];
@@ -141,7 +141,7 @@ async function main() {
       return;
     }
   }
-  // Repair the known historical prescription import only. The repair script is
+  // Repair the known historical prescription import only. Both repair scripts are
   // dry-run by default and idempotent; --apply is passed only when this whole
   // cutover was explicitly invoked with --apply and the backup/target guards passed.
   if (selectedPhases.includes('prescriptions') && runKey === PRESCRIPTION_REPAIR_RUN_KEY) {
