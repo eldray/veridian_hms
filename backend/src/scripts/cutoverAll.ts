@@ -31,7 +31,7 @@ const PHASES: string[] = [...CUTOVER_PHASE_ORDER];
 // New archive runs use the corrected mapper and must not be subjected to this historical repair.
 const PRESCRIPTION_REPAIR_RUN_KEY = 'hospitalbooks-recopy-2026-12-17';
 // Phases whose dry run does not need earlier phases to have been applied first.
-const INDEPENDENT_PHASES = new Set(['patients', 'wards']);
+const INDEPENDENT_PHASES = new Set(['users', 'patients', 'wards']);
 
 const argValue = (name: string) => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
 const flag = (name: string) => process.argv.includes(`--${name}`);
