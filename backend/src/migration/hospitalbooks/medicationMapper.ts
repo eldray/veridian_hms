@@ -22,9 +22,9 @@ const FREQUENCY_CODES: Record<string, string> = {
   stat: 'STAT', st: 'STAT', once: 'STAT', onetime: 'STAT', singledose: 'STAT',
   prn: 'PRN', sos: 'SOS', nocte: 'NOCTE', mane: 'MANE',
   qod: 'QOD', alternatedays: 'QOD', everyotherday: 'QOD',
-  '0hrs': '0 HRS', '0hr': '0 HRS', '0h': '0 HRS',
-  '12hrs': '12 HRS', '12hr': '12 HRS', '12h': '12 HRS',
-  '24hrs': '24 HRS', '24hr': '24 HRS', '24h': '24 HRS',
+  '0hrs': '0HR', '0hr': '0HR', '0h': '0HR',
+  '12hrs': '12HRS', '12hr': '12HRS', '12h': '12HRS',
+  '24hrs': '24HRS', '24hr': '24HRS', '24h': '24HRS',
 };
 const normalizeLegacyFrequency = (value: unknown): string | null => {
   const raw = String(value ?? '').trim();
