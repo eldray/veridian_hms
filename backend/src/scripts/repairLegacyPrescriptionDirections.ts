@@ -21,10 +21,14 @@ function oldImportedDirections(row: LegacyRow, lookups: ReturnType<typeof buildM
   const dose = text(field(row, 'Dose'));
   const frequencyId = text(field(row, 'Frequency'));
   const routeId = text(field(row, 'ROAID'));
+  const usableDosageLabel = dosageText && !/^(?:unspecified|not specified|none|n\/?a|null|-)$/i.test(dosageText.trim())
+    ? dosageText
+    : null;
+  const routeValue = routeId ? lookups.route.get(routeId) ?? null : null;
   return {
-    dosage: [dose, dosageText].filter(Boolean).join(' ') || null,
-    frequency: frequencyId ? lookups.legacyFrequency.get(frequencyId) ?? frequencyId : null,
-    route: routeId ? lookups.route.get(routeId) ?? null : null,
+    dosage: dose ?? usableDosageLabel,
+    frequency: frequencyId ? lookups.originalFrequency.get(frequencyId) ?? null : null,
+    route: routeValue && !/^(?:unspecified|not specified|none|n\/?a|null|-)$/i.test(routeValue.trim()) ? routeValue : null,
   };
 }
 

@@ -1,13 +1,17 @@
 /**
  * Shared display convention for medication directions.
- * Examples: 1g X TDS X 5 DAYS; 500ml X BD X 24 HRS.
+ * Examples: 1g X TDS X 5 DAYS; 500ml X BD X 24HRS.
  */
 const FREQUENCY_ALIASES: Record<string, string> = {
-  once: 'DLY', od: 'DLY', dly: 'DLY', daily: 'DLY', oncedaily: 'DLY', onceaday: 'DLY',
-  bd: 'BD', bid: 'BD', twicedaily: 'BD', twiceaday: 'BD',
-  tds: 'TDS', tid: 'TDS', threetimesdaily: 'TDS',
-  qid: 'QID', qds: 'QDS', fourtimesdaily: 'QID',
-  stat: 'ST', st: 'ST', prn: 'PRN',
+  once: 'STAT', onetime: 'STAT', singledose: 'STAT',
+  '0hrs': '0HR', '0hr': '0HR', '0h': '0HR',
+  '12hrs': '12HRS', '12hr': '12HRS', '12h': '12HRS',
+  '24hrs': '24RS', '24hr': '24RS', '24h': '24RS',
+  od: 'OD', daily: 'OD', oncedaily: 'OD', onceaday: 'OD', every24hours: 'OD',
+  bd: 'BD', bid: 'BD', twicedaily: 'BD', twiceaday: 'BD', every12hours: 'BD',
+  tds: 'TDS', tid: 'TDS', threetimesdaily: 'TDS', every8hours: 'TDS',
+  qid: 'QID', qds: 'QID', fourtimesdaily: 'QID', every6hours: 'QID',
+  stat: 'STAT', st: 'STAT', prn: 'PRN', sos: 'SOS', qod: 'QOD', alternatedays: 'QOD', everyotherday: 'QOD',
   nocte: 'NOCTE', mane: 'MANE',
 };
 

@@ -33,10 +33,10 @@ describe('legacy prescriptions', () => {
     expect(m.dispensedAt).toBeNull();
     expect(m.notes).toContain('legacy physician id: 7');
   });
-  it('uses the readable frequency description and does not append unspecified lookup labels to a supplied dose', () => {
+  it('prefers standardized legacy frequency codes and does not append unspecified lookup labels to a supplied dose', () => {
     const directionLookups = buildMedicationLookups({
       DosageTable: [{ DosageID: 0, Code: '—', Description: 'Unspecified' }],
-      FrequencyTable: [{ FrequencyID: 8, Name: 'TIME', Description: 'Every 8 hours' }],
+      FrequencyTable: [{ FrequencyID: 8, Code: 'TDS', Name: 'TIME', Description: 'Every 8 hours' }],
       ROATable: [{ ROAID: 0, Description: 'Unspecified' }],
     });
     const plan = planMedications({
@@ -44,7 +44,35 @@ describe('legacy prescriptions', () => {
       lookups: { ...lookups, dosage: directionLookups.dosage, frequency: directionLookups.frequency, legacyFrequency: directionLookups.legacyFrequency, route: directionLookups.route },
       requests: [{ request_id: 80, attendance_id: 100, product_package_id: 100, qty: 1, DosageID: 0, Dose: '1500 i.u', Frequency: 8, ROAID: 0 }],
     });
-    expect(plan.items[0].data).toMatchObject({ dosage: '1500 i.u', frequency: 'Every 8 hours', route: null });
+    expect(plan.items[0].data).toMatchObject({ dosage: '1500 i.u', frequency: 'TDS', route: null });
+  });
+
+  it('normalizes one-time and common administration intervals without guessing incomplete intervals', () => {
+    const frequencyLookups = buildMedicationLookups({
+      FrequencyTable: [
+        { FrequencyID: 1, Name: 'ONE TIME', Description: 'One time' },
+        { FrequencyID: 2, Name: 'EVERY SECOND', Description: 'Every second' },
+        { FrequencyID: 3, Name: 'Twice daily', Description: 'Twice daily' },
+        { FrequencyID: 4, Code: '0hrs', Name: '0 hrs', Description: '0 hours' },
+        { FrequencyID: 5, Code: '12hrs', Name: '12 hrs', Description: '12 hours' },
+        { FrequencyID: 6, Code: '24hrs', Name: '24 hrs', Description: '24 hours' },
+      ],
+    });
+    expect(frequencyLookups.frequency.get('1')).toBe('STAT');
+    expect(frequencyLookups.frequency.get('2')).toBe('EVERY SECOND');
+    expect(frequencyLookups.frequency.get('3')).toBe('BD');
+    expect(frequencyLookups.frequency.get('4')).toBe('0HR');
+    expect(frequencyLookups.frequency.get('5')).toBe('12HRS');
+    expect(frequencyLookups.frequency.get('6')).toBe('24RS');
+    const migratedFrequencies = ['4', '5', '6'].map((frequencyId, index) => {
+      const plan = planMedications({
+        ...base,
+        lookups: { ...lookups, frequency: frequencyLookups.frequency },
+        requests: [{ request_id: 90 + index, attendance_id: 100, product_package_id: 100, qty: 1, Frequency: Number(frequencyId) }],
+      });
+      return plan.items[0].data?.frequency;
+    });
+    expect(migratedFrequencies).toEqual(['0HR', '12HRS', '24RS']);
   });
 
   it('cancels stopped prescriptions, defaults quantity, repairs dates and never links ambiguous stock names', () => {
