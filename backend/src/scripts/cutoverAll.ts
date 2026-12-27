@@ -51,7 +51,17 @@ function run(step: string, script: string, args: string[]): Promise<StepResult> 
       buffer += chunk.toString('utf8');
       const lines = buffer.split(/\r?\n/);
       buffer = lines.pop() ?? '';
-      for (const line of lines) if (/^Reconciliation:|^ARCHIVE COMPLETE|^Rolled back|^Created \d+ wards/.test(line)) reconciliation.push(line.trim());
+      for (const line of lines) {
+        if (/^Reconciliation:|^ARCHIVE COMPLETE|^Rolled back|^Created \d+ wards/.test(line)) {
+          reconciliation.push(line.trim());
+          continue;
+        }
+        // Preserve the key audit totals emitted by the guarded historical repairs
+        // in the master summary, including already-correct/idempotent reruns.
+        if (/^\s*"(?:total|eligible|repaired|expectedPrescribed|expectedDispenseDateCleared|unexpectedStatus|unexpectedDispenseDate|linkedDoses|linkedClaims|linkedStockTransactions|archiveRequests|mappedRows|eligibleForCorrection|alreadyCorrect|manuallyChanged|missingSource|missingTarget|changed|alreadyRepairedBeforeApply)"\s*:/.test(line)) {
+          reconciliation.push(line.trim());
+        }
+      }
     });
     child.on('close', code => {
       const result = { step, ok: code === 0, seconds: Math.round((Date.now() - started) / 1000), reconciliation };
