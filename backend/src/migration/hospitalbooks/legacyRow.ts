@@ -1,6 +1,13 @@
 /** Helpers for reading rows of the HospitalBooks archive (JSON payloads copied from SQL Server). */
 export type LegacyRow = Record<string, unknown>;
 
+/** Extract exact Medisys usernames from App_Menu_Users, preferring its SysUser_Name column. */
+export function extractLegacyUsernames(rows: LegacyRow[]): string[] {
+  return [...new Set(rows
+    .map(row => text(field(row, 'SysUser_Name', 'Sys_User_Name', 'UserName', 'Username', 'Name')))
+    .filter((username): username is string => Boolean(username)))].sort((a, b) => a.localeCompare(b));
+}
+
 const fieldKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** Case-insensitive column lookup; returns the first non-null match. */
