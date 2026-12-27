@@ -1,4 +1,5 @@
 import { LegacyRow, dateOf, field, isImplausibleDate, text } from './legacyRow';
+import { resolveLegacyActorId } from './legacyActor';
 
 const LEGACY_SYSTEM_START = new Date('2020-09-01T00:00:00Z');
 
