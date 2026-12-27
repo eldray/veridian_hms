@@ -1,4 +1,5 @@
 import { LegacyRow, dateOf, field, isImplausibleDate, text } from './legacyRow';
+import { resolveLegacyActorId } from './legacyActor';
 
 const LEGACY_SYSTEM_START = new Date('2020-09-01T00:00:00Z');
 
@@ -36,7 +37,7 @@ export function planNotes(input: {
   attendanceMap: Map<string, string>; attendancePatient: Map<string, string>; attendanceDates: Map<string, Date>;
   admissionByAttendance: Map<string, string>; // Veridian attendance id -> Veridian admission id
   alreadyMapped: Map<string, string>; // `${sourceTable}|${sourceKey}`
-  systemUserId: string; now: Date; newId: () => string;
+  systemUserId: string; legacyUsers?: Map<string, string>; now: Date; newId: () => string;
 }): NotesPlan {
   const issueCounts: Record<string, number> = {};
   const count = (i: string) => { issueCounts[i] = (issueCounts[i] || 0) + 1; };
@@ -64,7 +65,7 @@ export function planNotes(input: {
     const visitDate = input.attendanceDates.get(attendanceId) ?? input.now;
     const createdAt = when(row, ['note_dt', 'create_dt'], visitDate);
     if (createdAt === visitDate) { const had = dateOf(field(row, 'note_dt')); if (had) count('nurse_note_date_replaced'); }
-    nursing.push({ sourceTable: 'attendance_nurse_notes', sourceKey: key, action: 'create', issues: [], data: { id: input.newId(), patientId, attendanceId, admissionId: input.admissionByAttendance.get(attendanceId) ?? null, noteType: 'general', content, createdById: input.systemUserId, createdAt } });
+    nursing.push({ sourceTable: 'attendance_nurse_notes', sourceKey: key, action: 'create', issues: [], data: { id: input.newId(), patientId, attendanceId, admissionId: input.admissionByAttendance.get(attendanceId) ?? null, noteType: 'general', content, createdById: resolveLegacyActorId(row, input.legacyUsers, input.systemUserId), createdAt } });
   }
 
   // Notes that belong on the visit itself.
@@ -87,7 +88,7 @@ export function planNotes(input: {
       if (!patientId) { count('visit_note_attendance_not_imported'); skipped++; return; }
       const visitDate = input.attendanceDates.get(attendanceId) ?? input.now;
       decodeTable[`${sourceTable}${lbl ? ` / ${lbl}` : ''} -> nursing note`] = (decodeTable[`${sourceTable}${lbl ? ` / ${lbl}` : ''} -> nursing note`] || 0) + 1;
-      nursing.push({ sourceTable, sourceKey: key, action: 'create', issues: [], data: { id: input.newId(), patientId, attendanceId, admissionId: input.admissionByAttendance.get(attendanceId) ?? null, noteType: 'general', content: value, createdById: input.systemUserId, createdAt: when(row, dateFields, visitDate) } });
+      nursing.push({ sourceTable, sourceKey: key, action: 'create', issues: [], data: { id: input.newId(), patientId, attendanceId, admissionId: input.admissionByAttendance.get(attendanceId) ?? null, noteType: 'general', content: value, createdById: resolveLegacyActorId(row, input.legacyUsers, input.systemUserId), createdAt: when(row, dateFields, visitDate) } });
       return;
     }
     decodeTable[`${sourceTable}${lbl ? ` / ${lbl}` : ''} -> ${t}`] = (decodeTable[`${sourceTable}${lbl ? ` / ${lbl}` : ''} -> ${t}`] || 0) + 1;
