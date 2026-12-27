@@ -30,16 +30,35 @@ export function parseDisplayDate(value: unknown): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+const ghanaParts = (date: Date) => Object.fromEntries(
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Accra',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date).map(part => [part.type, part.value]),
+) as Record<string, string>;
+
+/** Date-only values retain their calendar date; timestamps are rendered in Ghana local time. */
 export function formatDate(value: unknown, fallback = '—'): string {
+  if (typeof value === 'string') {
+    const dateOnly = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
+  }
   const date = parseDisplayDate(value);
   if (!date) return fallback;
-  return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}`;
+  const parts = ghanaParts(date);
+  return `${parts.day}/${parts.month}/${parts.year}`;
 }
 
 export function formatDateTime(value: unknown, fallback = '—'): string {
   const date = parseDisplayDate(value);
   if (!date) return fallback;
-  return `${formatDate(date)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+  const parts = ghanaParts(date);
+  return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}`;
 }
 
 export function formatDateWithMonthName(value: unknown, fallback = '—'): string {
