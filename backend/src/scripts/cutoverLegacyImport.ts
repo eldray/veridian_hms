@@ -49,7 +49,7 @@ async function runPatients(reader: ArchiveReader, runKey: string, apply: boolean
   });
   const existing = await prisma.patient.findMany({ select: { folderNumber: true } });
 
-  const plan = planPatients({
+  const legacyUsers = await loadLegacyUserMap(apply);\n  const systemUserId = await ensureSystemUser(apply);\n  const plan = planPatients({
     patients, cards, otherInfo,
     lookups: buildLookups(lookupTables),
     alreadyMapped: new Map(mapped.map(m => [m.sourceKey, m.targetId])),
@@ -338,6 +338,16 @@ async function writeReport(name: string, apply: boolean, body: unknown) {
   console.log(`Report: ${path.relative(process.cwd(), reportPath)}`);
 }
 
+
+async function loadLegacyUserMap(required: boolean): Promise<Map<string, string>> {
+  const rows = await prisma.legacyEntityMap.findMany({
+    where: { sourceSystem: 'hospitalbooks', sourceTable: 'App_Menu_Users', targetModel: { in: ['User', 'UserExisting'] } },
+    select: { sourceKey: true, targetId: true },
+  });
+  if (required && !rows.length) throw new Error('No legacy staff crosswalk found. Apply --phase=users before importing operational records.');
+  return new Map(rows.map(row => [row.sourceKey.trim().toLowerCase(), row.targetId]));
+}
+
 async function mapRows(sourceTable: string) {
   const rows = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable }, select: { sourceKey: true, targetId: true } });
   return new Map(rows.map(r => [r.sourceKey, r.targetId]));
@@ -460,7 +470,7 @@ async function runDiagnoses(reader: ArchiveReader, runKey: string, apply: boolea
     diagnosisList, attendanceDiagnoses, primaryByAttendance,
     existingDiagnoses: await prisma.diagnosis.findMany({ select: { id: true, icdCode: true } }),
     alreadyMappedCatalog: await mapRows('Diagnosis_List'), alreadyMappedRows: await mapRows('Attendance_Diagnosis'),
-    attendanceMap, attendanceDates, systemUserId, now: new Date(), newId: () => randomUUID(),
+    attendanceMap, attendanceDates, systemUserId, legacyUsers, now: new Date(), newId: () => randomUUID(),
   });
   console.log('Diagnoses phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
@@ -518,7 +528,7 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
   const plan = planVitals({
     vitalList, dates, signs, attendanceMap,
     attendancePatient, attendanceDates,
-    alreadyMapped, systemUserId, now: new Date(), newId: () => randomUUID(),
+    alreadyMapped, systemUserId, legacyUsers, now: new Date(), newId: () => randomUUID(),
   });
   console.log('Vitals phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
@@ -659,7 +669,7 @@ async function runGlucoseLabs(reader: ArchiveReader, runKey: string, apply: bool
   const systemUserId = await ensureSystemUser(apply);
   const plan = planGlucoseLabs({
     signs, dates, attendanceMap, attendanceDates, templates: templateMap, services,
-    alreadyMapped: mapped, existing, systemUserId, now: new Date(), newId: () => randomUUID(),
+    alreadyMapped: mapped, existing, systemUserId, legacyUsers: await loadLegacyUserMap(apply), now: new Date(), newId: () => randomUUID(),
   });
   console.log('Glucose laboratory phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
@@ -698,7 +708,7 @@ async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
     attendancePatient: new Map(attendances.filter(a => a.patientId).map(a => [a.id, a.patientId as string])),
     attendanceDates: new Map(attendances.map(a => [a.id, a.dateTime])),
     admissionByAttendance: new Map(admissions.map(a => [a.attendanceId, a.id])),
-    alreadyMapped, systemUserId, now: new Date(), newId: () => randomUUID(),
+    alreadyMapped, systemUserId, legacyUsers, now: new Date(), newId: () => randomUUID(),
   });
   console.log('Notes phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
@@ -763,7 +773,7 @@ async function runPrescriptions(reader: ArchiveReader, runKey: string, apply: bo
   const systemUserId = await ensureSystemUser(apply);
   const plan = planMedications({
     requests, lookups: buildMedicationLookups(lookupTables), attendanceMap, attendanceDates: new Map(attendances.map(a => [a.id, a.dateTime])),
-    stockByName, alreadyMapped: await mapRows('attendance_product_requests'), systemUserId, now: new Date(), newId: () => randomUUID(),
+    stockByName, alreadyMapped: await mapRows('attendance_product_requests'), systemUserId, legacyUsers, now: new Date(), newId: () => randomUUID(),
   });
   console.log('Prescriptions phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
