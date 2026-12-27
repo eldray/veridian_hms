@@ -17,6 +17,16 @@ describe('HospitalBooks legacy actor resolution', () => {
     expect(resolveLegacyActorId({ Created_By: 'Abdul Aziz' }, users, 'system-user')).toBe('system-user');
   });
 
+  it('can prioritize the update actor when finalization is attributed separately', () => {
+    const users = new Map([['creator.user', 'creator-id'], ['closing.user', 'closer-id']]);
+    expect(resolveLegacyActorId(
+      { Create_By: 'Creator.User', Modify_By: 'Closing.User' },
+      users,
+      'system-user',
+      ['modify_by', 'updated_by'],
+    )).toBe('closer-id');
+  });
+
   it('uses the controlled system account only when no archived username matches', () => {
     expect(resolveLegacyActorId({ created_by: null }, new Map(), 'system-user')).toBe('system-user');
   });
