@@ -64,6 +64,15 @@ describe('legacy prescriptions', () => {
     expect(frequencyLookups.frequency.get('4')).toBe('0HR');
     expect(frequencyLookups.frequency.get('5')).toBe('12HRS');
     expect(frequencyLookups.frequency.get('6')).toBe('24RS');
+    const migratedFrequencies = ['4', '5', '6'].map((frequencyId, index) => {
+      const plan = planMedications({
+        ...base,
+        lookups: { ...lookups, frequency: frequencyLookups.frequency },
+        requests: [{ request_id: 90 + index, attendance_id: 100, product_package_id: 100, qty: 1, Frequency: Number(frequencyId) }],
+      });
+      return plan.items[0].data?.frequency;
+    });
+    expect(migratedFrequencies).toEqual(['0HR', '12HRS', '24RS']);
   });
 
   it('cancels stopped prescriptions, defaults quantity, repairs dates and never links ambiguous stock names', () => {
