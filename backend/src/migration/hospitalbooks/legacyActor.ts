@@ -13,9 +13,10 @@ export function resolveLegacyActorId(
   row: LegacyRow,
   legacyUsers: Map<string, string> | undefined,
   fallbackUserId: string,
+  preferredFields: string[] = ACTOR_FIELDS,
 ): string {
   if (!legacyUsers?.size) return fallbackUserId;
-  for (const fieldName of ACTOR_FIELDS) {
+  for (const fieldName of preferredFields) {
     const raw = text(field(row, fieldName));
     if (!raw) continue;
     const match = legacyUsers.get(raw.trim().toLowerCase());
