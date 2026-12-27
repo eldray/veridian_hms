@@ -130,9 +130,16 @@ export function planVitals(input: {
         notes.push(`${info.name}: ${raw}${info.unit ? ` ${info.unit}` : ''}`);
         continue;
       }
-      values[info.field] = parsed;
       const range = PLAUSIBLE[info.field];
-      if (range && (parsed < range[0] || parsed > range[1])) { issues.push(`implausible_${info.field}`); count(`implausible_${info.field}`); }
+      if (range && (parsed < range[0] || parsed > range[1])) {
+        // Quarantine clinically implausible values from structured fields. Keep the
+        // exact source value/unit in notes and retain the issue for manual review.
+        issues.push(`implausible_${info.field}`);
+        count(`implausible_${info.field}`);
+        notes.push(`${info.name}: ${raw}${info.unit ? ` ${info.unit}` : ''}`);
+        continue;
+      }
+      values[info.field] = parsed;
     }
     if (!bp && values.systolic !== undefined && values.diastolic !== undefined) bp = `${values.systolic}/${values.diastolic}`;
     else if (values.systolic !== undefined || values.diastolic !== undefined) { notes.push(`Blood pressure part: ${values.systolic ?? '?'} / ${values.diastolic ?? '?'}`); issues.push('incomplete_blood_pressure'); count('incomplete_blood_pressure'); }
