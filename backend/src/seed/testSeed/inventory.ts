@@ -240,12 +240,12 @@ export const seedRequisitions = async (
   // that creates visible requisition headers while silently losing their item rows.
   const persisted = await prisma.requisition.findMany({
     where: { id: { in: [...expectedItemCounts.keys()] } },
-    select: { id: true, requisitionNumber: true, _count: { select: { items: true } } },
+    select: { id: true, requisitionNumber: true, _count: { select: { RequisitionItem: true } } },
   });
   const persistedById = new Map(persisted.map((row) => [row.id, row]));
   const missingOrIncomplete = [...expectedItemCounts.entries()].flatMap(([id, expected]) => {
     const row = persistedById.get(id);
-    const actual = row?._count.items ?? 0;
+    const actual = row?._count.RequisitionItem ?? 0;
     return actual === expected ? [] : [{ requisitionNumber: row?.requisitionNumber ?? id, expected, actual }];
   });
   if (missingOrIncomplete.length > 0) {
