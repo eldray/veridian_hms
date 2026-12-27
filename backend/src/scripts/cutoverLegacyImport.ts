@@ -134,7 +134,7 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
     select: { sourceKey: true, targetId: true },
   });
   const mapped = new Map(existingMaps.map(row => [row.sourceKey, row.targetId]));
-  const targetUsers = await prisma.user.findMany({ select: { id: true, username: true } });
+  const targetUsers = await prisma.user.findMany({ select: { id: true, username: true, role: true, isActive: true } });
   const exactTarget = new Map(targetUsers.map(user => [user.username, user]));
   const normalizedTargets = new Map<string, string[]>();
   for (const user of targetUsers) {
@@ -176,6 +176,8 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
     else if (existingMap && !targetUsers.some(user => user.id === existingMap)) issues.push('stale_user_crosswalk');
     else if (normalized.length && !exact) issues.push('case_variant_target_conflict');
     else if (exact && existingMap && existingMap !== exact.id) issues.push('crosswalk_target_mismatch');
+    else if (exact && !exact.isActive) issues.push('existing_target_account_inactive');
+    else if (exact && exact.role !== role) issues.push('existing_target_role_differs');
     else if (!validRoles.has(role)) issues.push('target_role_not_seeded');
     return { username, role, targetId: existingMap ?? exact?.id ?? null, action: systemAccount ? 'excluded' as const : issues.length ? 'review' as const : existingMap || exact ? 'link' as const : 'create' as const, issues };
   });
