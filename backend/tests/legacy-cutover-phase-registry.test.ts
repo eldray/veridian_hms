@@ -31,4 +31,18 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(orchestrator).toContain("'legacy:prescriptions-repair'");
     expect(orchestrator).toContain("'legacy:prescriptions-directions-repair'");
   });
+
+  it('captures guarded prescription repair audit totals in the master cutover summary', () => {
+    const orchestrator = readScript('../src/scripts/cutoverAll.ts');
+    const dispensingRepair = readScript('../src/scripts/repairLegacyPrescriptionDispensingState.ts');
+    const directionsRepair = readScript('../src/scripts/repairLegacyPrescriptionDirections.ts');
+
+    expect(orchestrator).toContain('alreadyCorrect');
+    expect(orchestrator).toContain('expectedPrescribed');
+    expect(orchestrator).toContain('unexpectedDispenseDate');
+    expect(dispensingRepair).toContain('expectedDispenseDateCleared');
+    expect(dispensingRepair).toContain('unexpectedStatus');
+    expect(directionsRepair).toContain('eligibleForCorrection');
+    expect(directionsRepair).toContain('alreadyCorrect');
+  });
 });
