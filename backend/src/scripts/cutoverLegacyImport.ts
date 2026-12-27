@@ -54,6 +54,7 @@ async function runPatients(reader: ArchiveReader, runKey: string, apply: boolean
     lookups: buildLookups(lookupTables),
     alreadyMapped: new Map(mapped.map(m => [m.sourceKey, m.targetId])),
     existingFolders: new Set(existing.map(p => p.folderNumber)),
+    legacyUsers, systemUserId,
     now: new Date(),
     newId: () => randomUUID(),
   });
@@ -283,6 +284,7 @@ async function runAttendances(reader: ArchiveReader, runKey: string, apply: bool
   const mappedRows = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Attendance' }, select: { sourceKey: true, targetId: true } });
   if (!patientMapRows.length) throw new Error('No imported patients found. Run --phase=patients first.');
   const systemUserId = await ensureSystemUser(apply);
+  const legacyUsers = await loadLegacyUserMap(apply);
 
   const plan = planAttendances({
     attendances,
@@ -466,6 +468,7 @@ async function runDiagnoses(reader: ArchiveReader, runKey: string, apply: boolea
   }
   const attendanceDates = new Map<string, Date>((await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, dateTime: true } })).map(a => [a.id, a.dateTime]));
   const systemUserId = await ensureSystemUser(apply);
+  const legacyUsers = await loadLegacyUserMap(apply);
   const plan = planDiagnoses({
     diagnosisList, attendanceDiagnoses, primaryByAttendance,
     existingDiagnoses: await prisma.diagnosis.findMany({ select: { id: true, icdCode: true } }),
@@ -521,6 +524,7 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
   const patientFolders = new Map(patients.map(patient => [patient.id, patient.folderNumber]));
   const attendanceById = new Map(attendances.map(attendance => [attendance.id, attendance]));
   const systemUserId = await ensureSystemUser(apply);
+  const legacyUsers = await loadLegacyUserMap(apply);
   const alreadyMappedRows = await mapRows('attendance_vital_dates');
   const alreadyMapped = new Map([...alreadyMappedRows].filter((entry): entry is [string, string] => entry[1] !== null));
   const attendancePatient = new Map<string, string>(attendances.filter(a => a.patientId !== null).map(a => [a.id, a.patientId as string]));
@@ -667,9 +671,10 @@ async function runGlucoseLabs(reader: ArchiveReader, runKey: string, apply: bool
     }));
   }
   const systemUserId = await ensureSystemUser(apply);
+  const legacyUsers = await loadLegacyUserMap(apply);
   const plan = planGlucoseLabs({
     signs, dates, attendanceMap, attendanceDates, templates: templateMap, services,
-    alreadyMapped: mapped, existing, systemUserId, legacyUsers: await loadLegacyUserMap(apply), now: new Date(), newId: () => randomUUID(),
+    alreadyMapped: mapped, existing, systemUserId, legacyUsers, now: new Date(), newId: () => randomUUID(),
   });
   console.log('Glucose laboratory phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));
@@ -703,6 +708,7 @@ async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
     for (const [key, id] of await mapRows(table)) alreadyMapped.set(`${table}|${key}`, id);
   }
   const systemUserId = await ensureSystemUser(apply);
+  const legacyUsers = await loadLegacyUserMap(apply);
   const plan = planNotes({
     nurseNotes, symptomNotes, diagnosisNotes, medicalNotes, categories, attendanceMap,
     attendancePatient: new Map(attendances.filter(a => a.patientId).map(a => [a.id, a.patientId as string])),
@@ -771,6 +777,7 @@ async function runPrescriptions(reader: ArchiveReader, runKey: string, apply: bo
     stockByName.set(key, stockByName.has(key) ? null : item.id);
   }
   const systemUserId = await ensureSystemUser(apply);
+  const legacyUsers = await loadLegacyUserMap(apply);
   const plan = planMedications({
     requests, lookups: buildMedicationLookups(lookupTables), attendanceMap, attendanceDates: new Map(attendances.map(a => [a.id, a.dateTime])),
     stockByName, alreadyMapped: await mapRows('attendance_product_requests'), systemUserId, legacyUsers, now: new Date(), newId: () => randomUUID(),
