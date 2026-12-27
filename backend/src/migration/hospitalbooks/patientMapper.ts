@@ -120,7 +120,9 @@ export function mapPatient(
   if (otherInsurance.length) issues.push('other_card_types');
 
   const registeredAt = dateOf(field(row, 'Create_Dt')) ?? dateOf(field(row, 'Enroll_Dt')) ?? now;
-  const registeredBy = resolveLegacyActorId(row, context.legacyUsers, context.systemUserId ?? 'legacy-import');
+  const registeredBy = context.legacyUsers?.size
+    ? resolveLegacyActorId(row, context.legacyUsers, context.systemUserId ?? 'legacy-import')
+    : text(field(row, 'Create_by', 'Create_By')) ?? 'legacy-import';
 
   const cardSummary = sortedCards.map(card => ({
     cardId: text(field(card, 'Card_ID')),
