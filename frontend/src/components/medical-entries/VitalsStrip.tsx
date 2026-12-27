@@ -32,6 +32,8 @@ export const VitalsStrip: React.FC<VitalsStripProps> = ({
   flags,
 }) => {
   const levels = flags ?? evaluateVitals(vitals).flags;
+  const recordedAt = vitals?.recordedAt ? new Date(vitals.recordedAt) : null;
+  const hasRecordedAt = recordedAt !== null && Number.isFinite(recordedAt.getTime());
   const tone = (present: boolean, level?: VitalLevel) => (!present ? 'text-[var(--text-tertiary)]' : COLOR[level ?? 'ok']);
 
   const tiles = vitals
@@ -57,9 +59,9 @@ export const VitalsStrip: React.FC<VitalsStripProps> = ({
         <>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">Latest recorded observations</span>
-          {vitals.recordedAt && (
-            <time className="text-[10px] text-[var(--text-tertiary)]" dateTime={new Date(vitals.recordedAt).toISOString()}>
-              {new Date(vitals.recordedAt).toLocaleString()}
+          {hasRecordedAt && recordedAt && (
+            <time className="text-[10px] text-[var(--text-tertiary)]" dateTime={recordedAt.toISOString()}>
+              {recordedAt.toLocaleString()}
             </time>
           )}
         </div>
