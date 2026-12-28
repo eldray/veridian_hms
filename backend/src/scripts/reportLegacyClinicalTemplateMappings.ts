@@ -7,6 +7,9 @@ const prisma = new PrismaClient();
 const SOURCE_SYSTEM = 'sqlserver';
 const SOURCE_DATABASE = 'HospitalBooks';
 const SOURCE_SCHEMA = 'dbo';
+// Always review one completed archive snapshot; pass --run-key=<key> to inspect another.
+const RUN_KEY = process.argv.find(arg => arg.startsWith('--run-key='))?.slice('--run-key='.length)
+  ?? 'hospitalbooks-recopy-2026-12-17';
 type Payload = Record<string, unknown>;
 
 function object(value: Prisma.JsonValue | null | undefined): Payload {
@@ -228,7 +231,7 @@ async function main() {
     where: {
       sourceSchema: SOURCE_SCHEMA,
       sourceTable: { in: ['Service_List', 'Attendance_Service', 'service_result_templates', 'service_result_options'] },
-      run: { is: { sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, status: 'completed' } },
+      run: { is: { sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, runKey: RUN_KEY, status: 'completed' } },
       status: 'completed',
     },
     select: { id: true, sourceTable: true, expectedCount: true, archivedCount: true },
@@ -238,7 +241,7 @@ async function main() {
   const attendanceTableIds = tableIds('Attendance_Service');
   const templateTableIds = tableIds('service_result_templates');
   const optionTableIds = tableIds('service_result_options');
-  if (!serviceTableIds.length || !templateTableIds.length) {
+  if (!serviceTableIds.length || !attendanceTableIds.length || !templateTableIds.length || !optionTableIds.length) {
     throw new Error('Completed Service_List and service_result_templates archive tables are required. No data was changed.');
   }
 
@@ -427,9 +430,9 @@ async function main() {
   }, {});
   const report = {
     generatedAt: new Date().toISOString(),
-    source: { sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceSchema: SOURCE_SCHEMA },
+    source: { sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceSchema: SOURCE_SCHEMA, archiveRunKey: RUN_KEY },
     archive: {
-      serviceDefinitionRows: serviceRows.length, attendanceServiceRows: attendanceRows.length,
+      runKey: RUN_KEY, serviceDefinitionRows: serviceRows.length, attendanceServiceRows: attendanceRows.length,
       resultTemplateRows: templateRows.length, resultOptionRows: optionRows.length,
       optionRowsNotSafelyLinked: unlinkedOptionRows,
     },

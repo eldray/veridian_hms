@@ -8,6 +8,9 @@ const SOURCE_SYSTEM = 'sqlserver';
 const SOURCE_DATABASE = 'HospitalBooks';
 const SOURCE_SCHEMA = 'dbo';
 const SOURCE_TABLE = 'service_result_templates';
+// Always review one completed archive snapshot; pass --run-key=<key> to inspect another.
+const RUN_KEY = process.argv.find(arg => arg.startsWith('--run-key='))?.slice('--run-key='.length)
+  ?? 'hospitalbooks-recopy-2026-12-17';
 type JsonObject = Record<string, unknown>;
 
 function object(value: Prisma.JsonValue | null | undefined): JsonObject {
@@ -64,7 +67,7 @@ async function main() {
       where: {
         sourceSchema: SOURCE_SCHEMA,
         sourceTable: SOURCE_TABLE,
-        run: { is: { sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE } },
+        run: { is: { sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, runKey: RUN_KEY, status: 'completed' } },
         status: 'completed',
       },
       select: { id: true, archivedCount: true, expectedCount: true },
@@ -176,8 +179,9 @@ async function main() {
 
   const report = {
     generatedAt: new Date().toISOString(),
-    source: { sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceSchema: SOURCE_SCHEMA, sourceTable: SOURCE_TABLE },
+    source: { sourceSystem: SOURCE_SYSTEM, sourceDatabase: SOURCE_DATABASE, sourceSchema: SOURCE_SCHEMA, sourceTable: SOURCE_TABLE, archiveRunKey: RUN_KEY },
     archive: {
+      runKey: RUN_KEY,
       tableCount: archiveTables.length,
       archivedRows: archiveRows.length,
       expectedRows: archiveTables.reduce((sum, table) => sum + Number(table.expectedCount ?? 0), 0),

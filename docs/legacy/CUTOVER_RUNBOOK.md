@@ -78,3 +78,20 @@ Removes only what the migration imported, in the safe order. Records staff creat
 4. Update this runbook if the operator sequence, prerequisites, resume behavior, or rollback behavior changes.
 
 Both scripts validate their handler keys against the shared registry, and `legacy-cutover-phase-registry.test.ts` checks that import and rollback stay in sync. Post-phase repairs must be wired into `cutoverAll.ts` with explicit run-key/eligibility guards and documented here; do not silently add a one-off correction to every future archive run.
+
+
+### Archive-scoped clinical laboratory audits
+
+All clinical mapping and result-template audits must read one completed HospitalBooks archive run. Combining completed archive runs duplicates source service definitions and can inflate mapping and component counts. The default snapshot is `hospitalbooks-recopy-2026-12-17`; pass `--run-key=<key>` when intentionally reviewing another snapshot.
+
+Run the read-only reports against the same snapshot:
+
+```bash
+npm run report:legacy-clinical-mapping -- --run-key=hospitalbooks-recopy-2026-12-17
+npm run audit:legacy-result-templates -- --run-key=hospitalbooks-recopy-2026-12-17
+npm run audit:legacy-template-results -- --run-key=hospitalbooks-recopy-2026-12-17
+npm run audit:legacy-lab-decision-evidence -- --run-key=hospitalbooks-recopy-2026-12-17
+npm run legacy:service-coverage -- --run-key=hospitalbooks-recopy-2026-12-17
+```
+
+Each report must include the selected archive run key and its archived/expected table counts. Do not begin the general historical `lab-results` cutover phase until `Attendance_Service`, `attendance_service_results`, service templates and options reconcile within this single snapshot, and every proposed component conversion has an explicit reviewed rule. These commands are read-only and do not change mappings or operational HMS records.
