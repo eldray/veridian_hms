@@ -1,6 +1,7 @@
 import { formatDate, formatDateTime } from '../utils/dateFormat';
 import { evaluateVitals } from '../utils/vitalFlags';
 import { VitalsSummaryCard } from '../components/vitals/VitalsSummaryCard';
+import { getLatestVitalsRecord } from '../utils/latestVitals';
 // src/pages/NursingPatientWorkspace.tsx
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -174,7 +175,7 @@ export default function NursingPatientWorkspace() {
           (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
         );
         setVitalsList(sorted);
-        setLatestVitals(sorted.length ? sorted[sorted.length - 1] : null);
+        setLatestVitals(getLatestVitalsRecord(sorted));
       })
       .catch(() => {
         setVitalsList([]);
@@ -321,7 +322,7 @@ export default function NursingPatientWorkspace() {
         (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
       );
       setVitalsList(sorted);
-      setLatestVitals(sorted.length ? sorted[sorted.length - 1] : null);
+      setLatestVitals(getLatestVitalsRecord(sorted));
       setShowVitalsModal(false);
     } catch (err: any) {
       toastError('Save failed', err.message);

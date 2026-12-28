@@ -13,6 +13,7 @@ import NewAttendanceModal from '../components/NewAttendanceModal';
 import SendDocumentModal from '../components/SendDocumentModal';
 import MedicalReportModal from '../components/MedicalReportModal';
 import { VitalsHistory } from '../components/vitals/VitalsHistory';
+import { getLatestVitalsRecord } from '../utils/latestVitals';
 import { getPatientName, getPatientFolderNumber, getAttendanceNumber } from '../utils/patient';
 import { getWardName, getBedNumber } from '../utils/wardDisplay';
 import { PatientAvatar } from '../components/patients/PatientAvatar';
@@ -503,21 +504,8 @@ export default function AttendanceDetails() {
     ? currentAttendance.clinicalNotes as Record<string, any>
     : {};
 
-  // Choose the most recent observation by timestamp when available; preserve API order as fallback.
-  const latestVitals = useMemo(() => {
-    if (!vitalsList.length) return null;
-    const getTimestamp = (vital: any) => {
-      const value = vital?.recordedAt || vital?.createdAt || vital?.dateTime || vital?.updatedAt;
-      if (!value) return Number.NaN;
-      const timestamp = new Date(value).getTime();
-      return Number.isFinite(timestamp) ? timestamp : Number.NaN;
-    };
-    const datedVitals = vitalsList.filter((vital: any) => Number.isFinite(getTimestamp(vital)));
-    if (!datedVitals.length) return vitalsList[vitalsList.length - 1];
-    return datedVitals.reduce((latest: any, vital: any) =>
-      getTimestamp(vital) > getTimestamp(latest) ? vital : latest
-    );
-  }, [vitalsList]);
+  // Newest observation, with readings it lacks filled from earlier entries of the same visit (see getLatestVitalsRecord).
+  const latestVitals = useMemo(() => getLatestVitalsRecord(vitalsList), [vitalsList]);
 
   // Derive a concise, read-only visit summary from the existing encounter payload.
   // Keep the summary tolerant of older records that may not contain every field.
