@@ -12,6 +12,7 @@ const DECISIONS = [
     note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Creatinine RFT (HINVES08) to the existing Renal Function Test (INVE112). Preserve the historical urea and creatinine values as recorded. Do not invent values for target fields that have no corresponding legacy result.',
   },
   {
+    sourceServiceId: 615,
     sourceCode: 'HINVES10',
     targetCode: 'INVE74D',
     note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy LFT (HINVES10) to the existing Liver Function Tests (INVE74D). Preserve historical results exactly; do not infer missing analytes.',
@@ -22,6 +23,7 @@ const DECISIONS = [
     note: 'USER-DIRECTED CLINICAL MAPPING (2026-12): Map legacy MCV service HINVES02 to Haemoglobin Estimation (INVE60D), as instructed by the facility administrator based on its historical use. Preserve the original legacy label and all recorded values; do not reinterpret or convert the values.',
   },
   {
+    sourceServiceId: 644,
     sourceCode: 'HINVES39',
     targetCode: 'INVE07E',
     note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Electrolytes service HINVES39 to the existing Serum Electrolyte investigation INVE07E. Archived evidence contains Sodium, Potassium and Chloride result templates; preserve all raw historical values. Do not infer bicarbonate or other unrecorded analytes.',
@@ -32,6 +34,7 @@ const DECISIONS = [
     note: 'USER-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Hepatitis B Screening (HINVES09, service 614) to the existing standalone Hepatitis B Surface Antigen (HBsAg) investigation (INVE63D). The archived template is incorrectly labelled URIC ACID, but its 206 recorded results are qualitative reactive/non-reactive values consistent with HBsAg screening. Preserve original historical result text; do not normalize or infer any additional HBV markers.',
   },
   {
+    sourceServiceId: 733,
     sourceCode: 'INVE64D',
     targetCode: 'INVE64D',
     note: 'EVIDENCE-CONFIRMED CLINICAL MAPPING (2026-12): Map legacy Hepatitis B Virus Profile (INVE64D) to the existing Hepatitis B Profile catalogue investigation (INVE64D). Archived results contain five distinct markers: HBsAg, HBsAb, HBeAg, HBeAb and HBcAb, matching the five target profile components. Preserve original historical result text and values; do not normalize reactive/non-reactive wording or infer absent results.',
@@ -63,7 +66,9 @@ async function main() {
   const targetByCode = new Map(targets.map(target => [target.code, target]));
 
   const plan = DECISIONS.map(decision => {
-    const matches = mappingByCode.get(decision.sourceCode) ?? [];
+    const matches = (mappingByCode.get(decision.sourceCode) ?? []).filter(mapping =>
+      !('sourceServiceId' in decision) || mapping.sourceServiceId === decision.sourceServiceId,
+    );
     if (matches.length !== 1) {
       throw new Error(`Expected exactly one legacy mapping for ${decision.sourceCode}; found ${matches.length}. No changes made.`);
     }
