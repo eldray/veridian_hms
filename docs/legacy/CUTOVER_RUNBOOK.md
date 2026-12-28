@@ -26,6 +26,15 @@ npm run report:legacy-clinical-mapping
 
 The template-result usage and lab-decision evidence audits default to `hospitalbooks-recopy-2026-12-17`; pass `--run-key=<key>` to inspect another completed snapshot. The reports distinguish service mapping coverage, result-row linkage, template ownership and component compatibility. Candidate name similarity is not clinical approval: specimen, units, reference ranges, result options and historical workflow must be reviewed. These commands do not modify operational records or mapping decisions.
 
+The reviewed service-level mappings for LFT (HospitalBooks service 615 / HINVES10 → INVE74D), Electrolytes (service 644 / HINVES39 → INVE07E), and HBV Profile (service 733 / INVE64D → INVE64D) are maintained by `apply:legacy-confirmed-lab-mappings`. The script pins these three decisions to their exact source service IDs and keeps them at `mappingStatus=review`; this records the service destination but does not approve component-level result conversion or import any historical result rows. Review the dry-run/audit evidence before intentionally applying the mapping decision:
+
+```bash
+npm run apply:legacy-confirmed-lab-mappings
+npm run apply:legacy-confirmed-lab-mappings -- --apply
+```
+
+This mapping reconciliation is intentionally separate from `legacy:cutover-all`: do not run it automatically on every archive copy. It changes only `legacy_service_mappings`, not source archive rows or operational patient, attendance, billing, pharmacy or laboratory records. General historical lab-result import remains blocked until component conversions are independently reviewed and tested.
+
 Do not apply the new lab phase until its dry-run reconciles source result rows to imported attendances, approved service mappings and compatible target templates. Preserve unmapped or ambiguous results in the archive and report them for review.
 
 ## Preview (writes nothing to Veridian)
