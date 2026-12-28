@@ -36,6 +36,11 @@ export type LabTarget = {
 
 const STRICT_NUMBER = /^-?\d+(\.\d+)?$/;
 
+/** Empty legacy result rows are archive evidence, not completed clinical results. */
+export function hasRecordedLabResult(values: Array<Record<string, string | null>>): boolean {
+  return values.some(entry => (entry.value ?? '').trim().length > 0);
+}
+
 export function planLabServices(input: {
   lines: LegacyRow[]; results: LegacyRow[]; resultTemplates: LegacyRow[];
   attendanceMap: Map<string, string>; attendanceDates: Map<string, Date>;
@@ -110,7 +115,7 @@ export function planLabServices(input: {
     }
     const lineResult = text(field(line, 'result'));
     if (lineResult) legacyValues.push({ component: 'Service line result', value: lineResult, normal: text(field(line, 'normal')), remarks: text(field(line, 'remarks')) } as any);
-    const hasResult = legacyValues.length > 0;
+    const hasResult = hasRecordedLabResult(legacyValues);
     const lineResultDate = dateOf(field(line, 'result_date'));
     const completedAt = hasResult ? (lastResultAt ?? (lineResultDate && !isImplausibleDate(lineResultDate, input.now, MIN_DATE) ? lineResultDate : requestedAt)) : null;
     if (!hasResult) count('no_result_recorded');
