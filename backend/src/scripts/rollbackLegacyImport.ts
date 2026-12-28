@@ -21,14 +21,15 @@ const BATCH = 500;
 
 // Phases and what must already be rolled back before each one can be.
 const PHASES: Record<string, { sourceTables: string[]; blockedBy: string[] }> = {
-  users: { sourceTables: ['App_Menu_Users'], blockedBy: ['patients', 'wards', 'attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes', 'prescriptions'] },
-  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes', 'prescriptions'] },
+  users: { sourceTables: ['App_Menu_Users'], blockedBy: ['patients', 'wards', 'attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'services', 'notes', 'prescriptions'] },
+  patients: { sourceTables: ['Patients'], blockedBy: ['attendances', 'admissions', 'diagnoses', 'vitals', 'glucose-labs', 'services', 'notes', 'prescriptions'] },
   wards: { sourceTables: ['wards', 'WardBedsTable'], blockedBy: ['admissions'] },
-  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals', 'glucose-labs', 'notes', 'prescriptions'] },
+  attendances: { sourceTables: ['Attendance'], blockedBy: ['admissions', 'diagnoses', 'vitals', 'glucose-labs', 'services', 'notes', 'prescriptions'] },
   notes: { sourceTables: ['attendance_nurse_notes', 'attendance_symptoms_notes', 'attendance_diagnosis_notes', 'MedicalNotesTable'], blockedBy: [] },
   prescriptions: { sourceTables: ['attendance_product_requests'], blockedBy: [] },
   vitals: { sourceTables: ['attendance_vital_dates'], blockedBy: [] },
   'glucose-labs': { sourceTables: ['attendance_vital_signs'], blockedBy: [] },
+  services: { sourceTables: ['Attendance_Service'], blockedBy: [] },
   diagnoses: { sourceTables: ['Attendance_Diagnosis', 'Diagnosis_List'], blockedBy: [] },
   admissions: { sourceTables: ['Admissions'], blockedBy: ['notes'] },
 };
@@ -84,6 +85,17 @@ async function rollbackGlucoseLabs(apply: boolean) {
     prisma.legacyEntityMap.deleteMany({ where: { id: { in: chunk.map(m => m.id) } } }),
   ]);
   console.log(`Rolled back ${maps.length} glucose lab results.`);
+}
+
+async function rollbackServices(apply: boolean) {
+  const maps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Attendance_Service', targetModel: 'LabTest' }, select: { id: true, targetId: true } });
+  console.log(`${maps.length} imported lab service lines found.`);
+  if (!apply) { console.log('Dry run: nothing removed.'); return; }
+  for (const chunk of chunks(maps)) await prisma.$transaction([
+    prisma.labTest.deleteMany({ where: { id: { in: chunk.map(m => m.targetId) } } }),
+    prisma.legacyEntityMap.deleteMany({ where: { id: { in: chunk.map(m => m.id) } } }),
+  ]);
+  console.log(`Rolled back ${maps.length} lab service lines.`);
 }
 
 async function rollbackVitals(apply: boolean) {
@@ -275,6 +287,7 @@ async function main() {
   if (phase === 'notes') return rollbackNotes(apply);
   if (phase === 'prescriptions') return rollbackPrescriptions(apply);
   if (phase === 'glucose-labs') return rollbackGlucoseLabs(apply);
+  if (phase === 'services') return rollbackServices(apply);
   return rollbackPatientsOrAttendances(phase as 'patients' | 'attendances', PHASES[phase].sourceTables[0], apply);
 }
 

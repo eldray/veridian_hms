@@ -16,6 +16,7 @@ import { buildMedicationLookups, normalizeName, planMedications } from '../migra
 import { planNotes } from '../migration/hospitalbooks/notesMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
+import { planLabServices, LabTarget } from '../migration/hospitalbooks/labServiceMapper';
 import { chunkValues, planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
 import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
 import { dateOf, extractLegacyUsernames, field, text } from '../migration/hospitalbooks/legacyRow';
@@ -711,6 +712,64 @@ async function runGlucoseLabs(reader: ArchiveReader, runKey: string, apply: bool
   console.log(`Reconciliation: ${plan.summary.legacyGlucoseReadings} FBS/RBS readings; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_vital_signs', targetModel: 'LabTest' } })} mapped.`);
 }
 
+/** Lab service lines (tests ordered per visit) become completed Veridian lab tests; results fill only the owner-confirmed fields, everything else is kept as legacy text. */
+async function runServices(reader: ArchiveReader, runKey: string, apply: boolean) {
+  const attendanceMap = new Map([...await mapRows('Attendance')].filter((entry): entry is [string, string] => entry[1] !== null));
+  if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
+  const [lines, results, resultTemplates] = await Promise.all([
+    reader.load('Attendance_Service'), reader.load('attendance_service_results'), reader.load('service_result_templates', { optional: true }),
+  ]);
+  const mappings = await prisma.legacyServiceMapping.findMany({
+    where: { sourceSystem: 'sqlserver', sourceDatabase: 'HospitalBooks', mappingStatus: 'mapped', targetServiceCatalogId: { not: null } },
+    select: { sourceServiceId: true, sourceDescription: true, targetServiceCatalogId: true },
+  });
+  const catalogs = await prisma.serviceCatalog.findMany({
+    where: { id: { in: mappings.map(m => m.targetServiceCatalogId!) }, serviceType: 'lab_test', labTestTemplateId: { not: null } },
+    select: { id: true, LabTestTemplate: { select: { id: true, investigationCode: true, resultTemplate: true } } },
+  });
+  const catalogById = new Map(catalogs.map(c => [c.id, c] as const));
+  const targets = new Map<string, LabTarget>();
+  for (const m of mappings) {
+    const catalog = catalogById.get(m.targetServiceCatalogId!); const template = catalog?.LabTestTemplate;
+    if (!catalog || !template) continue;
+    const fields = (Array.isArray(template.resultTemplate) ? template.resultTemplate : []) as Array<{ fieldName?: string; fieldType?: string; options?: string[] }>;
+    targets.set(String(m.sourceServiceId), {
+      templateId: template.id, serviceCatalogId: catalog.id, investigationCode: template.investigationCode, description: m.sourceDescription ?? '',
+      fields: fields.filter(f => f.fieldName).map(f => ({ fieldName: f.fieldName!, fieldType: f.fieldType ?? 'text', options: f.options })),
+    });
+  }
+  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, dateTime: true } });
+  const attendanceDates = new Map<string, Date>(attendances.filter(a => a.dateTime !== null).map(a => [a.id, a.dateTime as Date] as const));
+  const glucoseTemplates = await prisma.labTestTemplate.findMany({ where: { investigationCode: { in: ['INVE46D', 'INVE46F'] } }, select: { id: true } });
+  const glucoseTemplateIds = new Set(glucoseTemplates.map(t => t.id));
+  const glucoseMaps = await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'attendance_vital_signs', targetModel: 'LabTest' }, select: { targetId: true } });
+  const existingGlucose = new Set<string>();
+  for (const batch of chunkValues(glucoseMaps.map(m => m.targetId), BATCH)) {
+    for (const row of await prisma.labTest.findMany({ where: { id: { in: batch } }, select: { attendanceId: true, templateId: true } })) existingGlucose.add(`${row.attendanceId}|${row.templateId}`);
+  }
+  const alreadyMapped = new Map([...await mapRows('Attendance_Service')].filter((entry): entry is [string, string] => entry[1] !== null));
+  const systemUserId = await ensureSystemUser(apply);
+  const legacyUsers = await loadLegacyUserMap(apply);
+  const plan = planLabServices({
+    lines, results, resultTemplates, attendanceMap, attendanceDates, targets, alreadyMapped, existingGlucose, glucoseTemplateIds,
+    systemUserId, legacyUsers, now: new Date(), newId: () => randomUUID(),
+  });
+  console.log(`Lab services phase plan (${targets.size} mapped lab services)`);
+  console.log(JSON.stringify(plan.summary, null, 2));
+  await writeReport('services', apply, { runKey, apply, summary: plan.summary, flagged: plan.items.filter(i => i.issues.length).slice(0, 5000).map(i => ({ sourceKey: i.sourceKey, action: i.action, issues: i.issues })) });
+  if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
+  const toCreate = plan.items.filter(i => i.action === 'create' && i.data);
+  for (let i = 0; i < toCreate.length; i += BATCH) {
+    const chunk = toCreate.slice(i, i + BATCH);
+    await prisma.$transaction([
+      prisma.labTest.createMany({ data: chunk.map(c => ({ ...c.data!, result: c.data!.result ?? undefined })) }),
+      prisma.legacyEntityMap.createMany({ data: chunk.map(c => ({ sourceTable: 'Attendance_Service', sourceKey: c.sourceKey, targetModel: 'LabTest', targetId: c.data!.id, runKey })) }),
+    ]);
+    console.log(`Created ${Math.min(i + BATCH, toCreate.length)} / ${toCreate.length}`);
+  }
+  console.log(`Reconciliation: ${plan.summary.labLines} lab service lines; ${await prisma.legacyEntityMap.count({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Attendance_Service', targetModel: 'LabTest' } })} mapped.`);
+}
+
 /** Nursing notes become Veridian nursing notes; symptom, diagnosis and medical notes are added to the matching text fields of the visit. */
 async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
   const attendanceMap = await mapRows('Attendance');
@@ -831,6 +890,7 @@ const PHASES: Record<string, (reader: ArchiveReader, runKey: string, apply: bool
   notes: runNotes,
   prescriptions: runPrescriptions,
   'glucose-labs': runGlucoseLabs,
+  services: runServices,
 };
 
 // Fail fast if a new migration handler is not added to the shared orchestrator
