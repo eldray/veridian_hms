@@ -123,3 +123,7 @@ Old system passwords are never read or copied. To let staff in with a temporary 
 - Set it before the users phase: `LEGACY_DEFAULT_PASSWORD='<temporary>' npm run legacy:cutover-all ...` (or pass `--default-password=` to `legacy:cutover -- --phase=users`). New accounts then get that password and `mustChangePassword`.
 - For accounts already imported: `LEGACY_DEFAULT_PASSWORD='<temporary>' npm run legacy:users-default-password` (dry run), then add `--apply --confirm-target=<database>`. Only accounts created by the import are changed; pre-existing Veridian accounts are never touched.
 - At first sign-in the app asks for a new password before anything else is shown. Hand the temporary password to staff in person, and use a different one for each go-live.
+
+## What `legacy:cutover-all` includes
+
+Archive, then every registered phase in order (users, patients, wards, attendances, admissions, diagnoses, vitals, glucose labs, services, notes, prescriptions), plus: the owner-confirmed lab service mappings (applied right before services), the guarded prescription repairs (only for the original run key), and a read-only service coverage report at the end. Set `LEGACY_DEFAULT_PASSWORD` first so imported staff can sign in. Do not run `apply:legacy-confirmed-lab-mappings` afterwards: it would put LFT, electrolytes and HBV profile back on review.
