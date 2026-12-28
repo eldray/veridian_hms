@@ -39,6 +39,6 @@
     "baseline-browser-mapping": "^2.11.45",
     "electron": "45.6.1",
     "electron-builder": "^26.18.0",
-    "prisma": "^6.19.3"
+    "prisma": "^8.0.1"
   }
 }
