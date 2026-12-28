@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import { assertApplyAllowed } from '../migration/hospitalbooks/targetGuard';
 
 const prisma = new PrismaClient();
 const SOURCE_SYSTEM = 'sqlserver';
@@ -42,6 +43,11 @@ const DECISIONS = [
 ] as const;
 
 async function main() {
+  const apply = process.argv.includes('--apply');
+  const target = assertApplyAllowed({
+    apply,
+    confirmTarget: process.argv.find(arg => arg.startsWith('--confirm-target='))?.slice('--confirm-target='.length),
+  });
   const sourceCodes = DECISIONS.map(item => item.sourceCode);
   const [mappings, targets] = await Promise.all([
     prisma.legacyServiceMapping.findMany({
@@ -78,6 +84,23 @@ async function main() {
     }
     return { decision, mapping: matches[0], target };
   });
+
+  const planned = plan.map(({ decision, mapping, target }) => ({
+    sourceServiceId: mapping.sourceServiceId,
+    sourceCode: mapping.sourceCode,
+    currentTargetServiceCatalogId: mapping.targetServiceCatalogId,
+    proposedTargetCode: target.code,
+    proposedTargetName: target.name,
+    currentMappingStatus: mapping.mappingStatus,
+    proposedMappingStatus: 'review',
+    note: decision.note,
+  }));
+  console.log(apply ? 'CONFIRMED LEGACY LAB MAPPING APPLY PLAN' : 'CONFIRMED LEGACY LAB MAPPING DRY RUN');
+  console.log(JSON.stringify({ targetDatabase: target, apply, plannedMappings: planned, mappingRowsChanged: apply ? plan.length : 0, historicalResultsChanged: false, operationalRecordsChanged: false }, null, 2));
+  if (!apply) {
+    console.log('Dry run only. No mapping rows or operational records were changed. Re-run with --apply --confirm-target=<database> only after reviewing this exact plan.');
+    return;
+  }
 
   const results = [];
   for (const item of plan) {
