@@ -25,6 +25,11 @@ export type LabTarget = {
 
 const STRICT_NUMBER = /^-?\d+(\.\d+)?$/;
 
+/** Empty legacy result rows are archive evidence, not completed clinical results. */
+export function hasRecordedLabResult(values: Array<{ value: string | null }>): boolean {
+  return values.some(entry => entry.value !== null && entry.value.trim().length > 0);
+}
+
 export function planLabServices(input: {
   lines: LegacyRow[]; results: LegacyRow[]; resultTemplates: LegacyRow[];
   attendanceMap: Map<string, string>; attendanceDates: Map<string, Date>;
