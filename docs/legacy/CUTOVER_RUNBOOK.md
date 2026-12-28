@@ -30,7 +30,7 @@ The reviewed service-level mappings for LFT (HospitalBooks service 615 / HINVES1
 
 ```bash
 npm run apply:legacy-confirmed-lab-mappings
-npm run apply:legacy-confirmed-lab-mappings -- --apply
+npm run apply:legacy-confirmed-lab-mappings -- --apply --confirm-target=veridian_hms
 ```
 
 This mapping reconciliation is intentionally separate from `legacy:cutover-all`: do not run it automatically on every archive copy. It changes only `legacy_service_mappings`, not source archive rows or operational patient, attendance, billing, pharmacy or laboratory records. General historical lab-result import remains blocked until component conversions are independently reviewed and tested.
