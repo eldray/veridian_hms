@@ -43,6 +43,7 @@ const sanitizeUser = (user: any): Partial<User> => ({
   departmentId: user.departmentId,
   departments: Array.isArray(user.departments) ? user.departments : [],
   isActive: user.isActive,
+  mustChangePassword: user.mustChangePassword === true,
   // Keep every supported avatar field in the auth store so the global
   // dashboard navbar reflects profile photo uploads immediately and after refresh.
   avatarUrl: user.avatarUrl,
@@ -289,7 +290,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true });
         try {
           await apiChangePassword(currentPassword, newPassword);
-          set({ isLoading: false });
+          set(state => ({ isLoading: false, user: state.user ? { ...state.user, mustChangePassword: false } : state.user }));
         } catch (error) {
           set({ isLoading: false });
           throw error;
