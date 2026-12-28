@@ -11,7 +11,7 @@ export const CONFIRMED_FIELD_MATCHES: Record<string, Record<string, string>> = {
   '615': { 'total protein': 'total_protein', albumin: 'albumin', globulins: 'globulin', 'total bilirubin': 'total_bilirubin', 'bilirubin direct': 'direct_bilirubin', 'bilirubin indirect': 'indirect_bilirubin', 'alt/gpt': 'alt', 'ast/got': 'ast', 'alkaline phosp.': 'alp', 'gamma gt': 'ggt' },
   '613': { creatinine: 'creatinine', urea: 'urea' },
   '644': { sodium: 'sodium', potassium: 'potassium', chloride: 'chloride' },
-  '733': { 'hepatitis b surface antigen (hbsag)': 'hbsag', 'hepatitis b surface antibody (hbsab)': 'anti_hbs', 'hepatitis b envelope antigen (hbeag)': 'hbeag', 'hepatitis b envelope antibody (hbeab)': 'anti_hbe', 'hepatitis b core antibody (hbcab)': 'anti_hbc' },
+  '733': { hbsag: 'hbsag', hbsab: 'anti_hbs', hbeag: 'hbeag', hbeab: 'anti_hbe', hbcab: 'anti_hbc', 'hepatitis b surface antigen (hbsag)': 'hbsag', 'hepatitis b surface antibody (hbsab)': 'anti_hbs', 'hepatitis b envelope antigen (hbeag)': 'hbeag', 'hepatitis b envelope antibody (hbeab)': 'anti_hbe', 'hepatitis b core antibody (hbcab)': 'anti_hbc' },
   '605': { retroscreen: 'hiv_screening' },
   '650': { 'ck - mb': 'ck_mb', 'ck - nac': 'ck_total', ldh: 'ldh' },
 };
@@ -26,8 +26,8 @@ export type LabTarget = {
 const STRICT_NUMBER = /^-?\d+(\.\d+)?$/;
 
 /** Empty legacy result rows are archive evidence, not completed clinical results. */
-export function hasRecordedLabResult(values: Array<{ value: string | null }>): boolean {
-  return values.some(entry => entry.value !== null && entry.value.trim().length > 0);
+export function hasRecordedLabResult(values: Array<Record<string, string | null>>): boolean {
+  return values.some(entry => (entry.value ?? '').trim().length > 0);
 }
 
 export function planLabServices(input: {
