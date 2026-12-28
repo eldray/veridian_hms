@@ -51,7 +51,7 @@ Archives the old system (read-only on the old server) and previews the independe
 npm run legacy:cutover-all -- --apply --confirm-target=<database name> --backed-up
 ```
 Optional: `--close-stale-open-days=30` imports visits left open for more than 30 days as closed (flagged).
-It archives the old system, then applies every registered phase in order: users, patients, wards, attendances, admissions, diagnoses, vitals, glucose labs, notes, prescriptions. It stops at the first problem and prints the exact command to resume.
+It archives the old system, then applies every registered phase in order: users, patients, wards, attendances, admissions, diagnoses, vitals, glucose labs, services, notes, prescriptions. It stops at the first problem and prints the exact command to resume.
 
 For the historical archive key `hospitalbooks-recopy-2026-12-17` only, and only when the prescriptions phase was actually selected and completed, the command runs two guarded repairs after that phase: first the dispensing-state repair, then the prescription-directions repair. The directions repair re-reads the archived request and lookup rows, prefers the readable frequency description, removes the misleading `Unspecified` dosage/route lookup labels, and updates only records whose direction fields still exactly match the old importer output. It leaves records with changed direction fields untouched and reports them for review. Neither repair changes clinical status beyond the separately guarded dispensing-state correction. New archive runs do not run these historical repairs.
 4. Read the SUMMARY at the end: every phase prints a `Reconciliation:` line (legacy count versus imported count).
@@ -104,3 +104,14 @@ npm run legacy:service-coverage -- --run-key=hospitalbooks-recopy-2026-12-17
 ```
 
 Each report must include the selected archive run key and its archived/expected table counts. Do not begin the general historical `lab-results` cutover phase until `Attendance_Service`, `attendance_service_results`, service templates and options reconcile within this single snapshot, and every proposed component conversion has an explicit reviewed rule. These commands are read-only and do not change mappings or operational HMS records.
+
+## Services phase (lab tests and results)
+
+`--phase=services` turns every legacy service line (`Attendance_Service`) whose service is **mapped** to a Veridian lab test into a lab test on the imported visit. Lines for services that are not mapped, or that map to a non-lab item, are left for later phases and counted as `notLabServiceLines`. Run it after attendances and glucose-labs.
+
+- Result values come from `attendance_service_results`, joined to the old result template names.
+- Only the owner-confirmed pairs in `CONFIRMED_FIELD_MATCHES` (LFT, RFT, electrolytes, HBV profile, Retroscreen/HIV screening, cardiac profile) fill Veridian result fields. Numbers must be plain numbers; select fields are filled only when the old value already equals an option. "NON-REACTIVE", "reactive (positive)" and similar wording is **never converted**.
+- Every original value, name, unit, range text, comment and result time is also kept in `result.legacy_values`.
+- A line with no recorded result becomes a `cancelled` lab test with a note, so it never shows on today's lab worklists.
+- Blood-sugar lines already imported from vitals (glucose-labs) are not duplicated.
+- Rollback: `npm run legacy:cutover-rollback -- --phase=services` (add `--apply`) removes only the lab tests this phase created.

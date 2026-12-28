@@ -14,6 +14,7 @@ export const CUTOVER_PHASE_ORDER = [
   'diagnoses',
   'vitals',
   'glucose-labs',
+  'services',
   'notes',
   'prescriptions',
 ] as const;
