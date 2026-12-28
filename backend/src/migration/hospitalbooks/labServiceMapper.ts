@@ -99,7 +99,7 @@ export function planLabServices(input: {
     }
     const lineResult = text(field(line, 'result'));
     if (lineResult) legacyValues.push({ component: 'Service line result', value: lineResult, normal: text(field(line, 'normal')), remarks: text(field(line, 'remarks')) } as any);
-    const hasResult = legacyValues.length > 0;
+    const hasResult = hasRecordedLabResult(legacyValues);
     const lineResultDate = dateOf(field(line, 'result_date'));
     const completedAt = hasResult ? (lastResultAt ?? (lineResultDate && !isImplausibleDate(lineResultDate, input.now, MIN_DATE) ? lineResultDate : requestedAt)) : null;
     if (!hasResult) count('no_result_recorded');
