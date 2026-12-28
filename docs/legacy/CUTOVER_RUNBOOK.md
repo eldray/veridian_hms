@@ -112,7 +112,7 @@ Each report must include the selected archive run key and its archived/expected 
 - Result values come from `attendance_service_results`, joined to the old result template names.
 - Only the owner-confirmed pairs in `CONFIRMED_FIELD_MATCHES` (LFT, RFT, electrolytes, HBV profile, Retroscreen/HIV screening, cardiac profile) fill Veridian result fields. Numbers must be plain numbers; select fields are filled only when the old value already equals an option. "NON-REACTIVE", "reactive (positive)" and similar wording is **never converted**.
 - Every original value, name, unit, range text, comment and result time is also kept in `result.legacy_values`.
-- A line with no recorded result becomes a `cancelled` lab test with a note, so it never shows on today's lab worklists.
+- A line with no non-empty recorded result becomes a `cancelled` lab test with a note, so it never shows on today's lab worklists. Empty/whitespace-only result rows remain in the immutable archive and do not count as a completed clinical result.
 - Blood-sugar lines already imported from vitals (glucose-labs) are not duplicated.
 - Rollback: `npm run legacy:cutover-rollback -- --phase=services` (add `--apply`) removes only the lab tests this phase created.
 
