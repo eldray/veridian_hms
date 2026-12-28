@@ -11,6 +11,23 @@ The first phase imports the archived Medisys usernames from `App_Menu_Users.SysU
 
 The phase writes `App_Menu_Users` to `legacy_entity_map` so the exact legacy username resolves to the target User ID. Patient registration, attendance creation/finalization, diagnoses, vital observations, glucose laboratory results, nursing/medical notes and prescriptions resolve archived actor usernames against that crosswalk. Matching is case-insensitive on the complete username only; it does not fuzzy-match names such as `Abdul.Aziz` and `Amidu.Abdul-aziz`. Missing or unmatched actors use the controlled inactive `legacy-import` account and remain available for reconciliation. Rollback removes only accounts created by this migration, never pre-existing Veridian users, and retains any imported account that has acquired dependent records.
 
+## Historical laboratory results (read-only review before migration)
+
+The current cutover imports FBS/RBS from `attendance_vital_signs` only. It does not yet import general laboratory results. Those are held in `Attendance_Service` and `attendance_service_results`; do not mark service requests as completed lab results unless a linked result row and compatible result template are present.
+
+Before implementing the general lab-results phase, run these read-only reports against the recopy archive and review the generated JSON files:
+
+```
+npm run legacy:service-coverage -- --run-key=hospitalbooks-recopy-2026-12-17
+npm run audit:legacy-template-results
+npm run audit:legacy-result-templates
+npm run report:legacy-clinical-mapping
+```
+
+The template-result usage and lab-decision evidence audits default to `hospitalbooks-recopy-2026-12-17`; pass `--run-key=<key>` to inspect another completed snapshot. The reports distinguish service mapping coverage, result-row linkage, template ownership and component compatibility. Candidate name similarity is not clinical approval: specimen, units, reference ranges, result options and historical workflow must be reviewed. These commands do not modify operational records or mapping decisions.
+
+Do not apply the new lab phase until its dry-run reconciles source result rows to imported attendances, approved service mappings and compatible target templates. Preserve unmapped or ambiguous results in the archive and report them for review.
+
 ## Preview (writes nothing to Veridian)
 ```
 npm run legacy:cutover-all
