@@ -20,6 +20,10 @@ import { CUTOVER_INDEPENDENT_PREVIEW_PHASES, CUTOVER_PHASE_ORDER } from '../migr
  *   Undo everything it imported, in the safe order:
  *     npm run legacy:cutover-all -- --rollback --apply --confirm-target=<db>
  *
+ * Staff passwords: set LEGACY_DEFAULT_PASSWORD in the environment first (or pass --default-password=) so imported staff can sign in
+ * with a temporary password and must change it at first sign-in. The owner-confirmed lab service mappings are applied automatically
+ * before the services phase, and a read-only service coverage report runs at the end.
+ *
  * Other options: --only=patients,wards   --from=<phase>   --close-stale-open-days=30   --payment-mode-map=<moduleId>:<mode>,...
  * Each phase is also still runnable on its own with legacy:cutover. The shared phase registry drives this script;
  * add new phases there and provide matching import and rollback handlers. The historical prescription state and directions repairs
@@ -132,7 +136,23 @@ async function main() {
   const stale = argValue('close-stale-open-days');
   const modeMap = argValue('payment-mode-map');
   for (const phase of phases) {
+    // Lab service lines need their owner-confirmed service mappings (Widal, LFT, RFT, electrolytes, HBV, H. pylori
+    // stool, cardiac profile, Retroscreen) in place first. The step is idempotent and only runs when applying.
+    if (phase === 'services' && apply) {
+      const mapped = await run('apply owner-confirmed lab service mappings', 'apply:legacy-owner-lab-mappings', ['--apply']);
+      if (!mapped.ok) {
+        printSummary();
+        await writeSummary({ mode: 'migrate', apply, target, runKey, plannedPhases: phases });
+        process.exitCode = 1;
+        return;
+      }
+    }
     const args = [`--phase=${phase}`, `--run-key=${runKey}`];
+    if (phase === 'users') {
+      // LEGACY_DEFAULT_PASSWORD in the environment is inherited automatically; the flag is forwarded when given.
+      const defaultPassword = argValue('default-password');
+      if (defaultPassword) args.push(`--default-password=${defaultPassword}`);
+    }
     if (phase === 'attendances') {
       if (stale) args.push(`--close-stale-open-days=${stale}`);
       if (modeMap) args.push(`--payment-mode-map=${modeMap}`);
@@ -178,6 +198,11 @@ async function main() {
       process.exitCode = 1;
       return;
     }
+  }
+
+  // Read-only: shows how many service lines are covered by a mapping, so nothing is silently left out.
+  if (apply && selectedPhases.includes('services')) {
+    await run('service coverage report (read-only)', 'legacy:service-coverage', [`--run-key=${runKey}`]);
   }
 
   printSummary();

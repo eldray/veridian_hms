@@ -63,4 +63,11 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(orchestrator).toContain("'legacy:prescriptions-repair'");
     expect(orchestrator).toContain("'legacy:prescriptions-directions-repair'");
   });
+  it('applies the confirmed lab mappings before services and reports coverage afterwards', () => {
+    const all = readScript('../src/scripts/cutoverAll.ts');
+    expect(all.indexOf("'apply:legacy-owner-lab-mappings'")).toBeGreaterThan(-1);
+    expect(all.indexOf("'apply:legacy-owner-lab-mappings'")).toBeLessThan(all.indexOf("'legacy:service-coverage'"));
+    expect(all).toContain("phase === 'services' && apply");
+    expect(all).toContain('LEGACY_DEFAULT_PASSWORD');
+  });
 });
