@@ -33,3 +33,7 @@ psql -h localhost -p 5432 -U postgres -d veridian_hms
 
 export INITIAL_ADMIN_PASSWORD='P@ssword1'
 npm run seed:core
+
+
+export LEGACY_DEFAULT_PASSWORD='YourTempPassword'
+npm run legacy:users-default-password
