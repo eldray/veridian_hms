@@ -115,3 +115,11 @@ Each report must include the selected archive run key and its archived/expected 
 - A line with no recorded result becomes a `cancelled` lab test with a note, so it never shows on today's lab worklists.
 - Blood-sugar lines already imported from vitals (glucose-labs) are not duplicated.
 - Rollback: `npm run legacy:cutover-rollback -- --phase=services` (add `--apply`) removes only the lab tests this phase created.
+
+## Staff passwords
+
+Old system passwords are never read or copied. To let staff in with a temporary password:
+
+- Set it before the users phase: `LEGACY_DEFAULT_PASSWORD='<temporary>' npm run legacy:cutover-all ...` (or pass `--default-password=` to `legacy:cutover -- --phase=users`). New accounts then get that password and `mustChangePassword`.
+- For accounts already imported: `LEGACY_DEFAULT_PASSWORD='<temporary>' npm run legacy:users-default-password` (dry run), then add `--apply --confirm-target=<database>`. Only accounts created by the import are changed; pre-existing Veridian accounts are never touched.
+- At first sign-in the app asks for a new password before anything else is shown. Hand the temporary password to staff in person, and use a different one for each go-live.

@@ -322,6 +322,8 @@ export interface User {
   department?: Department;
   departments?: Department[];
   isActive: boolean;
+  /** True while the account still uses a temporary password. */
+  mustChangePassword?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -16,6 +16,7 @@ import { buildMedicationLookups, normalizeName, planMedications } from '../migra
 import { planNotes } from '../migration/hospitalbooks/notesMapper';
 import { planDiagnoses } from '../migration/hospitalbooks/diagnosisMapper';
 import { planAdmissions, ImportedInpatientVisit } from '../migration/hospitalbooks/admissionMapper';
+import { resolveDefaultPassword } from '../migration/hospitalbooks/defaultPassword';
 import { planLabServices, LabTarget } from '../migration/hospitalbooks/labServiceMapper';
 import { chunkValues, planGlucoseLabs } from '../migration/hospitalbooks/glucoseLabMapper';
 import { CUTOVER_PHASE_ORDER } from '../migration/hospitalbooks/cutoverPhases';
@@ -213,17 +214,19 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
     review: planned.filter(item => item.action === 'review').map(item => ({ username: item.username, issues: item.issues })),
     excluded: planned.filter(item => item.action === 'excluded').map(item => item.username),
     rolePolicy: 'Reviewed manual role decisions take precedence; legacy Clearing Officer maps to Veridian admin (System Admin); Wid-Wife maps to midwife; unknown role evidence receives restricted records role; conflicting role evidence stops for review.',
-    passwordPolicy: 'No legacy password material is read or copied. New accounts receive a random unusable password hash and can sign in only after an administrator-approved password reset.',
+    passwordPolicy: 'No legacy password material is read or copied. New accounts receive the temporary default password (flagged to be changed at first sign-in) when one is supplied; otherwise a random unusable password hash and a reset by an administrator.',
   });
   if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
   if (summary.review) throw new Error(`Users phase has ${summary.review} identity/role conflicts. Resolve them before applying; no user rows were written.`);
 
+  const defaultPassword = resolveDefaultPassword();
+  console.log(defaultPassword ? 'New staff accounts will use the temporary default password and must change it at first sign-in.' : 'No default password given: new staff accounts stay locked until an administrator resets them.');
   let created = 0;
   let linked = 0;
   for (const item of planned.filter(item => item.action === 'create' || item.action === 'link')) {
     const targetId = item.targetId ?? randomUUID();
     const password = item.action === 'create'
-      ? await bcrypt.hash(randomBytes(48).toString('hex'), 12)
+      ? await bcrypt.hash(defaultPassword ?? randomBytes(48).toString('hex'), 12)
       : null;
     await prisma.$transaction(async tx => {
       if (item.action === 'create') {
@@ -236,6 +239,7 @@ async function runUsers(reader: ArchiveReader, runKey: string, apply: boolean) {
             role: item.role as any,
             roles: { connect: { name: item.role } },
             isActive: true,
+            mustChangePassword: defaultPassword !== null,
           },
         });
         created++;

@@ -90,6 +90,7 @@ export class AuthService {
       department: user.department || (Array.isArray(user.departments) && user.departments.length === 1 ? user.departments[0] : null),
       departments: user.departments || [],
       isActive: user.isActive,
+      mustChangePassword: user.mustChangePassword === true,
       version: user.version,
       createdAt: user.createdAt,
     };
@@ -279,7 +280,7 @@ export class AuthService {
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
-        data: { password: newPasswordHash, version: { increment: 1 } },
+        data: { password: newPasswordHash, mustChangePassword: false, version: { increment: 1 } },
       });
       await tx.refreshToken.deleteMany({ where: { userId } });
     });

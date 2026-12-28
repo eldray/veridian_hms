@@ -20,6 +20,7 @@ import './App.css';
 // Shell and login stay eager: they are needed before any route chunk resolves.
 import DashboardLayout from './layouts/DashboardLayout';
 import Login from './pages/Login';
+import ForcedPasswordChange from './components/ForcedPasswordChange';
 
 // Pages are split per route so the first paint does not wait on all 60 modules.
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -144,6 +145,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { pathname } = useLocation();
 
   if (!user) return <Navigate to="/login" replace />;
+  if (user.mustChangePassword) return <ForcedPasswordChange />;
   if (!hasPermission(user.role, pathname)) return <AccessDenied />;
   return <>{children}</>;
 };
@@ -153,6 +155,7 @@ const DashboardLayoutWrapper = () => {
   const { pathname } = useLocation();
 
   if (!user) return <Navigate to="/login" replace />;
+  if (user.mustChangePassword) return <ForcedPasswordChange />;
   if (!hasPermission(user.role, pathname)) return <AccessDenied />;
   return (
     <DashboardLayout>
