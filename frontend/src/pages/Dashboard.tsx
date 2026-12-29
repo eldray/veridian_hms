@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useToast } from '../store/toastStore';
 import { getDashboardStats, getEncounters } from '../api';
-import { RefreshCw, AlertCircle, Calendar, X, ChevronDown, ChevronUp, LayoutDashboard } from 'lucide-react';
+import { RefreshCw, AlertCircle, Calendar, X, ChevronDown, ChevronUp, LayoutDashboard, BarChart3 } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button, Card, cn, INPUT, PageHeader } from '../components/ui';
 
 import {
@@ -62,6 +63,90 @@ const getSeniorityBadge = (seniority: Seniority) => {
     </span>
   );
 };
+
+const CURRENCY_STATS = new Set<StatKey>(['totalRevenue', 'todayCollections', 'corporateOutstanding']);
+
+function StatGroupChart({ group, stats, loading }: {
+  group: StatGroup;
+  stats: DashboardStats;
+  loading: boolean;
+}) {
+  const data = group.cards
+    .filter(key => !CURRENCY_STATS.has(key))
+    .map(key => ({
+      name: STAT_CATALOG[key].label,
+      value: Number(stats[key]) || 0,
+    }));
+  const chartHeight = Math.max(150, data.length * 30 + 32);
+
+  return (
+    <div
+      className="min-w-0 rounded-xl border p-3"
+      style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}
+    >
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <div>
+          <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>Activity overview</p>
+          <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+            Counts · date range where applicable
+          </p>
+        </div>
+        <BarChart3 className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--icon-cyan-text)' }} />
+      </div>
+
+      {loading ? (
+        <div className="space-y-3 px-2 py-4" style={{ height: chartHeight }}>
+          {data.slice(0, 5).map((item, index) => (
+            <div key={index} className="h-4 rounded animate-pulse" style={{ background: 'var(--bg-main)' }} />
+          ))}
+        </div>
+      ) : !data.some(item => item.value > 0) ? (
+        <div
+          className="flex items-center justify-center text-xs"
+          style={{ height: chartHeight, color: 'var(--text-tertiary)' }}
+        >
+          No countable activity in this group
+        </div>
+      ) : (
+        <div style={{ width: '100%', height: chartHeight }} role="img" aria-label={`${group.label || 'Dashboard'} activity counts`}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} layout="vertical" margin={{ top: 2, right: 12, bottom: 2, left: 2 }}>
+              <CartesianGrid horizontal={false} stroke="var(--border-color)" />
+              <XAxis
+                type="number"
+                allowDecimals={false}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: 'var(--text-tertiary)', fontSize: 10 }}
+              />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={112}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={name => name.length > 17 ? `${name.slice(0, 16)}…` : name}
+                tick={{ fill: 'var(--text-secondary)', fontSize: 10 }}
+              />
+              <Tooltip
+                cursor={{ fill: 'var(--bg-main)' }}
+                contentStyle={{
+                  background: 'var(--bg-card)',
+                  borderColor: 'var(--border-color)',
+                  borderRadius: 10,
+                  color: 'var(--text-primary)',
+                  fontSize: 12,
+                }}
+                formatter={value => [Number(value).toLocaleString(), 'Count']}
+              />
+              <Bar dataKey="value" fill="var(--icon-cyan-text)" radius={[0, 5, 5, 0]} maxBarSize={18} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const isStatActive = (key: StatKey, stats: DashboardStats): boolean => {
   const meta = STAT_CATALOG[key];
@@ -231,7 +316,7 @@ function DateToggle({
 }
 
 // ── Stat group section ─────────────────────────────────────────────────────
-// The grid of StatCards scrolls internally if the group has many cards.
+// Each group keeps its chart and metrics together on wide screens.
 
 function StatGroupSection({
   group, collapsed, onToggle, stats, loading, visitLabel, revLabel,
@@ -254,14 +339,8 @@ function StatGroupSection({
       <div className="flex items-center justify-between px-1 flex-shrink-0">
         <div className="flex items-center gap-2">
           {Icon && <Icon className="w-4 h-4" style={{ color: 'var(--icon-cyan-text)' }} />}
-          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
-            {group.label}
-          </span>
-          <span
-            className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
-            style={{ background: 'var(--bg-main)', color: 'var(--text-tertiary)' }}
-          >
-            {group.cards.length}
+          <span className="text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+            {group.alertsOnly ? `${group.cards.length} active alerts` : `${group.cards.length} key metrics`}
           </span>
         </div>
         <button
@@ -276,35 +355,32 @@ function StatGroupSection({
 
       {!collapsed && (
         <div
-          className="mt-2 min-h-0"
-          style={{
-            overflowY: 'auto',
-            overscrollBehavior: 'contain',
-            // Fade-out hint that content scrolls
-            scrollbarWidth: 'thin',
-          }}
+          className="mt-2"
         >
-          <div
-            className="grid gap-3 pb-1"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}
-          >
-            {statCards.map(s => (
-              <StatCard
-                key={s.key}
-                to={s.to}
-                label={
-                  s.key === 'todayVisits' ? visitLabel
-                    : s.key === 'totalRevenue' ? revLabel
-                    : s.label
-                }
-                value={s.value(stats)}
-                sub={s.sub}
-                Icon={s.Icon}
-                bg={s.bg}
-                color={s.color}
-                loading={loading}
-              />
-            ))}
+          <div className="grid gap-3 pb-1 xl:grid-cols-2">
+            <StatGroupChart group={group} stats={stats} loading={loading} />
+            <div
+              className="grid content-start gap-3"
+              style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}
+            >
+              {statCards.map(s => (
+                <StatCard
+                  key={s.key}
+                  to={s.to}
+                  label={
+                    s.key === 'todayVisits' ? visitLabel
+                      : s.key === 'totalRevenue' ? revLabel
+                      : s.label
+                  }
+                  value={s.value(stats)}
+                  sub={s.sub}
+                  Icon={s.Icon}
+                  bg={s.bg}
+                  color={s.color}
+                  loading={loading}
+                />
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -626,27 +702,13 @@ export default function Dashboard() {
 
   return (
     <DashboardDateContext.Provider value={{ preset, dateRange }}>
-      {/*
-        ────────────────────────────────────────────────────────────────
-        LAYOUT CONTRACT
-        ────────────────────────────────────────────────────────────────
-        • Root is a grid with fixed height = viewport minus page padding.
-        • Rows:  auto (header)   → fits content
-                 auto (error)    → fits content (or 0 if hidden)
-                 1fr (main)      → takes all remaining space, never grows
-                 auto (actions)  → fits content (or 0 if hidden)
-        • Main row is itself a grid: content (1fr) + sidebar (320px).
-        • Inside content: stats (auto) + panels (1fr).
-        • Each scrollable region uses min-h-0 + overflow-y-auto.
-        • Nothing pushes the page. Only inner regions scroll.
-      */}
       <div
         style={{
           minHeight: 'calc(100dvh - 60px)',
           background: 'var(--bg-main)',
           display: 'grid',
         }}
-        className="grid grid-rows-[auto_auto_auto_auto] gap-4 overflow-visible p-3 sm:p-4 lg:h-[calc(100dvh-60px)] lg:min-h-0 lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] lg:gap-6 lg:overflow-hidden lg:p-6"
+        className="grid grid-rows-[auto_auto_auto_auto] gap-4 overflow-visible p-3 sm:p-4 lg:min-h-[calc(100dvh-60px)] lg:gap-5 lg:p-5"
       >
         {/* ── HEADER ───────────────────────────────────────────── */}
         <PageHeader
@@ -685,13 +747,11 @@ export default function Dashboard() {
         )}
 
         {/* ── MAIN ────────────────────────────────────────────── */}
-        {/* Two columns: main content (flex 1) and sidebar (320px).
-            Both columns are constrained to the row's height. */}
-        <div className="grid grid-cols-1 gap-4 min-h-0 xl:grid-cols-[minmax(0,1fr)_320px] xl:h-full">
-          {/* LEFT column: stats + panels stacked; stats auto, panels fill */}
-          <div className="flex min-h-0 flex-col gap-4 xl:grid xl:grid-rows-[auto_minmax(0,1fr)]">
+        {/* Main content grows naturally so panel content remains readable. */}
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex min-w-0 flex-col gap-4">
             {/* Stats block */}
-            <div className="flex min-h-0 flex-col gap-3 xl:max-h-[40vh]">
+            <div className="flex flex-col gap-3">
               {showTabs && (
                 <StatTabs
                   groups={statGroups}
@@ -741,25 +801,18 @@ export default function Dashboard() {
               )}
             </div>
 
-            {/* Panels block — fills remaining height, each panel internally scrolled */}
+            {/* Give each panel enough height to show useful content before its body scrolls. */}
             {config.primaryPanels.length > 0 && (
               <div
-                className="grid min-h-0 grid-cols-1 gap-4 overflow-visible 2xl:grid-cols-2 xl:overflow-hidden"
-                style={{ gridAutoRows: 'minmax(0, 1fr)' }}
+                className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2"
+                style={{ gridAutoRows: '320px' }}
               >
                 {config.primaryPanels.map((spec, idx) => (
                   <div
                     key={idx}
-                    className="min-h-0 min-w-0 overflow-hidden"
+                    className="h-[320px] min-w-0 overflow-hidden"
                     style={{ display: 'flex', flexDirection: 'column' }}
                   >
-                    {/*
-                      Each panel wrapper is a flex column with:
-                      • flex: 1 (fill parent grid cell)
-                      • overflow: hidden (so children can be internally scrolled)
-                      The panel component itself should have overflow-y-auto
-                      on its body — see the note at the bottom of this file.
-                    */}
                     <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                       {renderPanel(spec, `primary-${idx}`)}
                     </div>
@@ -769,9 +822,8 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* RIGHT column: sidebar, full row height, internal scroll */}
           <div
-            className="min-h-0 overflow-visible xl:h-full xl:overflow-hidden"
+            className="min-h-[320px] min-w-0 overflow-hidden xl:sticky xl:top-4 xl:h-[calc(100dvh-80px)] xl:self-start"
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -791,22 +843,22 @@ export default function Dashboard() {
             className="flex flex-col min-h-0 max-h-none lg:max-h-[22vh] [&>div:last-child]:flex-1 [&>div:last-child]:min-h-0 [&>div:last-child]:overflow-y-auto"
           >
             <div
-              className="p-4 grid gap-3"
+              className="grid gap-2 p-2"
               style={{
                 overscrollBehavior: 'contain',
                 scrollbarWidth: 'thin',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
               }}
             >
               {quickActions.map(a => (
                 <Link
                   key={a.key}
                   to={a.path}
-                  className="flex flex-col items-center gap-2 p-3 rounded-xl border border-[var(--border-color)] transition-all hover:shadow-sm"
+                  className="flex flex-col items-center gap-1.5 rounded-xl border border-[var(--border-color)] p-2 transition-all hover:shadow-sm"
                   style={{ background: a.bg, color: a.color }}
                 >
-                  <a.icon className="w-5 h-5" style={{ color: a.color }} />
-                  <span className="text-xs font-medium text-center leading-tight" style={{ color: a.color }}>
+                  <a.icon className="w-4 h-4" style={{ color: a.color }} />
+                  <span className="text-[11px] font-medium text-center leading-tight" style={{ color: a.color }}>
                     {a.label}
                   </span>
                 </Link>

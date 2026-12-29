@@ -102,7 +102,7 @@ export function DiagnosesAndAttendance() {
     if (loading) {
         return (
             <div className="rounded-xl border flex flex-col" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', height: '100%' }}>
-                <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: 'var(--border-color)', background: 'var(--bg-main)' }}>
+                <div className="flex items-center gap-2 px-3 py-2.5 border-b" style={{ borderColor: 'var(--border-color)', background: 'var(--bg-main)' }}>
                     <div className="h-4 w-4 rounded animate-pulse" style={{ background: 'var(--bg-main)' }} />
                     <div className="h-4 w-28 rounded animate-pulse" style={{ background: 'var(--bg-main)' }} />
                 </div>
@@ -123,9 +123,9 @@ export function DiagnosesAndAttendance() {
     if (!hasDiagnoses && !hasAttendance) {
         return (
             <div className="rounded-xl border flex flex-col" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', height: '100%' }}>
-                <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: 'var(--border-color)', background: 'var(--bg-main)' }}>
+                <div className="flex items-center gap-2 px-3 py-2.5 border-b" style={{ borderColor: 'var(--border-color)', background: 'var(--bg-main)' }}>
                     <BarChart3 className="w-4 h-4" style={{ color: 'var(--icon-purple-text)' }} />
-                    <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Insights & activity</p>
+                    <p className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>Insights & activity</p>
                 </div>
                 <div className="flex-1 flex items-center justify-center p-4">
                     <div className="text-center">
@@ -140,11 +140,11 @@ export function DiagnosesAndAttendance() {
     return (
         <div className="rounded-xl border flex flex-col" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', height: '100%', overflow: 'hidden' }}>
             {/* Header */}
-            <div className="flex items-center gap-2 px-4 py-3 border-b flex-shrink-0" style={{ borderColor: 'var(--border-color)', background: 'var(--bg-main)' }}>
+            <div className="flex items-center gap-2 px-3 py-2.5 border-b flex-shrink-0" style={{ borderColor: 'var(--border-color)', background: 'var(--bg-main)' }}>
                 <BarChart3 className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--icon-purple-text)' }} />
                 <div className="min-w-0">
-                    <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Insights & activity</p>
-                    <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>Today's overview</p>
+                    <p className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>Insights & activity</p>
+                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>Today's overview</p>
                 </div>
             </div>
 

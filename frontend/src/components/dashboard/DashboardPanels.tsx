@@ -60,21 +60,21 @@ export const StatCard = ({
 }) => (
   <Link
     to={to}
-    className="rounded-xl p-4 border transition-all hover:shadow-sm"
+    className="rounded-xl p-3 border transition-all hover:shadow-sm"
     style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}
   >
-    <div className="flex items-center justify-between mb-2">
-      <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>{label}</span>
-      <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: bg }}>
-        <Icon className="w-4 h-4" style={{ color }} />
+    <div className="flex items-center justify-between gap-2 mb-1.5">
+      <span className="text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>{label}</span>
+      <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: bg }}>
+        <Icon className="w-3.5 h-3.5" style={{ color }} />
       </div>
     </div>
     {loading ? (
-      <div className="h-7 rounded animate-pulse w-16" style={{ background: 'var(--bg-main)' }} />
+      <div className="h-6 rounded animate-pulse w-16" style={{ background: 'var(--bg-main)' }} />
     ) : (
-      <p className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{value}</p>
+      <p className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{value}</p>
     )}
-    {sub && <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>{sub}</p>}
+    {sub && <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>{sub}</p>}
   </Link>
 );
 
@@ -99,20 +99,27 @@ const PanelShell = ({
     }}
   >
     <div
-      className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0"
+      className="flex items-center justify-between px-3 py-2.5 border-b flex-shrink-0"
       style={{ borderColor: 'var(--border-color)', background: 'var(--bg-main)' }}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        {Icon && <Icon className="w-4 h-4 flex-shrink-0" style={{ color: iconColor || 'var(--text-secondary)' }} />}
+      <div className="flex items-center gap-2.5 min-w-0">
+        {Icon && (
+          <span
+            className="inline-flex w-7 h-7 flex-shrink-0 items-center justify-center rounded-lg border"
+            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}
+          >
+            <Icon className="w-3.5 h-3.5" style={{ color: iconColor || 'var(--text-secondary)' }} />
+          </span>
+        )}
         <div className="min-w-0">
-          <p className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{title}</p>
-          {subtitle && <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>{subtitle}</p>}
+          <p className="text-[13px] font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{title}</p>
+          {subtitle && <p className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>{subtitle}</p>}
         </div>
       </div>
       {badge}
     </div>
     <div
-      className="flex-1 overflow-y-auto p-3"
+      className="flex-1 overflow-y-auto p-2.5"
       style={{ minHeight: 0, scrollbarWidth: 'thin', scrollbarColor: 'var(--border-color) var(--bg-main)' }}
     >
       {children}
