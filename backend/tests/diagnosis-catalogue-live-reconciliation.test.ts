@@ -44,6 +44,35 @@ describe('live diagnosis catalogue reconciliation', () => {
     expect(report.safety.databaseWritesPerformed).toBe(false);
   });
 
+  it('matches diagnosis names before comparing ICD-10 codes', () => {
+    const report = buildDiagnosisCatalogueReconciliation({
+      seed: [
+        { name: 'Asthma', icdCode: 'J45' },
+        { name: 'Typhoid fever', icdCode: 'A01.0' },
+      ],
+      live: [
+        { id: '1', name: 'ASTHMA', icdCode: 'I45.9' },
+        { id: '2', name: 'New live diagnosis', icdCode: 'B99.9' },
+      ],
+    });
+
+    expect(report.summary).toMatchObject({
+      liveOnlyNameGroupCount: 1,
+      liveOnlyNameRowCount: 1,
+      seedOnlyNameGroupCount: 1,
+      seedOnlyNameRowCount: 1,
+      sharedNormalizedNameGroupCount: 1,
+      sameNameDifferentCodeGroupCount: 1,
+    });
+    expect(report.nameReconciliation.liveOnly[0].rows[0].name).toBe('New live diagnosis');
+    expect(report.nameReconciliation.seedOnly[0].rows[0].name).toBe('Typhoid fever');
+    expect(report.nameReconciliation.sameNameDifferentCodes[0]).toMatchObject({
+      normalizedName: 'asthma',
+      seedCodes: ['J45'],
+      liveCodes: ['I45.9'],
+    });
+  });
+
   it('reports duplicate codes and normalized names that have different codes', () => {
     const report = buildDiagnosisCatalogueReconciliation({
       seed: [
