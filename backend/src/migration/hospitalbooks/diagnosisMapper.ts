@@ -18,11 +18,11 @@ export type DiagnosisPlan = {
   summary: { legacyDiagnosisRows: number; catalogUsed: number; catalogCreate: number; catalogMatched: number; catalogNeedsReview: number; exactNameMatched: number; clinicalAliasMatched: number; create: number; alreadyImported: number; skipped: number; issueCounts: Record<string, number> };
 };
 
-export const normalizeCode = (code: string | null) => (code ?? '').replace(/\\s+/g, '').toUpperCase();
+export const normalizeCode = (code: string | null) => (code ?? '').replace(/\s+/g, '').toUpperCase();
 
 /** Formatting-only name key. It deliberately does not perform fuzzy or broad synonym matching. */
 export function diagnosisNameKey(value: string): string {
-  return value.normalize('NFKC').trim().toLocaleLowerCase().replace(/[\\s\\p{P}\\p{S}]+/gu, '');
+  return value.normalize('NFKC').trim().toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
 }
 
 /**
