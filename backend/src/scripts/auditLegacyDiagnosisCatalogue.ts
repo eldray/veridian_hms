@@ -130,7 +130,8 @@ async function main() {
     },
     note: 'READ ONLY. Veridian is the trusted diagnosis catalogue. HospitalBooks codes are unverified evidence only, even when their format is plausible. This report does not approve mappings, validate ICD-10 codes, create diagnoses, or migrate attendance diagnoses.',
   };
-  const clinicalReviewRegister = buildDiagnosisClinicalReviewRegister(entries);\n  const report = { generatedAt: new Date().toISOString(), summary, entries, duplicateLegacyNameGroups, clinicalReviewRegister };
+  const clinicalReviewRegister = buildDiagnosisClinicalReviewRegister(entries);
+  const report = { generatedAt: new Date().toISOString(), summary, entries, duplicateLegacyNameGroups, clinicalReviewRegister };
   const outDir = path.resolve(process.cwd(), 'tmp');
   await mkdir(outDir, { recursive: true });
   const outFile = path.join(outDir, `legacy-diagnosis-catalogue-audit-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
