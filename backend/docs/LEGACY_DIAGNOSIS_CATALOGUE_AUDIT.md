@@ -113,7 +113,7 @@ Examples of corrections:
 
 Procedures and service/encounter labels (including incision and drainage, antenatal/postnatal care, delivery methods, family-planning procedures, MVA/EOU and detention for observation) are not inserted as disease diagnoses. They remain for their respective workflow/catalogue mapping.
 
-The additions carry no NHIS G-DRG mapping approval. The seed uses the normal internal `DIAG-<ICD10>` fallback only; this does not assert that a tariff or claim mapping has been verified. The seed update is idempotent by ICD-10 code. No live database write or migration apply is performed by this change.
+The additions use provisional general OPD G-DRG links (OPDC06A/OPDC06C) only. No diagnosis-specific inpatient Annex C family is asserted until it is verified. The seed uses the normal internal DIAG-<ICD10> fallback for catalogue identity; it does not create or infer a diagnosis-specific NHIS tariff. The seed update is idempotent by ICD-10 code. No live database write or migration apply is performed by this change.
 
 WHO ICD-10 reference: https://icd.who.int/browse10/2019/en
 
