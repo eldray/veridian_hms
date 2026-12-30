@@ -4,11 +4,10 @@ import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { ArchiveReader } from '../migration/hospitalbooks/archiveLoader';
 import { field, text } from '../migration/hospitalbooks/legacyRow';
+import { classifyDiagnosisMatch, diagnosisNameKey, normalizePlausibleIcd10Code } from './diagnosisCatalogueAuditHelpers';
 
 const prisma = new PrismaClient();
 const argValue = (name: string) => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
-
-import { classifyDiagnosisMatch, diagnosisNameKey, normalizePlausibleIcd10Code } from './diagnosisCatalogueAuditHelpers';
 
 async function main() {
   const runKey = argValue('run-key');
@@ -82,7 +81,7 @@ async function main() {
       plausibleCodeCandidatesUnverified: codeMatches.map(d => ({ id: d.id, name: d.name, icdCode: d.icdCode, isActive: d.isActive, isCurated: d.isCurated })),
       nameMatchCodeDisagreements: codeDisagreements,
     };
-  }).sort((a, b) => b.attendanceDiagnosisUsageCount + b.primaryAttendanceUsageCount - (a.attendanceDiagnosisUsageCount + a.primaryAttendanceUsageCount) || a.legacyName.localeCompare(b.legacyName));
+  }).sort((a, b) => (b.attendanceDiagnosisUsageCount + (b.isUnknownPlaceholder ? 0 : b.primaryAttendanceUsageCount)) - (a.attendanceDiagnosisUsageCount + (a.isUnknownPlaceholder ? 0 : a.primaryAttendanceUsageCount)) || a.legacyName.localeCompare(b.legacyName));
 
   const duplicateLegacyNames = new Map<string, typeof entries>();
   for (const entry of entries) {
@@ -112,8 +111,8 @@ async function main() {
     sourceDiagnosisListRows: diagnosisList.length,
     distinctLegacyDiagnosisIds: new Set(entries.map(e => e.legacyDiagnosisId).filter(Boolean)).size,
     legacyAttendanceDiagnosisRows: attendanceDiagnoses.length,
-    legacyDiagnosesUsed: entries.filter(e => e.usedInAttendance).length,
-    legacyDiagnosesUnused: entries.filter(e => !e.usedInAttendance).length,
+    legacyDiagnosesUsed: entries.filter(e => e.usedInAttendance && !e.isUnknownPlaceholder).length,
+    legacyDiagnosesUnused: entries.filter(e => !e.usedInAttendance && !e.isUnknownPlaceholder).length,
     exactNameMatches: entries.filter(e => e.classification === 'exact_name_match').length,
     ambiguousVeridianNameMatches: entries.filter(e => e.classification === 'ambiguous_duplicate_name_in_veridian').length,
     plausibleIcd10CodeOnlyUnverifiedMatches: entries.filter(e => e.classification === 'plausible_icd10_code_match_only_unverified').length,
