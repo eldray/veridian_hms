@@ -128,3 +128,4 @@ Additional name-first decisions:
 - Shigellosis spelling variant `SHIGELOSIS` maps to `A03.9`; uterine fibroids map to the existing `D25.9` diagnosis.
 
 The remaining unmatched labels are not auto-mapped where the name is clinically insufficient or the record is not a diagnosis. Examples include diabetes without a defensible subtype, diabetic foot ulcer without diabetes type, hypoglycaemic/drug coma, pseudocyesis, salivary-gland tumour without behaviour, drug-resistant malaria (resistance modifier requires supplementary coding), preterm labour without delivery outcome, and vague pregnancy/genitourinary conditions. Procedures and services remain excluded.
+- Periodontitis NOS maps to WHO `K05.3` (the WHO inclusion term is periodontitis NOS), not the broader periodontal-disease-unspecified code `K05.6`.
