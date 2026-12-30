@@ -297,8 +297,8 @@ export default function MedicalWaitingList() {
                       <div className="flex items-center gap-3">
                         <PatientAvatar patient={patient.patient} size="sm" />
                         <div>
-                          <p className="font-medium text-[var(--text-primary)] text-sm">
-                            {getPatientName(patient)}
+                          <p className="font-semibold tracking-wide text-[var(--text-primary)] text-sm uppercase">
+                            {getPatientName(patient).toUpperCase()}
                           </p>
                           <p className="text-xs text-[var(--text-secondary)]">
                             {patient.patient?.age} years • {patient.patient?.gender}
