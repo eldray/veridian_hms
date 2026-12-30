@@ -953,7 +953,7 @@ export default function WardManagement() {
                               ? { background: 'var(--icon-red-bg)', color: 'var(--icon-red-text)', border: '1px solid var(--border-color)' }
                               : { background: 'var(--icon-green-bg)', color: 'var(--icon-green-text)', border: '1px solid var(--border-color)' }
                           }
-                          title={occupied ? `Occupied by ${bed.currentPatient?.fullName || 'patient'}` : 'Available'}
+                          title={occupied ? `Occupied by ${(bed.currentPatient?.fullName || 'patient').toUpperCase()}` : 'Available'}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {bed.bedNumber}
@@ -1328,7 +1328,7 @@ export default function WardManagement() {
                           ? { background: 'var(--icon-red-bg)', color: 'var(--icon-red-text)', borderColor: 'var(--border-color)' }
                           : { background: 'var(--icon-green-bg)', color: 'var(--icon-green-text)', borderColor: 'var(--border-color)' }
                       }
-                      title={occupied ? `Occupied by ${bed.currentPatient?.fullName || 'patient'}` : 'Available'}
+                      title={occupied ? `Occupied by ${(bed.currentPatient?.fullName || 'patient').toUpperCase()}` : 'Available'}
                     >
                       <div className="flex items-center justify-center gap-1.5">
                         <span>{bed.bedNumber}</span>
