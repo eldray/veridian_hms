@@ -33,6 +33,54 @@ textarea {
   font: inherit;
 }
 
+input,
+select,
+textarea {
+  min-height: 2.5rem;
+  line-height: 1.4;
+}
+
+textarea {
+  min-height: 5.5rem;
+}
+
+:where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--icon-cyan-text);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--icon-cyan-bg);
+  color: var(--text-primary);
+}
+
+/* Consistent table rhythm without changing clinical content or column behaviour. */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th {
+  font-weight: 600;
+}
+
+td,
+th {
+  vertical-align: middle;
+}
+
+.hms-page-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hms-space-4);
+}
+
+.hms-form-grid {
+  display: grid;
+  gap: var(--hms-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
 .hms-display-uppercase {
   text-transform: uppercase;
 }
