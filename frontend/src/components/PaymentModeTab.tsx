@@ -125,8 +125,8 @@ const MODES: {
 }[] = [
   {
     key: 'cash',
-    label: 'Cash',
-    shortLabel: 'Cash',
+    label: 'CASH',
+    shortLabel: 'CASH',
     subtitle: 'Direct payment',
     description:
       'Patient pays directly at the point of service. No insurance details are required — attendances can be created immediately.',
@@ -157,8 +157,8 @@ const MODES: {
   },
   {
     key: 'private_insurance',
-    label: 'Private Insurance',
-    shortLabel: 'Private',
+    label: 'PRIVATE INSURANCE',
+    shortLabel: 'PRIVATE',
     subtitle: 'Insurance coverage',
     description:
       'Private insurance coverage. Select your provider from the list and enter the member\'s insurance number and coverage dates.',
@@ -173,8 +173,8 @@ const MODES: {
   },
   {
     key: 'corporate',
-    label: 'Corporate',
-    shortLabel: 'Corporate',
+    label: 'CORPORATE',
+    shortLabel: 'CORPORATE',
     subtitle: 'Company account',
     description:
       'Corporate account billing. Patient is covered under their employer\'s corporate health plan. Requires employee verification.',
