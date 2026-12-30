@@ -3680,6 +3680,16 @@ export const getDashboardStats = (params?: {
 }) =>
   api.get('/dashboard/stats', { params }).then(r => r.data);
 
+export interface DashboardTrendDay { date: string; general: number; maternal: number; emergency: number; total: number; collections: number | null }
+export interface DashboardTrendsResponse {
+  startDate: string; endDate: string; days: DashboardTrendDay[];
+  byPaymentMode: Array<{ mode: string; count: number }>;
+  collectionsByMethod: Array<{ method: string; amount: number }> | null;
+  totals: { attendances: number; collections: number | null; averagePerDay: number; busiestDay: { date: string; total: number } | null };
+}
+export const getDashboardTrends = (params?: { startDate?: string; endDate?: string }) =>
+  api.get('/dashboard/trends', { params }).then(r => (r.data?.data ?? r.data) as DashboardTrendsResponse);
+
 // ──────────────────────────────────────────────
 // BACKUP SYSTEM - CORRECTED ENDPOINTS
 // ──────────────────────────────────────────────

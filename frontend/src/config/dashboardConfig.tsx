@@ -477,6 +477,8 @@ export interface RoleDashboard {
   primaryPanels: PanelSpec[];
   sidebarPanel: PanelSpec;
   quickActions: string[];
+  /** Show the visit/collections trend charts above the panels. */
+  trends?: boolean;
 }
 
 const FALLBACK: RoleDashboard = {
@@ -532,6 +534,7 @@ const ADMIN_DASHBOARD: RoleDashboard = {
     { type: 'recent-admissions' },
   ],
   sidebarPanel: { type: 'recent' },
+  trends: true,
   quickActions: [
     'newPatient', 'attendance', 'admissions', 'billing',
     'pharmacy', 'lab', 'scans', 'requisitions',
@@ -628,6 +631,7 @@ export const ROLE_DASHBOARDS: Record<string, RoleDashboard> = {
       { type: 'payment-mode' },
     ],
     sidebarPanel: { type: 'recent' },
+    trends: true,
     quickActions: ['billing', 'claims', 'reports'],
   },
 
@@ -641,6 +645,7 @@ export const ROLE_DASHBOARDS: Record<string, RoleDashboard> = {
       { type: 'diagnoses-attendance' },
     ],
     sidebarPanel: { type: 'recent' },
+    trends: true,
     quickActions: ['newPatient', 'attendance', 'appointments', 'reports'],
   },
 

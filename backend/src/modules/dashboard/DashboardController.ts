@@ -3,12 +3,15 @@ import { PrismaClient } from '@prisma/client';
 import { BaseController } from '../../shared/base/BaseController';
 import { DashboardService } from './DashboardService';
 import { AuthRequest } from '../../middleware/authMiddleware';
+import { getDashboardTrends } from './DashboardTrends';
 
 export class DashboardController extends BaseController {
   private service: DashboardService;
+  private prisma: PrismaClient;
 
   constructor(prisma: PrismaClient) {
     super();
+    this.prisma = prisma;
     this.service = new DashboardService(prisma);
   }
 
@@ -46,5 +49,17 @@ export class DashboardController extends BaseController {
     if (!canViewStock) visibleStats.lowStockItems = 0;
     if (!canViewClinicalDiagnoses) visibleStats.topDiagnoses = [];
     return this.ok(res, visibleStats, 'Dashboard statistics retrieved successfully');
+  });
+
+  /**
+   * GET /dashboard/trends?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
+   * Daily visit counts for the charts (last 14 days by default, at most 92). Collections are included only for admin and accounts.
+   */
+  getDashboardTrends = this.asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
+    const role = String(req.user?.role || '').toLowerCase();
+    const includeFinance = role === 'admin' || role === 'super_admin' || role === 'accounts';
+    const trends = await getDashboardTrends(this.prisma, { startDate, endDate, includeFinance });
+    return this.ok(res, trends, 'Dashboard trends retrieved successfully');
   });
 }
