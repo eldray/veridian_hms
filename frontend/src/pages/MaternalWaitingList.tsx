@@ -383,7 +383,7 @@ export default function MaternalWaitingList() {
                   <div className="flex items-center gap-3">
                     <PatientAvatar patient={patient.patient} size="md" className="rounded-xl" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-[var(--text-primary)] truncate">{name}</p>
+                      <p className="hms-display-uppercase text-sm font-bold text-[var(--text-primary)] truncate">{name}</p>
                       <p className="text-[10px] text-[var(--text-tertiary)] font-mono">
                         #{patient.patient?.folderNumber || '—'} · {patient.attendanceNumber || '—'}
                       </p>
