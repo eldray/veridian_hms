@@ -82,7 +82,7 @@ export default function Counter() {
   const nameOf = (row: any) => identityOf(row).label;
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 lg:space-y-6 p-3 sm:p-4 lg:p-6">
       <PageHeader
         title="Counter"
         subtitle="Walk-in sales, lab and scan requests for unregistered customers"

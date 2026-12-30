@@ -576,7 +576,7 @@ export default function MedicalServicesManagement({ initialTab = 'diagnoses' }: 
   const selectedMorbidityLabel = morbidityFilter === 'all' ? 'All Morbidities' : getMorbidityGroupLabel(morbidityFilter);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
       {/* Header with Stats */}
       <div className="grid grid-cols-4 gap-3">
         {visibleTabs.map((tab) => {

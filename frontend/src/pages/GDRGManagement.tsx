@@ -2,7 +2,7 @@ import { formatDate } from '../utils/dateFormat';
 // src/pages/GDRGManagement.tsx - UPDATED with consistent UI theme
 // DENSITY PASS (2026-11-15): page was the tallest Settings tab — space-y-6 p-6,
 // text-2xl stat cards, p-8 loading/empty states, p-6 modals, gap-6 main grid.
-// Now: space-y-6 p-4 sm:p-6, stats p-2.5 / text-base / icon 8x8, search p-2.5, table
+// Now: space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6, stats p-2.5 / text-base / icon 8x8, search p-2.5, table
 // cells px-3 py-2, sidebar/details p-3, modals p-4. Logic untouched: every
 // filter, pagination, link/unlink, create/edit/delete handler is exactly as before.
 import React, { useState, useEffect } from 'react';
@@ -527,7 +527,7 @@ export default function GDRGManagement() {
   };
   if (!isAdmin) {
     return (
-      <div className="space-y-6 p-4 sm:p-6">
+      <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
         <div className="flex items-center gap-4">
           <button onClick={goBack} className="p-2 hover:bg-[var(--bg-card)] rounded-lg border border-[var(--border-color)]">
             <ChevronLeft className="w-5 h-5 text-[var(--text-primary)]" />
@@ -547,7 +547,7 @@ export default function GDRGManagement() {
   }
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader
         title="G-DRG Tariffs"
         subtitle="Manage NHIS G-DRG tariffs for claims processing"
