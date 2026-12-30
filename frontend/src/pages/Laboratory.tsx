@@ -223,7 +223,7 @@ export default function Laboratory() {
             <Icon className={`h-4 w-4 shrink-0 ${color}`} />
             <span className="min-w-0">
               <span className="block text-lg font-bold leading-none tabular-nums text-[var(--text-primary)]">{value}</span>
-              <span className="mt-1 block truncate text-[10px] leading-tight text-[var(--text-secondary)] sm:text-[11px]">{label}</span>
+              <span className="mt-1 block truncate text-xs leading-tight text-[var(--text-secondary)]">{label}</span>
             </span>
           </div>
         ))}
