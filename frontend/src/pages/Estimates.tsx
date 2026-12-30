@@ -102,7 +102,7 @@ export default function Estimates() {
   const isSearching = Boolean(search.trim());
 
   return (
-    <div className="space-y-6 p-6 text-[var(--text-primary)]">
+    <div className="space-y-4 p-3 text-[var(--text-primary)] sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
       {/* Header */}
       <PageHeader
         title="Estimates / Proforma Invoices"
@@ -187,13 +187,13 @@ export default function Estimates() {
                 <tr key={e.id} className={cn(TR, 'cursor-pointer')} onClick={() => navigate(`/dashboard/estimates/${e.id}`)}>
                   <td className={cn(TD_MONO, 'text-xs')}>{e.referenceNumber}</td>
                   <td className={TD}>
-                    <div className="font-medium text-[var(--text-primary)]">{clientName(e.patient)}</div>
+                    <div className="font-medium text-[var(--text-primary)]">{clientName(e.patient).toUpperCase()}</div>
                   </td>
                   <td className={cn(TD_MONO, 'text-xs')}>{getPatientFolderNumber(e) || '—'}</td>
                   <td className={TD}>
                     {e.corporateAccount ? (
                       <span className="text-xs text-[var(--icon-cyan-text)] flex items-center gap-1">
-                        <Briefcase className="w-3 h-3" /> {e.corporateAccount.companyName}
+                        <Briefcase className="w-3 h-3" /> {e.corporateAccount.companyName.toUpperCase()}
                       </span>
                     ) : (
                       <span className="text-[var(--text-tertiary)]">—</span>

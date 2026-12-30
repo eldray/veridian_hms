@@ -779,9 +779,9 @@ return (
       title={isEditMode ? 'Update patient' : 'Patient registration'}
       subtitle={
         isEditMode && currentPatient
-          ? `Editing: ${currentPatient.surname} ${currentPatient.otherNames}`
+          ? `Editing: ${currentPatient.surname} ${currentPatient.otherNames}`.toUpperCase()
           : saveSuccess
-          ? `Registered: ${formData.surname} ${formData.otherNames}`
+          ? `Registered: ${formData.surname} ${formData.otherNames}`.toUpperCase()
           : 'New outpatient record'
       }
       icon={Users}

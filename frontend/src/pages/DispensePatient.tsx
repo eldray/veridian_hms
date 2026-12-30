@@ -805,7 +805,7 @@ export default function DispensePatient() {
       {/* ── HEADER ──────────────────────────────────────────────────────── */}
       <PageHeader
         title="Dispense Medications"
-        subtitle={patientName}
+        subtitle={patientName.toUpperCase()}
         icon={Pill}
         accent="green"
         onBack={handleBack}
