@@ -958,7 +958,7 @@ export default function AttendanceDetails() {
       <PageHeader
         title="Attendance Details"
         subtitle={`Record #${getAttendanceNumber(currentAttendance) || currentAttendance.id?.slice(-8)}`}
-        meta={`${getPatientName(currentAttendance)} · Created ${formatShortDate(currentAttendance.dateTime || currentAttendance.createdAt)}`}
+        meta={<><span className="hms-display-uppercase">{getPatientName(currentAttendance)}</span> · Created {formatShortDate(currentAttendance.dateTime || currentAttendance.createdAt)}</>}
         icon={Calendar}
         accent="cyan"
         onBack={() => navigate('/dashboard/attendance')}
