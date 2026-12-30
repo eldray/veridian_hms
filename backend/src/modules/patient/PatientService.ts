@@ -336,7 +336,7 @@ export class PatientService extends BaseService {
     this.logInfo('Searching patients', { filters });
     const result = await this.repository.search(filters);
     return {
-      data: result.data.map(p => ({ ...p, age: this.calculateAge(p.dateOfBirth), fullName: `${p.surname} ${p.otherNames || ''}`.trim() })),
+      data: result.data.map(p => ({ ...p, attendances: (p as any).Attendance ?? (p as any).attendances ?? [], age: this.calculateAge(p.dateOfBirth), fullName: `${p.surname} ${p.otherNames || ''}`.trim() })),
       pagination: { page: result.page, limit: result.limit, total: result.total, totalPages: result.totalPages }
     };
   }
@@ -482,7 +482,7 @@ export class PatientService extends BaseService {
     this.logInfo('Fetching patients by corporate account', { corporateAccountId });
     const result = await this.repository.search({ corporateAccountId, page, limit });
     return {
-      data: result.data.map(p => ({ ...p, age: this.calculateAge(p.dateOfBirth), fullName: `${p.surname} ${p.otherNames || ''}`.trim() })),
+      data: result.data.map(p => ({ ...p, attendances: (p as any).Attendance ?? (p as any).attendances ?? [], age: this.calculateAge(p.dateOfBirth), fullName: `${p.surname} ${p.otherNames || ''}`.trim() })),
       pagination: { page: result.page, limit: result.limit, total: result.total, totalPages: result.totalPages }
     };
   }
