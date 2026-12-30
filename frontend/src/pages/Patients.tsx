@@ -115,8 +115,9 @@ export default function Patients() {
   const getBalance = (p: any) => {
     // The server totals every visit; the attendances sent with the list are only the latest few.
     if (typeof p?.outstandingBalance === 'number') return p.outstandingBalance;
-    if (!p?.attendances?.length) return 0;
-    return p.attendances.reduce((s: number, a: any) => s + ((a.totalBill || 0) - (a.paidAmount || 0)), 0);
+    const visits = getPatientAttendances(p);
+    if (!visits.length) return 0;
+    return visits.reduce((s: number, a: any) => s + ((a.totalBill || 0) - (a.paidAmount || 0)), 0);
   };
   const getVisitStatus = (p: any): { label: string; tone: 'green' | 'yellow' | 'cyan' | 'neutral' | 'red' } => {
     const today = new Date().toISOString().split('T')[0];
@@ -141,15 +142,15 @@ export default function Patients() {
     if (dateFilter === 'all') return list;
     if (dateFilter === 'today') {
       const today = new Date().toISOString().split('T')[0];
-      return list.filter(p => p.attendances?.some((a: any) => new Date(a.dateTime).toISOString().split('T')[0] === today));
+      return list.filter(p => getPatientAttendances(p).some((a: any) => new Date(a.dateTime).toISOString().split('T')[0] === today));
     }
     if (dateFilter === 'yesterday') {
       const y = new Date(); y.setDate(y.getDate() - 1);
       const ys = y.toISOString().split('T')[0];
-      return list.filter(p => p.attendances?.some((a: any) => new Date(a.dateTime).toISOString().split('T')[0] === ys));
+      return list.filter(p => getPatientAttendances(p).some((a: any) => new Date(a.dateTime).toISOString().split('T')[0] === ys));
     }
     if (dateFilter === 'custom' && customStartDate && customEndDate) {
-      return list.filter(p => p.attendances?.some((a: any) => {
+      return list.filter(p => getPatientAttendances(p).some((a: any) => {
         const d = new Date(a.dateTime).toISOString().split('T')[0];
         return d >= customStartDate && d <= customEndDate;
       }));
