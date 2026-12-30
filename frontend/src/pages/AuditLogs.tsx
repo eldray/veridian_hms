@@ -367,7 +367,7 @@ export default function AuditLogs() {
     'px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-sm focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)]';
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 lg:space-y-6 p-3 sm:p-4 lg:p-6">
       {/* Header — shared PageHeader, same as Patients / Attendance */}
       <PageHeader title="Audit Logs" subtitle="Immutable trail of system activity"
         meta={`${totalItems.toLocaleString()} entr${totalItems === 1 ? 'y' : 'ies'} · Page ${safePage} of ${totalPages}`}
