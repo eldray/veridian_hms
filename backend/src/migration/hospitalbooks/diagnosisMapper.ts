@@ -108,7 +108,7 @@ const APPROVED_CLINICAL_ALIAS_TARGET_CODES: Record<string, string> = {
   parasiticdisease12yrs: 'B89',
   paraumbilicalhernia: 'K42.9',
   perianalabscess: 'K61.0',
-  periodontitis: 'K05.6',
+  periodontitis: 'K05.3',
   peripheralneuropathy: 'G62.9',
   pneumoniainpregnancy: 'O99.5',
   polycysticovariansyndromepcos: 'E28.2',
