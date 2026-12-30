@@ -97,7 +97,8 @@
     "legacy:pos-classification-fast-track": "tsx src/scripts/fastTrackLegacyPosClassification.ts",
     "legacy:pos-receipt-links": "tsx src/scripts/investigateLegacyPosReceiptLinks.ts",
     "legacy:pos-receipt-evidence": "tsx src/scripts/extractLegacyPosReceiptEvidence.ts",
-    "legacy:prescriptions-directions-repair": "tsx src/scripts/repairLegacyPrescriptionDirections.ts"
+    "legacy:prescriptions-directions-repair": "tsx src/scripts/repairLegacyPrescriptionDirections.ts",
+    "legacy:diagnosis-catalogue-audit": "tsx src/scripts/auditLegacyDiagnosisCatalogue.ts"
   },
   "keywords": [
     "hospital",
