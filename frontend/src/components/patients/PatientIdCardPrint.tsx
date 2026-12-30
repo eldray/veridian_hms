@@ -102,7 +102,7 @@ export default function PatientIdCardPrint({ patient, onClose }: PatientIdCardPr
               {patient?.imageUrl ? <img src={patient.imageUrl} alt={name} className="h-[68px] w-[56px] shrink-0 rounded-md border-2 border-white/70 bg-white object-cover" /> : <div className="flex h-[68px] w-[56px] shrink-0 items-center justify-center rounded-md border-2 border-white/50 bg-white/15 text-xl font-black tracking-wider">{initials(name)}</div>}
               <div className="min-w-0 flex-1">
                 <p className="text-[7px] font-semibold uppercase tracking-widest text-cyan-100">Patient name</p>
-                <p className="mt-0.5 line-clamp-2 text-[13px] font-extrabold leading-tight">{name}</p>
+                <p className="mt-0.5 line-clamp-2 text-[13px] font-extrabold leading-tight uppercase">{name}</p>
                 <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
                   <div><p className="text-[7px] uppercase tracking-wider text-cyan-100">Folder number</p><p className="text-[9px] font-bold">{folderNumber}</p></div>
                   <div><p className="text-[7px] uppercase tracking-wider text-cyan-100">Gender</p><p className="text-[9px] font-bold capitalize">{patient?.gender || '—'}</p></div>
@@ -133,11 +133,11 @@ export default function PatientIdCardPrint({ patient, onClose }: PatientIdCardPr
                 {nhisNumber && <p className="text-[7px] font-semibold text-slate-600">Expiry: {safeDate(nhisExpiry)}</p>}
               </div>
               <div className="grid grid-cols-2 gap-2 rounded-md border border-slate-200 px-2 py-1.5">
-                <div><p className="text-[7px] font-bold uppercase tracking-widest text-slate-400">Payment category</p><p className="text-[9px] font-semibold capitalize text-slate-700">{String(patient?.paymentMode || 'Cash').replace(/_/g, ' ')}</p></div>
+                <div><p className="text-[7px] font-bold uppercase tracking-widest text-slate-400">Payment category</p><p className="text-[9px] font-semibold uppercase text-slate-700">{String(patient?.paymentMode || 'Cash').replace(/_/g, ' ')}</p></div>
                 <div><p className="text-[7px] font-bold uppercase tracking-widest text-slate-400">Registered</p><p className="text-[9px] font-semibold text-slate-700">{registered}</p></div>
               </div>
               <div className="rounded-md bg-slate-50 px-2 py-1.5">
-                <p className="text-[7px] font-bold uppercase tracking-widest text-slate-400">Address / Residence</p><p className="line-clamp-2 text-[8px] font-medium leading-tight text-slate-700">{address}</p>
+                <p className="text-[7px] font-bold uppercase tracking-widest text-slate-400">Address / Residence</p><p className="line-clamp-2 text-[8px] font-medium leading-tight text-slate-700 uppercase">{address}</p>
               </div>
               <div className="border-t border-dashed border-slate-300 pt-1.5">
                 <p className="mb-1 text-[7px] font-bold uppercase tracking-widest text-slate-400">Hospital contact</p>
