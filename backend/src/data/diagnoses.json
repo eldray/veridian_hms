@@ -6719,5 +6719,635 @@
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
+  },
+  {
+    "name": "Excessive vomiting in pregnancy, unspecified",
+    "icdCode": "O21.9",
+    "description": "Vomiting of pregnancy, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "pregnancy_related_complications",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Bacterial gastroenteritis, unspecified",
+    "icdCode": "A04.9",
+    "description": "Bacterial intestinal infection, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "diarrhoea_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Hypertensive retinopathy",
+    "icdCode": "H35.0",
+    "description": "Background retinopathy and retinal vascular changes",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Acute viral hepatitis, unspecified",
+    "icdCode": "B17.9",
+    "description": "Acute viral hepatitis, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "viral_hepatitis",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Unspecified parasitic disease",
+    "icdCode": "B89",
+    "description": "Unspecified parasitic disease",
+    "isChronic": false,
+    "morbidityGroup": "infection",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Lipoma, unspecified site",
+    "icdCode": "D17.9",
+    "description": "Benign lipomatous neoplasm, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Benign neoplasm of ovary",
+    "icdCode": "D27",
+    "description": "Benign neoplasm of ovary",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Sickle-cell disease without crisis",
+    "icdCode": "D57.1",
+    "description": "Sickle-cell anaemia without crisis",
+    "isChronic": false,
+    "morbidityGroup": "sickle_cell_disease",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Antiphospholipid syndrome",
+    "icdCode": "D68.6",
+    "description": "Other thrombophilia",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Goitre, nontoxic, unspecified",
+    "icdCode": "E04.9",
+    "description": "Nontoxic goitre, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Polycystic ovarian syndrome",
+    "icdCode": "E28.2",
+    "description": "Polycystic ovarian syndrome",
+    "isChronic": false,
+    "morbidityGroup": "gynaecological_conditions",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Peripheral neuropathy, unspecified",
+    "icdCode": "G62.9",
+    "description": "Polyneuropathy, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Stenosis of lacrimal passages",
+    "icdCode": "H04.5",
+    "description": "Stenosis and insufficiency of lacrimal passages",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Strabismus, unspecified",
+    "icdCode": "H50.9",
+    "description": "Strabismus, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Acute mastoiditis",
+    "icdCode": "H70.0",
+    "description": "Acute mastoiditis",
+    "isChronic": false,
+    "morbidityGroup": "other_acute_ear_infection",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Bronchitis, unspecified as acute or chronic",
+    "icdCode": "J40",
+    "description": "Bronchitis, not specified as acute or chronic",
+    "isChronic": false,
+    "morbidityGroup": "respiratory",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Bronchiectasis",
+    "icdCode": "J47",
+    "description": "Bronchiectasis",
+    "isChronic": false,
+    "morbidityGroup": "respiratory",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Aspiration pneumonitis due to food or vomit",
+    "icdCode": "J69.0",
+    "description": "Pneumonitis due to food and vomit",
+    "isChronic": false,
+    "morbidityGroup": "respiratory",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Acute epiglottitis",
+    "icdCode": "J05.1",
+    "description": "Acute epiglottitis",
+    "isChronic": false,
+    "morbidityGroup": "respiratory",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Supernumerary teeth",
+    "icdCode": "K00.1",
+    "description": "Supernumerary teeth",
+    "isChronic": false,
+    "morbidityGroup": "other_oral_conditions",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Disturbance of tooth eruption",
+    "icdCode": "K00.6",
+    "description": "Disturbances in tooth eruption",
+    "isChronic": false,
+    "morbidityGroup": "other_oral_conditions",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Embedded teeth",
+    "icdCode": "K01.0",
+    "description": "Embedded teeth",
+    "isChronic": false,
+    "morbidityGroup": "other_oral_conditions",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Abrasion of teeth",
+    "icdCode": "K03.1",
+    "description": "Abrasion of teeth",
+    "isChronic": false,
+    "morbidityGroup": "other_oral_conditions",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Anomalies of tooth position",
+    "icdCode": "K07.3",
+    "description": "Anomalies of tooth position",
+    "isChronic": false,
+    "morbidityGroup": "other_oral_conditions",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Gastritis, unspecified",
+    "icdCode": "K29.7",
+    "description": "Gastritis, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "gastrointestinal",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Anal abscess",
+    "icdCode": "K61.0",
+    "description": "Anal abscess",
+    "isChronic": false,
+    "morbidityGroup": "gastrointestinal",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Chronic hepatitis, unspecified",
+    "icdCode": "K73.9",
+    "description": "Chronic hepatitis, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "liver_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Nonspecific lymphadenitis, unspecified",
+    "icdCode": "I88.9",
+    "description": "Nonspecific lymphadenitis, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Local infection of skin and subcutaneous tissue, unspecified",
+    "icdCode": "L08.9",
+    "description": "Local infection of skin and subcutaneous tissue, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "skin_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Irritant contact dermatitis, unspecified cause",
+    "icdCode": "L24.9",
+    "description": "Irritant contact dermatitis, unspecified cause",
+    "isChronic": false,
+    "morbidityGroup": "skin_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Dyshidrosis (pompholyx)",
+    "icdCode": "L30.1",
+    "description": "Dyshidrosis [pompholyx]",
+    "isChronic": false,
+    "morbidityGroup": "skin_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Infective dermatitis",
+    "icdCode": "L30.3",
+    "description": "Infective dermatitis",
+    "isChronic": false,
+    "morbidityGroup": "skin_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Ingrowing nail",
+    "icdCode": "L60.0",
+    "description": "Ingrowing nail",
+    "isChronic": false,
+    "morbidityGroup": "skin_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Chronic ulcer of skin, not elsewhere classified",
+    "icdCode": "L98.4",
+    "description": "Chronic ulcer of skin, not elsewhere classified",
+    "isChronic": false,
+    "morbidityGroup": "ulcer",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Arthritis, unspecified",
+    "icdCode": "M13.9",
+    "description": "Arthritis, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "musculoskeletal",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Other spondylosis",
+    "icdCode": "M47.8",
+    "description": "Other spondylosis",
+    "isChronic": false,
+    "morbidityGroup": "musculoskeletal",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Other acute osteomyelitis",
+    "icdCode": "M86.1",
+    "description": "Other acute osteomyelitis",
+    "isChronic": false,
+    "morbidityGroup": "musculoskeletal",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Epididymo-orchitis without abscess",
+    "icdCode": "N45.9",
+    "description": "Orchitis, epididymitis and epididymo-orchitis without abscess",
+    "isChronic": false,
+    "morbidityGroup": "other_diseases_male_reproductive_system",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Vesicovaginal fistula",
+    "icdCode": "N82.0",
+    "description": "Vesicovaginal fistula",
+    "isChronic": false,
+    "morbidityGroup": "other_diseases_female_reproductive_system",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Female infertility associated with anovulation",
+    "icdCode": "N97.0",
+    "description": "Female infertility associated with anovulation",
+    "isChronic": false,
+    "morbidityGroup": "other_diseases_female_reproductive_system",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Spontaneous abortion without complication",
+    "icdCode": "O03.9",
+    "description": "Spontaneous abortion : complete or unspecified, without complication",
+    "isChronic": false,
+    "morbidityGroup": "pregnancy_related_complications",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Unspecified maternal hypertension",
+    "icdCode": "O16",
+    "description": "Unspecified maternal hypertension",
+    "isChronic": false,
+    "morbidityGroup": "pregnancy_related_complications",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Puerperal sepsis",
+    "icdCode": "O85",
+    "description": "Puerperal sepsis",
+    "isChronic": false,
+    "morbidityGroup": "pregnancy_related_complications",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Epistaxis",
+    "icdCode": "R04.0",
+    "description": "Epistaxis",
+    "isChronic": false,
+    "morbidityGroup": "symptoms",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Retention of urine",
+    "icdCode": "R33",
+    "description": "Retention of urine",
+    "isChronic": false,
+    "morbidityGroup": "urinary",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Other and unspecified convulsions",
+    "icdCode": "R56.8",
+    "description": "Other and unspecified convulsions",
+    "isChronic": false,
+    "morbidityGroup": "symptoms",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Shock, unspecified",
+    "icdCode": "R57.9",
+    "description": "Shock, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "symptoms",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Hypovolaemic shock",
+    "icdCode": "R57.1",
+    "description": "Hypovolaemic shock",
+    "isChronic": false,
+    "morbidityGroup": "symptoms",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Open wound of eyelid and periocular area",
+    "icdCode": "S01.1",
+    "description": "Open wound of eyelid and periocular area",
+    "isChronic": false,
+    "morbidityGroup": "injury",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Open wound of other parts of head",
+    "icdCode": "S01.8",
+    "description": "Open wound of other parts of head",
+    "isChronic": false,
+    "morbidityGroup": "injury",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Superficial injury of unspecified body region",
+    "icdCode": "T14.0",
+    "description": "Superficial injury of unspecified body region",
+    "isChronic": false,
+    "morbidityGroup": "injury",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Burn of unspecified body region, unspecified degree",
+    "icdCode": "T30.0",
+    "description": "Burn of unspecified body region, unspecified degree",
+    "isChronic": false,
+    "morbidityGroup": "burns",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Retinopathy, unspecified",
+    "icdCode": "H35.9",
+    "description": "Retinal disorder, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Heart disease, unspecified",
+    "icdCode": "I51.9",
+    "description": "Heart disease, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "cardiac_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Anorexia",
+    "icdCode": "R63.0",
+    "description": "Anorexia",
+    "isChronic": false,
+    "morbidityGroup": "symptoms",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Pyelonephritis, unspecified",
+    "icdCode": "N12",
+    "description": "Tubulo-interstitial nephritis, not specified as acute or chronic",
+    "isChronic": false,
+    "morbidityGroup": "kidney_related_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Enteritis, unspecified origin",
+    "icdCode": "A09.9",
+    "description": "Gastroenteritis and colitis of unspecified origin",
+    "isChronic": false,
+    "morbidityGroup": "diarrhoea_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Chronic gingivitis",
+    "icdCode": "K05.1",
+    "description": "Chronic gingivitis",
+    "isChronic": false,
+    "morbidityGroup": "periodontal_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Open wound of unspecified body region",
+    "icdCode": "T14.1",
+    "description": "Open wound of unspecified body region",
+    "isChronic": false,
+    "morbidityGroup": "injury",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Stress, not elsewhere classified",
+    "icdCode": "Z73.3",
+    "description": "Stress, not elsewhere classified",
+    "isChronic": false,
+    "morbidityGroup": "symptoms",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Respiratory diseases complicating pregnancy, childbirth and the puerperium",
+    "icdCode": "O99.5",
+    "description": "Diseases of the respiratory system complicating pregnancy, childbirth and the puerperium",
+    "isChronic": false,
+    "morbidityGroup": "pregnancy_related_complications",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Pyoderma",
+    "icdCode": "L08.0",
+    "description": "Pyoderma",
+    "isChronic": false,
+    "morbidityGroup": "skin_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Chronic periodontitis",
+    "icdCode": "K05.3",
+    "description": "Chronic periodontitis",
+    "isChronic": true,
+    "morbidityGroup": "periodontal_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
   }
 ]
