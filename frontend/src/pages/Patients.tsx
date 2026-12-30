@@ -280,13 +280,13 @@ export default function Patients() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <PatientAvatar patient={patient} />
-                    <div className="min-w-0"><p className="font-semibold text-[var(--text-primary)] truncate">{getPatientFullName(patient)}</p><p className="text-xs text-[var(--text-secondary)] font-mono">#{patient.folderNumber || id.slice(0, 8)} • {getSexLabel(patient)} • {getAgeLabel(patient)}</p></div>
+                    <div className="min-w-0"><p className="font-semibold text-[var(--text-primary)] truncate">{getPatientFullName(patient).toUpperCase()}</p><p className="text-xs text-[var(--text-secondary)] font-mono">#{patient.folderNumber || id.slice(0, 8)} • {getSexLabel(patient)} • {getAgeLabel(patient)}</p></div>
                   </div>
                   <Badge tone={st.tone} size="sm">{st.label}</Badge>
                 </div>
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-xs">
                   <div><dt className="text-[var(--text-tertiary)]">Contact</dt><dd className="font-medium text-[var(--text-primary)]">{patient.contact || '—'}</dd></div>
-                  <div><dt className="text-[var(--text-tertiary)]">Payment</dt><dd><Badge tone={getPaymentModeTone(patient.paymentMode)} size="sm">{getPaymentModeLabel(patient.paymentMode)}</Badge></dd></div>
+                  <div><dt className="text-[var(--text-tertiary)]">Payment</dt><dd><Badge tone={getPaymentModeTone(patient.paymentMode)} size="sm">{getPaymentModeLabel(patient.paymentMode).toUpperCase()}</Badge></dd></div>
                   <div><dt className="text-[var(--text-tertiary)]">Last Visit</dt><dd className="font-medium text-[var(--text-primary)]">{last ? formatDate(last.dateTime) : 'Never'}</dd></div>
                   <div><dt className="text-[var(--text-tertiary)]">Type</dt><dd className="font-medium text-[var(--text-primary)]">{last ? formatVisitType(last.attendanceType) : '—'}</dd></div>
                   <div><dt className="text-[var(--text-tertiary)]">Balance</dt><dd className={`font-semibold ${bal > 0 ? 'text-[var(--icon-red-text)]' : 'text-[var(--text-primary)]'}`}>{formatMoney(bal)}</dd></div>
@@ -308,12 +308,12 @@ export default function Patients() {
             <tbody>{paginatedPatients.map(patient => {
               const id = getPatientId(patient); const last = getLastAttendance(patient); const st = getVisitStatus(patient); const bal = getBalance(patient);
               return (<tr key={id} className={TR}>
-                <td className={TD}><div className="flex items-center gap-2.5"><PatientAvatar patient={patient} size="sm" /><p className="font-semibold text-[var(--text-primary)]">{getPatientFullName(patient)}</p></div></td>
+                <td className={TD}><div className="flex items-center gap-2.5"><PatientAvatar patient={patient} size="sm" /><p className="font-semibold text-[var(--text-primary)]">{getPatientFullName(patient).toUpperCase()}</p></div></td>
                 <td className={TD}>{getAgeLabel(patient)}</td>
                 <td className={TD}><Badge tone={getSexTone(patient)} size="sm">{getSexLabel(patient)}</Badge></td>
                 <td className={TD_MUTED}>{last ? formatDate(last.dateTime) : 'Never'}</td>
                 <td className={TD}><Badge tone={st.tone} size="sm">{st.label}</Badge></td>
-                <td className={TD}><Badge tone={getPaymentModeTone(patient.paymentMode)} size="sm">{getPaymentModeLabel(patient.paymentMode)}</Badge></td>
+                <td className={TD}><Badge tone={getPaymentModeTone(patient.paymentMode)} size="sm">{getPaymentModeLabel(patient.paymentMode).toUpperCase()}</Badge></td>
                 <td className={TD}><span className={bal > 0 ? 'font-semibold text-[var(--icon-red-text)]' : ''}>{formatMoney(bal)}</span></td>
                 <td className={TD}><div className="flex gap-1.5"><LinkButton variant="soft" accent="cyan" size="sm" iconOnly icon={Eye} aria-label="View Details" to={`/dashboard/patients/${id}`} /><Button variant="soft" accent="green" size="sm" iconOnly icon={Stethoscope} aria-label="Add Visit" onClick={() => handleAddAttendance(id)} /></div></td>
               </tr>);
@@ -332,7 +332,7 @@ export default function Patients() {
             <tbody>{paginatedPatients.map(patient => {
               const id = getPatientId(patient); const last = getLastAttendance(patient); const st = getVisitStatus(patient); const bal = getBalance(patient);
               return (<tr key={id} className={TR}>
-                <td className={`${TD} sticky left-0 z-10 bg-[var(--bg-card)] border-r border-[var(--border-color)]`}><div className="flex items-center gap-2.5"><PatientAvatar patient={patient} size="sm" /><p className="font-semibold text-[var(--text-primary)] whitespace-nowrap">{getPatientFullName(patient)}</p></div></td>
+                <td className={`${TD} sticky left-0 z-10 bg-[var(--bg-card)] border-r border-[var(--border-color)]`}><div className="flex items-center gap-2.5"><PatientAvatar patient={patient} size="sm" /><p className="font-semibold text-[var(--text-primary)] whitespace-nowrap">{getPatientFullName(patient).toUpperCase()}</p></div></td>
                 <td className={TD}><span className="font-mono text-xs">{patient.folderNumber || id.slice(0, 8)}</span></td>
                 <td className={TD}>{getAgeLabel(patient)}</td>
                 <td className={TD}><Badge tone={getSexTone(patient)} size="sm">{getSexLabel(patient)}</Badge></td>
@@ -340,7 +340,7 @@ export default function Patients() {
                 <td className={TD_MUTED}>{last ? formatDate(last.dateTime) : 'Never'}</td>
                 <td className={TD}>{last ? formatVisitType(last.attendanceType) : '—'}</td>
                 <td className={TD}><Badge tone={st.tone} size="sm">{st.label}</Badge></td>
-                <td className={TD}><Badge tone={getPaymentModeTone(patient.paymentMode)} size="sm">{getPaymentModeLabel(patient.paymentMode)}</Badge></td>
+                <td className={TD}><Badge tone={getPaymentModeTone(patient.paymentMode)} size="sm">{getPaymentModeLabel(patient.paymentMode).toUpperCase()}</Badge></td>
                 <td className={`${TD} text-right`}><span className={bal > 0 ? 'font-semibold text-[var(--icon-red-text)]' : ''}>{formatMoney(bal)}</span></td>
                 <td className={TD}><div className="flex items-center gap-1.5">
                   <LinkButton variant="soft" accent="cyan" size="sm" iconOnly icon={Eye} aria-label="View Details" to={`/dashboard/patients/${id}`} />
@@ -360,16 +360,16 @@ export default function Patients() {
             const id = getPatientId(patient); const last = getLastAttendance(patient); const st = getVisitStatus(patient); const bal = getBalance(patient);
             return (
               <div key={id} className="bg-[var(--bg-card)] rounded-xl p-4 shadow-sm border border-[var(--border-color)] hover:shadow-md transition-all group">
-                <div className="flex items-start justify-between mb-3"><div className="flex items-center gap-3 min-w-0"><PatientAvatar patient={patient} /><div className="min-w-0"><h3 className="font-semibold text-[var(--text-primary)] text-sm truncate">{getPatientFullName(patient)}</h3><p className="text-xs text-[var(--text-secondary)] font-mono">#{patient.folderNumber || id.slice(0, 8)}</p></div></div><Badge tone={st.tone} size="sm">{st.label}</Badge></div>
+                <div className="flex items-start justify-between mb-3"><div className="flex items-center gap-3 min-w-0"><PatientAvatar patient={patient} /><div className="min-w-0"><h3 className="font-semibold text-[var(--text-primary)] text-sm truncate">{getPatientFullName(patient).toUpperCase()}</h3><p className="text-xs text-[var(--text-secondary)] font-mono">#{patient.folderNumber || id.slice(0, 8)}</p></div></div><Badge tone={st.tone} size="sm">{st.label}</Badge></div>
                 <dl className="grid grid-cols-2 gap-2 text-xs">
                   <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Age / Sex</dt><dd className="font-semibold text-[var(--text-primary)]">{getAgeLabel(patient)} • {getSexLabel(patient)}</dd></div>
                   <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Contact</dt><dd className="font-medium text-[var(--text-primary)] truncate">{patient.contact || '—'}</dd></div>
                   <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Last Visit</dt><dd className="font-medium text-[var(--text-primary)]">{last ? formatDate(last.dateTime) : 'Never'}</dd></div>
                   <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Balance</dt><dd className={`font-semibold ${bal > 0 ? 'text-[var(--icon-red-text)]' : ''}`}>{formatMoney(bal)}</dd></div>
                 </dl>
-                <div className="flex items-center gap-2 mt-3"><Badge tone={getPaymentModeTone(patient.paymentMode)}>{getPaymentModeLabel(patient.paymentMode)}</Badge><span className="text-xs text-[var(--text-secondary)] ml-auto">{last ? formatVisitType(last.attendanceType) : ''}</span></div>
+                <div className="flex items-center gap-2 mt-3"><Badge tone={getPaymentModeTone(patient.paymentMode)}>{getPaymentModeLabel(patient.paymentMode).toUpperCase()}</Badge><span className="text-xs text-[var(--text-secondary)] ml-auto">{last ? formatVisitType(last.attendanceType) : ''}</span></div>
                 <div className="flex gap-2 pt-3 mt-3 border-t border-[var(--border-color)]"><LinkButton variant="soft" accent="cyan" size="sm" icon={Eye} className="flex-1" to={`/dashboard/patients/${id}`}>View</LinkButton><Button variant="soft" accent="green" size="sm" icon={Stethoscope} className="flex-1" onClick={() => handleAddAttendance(id)}>Visit</Button></div>
-                {deleteConfirm === id && (<div className="mt-3 p-3 bg-[var(--icon-red-bg)] border border-[var(--border-color)] rounded-lg"><p className="text-[var(--icon-red-text)] text-xs font-medium mb-2">Delete {getPatientFullName(patient)}?</p><div className="flex gap-2"><Button variant="danger" size="xs" className="flex-1" onClick={() => handleDeletePatient(id)}>Delete</Button><Button variant="secondary" size="xs" className="flex-1" onClick={() => setDeleteConfirm(null)}>Cancel</Button></div></div>)}
+                {deleteConfirm === id && (<div className="mt-3 p-3 bg-[var(--icon-red-bg)] border border-[var(--border-color)] rounded-lg"><p className="text-[var(--icon-red-text)] text-xs font-medium mb-2">Delete {getPatientFullName(patient).toUpperCase()}?</p><div className="flex gap-2"><Button variant="danger" size="xs" className="flex-1" onClick={() => handleDeletePatient(id)}>Delete</Button><Button variant="secondary" size="xs" className="flex-1" onClick={() => setDeleteConfirm(null)}>Cancel</Button></div></div>)}
               </div>
             );
           })}
