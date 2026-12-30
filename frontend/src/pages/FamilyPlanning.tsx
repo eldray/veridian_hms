@@ -386,7 +386,7 @@ export default function FamilyPlanning() {
                               className="rounded-full border border-[var(--border-color)]"
                             />
                             <div className="min-w-0">
-                              <p className="font-medium text-[var(--text-primary)] text-sm truncate">{getPatientName(item)}</p>
+                              <p className="hms-display-uppercase font-semibold text-[var(--text-primary)] text-sm truncate"><span className="hms-display-uppercase">{getPatientName(item)}</span></p>
                               <p className="text-xs text-[var(--text-secondary)]">
                                 {item.patient?.age} years • {item.patient?.gender}
                               </p>
