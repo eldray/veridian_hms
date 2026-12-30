@@ -461,8 +461,8 @@ export default function VitalsWaitingList() {
                     <td className={TD}>
                       <div className="flex items-center gap-3">
                         <PatientAvatar patient={patient.patient} size="sm" />
-                        <span className="font-medium text-[var(--text-primary)] text-sm truncate" title={getPatientName(patient)}>
-                          {getPatientName(patient)}
+                        <span className="font-semibold tracking-wide text-[var(--text-primary)] text-sm truncate uppercase" title={getPatientName(patient)}>
+                          {getPatientName(patient).toUpperCase()}
                         </span>
                       </div>
                     </td>
