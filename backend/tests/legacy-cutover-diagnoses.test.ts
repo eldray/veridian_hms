@@ -111,4 +111,22 @@ describe('legacy diagnosis planning', () => {
     expect(resolveLegacyDiagnosisMatch('ANTENATAL CARE', expanded)).toBeNull();
   });
 
+  it('maps additional verified legacy labels to the WHO-coded Veridian targets', () => {
+    const expanded = [
+      ...catalogue,
+      { id: 'dx-eyelid-abscess', name: 'Hordeolum and other deep inflammation of eyelid', icdCode: 'H00.0' },
+      { id: 'dx-retinopathy', name: 'Retinopathy, unspecified', icdCode: 'H35.9' },
+      { id: 'dx-heart-disease', name: 'Heart disease, unspecified', icdCode: 'I51.9' },
+      { id: 'dx-anorexia', name: 'Anorexia', icdCode: 'R63.0' },
+      { id: 'dx-hpylori', name: 'Helicobacter pylori intestinal infection', icdCode: 'A04.8' },
+      { id: 'dx-impacted-teeth', name: 'Embedded teeth', icdCode: 'K01.0' },
+    ];
+    expect(resolveLegacyDiagnosisMatch('EYELID ABCESS', expanded)?.target.icdCode).toBe('H00.0');
+    expect(resolveLegacyDiagnosisMatch('RETINOPATHY', expanded)?.target.icdCode).toBe('H35.9');
+    expect(resolveLegacyDiagnosisMatch('HEART DISEASE > 12 YEARS', expanded)?.target.icdCode).toBe('I51.9');
+    expect(resolveLegacyDiagnosisMatch('ANOREXIA', expanded)?.target.icdCode).toBe('R63.0');
+    expect(resolveLegacyDiagnosisMatch('HELICOBACTER INFECTION', expanded)?.target.icdCode).toBe('A04.8');
+    expect(resolveLegacyDiagnosisMatch('EMBEDDED/IMPACED TEETH (WITH SYMPTOMS)', expanded)?.target.icdCode).toBe('K01.0');
+  });
+
 });
