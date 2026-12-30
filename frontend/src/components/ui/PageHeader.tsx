@@ -56,8 +56,8 @@ export function PageHeader({
   };
 
   return (
-    <div className={cn('space-y-4', className)}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className={cn('space-y-5', className)}>
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           {(backTo || onBack) && (
             <Button variant="ghost" size="sm" iconOnly icon={ArrowLeft} onClick={handleBack} aria-label="Go back" />
@@ -71,9 +71,9 @@ export function PageHeader({
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-[var(--text-primary)] leading-tight">{title}</h1>
-            {subtitle && <p className="text-sm text-[var(--text-secondary)] mt-0.5">{subtitle}</p>}
-            {meta && <p className="text-xs text-[var(--text-tertiary)] mt-0.5">{meta}</p>}
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">{title}</h1>
+            {subtitle && <p className="text-sm leading-relaxed text-[var(--text-secondary)] mt-1">{subtitle}</p>}
+            {meta && <p className="text-xs leading-relaxed text-[var(--text-tertiary)] mt-1">{meta}</p>}
           </div>
         </div>
         {actions && (
