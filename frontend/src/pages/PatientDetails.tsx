@@ -82,9 +82,9 @@ const Td: React.FC<{ children: React.ReactNode; className?: string }> = ({ child
 
 // ============ INFO ROW ============
 const InfoRow: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
-  <div className="flex items-center justify-between py-1.5 border-b border-[var(--border-color)] last:border-0">
-    <span className="text-xs text-[var(--text-tertiary)]">{label}</span>
-    <span className="text-xs font-medium text-[var(--text-primary)] text-right truncate ml-3">{value}</span>
+  <div className="flex items-center justify-between gap-4 py-2.5 border-b border-[var(--border-color)] last:border-0">
+    <span className="text-xs font-medium text-[var(--text-tertiary)]">{label}</span>
+    <span className="text-sm font-semibold text-[var(--text-primary)] text-right break-words ml-3">{value}</span>
   </div>
 );
 
@@ -429,51 +429,51 @@ export default function PatientDetails() {
       {/* ============ PATIENT HERO CARD — REDESIGNED ============ */}
       <div className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
         <div className="h-1 bg-[var(--icon-cyan-text)]/70" />
-        <div className="flex flex-wrap items-center gap-3 px-3 pt-3">
+        <div className="flex flex-wrap items-center gap-4 px-4 pt-4 sm:px-5 sm:pt-5">
           <PatientAvatar patient={patient} size="lg" className="rounded-xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-xl font-bold leading-tight text-[var(--text-primary)]">{getPatientFullName(patient)}</h2>
+              <h2 className="truncate text-2xl font-bold leading-tight tracking-wide text-[var(--text-primary)] uppercase">{getPatientFullName(patient)}</h2>
               <Badge tone={patient.gender?.toLowerCase() === 'male' ? 'cyan' : patient.gender?.toLowerCase() === 'female' ? 'purple' : 'neutral'} size="sm">{patient.gender || 'Unknown'}</Badge>
-              <Badge tone="green" size="sm">{patient.paymentMode || 'Cash'}</Badge>
+              <Badge tone="green" size="sm">{String(patient.paymentMode || 'Cash').toUpperCase()}</Badge>
               {hasAbnormalVitals && (<Badge tone="red" size="sm" dot>Abnormal vitals</Badge>)}
               {enhancedStats.outstanding > 0 && (<Badge tone="yellow" size="sm">Outstanding {formatCurrency(enhancedStats.outstanding)}</Badge>)}
             </div>
-            <p className="mt-1 truncate text-xs text-[var(--text-tertiary)]">{patient.address || 'No address on file'}</p>
+            <p className="mt-1 break-words text-sm font-medium tracking-wide text-[var(--text-secondary)] uppercase">{patient.address || 'No address on file'}</p>
           </div>
-          <div className="shrink-0 text-right">
+          <div className="shrink-0 text-right pl-2">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Folder #</p>
             <p className="text-lg font-bold leading-tight text-[var(--text-primary)]">{getPatientFolderNumber(patient) || '—'}</p>
             <p className="text-[11px] text-[var(--text-tertiary)]">Reg. {formatDate(patient.createdAt)}</p>
           </div>
         </div>
-        <dl className="mt-3 grid grid-cols-2 divide-y divide-[var(--border-color)] border-t border-[var(--border-color)] bg-[var(--bg-main)]/40 sm:grid-cols-3 sm:divide-y-0 lg:grid-cols-6 lg:divide-x">
-          <div className="px-3 py-2">
+        <dl className="mt-4 grid grid-cols-2 divide-y divide-[var(--border-color)] border-t border-[var(--border-color)] bg-[var(--bg-main)]/40 sm:grid-cols-3 sm:divide-y-0 lg:grid-cols-6 lg:divide-x">
+          <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Age</dt>
             <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]">{patient.ageDisplay || `${patient.age || 'N/A'} yrs`}</dd>
             <dd className="truncate text-[11px] text-[var(--text-tertiary)]">DOB {formatDate(patient.dateOfBirth)}</dd>
           </div>
-          <div className="px-3 py-2">
+          <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Gender</dt>
             <dd className="mt-0.5 truncate text-sm font-semibold capitalize text-[var(--text-primary)]">{patient.gender || 'Unknown'}</dd>
             <dd className="truncate text-[11px] text-[var(--text-tertiary)]">Record #{patient.id?.slice(-8)}</dd>
           </div>
-          <div className="px-3 py-2">
+          <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Contact</dt>
             <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]">{patient.contact || 'No contact'}</dd>
             <dd className="truncate text-[11px] text-[var(--text-tertiary)]">{patient.additionalInfo?.email || 'No email on file'}</dd>
           </div>
-          <div className="px-3 py-2">
+          <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Payment</dt>
-            <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]">{patient.paymentMode || 'Cash'}</dd>
+            <dd className="mt-1 truncate text-sm font-semibold tracking-wide text-[var(--text-primary)] uppercase">{patient.paymentMode || 'Cash'}</dd>
             <dd className="truncate text-[11px] text-[var(--text-tertiary)]">{patient.additionalInfo?.nhisNumber ? `NHIS ${patient.additionalInfo.nhisNumber}` : 'No scheme number'}</dd>
           </div>
-          <div className="px-3 py-2">
+          <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Address</dt>
-            <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]">{patient.address || 'Not recorded'}</dd>
+            <dd className="mt-1 truncate text-sm font-semibold tracking-wide text-[var(--text-primary)] uppercase">{patient.address || 'Not recorded'}</dd>
             <dd className="truncate text-[11px] text-[var(--text-tertiary)]">Home address</dd>
           </div>
-          <div className="px-3 py-2">
+          <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Registered</dt>
             <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]">{formatDate(patient.createdAt)}</dd>
             <dd className="truncate text-[11px] text-[var(--text-tertiary)]">{enhancedStats.totalVisits} visit{enhancedStats.totalVisits === 1 ? '' : 's'} on file</dd>
@@ -511,13 +511,13 @@ export default function PatientDetails() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className="bg-[var(--bg-main)] rounded-lg p-4 border border-[var(--border-color)]">
                 <h3 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wide mb-3 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-[var(--icon-cyan-text)]" /> Patient Info</h3>
-                <InfoRow label="Full Name" value={getPatientFullName(patient)} />
+                <InfoRow label="Full Name" value={getPatientFullName(patient).toUpperCase()} />
                 <InfoRow label="Folder #" value={getPatientFolderNumber(patient) || 'N/A'} />
                 <InfoRow label="Gender" value={patient.gender || 'N/A'} />
                 <InfoRow label="DOB" value={formatDate(patient.dateOfBirth)} />
                 <InfoRow label="Age" value={patient.ageDisplay || `${patient.age || 'N/A'} yrs`} />
                 <InfoRow label="Contact" value={patient.contact || 'N/A'} />
-                <InfoRow label="Payment" value={patient.paymentMode || 'Cash'} />
+                <InfoRow label="Payment" value={String(patient.paymentMode || 'Cash').toUpperCase()} />
               </div>
               <div className="bg-[var(--bg-main)] rounded-lg p-4 border border-[var(--border-color)]">
                 <div className="flex items-center justify-between mb-3">
@@ -551,7 +551,7 @@ export default function PatientDetails() {
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
                   <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]"><Users className="h-4 w-4 text-[var(--icon-cyan-text)]" /> Basic information</h3>
-                  <InfoRow label="Full Name" value={getPatientFullName(patient)} />
+                  <InfoRow label="Full Name" value={getPatientFullName(patient).toUpperCase()} />
                   <InfoRow label="Folder Number" value={getPatientFolderNumber(patient) || 'N/A'} />
                   <InfoRow label="Gender" value={patient.gender || 'N/A'} />
                   <InfoRow label="Date of Birth" value={formatDate(patient.dateOfBirth)} />
@@ -560,7 +560,7 @@ export default function PatientDetails() {
                 <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
                   <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]"><MapPin className="h-4 w-4 text-[var(--icon-cyan-text)]" /> Contact information</h3>
                   <InfoRow label="Contact" value={patient.contact || 'N/A'} />
-                  <InfoRow label="Address" value={patient.address || 'No address'} />
+                  <InfoRow label="Address" value={(patient.address || 'No address').toUpperCase()} />
                   {patient.additionalInfo?.email && (<InfoRow label="Email" value={patient.additionalInfo.email} />)}
                 </div>
               </div>
@@ -582,7 +582,7 @@ export default function PatientDetails() {
                             <div className="w-9 h-9 rounded-lg bg-[var(--icon-cyan-bg)] flex items-center justify-center shrink-0"><Calendar className="w-4 h-4 text-[var(--icon-cyan-text)]" /></div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap"><span className="text-sm font-semibold text-[var(--text-primary)]">{getAttendanceNumber(att) || `Visit ${formatDate(att.dateTime)}`}</span><StatusBadge status={att.status} /></div>
-                              <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[var(--text-tertiary)]"><span>{formatDateTime(att.dateTime || att.createdAt)}</span><span>•</span><span className="capitalize">{att.attendanceType?.replace(/_/g, ' ')}</span><span>•</span><span className="capitalize">{att.paymentMode}</span></div>
+                              <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[var(--text-tertiary)]"><span>{formatDateTime(att.dateTime || att.createdAt)}</span><span>•</span><span className="capitalize">{att.attendanceType?.replace(/_/g, ' ')}</span><span>•</span><span className="uppercase">{att.paymentMode}</span></div>
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -744,15 +744,15 @@ export default function PatientDetails() {
                         <Calendar className="h-4 w-4 text-[var(--icon-cyan-text)]" />
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-[var(--text-primary)]">{getAttendanceNumber(att) || 'Attendance'} · {formatDate(att.dateTime || att.createdAt)}</p>
-                          <p className="text-[10px] text-[var(--text-tertiary)]">{formatDateTime(att.dateTime || att.createdAt)} · {String(att.attendanceType || 'visit').replace(/_/g, ' ')} · {att.paymentMode || 'Cash'}</p>
+                          <p className="text-[10px] text-[var(--text-tertiary)]">{formatDateTime(att.dateTime || att.createdAt)} · {String(att.attendanceType || 'visit').replace(/_/g, ' ')} · {String(att.paymentMode || 'Cash').toUpperCase()}</p>
                         </div>
                         <StatusBadge status={att.status} />
                         <Link to={`/dashboard/attendance/${att.id}`} className="ml-auto text-xs font-medium text-[var(--icon-cyan-text)] hover:underline">Open attendance →</Link>
                       </div>
                       <div className="grid grid-cols-1 divide-y divide-[var(--border-color)] sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
-                        <div className="px-3 py-2"><p className="text-[10px] uppercase text-[var(--text-tertiary)]">Visit billed</p><p className="text-sm font-bold text-[var(--text-primary)]">{formatCurrency(billed)}</p></div>
-                        <div className="px-3 py-2"><p className="text-[10px] uppercase text-[var(--text-tertiary)]">Paid</p><p className="text-sm font-bold text-[var(--icon-green-text)]">{formatCurrency(paid)}</p></div>
-                        <div className="px-3 py-2"><p className="text-[10px] uppercase text-[var(--text-tertiary)]">Balance</p><p className={`text-sm font-bold ${balance > 0 ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--text-primary)]'}`}>{formatCurrency(balance)}</p></div>
+                        <div className="px-4 py-3"><p className="text-[10px] uppercase text-[var(--text-tertiary)]">Visit billed</p><p className="text-sm font-bold text-[var(--text-primary)]">{formatCurrency(billed)}</p></div>
+                        <div className="px-4 py-3"><p className="text-[10px] uppercase text-[var(--text-tertiary)]">Paid</p><p className="text-sm font-bold text-[var(--icon-green-text)]">{formatCurrency(paid)}</p></div>
+                        <div className="px-4 py-3"><p className="text-[10px] uppercase text-[var(--text-tertiary)]">Balance</p><p className={`text-sm font-bold ${balance > 0 ? 'text-[var(--icon-yellow-text)]' : 'text-[var(--text-primary)]'}`}>{formatCurrency(balance)}</p></div>
                       </div>
                       {visitBills.length > 0 ? (
                         <div className="divide-y divide-[var(--border-color)]">
@@ -787,7 +787,7 @@ export default function PatientDetails() {
                                     {payments.filter((p: any) => !p?.isVoided).map((payment: any) => (
                                       <div key={payment.id || `${bill.id}-${payment.transactionDate}-${payment.amount}`} className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)]/40 px-2.5 py-2">
                                         <div className="min-w-0 flex-1">
-                                          <p className="text-[11px] font-semibold text-[var(--text-primary)]">{formatCurrency(payment.amount)} · {String(payment.paymentMethod || payment.paymentMode || 'Payment').replace(/_/g, ' ')}</p>
+                                          <p className="text-[11px] font-semibold text-[var(--text-primary)]">{formatCurrency(payment.amount)} · {String(payment.paymentMethod || payment.paymentMode || 'Payment').replace(/_/g, ' ').toUpperCase()}</p>
                                           <p className="text-[10px] text-[var(--text-tertiary)]">{formatDateTime(payment.transactionDate || payment.paymentDate)}{payment.reference ? ` · Ref: ${payment.reference}` : ''}</p>
                                         </div>
                                         <Button size="xs" variant="soft" accent="cyan" icon={Printer} loading={receiptPrinting === payment.id} disabled={!payment.id || !!receiptPrinting} onClick={() => handlePrintPaymentReceipt(bill.id, payment.id)}>Receipt</Button>
@@ -869,7 +869,7 @@ export default function PatientDetails() {
               <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-5">
                 <StatusBadge status={selectedAttendance.status} />
                 <Badge tone="neutral" size="sm" dot>{(selectedAttendance.attendanceType || 'Visit').replace(/_/g, ' ')}</Badge>
-                <Badge tone="neutral" size="sm" dot>{selectedAttendance.paymentMode || 'Cash'}</Badge>
+                <Badge tone="neutral" size="sm" dot>{String(selectedAttendance.paymentMode || 'Cash').toUpperCase()}</Badge>
                 {selectedAttendance.totalBill > 0 && (<Badge tone="green" size="sm">Bill {formatCurrency(selectedAttendance.totalBill)}</Badge>)}
                 <div className="ml-auto flex items-center gap-1.5">
                   <LinkButton size="xs" variant="soft" accent="cyan" icon={Eye} to={`/dashboard/attendance/${selectedAttendance.id}`}>Open full visit</LinkButton>
