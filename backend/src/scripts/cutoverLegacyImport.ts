@@ -494,7 +494,7 @@ async function runDiagnoses(reader: ArchiveReader, runKey: string, apply: boolea
   const legacyUsers = await loadLegacyUserMap(apply);
   const plan = planDiagnoses({
     diagnosisList, attendanceDiagnoses, primaryByAttendance,
-    existingDiagnoses: await prisma.diagnosis.findMany({ select: { id: true, icdCode: true } }),
+    existingDiagnoses: await prisma.diagnosis.findMany({ select: { id: true, name: true, icdCode: true } }),
     alreadyMappedCatalog: await mapRows('Diagnosis_List'), alreadyMappedRows: await mapRows('Attendance_Diagnosis'),
     attendanceMap, attendanceDates, systemUserId, legacyUsers, now: new Date(), newId: () => randomUUID(),
   });
@@ -503,6 +503,8 @@ async function runDiagnoses(reader: ArchiveReader, runKey: string, apply: boolea
   await writeReport('diagnoses', apply, {
     runKey, apply, summary: plan.summary,
     newCatalogEntries: plan.catalog.filter(c => c.action === 'create').map(c => ({ legacyDiagnosisId: c.sourceKey, code: c.code, name: c.name, issues: c.issues })),
+    matchedByName: plan.catalog.filter(c => c.action === 'matched_existing').map(c => ({ legacyDiagnosisId: c.sourceKey, legacyName: c.name, targetDiagnosisId: c.targetId, targetIcdCode: c.code, matchMethod: c.matchMethod })),
+    diagnosisCatalogueReview: plan.catalog.filter(c => c.action === 'needs_review').map(c => ({ legacyDiagnosisId: c.sourceKey, legacyName: c.name, legacyIcdCode: c.code, issues: c.issues })),
     skipped: plan.rows.filter(r => !r.data && r.action === 'create').map(r => ({ legacyRowId: r.sourceKey, issues: r.issues })).slice(0, 2000),
   });
   if (!apply) { console.log('Dry run only. Nothing was written.'); return; }
