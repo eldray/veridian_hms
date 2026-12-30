@@ -134,8 +134,8 @@ export function buildDiagnosisCatalogueReconciliation(args: {
       seedDuplicateNormalizedNameDifferentCodeGroups: duplicateNameDifferentCodeGroups(args.seed).length,
       sharedCodeFieldDifferenceRows: sharedCodeFieldDifferences.length,
     },
-    liveOnly: liveOnlyCodes.flatMap(icdCode => (liveByCode.get(icdCode) ?? []).map(row => ({ icdCode, ...row }))),
-    seedOnly: seedOnlyCodes.flatMap(icdCode => (seedByCode.get(icdCode) ?? []).map(row => ({ icdCode, ...row }))),
+    liveOnly: liveOnlyCodes.flatMap(icdCode => (liveByCode.get(icdCode) ?? []).map(row => ({ ...row, icdCode }))),
+    seedOnly: seedOnlyCodes.flatMap(icdCode => (seedByCode.get(icdCode) ?? []).map(row => ({ ...row, icdCode }))),
     sameCodeDifferentNames,
     sharedCodeFieldDifferences,
     duplicateCodes: {
