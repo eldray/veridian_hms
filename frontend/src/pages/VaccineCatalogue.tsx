@@ -134,7 +134,7 @@ export default function VaccineCatalogue() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 lg:space-y-6 p-3 sm:p-4 lg:p-6">
       <PageHeader
         title="Vaccine Catalogue"
         subtitle="Maintain the vaccines, dose schedules and stock links used by immunization services"

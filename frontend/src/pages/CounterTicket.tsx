@@ -981,7 +981,7 @@ export default function CounterTicket() {
                             <tbody>{paymentHistory.map((payment: any) => (
                               <tr key={payment.id} className="border-t border-[var(--border-color)]">
                                 <td className="px-3 py-2 text-[var(--text-secondary)] whitespace-nowrap">{formatDateTime(payment.paymentDate || payment.transactionDate || payment.createdAt)}</td>
-                                <td className="px-3 py-2 text-[var(--text-secondary)]"><span className="capitalize">{String(payment.paymentMethod || payment.paymentMode || '—').replace('_', ' ')}</span>{payment.reference ? <span className="block text-xs text-[var(--text-tertiary)]">{payment.reference}</span> : null}</td>
+                                <td className="px-3 py-2 text-[var(--text-secondary)]"><span className="hms-display-uppercase">{String(payment.paymentMethod || payment.paymentMode || '—').replace(/_/g, ' ')}</span>{payment.reference ? <span className="block text-xs text-[var(--text-tertiary)]">{payment.reference}</span> : null}</td>
                                 <td className="px-3 py-2 text-right font-medium text-[var(--text-primary)]">{money(payment.amount)}</td>
                                 <td className="px-3 py-2 text-right"><Button variant="ghost" size="sm" icon={Printer} disabled={!!working} onClick={() => print('Print payment receipt', 'Receipt not printed', async () => {
                                   const fullBill: any = await getBillingInvoice(bill.id);
