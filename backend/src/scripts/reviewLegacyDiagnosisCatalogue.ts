@@ -46,7 +46,7 @@ export function buildLegacyDiagnosisCatalogueReview(args: {
       whoDescription: who.get(code) ?? null,
       whoCodeVerified: who.has(code),
       seedMatches: seedByCode.get(code) ?? [],
-      alreadyInSeedCatalogue: seedByCode.has(code),
+      alreadyInSeedCatalogue: seedByCode.has(code),\n      runtimeCataloguePresence: 'unknown' as const,
     }));
     const unverifiedCodes = codeChecks.filter(item => !item.whoCodeVerified);
     const decisionStatus = !decision
@@ -55,7 +55,7 @@ export function buildLegacyDiagnosisCatalogueReview(args: {
         ? unverifiedCodes.length
           ? 'needs_code_verification'
           : codeChecks.some(item => item.alreadyInSeedCatalogue)
-            ? 'map_to_existing_seed_catalogue'
+            ? 'seed_code_present_runtime_reconciliation_required'
             : 'candidate_add_after_clinical_approval'
         : decision.classification;
     return {
