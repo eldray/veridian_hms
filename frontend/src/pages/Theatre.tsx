@@ -356,7 +356,7 @@ export default function Theatre() {
                   <div className="flex items-start gap-3">
                     <PatientAvatar patient={item.patient} size="sm" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-[var(--text-primary)]">{getPatientName(item)}</p>
+                      <p className="hms-display-uppercase truncate text-sm font-semibold text-[var(--text-primary)]">{getPatientName(item)}</p>
                       <p className="break-words text-xs text-[var(--text-secondary)]">{patientSub(item)}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
@@ -418,7 +418,7 @@ export default function Theatre() {
                         <div className="flex items-center gap-3">
                           <PatientAvatar patient={item.patient} size="sm" />
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-[var(--text-primary)]">{getPatientName(item)}</p>
+                            <p className="hms-display-uppercase truncate text-sm font-semibold text-[var(--text-primary)]">{getPatientName(item)}</p>
                             <p className="break-words text-xs text-[var(--text-secondary)]">{patientSub(item)}</p>
                           </div>
                         </div>
