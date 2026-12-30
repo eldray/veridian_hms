@@ -14,7 +14,7 @@ const list = [
 ];
 const rows = [
   { ID: 10, Attendance_ID: 100, Diagnosis_ID: 1, Diagnosis_Dt: '2025-02-01T00:00:00Z', Create_Dt: '2025-02-01T09:00:00Z' },
-  { ID: 11, Attendance_ID: 100, Diagnosis_ID: 2, Diagnosis_Dt: '2025-02-01T00:00:00Z', Create_Dt: '2025-02-01T09:05:00Z' },
+  { ID: 11, Attendance_ID: 100, Diagnosis_ID: 2, Diagnosis_Dt: '2011-02-01T00:00:00Z', Create_Dt: '2025-02-01T09:05:00Z' },
   { ID: 12, Attendance_ID: 101, Diagnosis_ID: 3, Diagnosis_Dt: '2011-02-01T00:00:00Z', Create_Dt: '2025-03-01T09:00:00Z' },
   { ID: 13, Attendance_ID: 101, Diagnosis_ID: 4, Diagnosis_Dt: '2025-03-01T00:00:00Z', Create_Dt: '2025-03-01T09:00:00Z' },
   { ID: 14, Attendance_ID: 999, Diagnosis_ID: 1, Diagnosis_Dt: '2025-03-01T00:00:00Z', Create_Dt: '2025-03-01T09:00:00Z' },
@@ -69,6 +69,8 @@ describe('legacy diagnosis planning', () => {
     const type = (k: string) => plan.rows.find(r => r.sourceKey === k)!.data!.diagnosisType;
     expect(type('11')).toBe('primary');
     expect(type('10')).toBe('additional');
+    expect(plan.rows.find(r => r.sourceKey === '11')!.issues).toContain('implausible_diagnosis_date');
+    expect(plan.rows.find(r => r.sourceKey === '11')!.data!.date).toEqual(new Date('2025-02-01T08:00:00Z'));
     expect(plan.rows.find(r => r.sourceKey === '12')!.data).toBeNull();
     expect(plan.rows.find(r => r.sourceKey === '13')!.data).toBeNull();
   });
