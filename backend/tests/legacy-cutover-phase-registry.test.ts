@@ -8,8 +8,7 @@ const readScript = (relativePath: string) =>
   readFileSync(new URL(relativePath, import.meta.url), 'utf8');
 
 function declaredPhaseKeys(source: string): string[] {
-  const block = source.match(/const PHASES: Record<string,[\s\S]*?= \{([\s\S]*?)
-\};/);
+  const block = source.match(/const PHASES: Record<string,[\s\S]*?= \{([\s\S]*?)\n\};/);
   if (!block) throw new Error('Could not find the PHASES registry in script source.');
   return [...block[1].matchAll(/^\s{2}(?:'([^']+)'|([A-Za-z0-9_-]+)):/gm)]
     .map(match => match[1] ?? match[2])
