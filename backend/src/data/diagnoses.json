@@ -7269,5 +7269,15 @@
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
+  },
+  {
+    "name": "Pyelonephritis, unspecified",
+    "icdCode": "N12",
+    "description": "Tubulo-interstitial nephritis, not specified as acute or chronic",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
   }
 ]
