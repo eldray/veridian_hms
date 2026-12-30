@@ -825,7 +825,7 @@ export default function Nursing() {
                               </span>
                             )}
                           </div>
-                          <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">{name}</span>
+                          <span className="hms-display-uppercase font-semibold text-[var(--text-primary)] whitespace-nowrap">{name}</span>
                         </div>
                       </td>
                       <td className={TD_MONO}>#{getPatientFolderNumber(att) || '—'}</td>
