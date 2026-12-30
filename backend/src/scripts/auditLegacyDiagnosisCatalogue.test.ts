@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyDiagnosisMatch, diagnosisNameKey, normalizePlausibleIcd10Code } from './auditLegacyDiagnosisCatalogue';
+import { classifyDiagnosisMatch, diagnosisNameKey, normalizePlausibleIcd10Code } from './diagnosisCatalogueAuditHelpers';
 
 describe('diagnosis catalogue audit helpers', () => {
   it('normalizes formatting without introducing clinical synonym matching', () => {
