@@ -127,7 +127,7 @@ const AttendanceDetails: React.FC<{
             {attendance.attendanceType?.replace('_', ' ')}
           </div>
           <div className="text-xs text-[var(--text-secondary)]">
-            Payment: <span className="font-semibold capitalize">{attendance.paymentMode}</span>
+            Payment: <span className="font-semibold uppercase">{attendance.paymentMode}</span>
           </div>
         </div>
         
