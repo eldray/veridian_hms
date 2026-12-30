@@ -361,7 +361,7 @@ export default function VitalsEntry() {
       <PageHeader
         title="Vital Signs"
         subtitle="Record and monitor patient vital signs"
-        meta={hasVisit ? getPatientName(selectedPatient) : undefined}
+        meta={hasVisit ? getPatientName(selectedPatient).toUpperCase() : undefined}
         icon={Activity}
         accent="red"
         onBack={goBack}
@@ -405,7 +405,7 @@ export default function VitalsEntry() {
         <div className="flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--icon-yellow-bg)] px-4 py-3">
           <Calendar className="h-5 w-5 shrink-0 text-[var(--icon-yellow-text)]" />
           <p className="text-sm text-[var(--text-secondary)]">
-            <span className="font-semibold text-[var(--text-primary)]">Select a visit</span> for {getPatientName(selectedPatient)} to record vitals.
+            <span className="font-semibold text-[var(--text-primary)]">Select a visit</span> for {getPatientName(selectedPatient).toUpperCase()} to record vitals.
             {patientAttendances.length === 0 && (
               <span className="ml-1 font-medium text-[var(--icon-red-text)]">No visits found. Create an attendance first.</span>
             )}

@@ -381,11 +381,11 @@ export default function NursingPatientWorkspace() {
   const bedNumber = getBedNumber(selectedAtt, activeAdmission);
 
   return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-5 lg:p-6">
       <PageHeader
         title="Nursing Station"
         subtitle="Patient care workspace"
-        meta={`${patientName}${wardName ? ` · ${wardName}` : ''}${bedNumber ? ` · Bed ${bedNumber}` : ''}`}
+        meta={`${patientName.toUpperCase()}${wardName ? ` · ${wardName}` : ''}${bedNumber ? ` · Bed ${bedNumber}` : ''}`}
         icon={Stethoscope}
         accent="cyan"
         onBack={goBack}

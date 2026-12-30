@@ -383,7 +383,7 @@ export default function ProcessPayment() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 bg-[var(--bg-main)] min-h-screen">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-5 bg-[var(--bg-main)] min-h-screen">
       {/* Header */}
       <PageHeader
         title="Process Payment"
@@ -435,7 +435,7 @@ export default function ProcessPayment() {
                   <PatientAvatar patient={bill?.attendance?.patient || bill?.patient} size="sm" />
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">PATIENT</span>
                 </div>
-                <p className="font-bold text-[var(--text-primary)] text-lg">
+                <p className="font-bold text-[var(--text-primary)] text-lg hms-display-uppercase">
                   {payerName}
                 </p>
                 {getPatientFolderNumber(patient) ? (
@@ -500,7 +500,7 @@ export default function ProcessPayment() {
                           {selectedPayment?.id === payment.id ? <span className="ml-2 text-xs font-semibold text-[var(--icon-cyan-text)]">Selected</span> : null}
                         </p>
                         <p className="text-xs text-[var(--text-secondary)] mt-1">
-                          {formatDate(payment.transactionDate || payment.paymentDate || payment.createdAt)} · {String(payment.paymentMethod || payment.paymentMode || '').replace(/_/g, ' ')} · {payment.reference ? `Ref: ${payment.reference}` : 'No external reference'}
+                          {formatDate(payment.transactionDate || payment.paymentDate || payment.createdAt)} · {String(payment.paymentMethod || payment.paymentMode || '').replace(/_/g, ' ').toUpperCase()} · {payment.reference ? `Ref: ${payment.reference}` : 'No external reference'}
                           {refundedOn(payment) > 0 ? ` · ${formatCurrency(refundedOn(payment))} refunded` : ''}
                         </p>
                       </div>

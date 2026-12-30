@@ -137,7 +137,7 @@ export default function ImmunizationWorkspace() {
 
   if (loading) {
     return (
-      <div className="space-y-6 p-4 sm:p-6">
+      <div className="space-y-5 p-3 sm:p-5 lg:p-6">
         {pageHeader}
         <ImmunizationSectionTabs />
         <Tabs
@@ -243,7 +243,7 @@ export default function ImmunizationWorkspace() {
                         <div className="flex items-center gap-3">
                           <PatientAvatar patient={{ ...patient, name: patientName(patient) }} size="sm" />
                           <div>
-                            <p className="font-medium text-[var(--text-primary)] text-sm">{patientName(patient)}</p>
+                            <p className="font-medium text-[var(--text-primary)] text-sm hms-display-uppercase">{patientName(patient)}</p>
                             <p className="text-xs text-[var(--text-secondary)]">
                               {[patientAge(patient) != null ? patientAge(patient) + ' years' : null, patient?.gender].filter(Boolean).join(' • ') || 'Patient'}
                             </p>

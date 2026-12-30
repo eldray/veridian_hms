@@ -67,7 +67,7 @@ export default function ImmunizationDueWorklist() {
             <tbody>{filtered.map(record => {
               const isOverdue = new Date(record.nextDoseDue) < today;
               return <tr key={record.id} className={TR}>
-                <td className={TD}><div className="font-semibold text-[var(--text-primary)]">{patientName(record.Patient)}</div><div className="mt-0.5 text-xs text-[var(--text-tertiary)]">{record.Patient?.gender || '—'}</div></td>
+                <td className={TD}><div className="font-semibold text-[var(--text-primary)] hms-display-uppercase">{patientName(record.Patient)}</div><div className="mt-0.5 text-xs text-[var(--text-tertiary)]">{record.Patient?.gender || '—'}</div></td>
                 <td className={TD_MONO}>{getPatientFolderNumber(record) || '—'}</td>
                 <td className={TD}><div className="font-medium text-[var(--text-primary)]">{record.Vaccine?.name || 'Vaccine'}</div><div className="mt-0.5 text-xs text-[var(--text-tertiary)]">{record.Vaccine?.code || '—'} · Dose {record.doseNumber}</div></td>
                 <td className={cn(TD, 'text-xs text-[var(--text-secondary)]')}>{formatDate(record.nextDoseDue)}</td>
