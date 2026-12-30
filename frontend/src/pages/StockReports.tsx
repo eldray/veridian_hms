@@ -1045,7 +1045,7 @@ export default function StockReports() {
   const busy = generating || (isLoading && !reportData);
 
   return (
-    <div className="space-y-6 p-4 sm:p-6 bg-[var(--bg-main)] min-h-screen">
+    <div className="space-y-4 p-3 bg-[var(--bg-main)] min-h-screen sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader
         title="Stock Reports"
         subtitle="Pick a report, configure filters, then generate"
