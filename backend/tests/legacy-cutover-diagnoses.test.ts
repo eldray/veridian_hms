@@ -52,7 +52,7 @@ describe('legacy diagnosis planning', () => {
     expect(resolveLegacyDiagnosisMatch('severe malaria', catalogue)?.target.id).toBe('dx-severe');
     expect(resolveLegacyDiagnosisMatch('complicated malaria', catalogue)?.target.id).toBe('dx-severe');
     expect(resolveLegacyDiagnosisMatch('severe complicated malaria', catalogue)?.target.id).toBe('dx-severe');
-    expect(resolveLegacyDiagnosisMatch('cerebral malaria', catalogue)).toBeNull();
+    expect(resolveLegacyDiagnosisMatch('cerebral malaria', catalogue)?.target.id).toBe('dx-cerebral');
   });
 
   it('does not match a different diagnosis by ICD code alone', () => {
