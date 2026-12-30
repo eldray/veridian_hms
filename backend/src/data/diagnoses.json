@@ -7279,5 +7279,65 @@
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
+  },
+  {
+    "name": "Enteritis, unspecified origin",
+    "icdCode": "A09.9",
+    "description": "Gastroenteritis and colitis of unspecified origin",
+    "isChronic": false,
+    "morbidityGroup": "infectious_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Chronic gingivitis",
+    "icdCode": "K05.1",
+    "description": "Chronic gingivitis",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Open wound of unspecified body region",
+    "icdCode": "T14.1",
+    "description": "Open wound of unspecified body region",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Stress, not elsewhere classified",
+    "icdCode": "Z73.3",
+    "description": "Stress, not elsewhere classified",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Respiratory diseases complicating pregnancy, childbirth and the puerperium",
+    "icdCode": "O99.5",
+    "description": "Diseases of the respiratory system complicating pregnancy, childbirth and the puerperium",
+    "isChronic": false,
+    "morbidityGroup": "pregnancy_related_complications",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Pyoderma",
+    "icdCode": "L08.0",
+    "description": "Pyoderma",
+    "isChronic": false,
+    "morbidityGroup": "skin_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
   }
 ]
