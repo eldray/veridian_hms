@@ -43,7 +43,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   };
 
   return (
-    <div className="p-4 space-y-3">
+    <div className="p-5 space-y-4">
       {/* Patient & Basic Info */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-3">
@@ -54,29 +54,29 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 <PatientAvatar patient={patient} size="md" />
                 Patient Information
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-[var(--bg-card)] rounded-lg p-4 border border-[var(--border-color)]">
                   <p className="text-sm text-[var(--text-secondary)] font-medium">Patient Name</p>
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">{patient.fullName}</p>
+                  <p className="font-semibold text-sm tracking-wide text-[var(--text-primary)] uppercase">{patient.fullName || 'N/A'}</p>
                 </div>
-                <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
+                <div className="bg-[var(--bg-card)] rounded-lg p-4 border border-[var(--border-color)]">
                   <p className="text-sm text-[var(--text-secondary)] font-medium">Folder Number</p>
                   <p className="font-semibold text-sm text-[var(--text-primary)]">{patient.folderNumber || 'N/A'}</p>
                 </div>
-                <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
+                <div className="bg-[var(--bg-card)] rounded-lg p-4 border border-[var(--border-color)]">
                   <p className="text-sm text-[var(--text-secondary)] font-medium">Age & Gender</p>
                   <p className="font-semibold text-sm text-[var(--text-primary)]">
                     {patient.age || 'N/A'} years • {patient.gender || 'N/A'}
                   </p>
                 </div>
-                <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
+                <div className="bg-[var(--bg-card)] rounded-lg p-4 border border-[var(--border-color)]">
                   <p className="text-sm text-[var(--text-secondary)] font-medium">Contact</p>
                   <p className="font-semibold text-sm text-[var(--text-primary)]">{patient.contact || 'N/A'}</p>
                 </div>
                 {patient.address && (
                   <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)] md:col-span-2">
                     <p className="text-sm text-[var(--text-secondary)] font-medium">Address</p>
-                    <p className="font-semibold text-sm text-[var(--text-primary)]">{patient.address}</p>
+                    <p className="font-semibold text-sm tracking-wide text-[var(--text-primary)] uppercase">{patient.address}</p>
                   </div>
                 )}
               </div>
@@ -84,9 +84,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           )}
 
           {/* Attendance Details */}
-          <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
+          <div className="bg-[var(--bg-card)] rounded-lg p-4 border border-[var(--border-color)]">
             <h3 className="text-base font-semibold text-[var(--text-primary)] mb-3">Attendance Details</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-center gap-4 p-4 bg-[var(--bg-main)] rounded-xl border border-[var(--border-color)]">
                 <Calendar className="w-8 h-8 text-[var(--icon-blue-text)]" />
                 <div>
@@ -109,7 +109,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 <CreditCard className="w-8 h-8 text-[var(--icon-purple-text)]" />
                 <div>
                   <p className="text-sm text-[var(--text-secondary)] font-medium">Payment Mode</p>
-                  <p className="font-bold text-[var(--text-primary)]">{getPaymentModeLabel(attendance.paymentMode)}</p>
+                  <p className="font-bold text-[var(--text-primary)]">{getPaymentModeLabel(attendance.paymentMode).toUpperCase()}</p>
                 </div>
               </div>
               <div className="flex items-center gap-4 p-4 bg-[var(--bg-main)] rounded-xl border border-[var(--border-color)]">
@@ -125,7 +125,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           </div>
 
           {/* Medical Information */}
-          <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
+          <div className="bg-[var(--bg-card)] rounded-lg p-4 border border-[var(--border-color)]">
             <h3 className="text-base font-semibold text-[var(--text-primary)] mb-3">Medical Information</h3>
             <div className="space-y-3">
               <div className="bg-[var(--icon-blue-bg)] rounded-lg p-3 border border-[var(--border-color)]">
@@ -151,7 +151,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
           {/* Vitals */}
           {attendance.vitals && Object.keys(attendance.vitals).some(key => attendance.vitals[key]) && (
-            <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
+            <div className="bg-[var(--bg-card)] rounded-lg p-4 border border-[var(--border-color)]">
               <h3 className="text-base font-semibold text-[var(--text-primary)] mb-3">Vitals</h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {attendance.vitals.bloodPressure && (
@@ -188,7 +188,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           {/* Clinician Information */}
           <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
             <h3 className="text-lg font-bold text-[var(--text-primary)] mb-4">Clinician</h3>
-            <div className="bg-[var(--bg-card)] rounded-lg p-3 border border-[var(--border-color)]">
+            <div className="bg-[var(--bg-card)] rounded-lg p-4 border border-[var(--border-color)]">
               <p className="font-semibold text-sm text-[var(--text-primary)]">
                 {getClinicianName(attendance)}
               </p>
