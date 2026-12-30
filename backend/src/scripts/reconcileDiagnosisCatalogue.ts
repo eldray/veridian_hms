@@ -83,21 +83,30 @@ export function buildDiagnosisCatalogueReconciliation(args: {
         .map(liveRow => ({ icdCode, seed: seedRow, live: liveRow })));
     });
 
-  const sharedCodeFieldDifferences = [...seedCodes]
-    .filter(code => code && liveByCode.has(code))
-    .flatMap(icdCode => (seedByCode.get(icdCode) ?? []).flatMap(seedRow =>
-      (liveByCode.get(icdCode) ?? []).map(liveRow => {
-        const differences = comparableFields.flatMap(field => {
-          if (seedRow[field] === undefined) return [];
-          return seedRow[field] === liveRow[field] ? [] : [{
-            field,
-            seedValue: seedRow[field] ?? null,
-            liveValue: liveRow[field] ?? null,
-          }];
-        });
-        return differences.length ? [{ icdCode, seedName: seedRow.name, liveName: liveRow.name, differences }] : [];
-      }),
-    ));
+  const sharedCodeFieldDifferences: Array<{
+    icdCode: string;
+    seedName: string;
+    liveName: string;
+    differences: Array<{ field: string; seedValue: unknown; liveValue: unknown }>;
+  }> = [];
+  for (const icdCode of seedCodes) {
+    if (!icdCode || !liveByCode.has(icdCode)) continue;
+    for (const seedRow of seedByCode.get(icdCode) ?? []) {
+      for (const liveRow of liveByCode.get(icdCode) ?? []) {
+        const differences: Array<{ field: string; seedValue: unknown; liveValue: unknown }> = [];
+        for (const field of comparableFields) {
+          const seedValue = seedRow[field];
+          const liveValue = liveRow[field];
+          if (seedValue !== undefined && seedValue !== liveValue) {
+            differences.push({ field, seedValue: seedValue ?? null, liveValue: liveValue ?? null });
+          }
+        }
+        if (differences.length) {
+          sharedCodeFieldDifferences.push({ icdCode, seedName: seedRow.name, liveName: liveRow.name, differences });
+        }
+      }
+    }
+  }
 
   const seedUniqueCodes = seedCodes.size;
   const liveUniqueCodes = liveCodes.size;

@@ -38,9 +38,9 @@ describe('live diagnosis catalogue reconciliation', () => {
     expect(report.liveOnly.map(row => row.icdCode)).toEqual(['B99.9']);
     expect(report.seedOnly.map(row => row.icdCode)).toEqual(['Z99.1']);
     expect(report.sameCodeDifferentNames[0].icdCode).toBe('A01.0');
-    expect(report.sharedCodeFieldDifferences[0].differences).toEqual([
+    expect(report.sharedCodeFieldDifferences).toMatchObject([{ icdCode: 'A01.0', differences: [
       { field: 'isActive', seedValue: true, liveValue: false },
-    ]);
+    ] }]);
     expect(report.safety.databaseWritesPerformed).toBe(false);
   });
 

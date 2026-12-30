@@ -8,7 +8,8 @@ const readScript = (relativePath: string) =>
   readFileSync(new URL(relativePath, import.meta.url), 'utf8');
 
 function declaredPhaseKeys(source: string): string[] {
-  const block = source.match(/const PHASES: Record<string,[\s\S]*?= \{([\s\S]*?)\n\};/);
+  const block = source.match(/const PHASES: Record<string,[\s\S]*?= \{([\s\S]*?)
+\};/);
   if (!block) throw new Error('Could not find the PHASES registry in script source.');
   return [...block[1].matchAll(/^\s{2}(?:'([^']+)'|([A-Za-z0-9_-]+)):/gm)]
     .map(match => match[1] ?? match[2])
@@ -16,7 +17,11 @@ function declaredPhaseKeys(source: string): string[] {
 }
 
 describe('HospitalBooks cutover phase registry', () => {
-  it('registers catalogue reconciliation as a diagnostic, never as an apply/rollback phase', () => {\n    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile']);\n    expect(CUTOVER_PHASE_ORDER).not.toContain('legacy:diagnosis-catalogue-reconcile' as never);\n  });\n  it('starts with user accounts and preserves the explicitly reviewed role assignments', () => {
+  it('registers catalogue reconciliation as a diagnostic, never as an apply/rollback phase', () => {
+    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile']);
+    expect(CUTOVER_PHASE_ORDER).not.toContain('legacy:diagnosis-catalogue-reconcile' as never);
+  });
+  it('starts with user accounts and preserves the explicitly reviewed role assignments', () => {
     expect(CUTOVER_PHASE_ORDER[0]).toBe('users');
     expect(LEGACY_MANUAL_USER_ROLES['emmanuel.appiah']).toBe('admin');
     expect(LEGACY_MANUAL_USER_ROLES['sa']).toBe('super_admin');
