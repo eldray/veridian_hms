@@ -339,78 +339,120 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null }: any) {
   const [quantity, setQuantity] = useState(1);
   const [medicineDate, setMedicineDate] = useState(new Date().toISOString().split('T')[0]);
   const [prescription, setPrescription] = useState<PrescriptionDetails>({ ...EMPTY_PRESCRIPTION });
+
   useEffect(() => { if (isOpen) getStockItems({ isActive: true, isMedication: true }); }, [isOpen, getStockItems]);
   useEffect(() => {
     if (!isOpen) return;
-    setSearchTerm(''); setSelectedMedicine(null); setQuantity(editing?.quantity || 1);
+    setSearchTerm('');
+    setSelectedMedicine(null);
+    setQuantity(Number(editing?.quantity ?? 1));
     setMedicineDate(editing?.date || new Date().toISOString().split('T')[0]);
     const parsed = parsePrescriptionDetails(editing?.prescriptionText);
-    setPrescription(editing ? { ...parsed, dosage: editing.dosage || parsed.dosage, frequency: editing.frequency || parsed.frequency, duration: editing.duration || parsed.duration, route: editing.route || parsed.route || 'oral', instructions: editing.instructions || parsed.instructions, quantityUnit: editing.quantityUnit || parsed.quantityUnit } : { ...EMPTY_PRESCRIPTION });
+    setPrescription(editing ? {
+      ...EMPTY_PRESCRIPTION, ...parsed,
+      dosage: editing.dosage || parsed.dosage || '',
+      frequency: editing.frequency || parsed.frequency || '',
+      duration: editing.duration || parsed.duration || '',
+      route: editing.route || parsed.route || 'oral',
+      instructions: editing.instructions || parsed.instructions || '',
+      quantityUnit: editing.quantityUnit || parsed.quantityUnit || '',
+    } : { ...EMPTY_PRESCRIPTION });
   }, [isOpen, editing]);
+
   const catalogsByStock = medicationCatalogByStockItemId(serviceCatalog);
-  const filtered = (stockItems || []).filter(m => m.name?.toLowerCase().includes(searchTerm.toLowerCase()) || (m.drugCode || '').toLowerCase().includes(searchTerm.toLowerCase()) || (m.strength || '').toLowerCase().includes(searchTerm.toLowerCase()));
-  const selected = selectedMedicine || (editing ? (stockItems || []).find(m => m.id === editing.stockItemId) || null : null);
-  const selectedCatalog = selected ? catalogsByStock.get(selected.id) : undefined;
-  const unitPrice = selected?.id === editing?.stockItemId && Number(editing?.unitPrice) > 0 ? Number(editing.unitPrice) : payerUnitPrice(selectedCatalog, 'private_insurance');
+  const filtered = (stockItems || []).filter(m =>
+    m.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (m.drugCode || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (m.code || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (m.strength || '').toLowerCase().includes(searchTerm.toLowerCase())
+  );
+  const selected = selectedMedicine || (editing ? (
+    (stockItems || []).find(m => m.id === editing.stockItemId || m.name?.toLowerCase() === editing.description?.toLowerCase()) || {
+      id: editing.stockItemId, name: editing.description, drugCode: editing.drugCode,
+      strength: editing.strength || '', unitOfMeasure: editing.quantityUnit || '', code: editing.drugCode,
+    }
+  ) : null);
+  const selectedCatalog = selected?.id ? catalogsByStock.get(selected.id) : undefined;
+  const unitPrice = selected?.id === editing?.stockItemId && editing?.unitPrice != null
+    ? Number(editing.unitPrice) : payerUnitPrice(selectedCatalog, 'private_insurance');
+  const selectedCode = selected?.drugCode || selected?.code || editing?.drugCode || '—';
+
   const handleAdd = () => {
     if (!selected) return;
     const catalog = catalogsByStock.get(selected.id);
-    const resolvedUnitPrice = selected?.id === editing?.stockItemId && Number(editing?.unitPrice) > 0 ? Number(editing.unitPrice) : payerUnitPrice(catalog, 'private_insurance');
-    onAdd({ id: editing?.id, billLineItemId: editing?.billLineItemId, medicationId: selected.id === editing?.stockItemId ? editing?.medicationId : undefined, description: selected.name, date: medicineDate, stockItemId: selected.id, drugCode: selected.drugCode || selected.code || editing?.drugCode, serviceCatalogId: catalog?.id || editing?.serviceCatalogId, quantity, unitPrice: resolvedUnitPrice, total: quantity * resolvedUnitPrice, ...prescription, quantityUnit: selected.unitOfMeasure || editing?.quantityUnit || prescription.quantityUnit, prescriptionText: formatPrescriptionDetails({ ...prescription, quantityUnit: selected.unitOfMeasure || editing?.quantityUnit || prescription.quantityUnit }) || editing?.prescriptionText || '' });
-    setSelectedMedicine(null); setSearchTerm(''); setQuantity(1); setPrescription({ ...EMPTY_PRESCRIPTION }); onClose();
+    const resolvedUnitPrice = selected?.id === editing?.stockItemId && editing?.unitPrice != null
+      ? Number(editing.unitPrice) : payerUnitPrice(catalog, 'private_insurance');
+    const quantityUnit = selected.unitOfMeasure || editing?.quantityUnit || prescription.quantityUnit || '';
+    onAdd({
+      id: editing?.id, billLineItemId: editing?.billLineItemId,
+      medicationId: selected.id === editing?.stockItemId ? editing?.medicationId : undefined,
+      description: selected.name, date: medicineDate, stockItemId: selected.id,
+      drugCode: selectedCode === '—' ? undefined : selectedCode,
+      serviceCatalogId: catalog?.id || editing?.serviceCatalogId,
+      quantity, unitPrice: resolvedUnitPrice, total: quantity * resolvedUnitPrice,
+      ...prescription, quantityUnit,
+      prescriptionText: formatPrescriptionDetails({ ...prescription, quantityUnit }) || editing?.prescriptionText || '',
+    });
+    setSelectedMedicine(null); setSearchTerm(''); setQuantity(1);
+    setPrescription({ ...EMPTY_PRESCRIPTION }); onClose();
   };
+
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
-      <div className="bg-[var(--bg-card)] rounded-xl max-w-5xl w-full border border-[var(--border-color)] max-h-[calc(100dvh-1.5rem)] flex flex-col min-h-0">
-        <div className="p-5 border-b border-[var(--border-color)] flex items-center justify-between shrink-0">
-          <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Prescription' : 'Add Prescription'}</h3>
+      <div className="bg-[var(--bg-card)] rounded-xl max-w-xl w-full border border-[var(--border-color)] max-h-[calc(100dvh-1.5rem)] flex flex-col min-h-0">
+        <div className="p-4 border-b border-[var(--border-color)] flex items-center justify-between shrink-0">
+          <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Medicine' : 'Add Medicine'}</h3>
           <button type="button" onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg"><XCircle className="w-5 h-5 text-[var(--text-secondary)]" /></button>
         </div>
-        <div className="p-5 space-y-5 overflow-y-auto min-h-0">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
-            <input type="text" placeholder="Search medication by name, code or strength…" value={searchTerm} onChange={e => { setSearchTerm(e.target.value); setSelectedMedicine(null); }} className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+        <div className="p-4 space-y-4 overflow-y-auto min-h-0">
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Search medicine</label>
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
+              <input type="text" placeholder="Search medicine name, code or strength..." value={searchTerm} onChange={e => { setSearchTerm(e.target.value); setSelectedMedicine(null); }} className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" autoComplete="off" />
+            </div>
+            <div className="mt-2 max-h-48 overflow-y-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+              <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
+              {searchTerm.trim() && capPickerRows(filtered).map(m => (
+                <button type="button" key={m.id} onClick={() => setSelectedMedicine(m)} className={`w-full rounded-md px-3 py-2 text-left transition-colors ${selected?.id === m.id ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-primary)] hover:bg-[var(--bg-card)]'}`}>
+                  <span className="block text-sm font-semibold">{m.name} {m.strength || ''}</span>
+                  <span className="block text-xs text-[var(--text-secondary)]">Code: {m.drugCode || m.code || '—'} · {priceLabel(payerUnitPrice(catalogsByStock.get(m.id), 'private_insurance'))} / unit</span>
+                </button>
+              ))}
+              {searchTerm.trim() && filtered.length === 0 && <p className="px-3 py-3 text-xs text-[var(--text-secondary)]">No matching medicine found.</p>}
+              {!searchTerm.trim() && <p className="px-3 py-3 text-xs text-[var(--text-secondary)]">Search to find a medicine to add to this claim.</p>}
+            </div>
           </div>
+
+          {selected && <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-3">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">{selected.name} {selected.strength || ''}</p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">Code: {selectedCode} · Unit price: {priceLabel(unitPrice)}{selected.unitOfMeasure ? ` · Unit: ${selected.unitOfMeasure}` : ''}</p>
+          </div>}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Quantity{selected?.unitOfMeasure ? ` (${selected.unitOfMeasure})` : editing?.quantityUnit ? ` (${editing.quantityUnit})` : ''}</label>
-              <input type="number" min="1" value={quantity} onChange={e => setQuantity(Math.max(1, parseInt(e.target.value) || 1))} className="mt-1 w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Quantity dispensed {selected?.unitOfMeasure ? `(${selected.unitOfMeasure})` : editing?.quantityUnit ? `(${editing.quantityUnit})` : ''}</label>
+              <input type="number" min="0" step="1" value={quantity} onChange={e => setQuantity(Math.max(0, Number(e.target.value) || 0))} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
             <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Service Date</label>
-              <input type="date" value={medicineDate} onChange={e => setMedicineDate(e.target.value)} className="mt-1 w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Prescription date</label>
+              <input type="date" value={medicineDate} onChange={e => setMedicineDate(e.target.value)} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
             </div>
           </div>
-          <PrescriptionFields value={prescription} onChange={setPrescription} strength={selected?.strength} />
-          <div className="max-h-56 sm:max-h-72 overflow-y-auto space-y-1">
-            <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
-            {!searchTerm.trim() && !selected && <p className="text-xs text-[var(--text-secondary)] py-2">Search for a medicine to add to this claim.</p>}
-            {searchTerm.trim() && filtered.length === 0 && <p className="text-xs text-[var(--text-secondary)] py-2">No matching medicine found.</p>}
-            {searchTerm.trim() && capPickerRows(filtered).map(m => (
-              <button type="button" key={m.id} onClick={() => setSelectedMedicine(m)} className={`w-full text-left p-2 rounded-lg transition-colors ${selected?.id === m.id ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'hover:bg-[var(--bg-main)] text-[var(--text-primary)]'}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 whitespace-normal break-words text-base font-semibold leading-snug">{m.name} {m.strength || ''}</span>
-                  <span className="shrink-0 rounded-md bg-[var(--bg-main)] px-2 py-1 text-sm font-semibold">{priceLabel(payerUnitPrice(catalogsByStock.get(m.id), 'private_insurance'))} / unit</span>
-                </div>
-                <div className="text-xs text-[var(--text-secondary)]">Code: {m.drugCode || m.code || '—'}{m.unitOfMeasure ? ` · Unit: ${m.unitOfMeasure}` : ''}</div>
-              </button>
-            ))}
-          </div>
-          {selected && (
-            <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-4">
-              <p className="text-sm font-medium text-[var(--text-primary)]">{selected.name} · {priceLabel(unitPrice)} per unit. Estimated line: {priceLabel(quantity * unitPrice)}.</p>
-            </div>
-          )}
+
+          <PrescriptionFields value={prescription} onChange={setPrescription} strength={selected?.strength} showInstructions={false} />
+          {selected && <p className="text-xs text-[var(--text-secondary)] text-right">Estimated total: {priceLabel(quantity * unitPrice)}</p>}
         </div>
-        <div className="p-5 border-t border-[var(--border-color)] flex gap-3 shrink-0">
-          <button type="button" onClick={handleAdd} disabled={!selected} className="flex-1 px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg hover:opacity-90 disabled:opacity-50 text-sm font-medium">{editing ? 'Save Prescription' : 'Add Prescription'}</button>
-          <button type="button" onClick={onClose} className="flex-1 px-4 py-2 border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm">Cancel</button>
+        <div className="p-4 border-t border-[var(--border-color)] flex justify-end gap-2 shrink-0">
+          <button type="button" onClick={onClose} className="px-4 py-2 border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm">Cancel</button>
+          <button type="button" onClick={handleAdd} disabled={!selected || quantity <= 0 || !medicineDate || !prescription.dosage.trim() || !prescription.frequency || !prescription.duration} className="px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg hover:opacity-90 disabled:opacity-50 text-sm font-medium">{editing ? 'Save Changes' : 'Add Medicine'}</button>
         </div>
       </div>
     </div>
   );
 }
+
 
 function EditServiceModal({ isOpen, onClose, onSave, service }: any) {
   const [formData, setFormData] = useState<any>(null);
@@ -944,12 +986,13 @@ export default function EditPrivateClaim() {
 
         <ListSection title="MEDICINES" count={medicines.length} open={tablesOpen} emptyText="No medicines added..." action={addBtn('Add', 'medicine')}>
           <table className="w-full text-sm">
-            <thead><tr><TH>#</TH><TH>Description</TH><TH>Date</TH><TH className="text-center">Qty</TH><TH className="text-right">Unit price</TH><TH className="text-right">Total</TH>{canEditClaim && <TH className="text-center">&nbsp;</TH>}</tr></thead>
+            <thead><tr><TH>#</TH><TH>Code</TH><TH>Description / Prescription</TH><TH>Date</TH><TH className="text-center">Qty dispensed</TH><TH className="text-right">Unit price</TH><TH className="text-right">Total</TH>{canEditClaim && <TH className="text-center">&nbsp;</TH>}</tr></thead>
             <tbody>
               {medicines.map((med, idx) => (
                 <tr key={idx} className="border-t border-[var(--border-color)]">
                   <td className="px-3 py-3 text-[var(--text-tertiary)]">{idx + 1}.</td>
-                  <td className="px-3 py-3 text-[var(--text-secondary)]">{med.description}</td>
+                  <td className="px-3 py-3 text-[var(--text-secondary)]">{med.drugCode || '—'}</td>
+                  <td className="px-3 py-3 text-[var(--text-secondary)]">{med.description}{(med.prescriptionText || formatPrescriptionDisplay(med.dosage, med.frequency, med.duration)) && <div className="mt-1 text-[10px] italic text-[var(--text-tertiary)]">Rx: {med.prescriptionText || formatPrescriptionDisplay(med.dosage, med.frequency, med.duration)}</div>}</td>
                   <td className="px-3 py-3 text-[var(--text-secondary)]">{fmtDate(med.date)}</td>
                   <td className="px-3 py-3 text-center text-[var(--text-secondary)]">{med.quantity}{med.quantityUnit ? ` ${med.quantityUnit}` : ''}</td>
                   <td className="px-3 py-3 text-right text-[var(--text-secondary)]">{money(med.unitPrice)}</td>

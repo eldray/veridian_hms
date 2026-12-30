@@ -666,6 +666,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
   const [searchTerm, setSearchTerm] = useState('');
   const [pickedItem, setPickedItem] = useState<NhisMedicineQuote | null>(null);
   const [serviceDate, setServiceDate] = useState(new Date().toISOString().split('T')[0]);
+  const [dispensedQuantity, setDispensedQuantity] = useState(1);
   const [prescription, setPrescription] = useState<PrescriptionDetails>({ ...EMPTY_PRESCRIPTION });
 
   useEffect(() => {
@@ -673,6 +674,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
     setSearchTerm('');
     setPickedItem(null);
     setServiceDate(editing?.date || new Date().toISOString().split('T')[0]);
+    setDispensedQuantity(Number(editing?.dispensedQuantity ?? editing?.quantity ?? 1));
     const parsed = parsePrescriptionDetails(editing?.prescription);
     setPrescription(editing ? {
       ...EMPTY_PRESCRIPTION,
@@ -715,7 +717,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
 
   const handleAdd = () => {
     if (!selectedItem) return;
-    const claimedQuantity = Number(editing?.quantity ?? selectedItem.dispensedQuantity ?? selectedItem.quantity ?? 0);
+    const claimedQuantity = Math.max(0, Number(dispensedQuantity) || 0);
     const unitPrice = selectedItem.unitPrice ?? editing?.unitPrice ?? 0;
     const prescriptionText = formatNhisPrescription(prescription.dosage, prescription.frequency, prescription.duration);
     onAdd({
@@ -723,7 +725,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
       code: selectedItem.code || editing?.code || '',
       description: selectedItem.description || editing?.description || '',
       quantity: claimedQuantity,
-      dispensedQuantity: selectedItem.dispensedQuantity ?? selectedItem.quantity ?? editing?.dispensedQuantity ?? 0,
+      dispensedQuantity,
       reviewReason: selectedItem.reviewReason,
       date: serviceDate,
       prescription: prescriptionText,
@@ -778,6 +780,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
                     key={item.medicationId || item.stockItemId || item.code}
                     onClick={() => {
                       setPickedItem(item);
+                      setDispensedQuantity(Number(item.dispensedQuantity ?? item.quantity ?? 1));
                       const parsed = parsePrescriptionDetails((item as any).prescriptionText || item.prescription || '');
                       setPrescription({
                         ...EMPTY_PRESCRIPTION,
@@ -802,8 +805,17 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
             <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
               <p className="text-xs text-[var(--text-secondary)]">Selected medicine</p>
               <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)]">{selectedItem.description}</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">Code: {selectedItem.code || '—'} · Unit price: {moneyCell(selectedItem.unitPrice)}</p>
             </div>
           )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Quantity dispensed</label>
+              <input type="number" min="0" step="1" value={dispensedQuantity} onChange={e => setDispensedQuantity(Math.max(0, Number(e.target.value) || 0))} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+            </div>
+            <div className="flex items-end pb-2 text-xs text-[var(--text-secondary)]">Estimated total: {moneyCell((selectedItem?.unitPrice ?? 0) * dispensedQuantity)}</div>
+          </div>
 
           <PrescriptionFields
             value={prescription}
@@ -828,7 +840,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
           <button
             type="button"
             onClick={handleAdd}
-            disabled={!selectedItem || !prescription.dosage.trim() || !prescription.frequency || !prescription.duration || !serviceDate}
+            disabled={!selectedItem || dispensedQuantity <= 0 || !prescription.dosage.trim() || !prescription.frequency || !prescription.duration || !serviceDate}
             className="px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg hover:bg-[var(--icon-green-text)] hover:text-white disabled:opacity-50 text-sm font-medium"
           >
             {editing ? 'Save Changes' : 'Add Medicine'}
