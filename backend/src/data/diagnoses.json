@@ -6721,16 +6721,6 @@
     "isNHISCovered": true
   },
   {
-    "name": "Preterm labour without delivery",
-    "icdCode": "O60.0",
-    "description": "Preterm labour without delivery",
-    "isChronic": false,
-    "morbidityGroup": "pregnancy_related_complications",
-    "isActive": true,
-    "requiresAuthorization": false,
-    "isNHISCovered": true
-  },
-  {
     "name": "Excessive vomiting in pregnancy, unspecified",
     "icdCode": "O21.9",
     "description": "Vomiting of pregnancy, unspecified",
@@ -6971,16 +6961,6 @@
     "isNHISCovered": true
   },
   {
-    "name": "Inflammatory conditions of jaws",
-    "icdCode": "K10.2",
-    "description": "Inflammatory conditions of jaws",
-    "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
-    "isActive": true,
-    "requiresAuthorization": false,
-    "isNHISCovered": true
-  },
-  {
     "name": "Gastritis, unspecified",
     "icdCode": "K29.7",
     "description": "Gastritis, unspecified",
@@ -7115,7 +7095,7 @@
     "icdCode": "N45.9",
     "description": "Orchitis, epididymitis and epididymo-orchitis without abscess",
     "isChronic": false,
-    "morbidityGroup": "gynaecological_conditions",
+    "morbidityGroup": "all_other_diseases",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7164,16 +7144,6 @@
     "name": "Puerperal sepsis",
     "icdCode": "O85",
     "description": "Puerperal sepsis",
-    "isChronic": false,
-    "morbidityGroup": "pregnancy_related_complications",
-    "isActive": true,
-    "requiresAuthorization": false,
-    "isNHISCovered": true
-  },
-  {
-    "name": "Urinary tract infection following delivery",
-    "icdCode": "O86.2",
-    "description": "Urinary tract infection following delivery",
     "isChronic": false,
     "morbidityGroup": "pregnancy_related_complications",
     "isActive": true,
