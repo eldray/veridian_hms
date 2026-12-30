@@ -50,3 +50,20 @@ The register is explicitly `review_only_no_approvals`. It must not be treated as
 6. Re-run the diagnosis migration preview after catalogue additions. Only then should attendance diagnosis links be migrated.
 
 The audit intentionally does not assign codes, infer synonyms, add diagnoses, or migrate attendance diagnoses. It is safe to run repeatedly and does not alter operational records.
+
+
+## Reviewed missing-diagnosis worklist
+
+Use the exact full JSON audit produced by the read-only audit command. The review command consumes that file and compares proposed codes against the bundled WHO ICD-10 reference and the checked-in Veridian seed catalogue:
+
+```bash
+npm run legacy:diagnosis-catalogue-review -- --input=tmp/legacy-diagnosis-catalogue-audit-<timestamp>.json
+```
+
+It writes a separate `tmp/legacy-diagnosis-catalogue-review-<timestamp>.json` report. It does not write to the database, modify `diagnoses.json`, approve historical mappings, or migrate attendance diagnoses.
+
+The decision register covers all 105 source rows classified as `not_found_in_veridian`, preserving each HospitalBooks ID, original name, original code and usage counts. It proposes standard medical terminology and candidate WHO ICD-10 codes where the source wording supports them. It separately identifies services/status/external-cause records and rows requiring clinical clarification. WHO-code presence confirms only that the code exists in the bundled WHO reference; it does not prove that the code is appropriate for the source record.
+
+The checked-in seed catalogue currently contains 611 rows. The source audit recorded 747 live target diagnoses at audit time, a difference of 136. The review report exposes this mismatch and does not treat the seed file as a complete copy of the live database. Reconcile the live database additions before changing the seed catalogue.
+
+No proposed row is approved for catalogue insertion or historical mapping. In particular, do not add vague, ambiguous, procedure, status, fetal-outcome or external-cause labels as disease diagnoses. Only after the clinical review is approved should catalogue additions and the diagnosis migration preview be updated.
