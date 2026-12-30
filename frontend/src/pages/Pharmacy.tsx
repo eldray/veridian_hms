@@ -295,7 +295,7 @@ export default function Pharmacy() {
                         <div className="flex items-center gap-3">
                           <PatientAvatar patient={item.patient} size="sm" />
                           <div>
-                            <p className="font-medium text-[var(--text-primary)] text-sm">{getPatientName(item)}</p>
+                            <p className="hms-display-uppercase font-semibold text-[var(--text-primary)] text-sm">{getPatientName(item)}</p>
                             <p className="text-xs text-[var(--text-secondary)]">
                               {item.patient?.age} years • {item.patient?.gender}
                             </p>
