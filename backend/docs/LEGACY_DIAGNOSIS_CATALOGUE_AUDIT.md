@@ -117,3 +117,15 @@ Procedures and service/encounter labels (including incision and drainage, antena
 The additions carry no NHIS G-DRG mapping approval. The seed uses the normal internal `DIAG-<ICD10>` fallback only; this does not assert that a tariff or claim mapping has been verified. The seed update is idempotent by ICD-10 code. No live database write or migration apply is performed by this change.
 
 WHO ICD-10 reference: https://icd.who.int/browse10/2019/en
+
+
+Additional name-first decisions:
+- Unspecified enteritis maps to WHO `A09.9`; bacterial gastroenteritis maps separately to `A04.9`.
+- Gingivitis NOS maps to `K05.1` (WHO includes gingivitis NOS under chronic gingivitis).
+- Minor laceration without a stated site maps to `T14.1`.
+- Stress NOS maps to `Z73.3`.
+- Pneumonia complicating pregnancy maps to `O99.5`; the underlying pneumonia subtype should also be retained when available.
+- Skin sepsis is represented as local pyoderma `L08.0`; a septic toe wound without organism detail maps to local skin infection `L08.9`.
+- Shigellosis spelling variant `SHIGELOSIS` maps to `A03.9`; uterine fibroids map to the existing `D25.9` diagnosis.
+
+The remaining unmatched labels are not auto-mapped where the name is clinically insufficient or the record is not a diagnosis. Examples include diabetes without a defensible subtype, diabetic foot ulcer without diabetes type, hypoglycaemic/drug coma, pseudocyesis, salivary-gland tumour without behaviour, drug-resistant malaria (resistance modifier requires supplementary coding), preterm labour without delivery outcome, and vague pregnancy/genitourinary conditions. Procedures and services remain excluded.
