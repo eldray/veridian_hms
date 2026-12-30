@@ -12,7 +12,7 @@ npm run legacy:diagnosis-catalogue-audit -- --run-key=hospitalbooks-recopy-2026-
 
 The command requires `LEGACY_SQLSERVER_DATABASE` in `.env` so the archive reader can identify the completed archive. It rejects missing or incomplete archive runs. Use the known completed run key; do not use the partial/failed 29 December archive.
 
-The full JSON report is written to `backend/tmp/legacy-diagnosis-catalogue-audit-<timestamp>.json`.
+The full JSON report is written to `backend/tmp/legacy-diagnosis-catalogue-audit-<timestamp>.json`. It now includes a `clinicalReviewRegister` worklist in the same file; no second command or database write is required.
 
 ## Reading the report
 
@@ -32,7 +32,7 @@ Duplicate HospitalBooks name groups retain all source IDs, original and normaliz
 
 The `unknownPlaceholder` summary isolates records named `<UNKNOWN>` (or equivalent) and their primary-attendance references. These references are not clinical diagnoses and must not be migrated as diagnosis links.
 
-## Clinical review and next steps
+## Clinical review register\n\nThe `clinicalReviewRegister` section contains one row for every non-placeholder HospitalBooks diagnosis, including unused catalogue entries. Rows are ordered with used diagnoses first, then by attendance usage. Each row preserves the original HospitalBooks ID, name, raw and normalized code, usage counts, classification, and Veridian candidate evidence.\n\nEvery row starts with `reviewStatus: pending_clinical_review`; proposed target fields, reviewer decision, and reviewer notes are empty. `reviewReason` highlights code disagreement, ambiguous target, uncurated target, or the audit classification. These are review flags, not suggested clinical decisions. The `<UNKNOWN>` placeholder is excluded from the worklist and its reference counts remain in the audit summary.\n\nThe register is explicitly `review_only_no_approvals`. It must not be treated as a crosswalk or import file. Do not fill target IDs or approve mappings by code similarity alone.\n\n## Clinical review and next steps
 
 1. Review used diagnoses first, then unused catalogue entries.
 2. Resolve duplicate names and target duplicate Veridian diagnoses.
