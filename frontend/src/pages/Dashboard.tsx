@@ -24,6 +24,7 @@ import {
   VitalsSnapshotPanel, RecentPaymentsPanel,
 } from '../components/dashboard/DashboardPanels';
 import { DiagnosesAndAttendance } from '../components/dashboard/DiagnosesAndAttendance';
+import { DashboardTrends } from '../components/dashboard/DashboardTrends';
 import { DashboardDateContext, type DatePreset, type DateRange } from '../context/DashboardDateContext';
 import { fetchRoleExtras } from '../api/dashboardExtras';
 import type { Seniority } from '../types';
@@ -800,6 +801,8 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
+
+            {config.trends && <DashboardTrends canSeeFinance={['admin', 'super_admin', 'accounts'].includes(String(role).toLowerCase())} />}
 
             {/* Give each panel enough height to show useful content before its body scrolls. */}
             {config.primaryPanels.length > 0 && (
