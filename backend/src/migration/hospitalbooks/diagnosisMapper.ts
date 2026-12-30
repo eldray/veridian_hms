@@ -55,7 +55,7 @@ const APPROVED_CLINICAL_ALIAS_TARGET_CODES: Record<string, string> = {
   scalppsoriasis: 'L40.9',
   acutesepticarthritis: 'M00.9',
   myalgia: 'M79.1',
-  pyelonephritis: 'N10',
+  pyelonephritis: 'N12',
   uterovaginalprolapse: 'N81.4',
   benignprostatehyperplasia: 'N40',
   endometriosis: 'N80.9',
