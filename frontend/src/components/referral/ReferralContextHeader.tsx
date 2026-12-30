@@ -62,7 +62,7 @@ export default function ReferralContextHeader({
               <DirectionIcon className="h-3 w-3" /> {outgoing ? 'Outgoing' : 'Incoming'}
             </span>
           </div>
-          <h2 className="break-words text-lg font-bold leading-tight text-[var(--text-primary)] sm:text-2xl">{name}</h2>
+          <h2 className="break-words text-lg font-bold leading-tight tracking-wide text-[var(--text-primary)] uppercase sm:text-2xl">{name}</h2>
           {subtitle && <p className="mt-1 text-xs text-[var(--text-secondary)]">{subtitle}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-[var(--text-secondary)]">
             <span className="inline-flex items-center gap-1 font-mono font-semibold text-[var(--text-primary)]">
