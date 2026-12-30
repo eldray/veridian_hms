@@ -1,0 +1,67 @@
+/* Shared presentation standards. These rules affect display only, never stored clinical data. */
+:root {
+  --hms-font-body: 0.875rem;
+  --hms-font-label: 0.75rem;
+  --hms-font-value: 0.9375rem;
+  --hms-font-section: 0.9375rem;
+  --hms-space-1: 0.25rem;
+  --hms-space-2: 0.5rem;
+  --hms-space-3: 0.75rem;
+  --hms-space-4: 1rem;
+  --hms-space-5: 1.25rem;
+  --hms-space-6: 1.5rem;
+  --hms-radius-control: 0.5rem;
+  --hms-radius-panel: 0.75rem;
+}
+
+html {
+  font-size: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-size: var(--hms-font-body);
+  line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.hms-display-uppercase {
+  text-transform: uppercase;
+}
+
+.hms-field-label {
+  color: var(--text-tertiary);
+  font-size: var(--hms-font-label);
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  line-height: 1.35;
+}
+
+.hms-field-value {
+  color: var(--text-primary);
+  font-size: var(--hms-font-value);
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.hms-section-heading {
+  color: var(--text-primary);
+  font-size: var(--hms-font-section);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.hms-panel {
+  border: 1px solid var(--border-color);
+  border-radius: var(--hms-radius-panel);
+  background: var(--bg-card);
+}
