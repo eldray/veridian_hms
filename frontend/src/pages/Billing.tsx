@@ -836,7 +836,7 @@ const handlePrintStatement = async (billId: string) => {
                           <div className="flex items-center gap-3">
                             <PatientAvatar patient={patient} size="sm" />
                             <div className="min-w-0">
-                              <p className="font-semibold text-[var(--text-primary)] text-sm truncate">{patientName}</p>
+                              <p className="font-semibold tracking-wide text-[var(--text-primary)] text-sm truncate uppercase">{patientName.toUpperCase()}</p>
                               {isWalkIn && (
                                 <p className="text-xs text-[var(--text-secondary)]">Walk-in customer</p>
                               )}
