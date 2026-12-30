@@ -96,3 +96,24 @@ The command is a **read-only diagnostic**, registered separately from the operat
 The timestamped JSON report is written to `backend/tmp/diagnosis-catalogue-live-reconciliation-<timestamp>.json`. The reconciliation now uses conservative normalized diagnosis names as the primary comparison, consistent with the HospitalBooks matching rule: an exact name match is recognized even when source/live ICD-10 codes differ. ICD-10 code comparisons remain separate diagnostics; the report flags same-name/different-code groups rather than treating those rows as additional diagnoses. It also reports live-only and seed-only diagnosis names. No fuzzy synonym matching or automatic clinical aliasing is performed. It includes row and unique-code counts, live-only and seed-only codes with full rows, name-first live-only and seed-only diagnosis groups, same-name/different-code groups, same-code/different-name pairs, shared-code field differences (including activity and curated flags when seed values are present), duplicate code groups, and normalized-name groups with multiple codes.
 
 No rollback is needed because no writes occur. Do not use the report to automatically overwrite the seed file or live catalogue. Review the differences first, especially same-code/different-name pairs and any live-only diagnoses, then decide which live entries should be preserved in the canonical seed catalogue.
+
+
+## Live-only catalogue reconciliation — 30 December 2026
+
+The read-only live reconciliation found 136 rows in the live database that were not represented in the canonical seed catalogue. The rows are not all new diseases: they include existing diagnoses with spelling/name variants, code errors, procedures, service encounters, observation/detention entries and ambiguous clinical labels.
+
+The canonical seed has been expanded only with additional diagnosis concepts whose WHO ICD-10 code and description are present in the bundled WHO reference. Existing Veridian concepts are reused through the explicit name-first alias map in `src/migration/hospitalbooks/diagnosisMapper.ts`. Legacy ICD-10 values are not used as the mapping key.
+
+Examples of corrections:
+- Scorpion sting maps to `T63.2`; legacy `W52` is a crowd/stampede crushing injury code.
+- Spontaneous abortion maps to `O03.-`; `O04` denotes medical abortion.
+- Allergic conjunctivitis maps to `H10.1`; `H16.2` denotes keratoconjunctivitis.
+- Generic shock maps to `R57.9`; `R57.0` is cardiogenic shock and `R58` is haemorrhage.
+- The legacy asthma code `I45.9` is not an asthma code; the existing Veridian asthma entry is reused.
+- Diabetes subtype, hypoglycaemic coma, drug coma, unspecified retinopathy, nonspecific eye infection, undifferentiated sepsis, and other labels without enough clinical detail remain unmapped rather than guessed.
+
+Procedures and service/encounter labels (including incision and drainage, antenatal/postnatal care, delivery methods, family-planning procedures, MVA/EOU and detention for observation) are not inserted as disease diagnoses. They remain for their respective workflow/catalogue mapping.
+
+The additions carry no NHIS G-DRG mapping approval. The seed uses the normal internal `DIAG-<ICD10>` fallback only; this does not assert that a tariff or claim mapping has been verified. The seed update is idempotent by ICD-10 code. No live database write or migration apply is performed by this change.
+
+WHO ICD-10 reference: https://icd.who.int/browse10/2019/en
