@@ -860,7 +860,7 @@ const handlePrintStatement = async (billId: string) => {
                           <div className="flex items-center gap-1.5 text-xs">
                             {getPaymentModeIcon(bill.paymentMode)}
                             <span className="font-medium text-[var(--text-secondary)]">
-                              {getPaymentModeLabel(bill.paymentMode)}
+                              {getPaymentModeLabel(bill.paymentMode).toUpperCase()}
                             </span>
                           </div>
                         </td>
@@ -974,7 +974,7 @@ const handlePrintStatement = async (billId: string) => {
                       <td className={cn(TD, 'font-semibold')}>
                         <div className="flex items-center gap-2 min-w-0">
                           <PatientAvatar patient={waiver.patient} size="sm" className="rounded-full" />
-                          <span className="truncate">{resolvePatientName(waiver)}</span>
+                          <span className="truncate uppercase">{resolvePatientName(waiver)}</span>
                         </div>
                       </td>
                       <td className={TD_MONO}>{getPatientFolderNumber(waiver) || '—'}</td>
