@@ -32,7 +32,7 @@ describe('legacy diagnosis catalogue review register', () => {
     expect(appendicitis.proposedIcd10Codes[0].whoDescription).toBe('Acute appendicitis with localized peritonitis');
     expect(appendicitis.decisionStatus).toBe('candidate_add_after_clinical_approval');
     const scurvy = report.rows.find(row => row.legacyDiagnosisId === '298')!;
-    expect(scurvy.decisionStatus).toBe('map_to_existing_seed_catalogue');
+    expect(scurvy.decisionStatus).toBe('seed_code_present_runtime_reconciliation_required');
     expect(scurvy.proposedIcd10Codes[0].alreadyInSeedCatalogue).toBe(true);
   });
 
