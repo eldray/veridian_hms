@@ -819,7 +819,7 @@ export default function Admissions() {
                           <div className="flex items-center gap-3">
                             <PatientAvatar imageUrl={patient?.imageUrl} name={fullName} size="md" className="rounded-full border" fallbackClassName="text-[var(--text-primary)]" />
                             <div className="min-w-0">
-                              <p className="font-semibold text-sm truncate" style={{ color: 'var(--text-primary)' }}>
+                              <p className="hms-display-uppercase font-semibold text-sm truncate" style={{ color: 'var(--text-primary)' }}>
                                 {fullName}
                               </p>
                               <p className="text-[10px] flex items-center gap-1.5" style={{ color: 'var(--text-tertiary)' }}>
