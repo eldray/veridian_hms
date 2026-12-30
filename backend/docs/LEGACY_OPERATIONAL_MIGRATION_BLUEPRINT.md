@@ -241,3 +241,17 @@ The current branch's `backend/prisma/schema.prisma` contains the following opera
 5. **Financial history:** Target `Payment` belongs to a `Bill`; target allocations belong to bill lines. If source cash postings cannot be tied unambiguously to a bill/line, preserve them in a dedicated historical ledger/staging model rather than fabricating bill allocations.
 6. **Operational state:** Historical closed attendances should not be imported as currently active queues or active admissions. Derive final workflow state from documented source status/outcome/discharge evidence and keep historical timestamps.
 
+## HospitalBooks diagnosis matching policy (name-first)
+
+The diagnosis cutover phase resolves an existing Veridian diagnosis by normalized diagnosis name first and uses the Veridian ICD-10 code for the imported attendance diagnosis. A different or invalid HospitalBooks ICD-10 code does not override a name match. ICD-10 code-only matches are not accepted.
+
+A small, explicit clinical-alias list handles known wording variants without enabling fuzzy synonym matching:
+- `normal malaria`, `malaria`, and `uncomplicated malaria` → Veridian `B54` (Malaria, unspecified).
+- `severe malaria`, `complicated malaria`, and `severe complicated malaria` → Veridian `B50.8` (Other severe and complicated falciparum malaria).
+
+Ordinary/uncomplicated malaria must never map to the severe/complicated category. Cerebral malaria (`B50.0`) remains separate and is not included in the generic severe/complicated alias group. Other malaria variants are not inferred from a shared word or code; they require an explicit catalogue mapping.
+
+If more than one Veridian diagnosis has the same normalized exact name, the source entry remains unresolved. If no exact name or approved alias exists, it is held for catalogue review: the importer does not create an uncurated diagnosis using an unverified HospitalBooks code. The dry-run report lists name/alias matches and unresolved entries. Existing source names and codes remain available as migration evidence.
+
+This policy is enforced by `diagnosisMapper.ts` and its tests. The diagnoses phase remains part of `legacy:cutover-all`; the phase must be previewed before any apply. No database write is performed by the diagnosis catalogue audit.
+

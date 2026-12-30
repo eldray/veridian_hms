@@ -4,9 +4,9 @@ import { resolveLegacyActorId } from './legacyActor';
 const LEGACY_SYSTEM_START = new Date('2020-09-01T00:00:00Z');
 
 export type CatalogItem = {
-  sourceKey: string; action: 'create' | 'matched_existing' | 'already_imported'; targetId: string;
+  sourceKey: string; action: 'create' | 'matched_existing' | 'already_imported' | 'needs_review'; targetId: string;
   data: null | { name: string; icdCode: string; isActive: boolean; isCurated: false; morbidityGroup: 'all_other_diseases'; description: string | null };
-  issues: string[]; code: string; name: string;
+  issues: string[]; code: string; name: string; matchMethod?: 'exact_name' | 'approved_clinical_alias';
 };
 export type PlannedAttendanceDiagnosis = {
   sourceKey: string; action: 'create' | 'already_imported';
@@ -15,16 +15,55 @@ export type PlannedAttendanceDiagnosis = {
 };
 export type DiagnosisPlan = {
   catalog: CatalogItem[]; rows: PlannedAttendanceDiagnosis[];
-  summary: { legacyDiagnosisRows: number; catalogUsed: number; catalogCreate: number; catalogMatched: number; create: number; alreadyImported: number; skipped: number; issueCounts: Record<string, number> };
+  summary: { legacyDiagnosisRows: number; catalogUsed: number; catalogCreate: number; catalogMatched: number; catalogNeedsReview: number; exactNameMatched: number; clinicalAliasMatched: number; create: number; alreadyImported: number; skipped: number; issueCounts: Record<string, number> };
 };
 
 export const normalizeCode = (code: string | null) => (code ?? '').replace(/\s+/g, '').toUpperCase();
+
+/** Formatting-only name key. It deliberately does not perform fuzzy or broad synonym matching. */
+export function diagnosisNameKey(value: string): string {
+  return value.normalize('NFKC').trim().toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+}
+
+/**
+ * Only these owner-reviewed aliases collapse to an existing Veridian diagnosis.
+ * Normal/uncomplicated malaria is distinct from severe/complicated malaria.
+ * Cerebral malaria is deliberately not included in either group.
+ */
+const APPROVED_CLINICAL_ALIAS_TARGET_CODES: Record<string, string> = {
+  normalmalaria: 'B54',
+  malaria: 'B54',
+  uncomplicatedmalaria: 'B54',
+  severemalaria: 'B50.8',
+  complicatedmalaria: 'B50.8',
+  severecomplicatedmalaria: 'B50.8',
+  cerebralmalaria: 'B50.0',
+};
+
+type ExistingDiagnosis = { id: string; name: string; icdCode: string };
+type DiagnosisMatch = { target: ExistingDiagnosis; method: 'exact_name' | 'approved_clinical_alias' };
+
+/** Exact normalized names win. Only then are the small, explicit clinical aliases considered. */
+export function resolveLegacyDiagnosisMatch(
+  legacyName: string,
+  existingDiagnoses: ExistingDiagnosis[],
+): DiagnosisMatch | null {
+  const key = diagnosisNameKey(legacyName);
+  const exact = existingDiagnoses.filter(d => diagnosisNameKey(d.name) === key);
+  if (exact.length === 1) return { target: exact[0], method: 'exact_name' };
+  if (exact.length > 1) return null;
+
+  const aliasCode = APPROVED_CLINICAL_ALIAS_TARGET_CODES[key];
+  if (!aliasCode) return null;
+  const aliases = existingDiagnoses.filter(d => normalizeCode(d.icdCode) === aliasCode);
+  return aliases.length === 1 ? { target: aliases[0], method: 'approved_clinical_alias' } : null;
+}
 
 export function planDiagnoses(input: {
   diagnosisList: LegacyRow[]; attendanceDiagnoses: LegacyRow[];
   /** legacy Attendance_ID -> legacy Diagnosis_ID the clinician marked as the visit's main diagnosis */
   primaryByAttendance: Map<string, string>;
-  existingDiagnoses: { id: string; icdCode: string }[];
+  existingDiagnoses: ExistingDiagnosis[];
   alreadyMappedCatalog: Map<string, string>; alreadyMappedRows: Map<string, string>;
   attendanceMap: Map<string, string>; attendanceDates: Map<string, Date>;
   systemUserId: string; legacyUsers?: Map<string, string>; now: Date; newId: () => string;
@@ -32,9 +71,10 @@ export function planDiagnoses(input: {
   const issueCounts: Record<string, number> = {};
   const count = (i: string) => { issueCounts[i] = (issueCounts[i] || 0) + 1; };
   const used = new Set(input.attendanceDiagnoses.map(r => text(field(r, 'Diagnosis_ID'))).filter((v): v is string => !!v));
-  const byCode = new Map(input.existingDiagnoses.map(d => [normalizeCode(d.icdCode), d.id]));
   const catalogTarget = new Map<string, { id: string; code: string }>();
   const catalog: CatalogItem[] = [];
+  let exactNameMatched = 0;
+  let clinicalAliasMatched = 0;
 
   for (const row of input.diagnosisList) {
     const key = text(field(row, 'Diagnosis_ID'));
@@ -42,18 +82,29 @@ export function planDiagnoses(input: {
     const name = text(field(row, 'Name')) ?? `Legacy diagnosis ${key}`;
     const rawCode = normalizeCode(text(field(row, 'Code')));
     const issues: string[] = [];
-    let code = rawCode;
-    if (!code) { code = `HB-DX-${key}`; issues.push('diagnosis_without_code'); count('diagnosis_without_code'); }
     const mapped = input.alreadyMappedCatalog.get(key);
-    if (mapped) { catalogTarget.set(key, { id: mapped, code }); catalog.push({ sourceKey: key, action: 'already_imported', targetId: mapped, data: null, issues, code, name }); continue; }
-    const existing = byCode.get(code);
-    if (existing) { catalogTarget.set(key, { id: existing, code }); catalog.push({ sourceKey: key, action: 'matched_existing', targetId: existing, data: null, issues, code, name }); continue; }
-    // Two legacy diagnoses can share a code; the second one reuses the first one's new entry.
-    const id = input.newId();
-    byCode.set(code, id);
-    catalogTarget.set(key, { id, code });
-    catalog.push({ sourceKey: key, action: 'create', targetId: id, issues, code, name,
-      data: { name, icdCode: code, isActive: !/^(0|false)$/i.test(text(field(row, 'Active')) ?? '1'), isCurated: false, morbidityGroup: 'all_other_diseases', description: null } });
+    if (mapped) {
+      const mappedTarget = input.existingDiagnoses.find(d => d.id === mapped);
+      catalogTarget.set(key, { id: mapped, code: mappedTarget?.icdCode ?? rawCode });
+      catalog.push({ sourceKey: key, action: 'already_imported', targetId: mapped, data: null, issues, code: mappedTarget?.icdCode ?? rawCode, name });
+      continue;
+    }
+
+    const match = resolveLegacyDiagnosisMatch(name, input.existingDiagnoses);
+    if (match) {
+      const code = normalizeCode(match.target.icdCode);
+      catalogTarget.set(key, { id: match.target.id, code });
+      if (match.method === 'exact_name') exactNameMatched++;
+      else clinicalAliasMatched++;
+      catalog.push({ sourceKey: key, action: 'matched_existing', targetId: match.target.id, data: null, issues, code, name, matchMethod: match.method });
+      continue;
+    }
+
+    // Never match by the HospitalBooks ICD code alone and never create an unverified
+    // diagnosis using that potentially incorrect code. Hold the source entry for catalogue review.
+    issues.push('diagnosis_requires_name_or_approved_alias_mapping');
+    count('diagnosis_requires_name_or_approved_alias_mapping');
+    catalog.push({ sourceKey: key, action: 'needs_review', targetId: '', data: null, issues, code: rawCode, name });
   }
 
   const seenFirst = new Map<string, string>(); // attendance -> first legacy row id, when no primary is marked
@@ -75,7 +126,7 @@ export function planDiagnoses(input: {
     const target = dx ? catalogTarget.get(dx) : undefined;
     const issues: string[] = [];
     if (!attendanceId) { issues.push('attendance_not_imported'); count('attendance_not_imported'); rows.push({ sourceKey: key, action: 'create', data: null, issues }); continue; }
-    if (!target) { issues.push('diagnosis_not_in_list'); count('diagnosis_not_in_list'); rows.push({ sourceKey: key, action: 'create', data: null, issues }); continue; }
+    if (!target) { issues.push('diagnosis_not_in_approved_catalogue_mapping'); count('diagnosis_not_in_approved_catalogue_mapping'); rows.push({ sourceKey: key, action: 'create', data: null, issues }); continue; }
     const visitDate = input.attendanceDates.get(attendanceId) ?? input.now;
     const createdAt = dateOf(field(r, 'Create_Dt')) ?? visitDate;
     let date = dateOf(field(r, 'Diagnosis_Dt'));
@@ -89,7 +140,9 @@ export function planDiagnoses(input: {
     catalog, rows,
     summary: {
       legacyDiagnosisRows: input.attendanceDiagnoses.length, catalogUsed: catalog.length,
-      catalogCreate: catalog.filter(c => c.action === 'create').length, catalogMatched: catalog.filter(c => c.action === 'matched_existing').length,
+      catalogCreate: 0, catalogMatched: catalog.filter(c => c.action === 'matched_existing').length,
+      catalogNeedsReview: catalog.filter(c => c.action === 'needs_review').length,
+      exactNameMatched, clinicalAliasMatched,
       create, alreadyImported: rows.filter(r => r.action === 'already_imported').length, skipped: rows.filter(r => r.action === 'create' && !r.data).length, issueCounts,
     },
   };
