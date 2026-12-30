@@ -129,4 +129,9 @@ describe('legacy diagnosis planning', () => {
     expect(resolveLegacyDiagnosisMatch('EMBEDDED/IMPACED TEETH (WITH SYMPTOMS)', expanded)?.target.icdCode).toBe('K01.0');
   });
 
+  it('maps unspecified pyelonephritis to WHO N12 rather than assuming an acute episode', () => {
+    const expanded = [...catalogue, { id: 'dx-pyelonephritis', name: 'Pyelonephritis, unspecified', icdCode: 'N12' }];
+    expect(resolveLegacyDiagnosisMatch('PYELONEPHRITIS', expanded)?.target.icdCode).toBe('N12');
+  });
+
 });
