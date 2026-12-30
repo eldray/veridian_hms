@@ -126,6 +126,7 @@ function buildMedicinesFromBill(bill: any, attendance: any): MedicineItem[] {
         total: toNum(li.lineTotal) || quantity * unitPrice,
         date: li.createdAt ? new Date(li.createdAt).toISOString().split('T')[0] : '',
         stockItemId: li.serviceCatalog?.stockItemId,
+        drugCode: li.serviceCatalog?.stockItem?.drugCode || li.serviceCatalog?.StockItem?.drugCode || li.serviceCatalog?.stockItem?.code || li.serviceCatalog?.StockItem?.code || (attendance?.medication ?? attendance?.Medication ?? []).find((m: any) => m.stockItemId === li.serviceCatalog?.stockItemId || m.serviceCatalogId === li.serviceCatalogId)?.StockItem?.drugCode,
         serviceCatalogId: li.serviceCatalogId || undefined,
         prescriptionText: findAttendancePrescription(attendance, li.serviceCatalog?.stockItemId, li.serviceCatalogId, li.description),
       } as MedicineItem;
@@ -150,6 +151,8 @@ function buildMedicinesFromBill(bill: any, attendance: any): MedicineItem[] {
         ? new Date(m.prescribedAt).toISOString().split('T')[0]
         : '',
       stockItemId: m.stockItemId,
+      drugCode: m.StockItem?.drugCode || m.stockItem?.drugCode || m.drugCode || m.code,
+      quantityUnit: m.StockItem?.unitOfMeasure || m.stockItem?.unitOfMeasure || '',
       serviceCatalogId: catalog?.id,
       prescriptionText: prescriptionTextForMedication(m),
     } as MedicineItem;

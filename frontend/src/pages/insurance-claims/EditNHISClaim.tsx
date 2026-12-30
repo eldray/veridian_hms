@@ -2069,7 +2069,7 @@ export default function EditNHISClaim() {
           ) : undefined}
         >
           <table className="w-full text-sm">
-            <thead><tr><TH>#</TH><TH>Code</TH><TH>Description</TH><TH>Qty</TH><TH>Date</TH><TH className="text-right">Unit price</TH><TH className="text-right">Total</TH>{canEditClaim && <TH className="text-center">&nbsp;</TH>}</tr></thead>
+            <thead><tr><TH>#</TH><TH>Code</TH><TH>Description</TH><TH>Qty dispensed</TH><TH>Date</TH><TH className="text-right">Unit price</TH><TH className="text-right">Total</TH>{canEditClaim && <TH className="text-center">&nbsp;</TH>}</tr></thead>
             <tbody>
               {medicines.map((m, idx) => (
                 <tr key={idx} className="border-t border-[var(--border-color)] align-top">
