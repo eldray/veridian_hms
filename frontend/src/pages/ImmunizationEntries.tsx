@@ -51,7 +51,7 @@ export default function ImmunizationEntries() {
     <button onClick={() => navigate('/dashboard/immunization')} className="rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm">Back to waiting list</button>
   </main>;
 
-  return <main className="space-y-6 p-6">
+  return <main className="space-y-5 p-3 sm:p-5 lg:p-6">
     <PageHeader
       title="Immunization Entries"
       subtitle="Record vaccinations, review immunization history and follow up upcoming doses"

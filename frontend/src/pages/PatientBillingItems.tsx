@@ -859,7 +859,7 @@ export default function PatientBillingItems() {
   const pageHeader = (
     <PageHeader
       title="Patient Billing"
-      subtitle={`View and manage all billable items for ${getPatientName(patient)}`}
+      subtitle={`View and manage all billable items for ${getPatientName(patient).toUpperCase()}`}
       meta={`${patientBills.length} bill(s) for the selected visit${selectedAttendance?.attendanceNumber ? ` (${selectedAttendance.attendanceNumber})` : ''}${selectedAttendance?.dateTime ? ` · ${formatDate(selectedAttendance.dateTime)}` : ''} · Folder: ${patient?.folderNumber}`}
       icon={DollarSign}
       accent="yellow"
@@ -878,7 +878,7 @@ export default function PatientBillingItems() {
   // ===== Loading =====
   if (isInitialLoad && (isLoading || isResolving)) {
     return (
-      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
+      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-6">
         {pageHeader}
         <div className="flex items-center gap-3">
           <Loader2 className="w-6 h-6 animate-spin text-[var(--icon-cyan-text)]" />
@@ -925,7 +925,7 @@ export default function PatientBillingItems() {
   }
 
   return (
-    <div className={cn('space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6', canMakePayment && selectedItems.size > 0 && selectedItemsTotal > 0.01 && 'pb-28')}>
+    <div className={cn('space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-6', canMakePayment && selectedItems.size > 0 && selectedItemsTotal > 0.01 && 'pb-28')}>
       {pageHeader}
 
       {/* Client and visit: the shared selector, standing alone under the header like every other entry page */}
@@ -974,7 +974,7 @@ export default function PatientBillingItems() {
         <div className="flex items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--icon-yellow-bg)] px-4 py-3">
           <Calendar className="h-5 w-5 shrink-0 text-[var(--icon-yellow-text)]" />
           <p className="text-sm text-[var(--text-secondary)]">
-            <span className="font-semibold text-[var(--text-primary)]">Select a visit</span> for {patient ? getPatientName(patient) : 'the patient'} to see that visit&rsquo;s bills.
+            <span className="font-semibold text-[var(--text-primary)]">Select a visit</span> for {patient ? getPatientName(patient).toUpperCase() : 'the patient'} to see that visit&rsquo;s bills.
           </p>
         </div>
       )}
@@ -987,7 +987,7 @@ export default function PatientBillingItems() {
           accent="cyan"
           fields={[
             { label: 'Visit Type', value: selectedAttendance.attendanceType || '—' },
-            { label: 'Payment Mode', value: getPaymentModeLabel(patientBills[0]?.paymentMode || selectedAttendance.paymentMode || 'cash') },
+            { label: 'Payment Mode', value: getPaymentModeLabel(patientBills[0]?.paymentMode || selectedAttendance.paymentMode || 'cash').toUpperCase() },
           ]}
         />
       )}

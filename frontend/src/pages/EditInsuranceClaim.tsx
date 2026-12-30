@@ -50,7 +50,7 @@ export default function EditInsuranceClaim() {
     // belong to those pages, not here). While it works it still opens with the shared
     // PageHeader, like every other screen in the area.
     return (
-      <div className="space-y-6 p-6 text-[var(--text-primary)]">
+      <div className="space-y-5 p-3 sm:p-5 lg:p-6 text-[var(--text-primary)]">
         <PageHeader
           title="Insurance claims"
           subtitle="Opening the correct edit screen for this claim…"
