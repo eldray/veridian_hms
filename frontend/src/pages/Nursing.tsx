@@ -658,7 +658,7 @@ export default function Nursing() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-[var(--text-primary)] truncate">{name}</p>
+                    <p className="hms-display-uppercase text-sm font-bold text-[var(--text-primary)] truncate">{name}</p>
                     <div className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] mt-0.5 flex-wrap">
                       <span className="font-mono">#{getPatientFolderNumber(att) || '—'}</span>
                       <span className="opacity-40">·</span>
