@@ -81,3 +81,18 @@ The checked-in decision register assigns a disposition to all 105 missing source
 - The live database presence of those six codes is **unknown** from the audit's missing-row classification. The audit-time live count (747) and checked-in seed count (611) differ, so do not treat a seed overlap as a live target match.
 
 The 56 candidate rows are not 56 new catalogue insertions. Duplicate IDs, existing seed codes, service/status codes, and unresolved clinical qualifiers must be reconciled first.
+
+
+## Live Veridian versus canonical seed reconciliation
+
+Before expanding the diagnosis seed catalogue, reconcile the live Veridian database against the exact canonical seed source used by `seed:core`:
+
+- Live source: Prisma `Diagnosis` table in the database selected by `DATABASE_URL`.
+- Seed source: `backend/src/data/diagnoses.json` (611 rows at the time this diagnostic was introduced), loaded by `backend/src/seed/coreSeed.ts`.
+- Command: `npm run legacy:diagnosis-catalogue-reconcile` from `backend/`.
+
+The command is a **read-only diagnostic**, registered separately from the operational cutover import/rollback phases. The master cutover does not run it implicitly; run it explicitly before considering catalogue expansion. It reads the live table with Prisma `findMany` and does not invoke `seed:core`.
+
+The timestamped JSON report is written to `backend/tmp/diagnosis-catalogue-live-reconciliation-<timestamp>.json`. It includes row and unique-code counts, live-only and seed-only codes with full rows, same-code/different-name pairs, shared-code field differences (including activity and curated flags when seed values are present), duplicate code groups, and normalized-name groups with multiple codes.
+
+No rollback is needed because no writes occur. Do not use the report to automatically overwrite the seed file or live catalogue. Review the differences first, especially same-code/different-name pairs and any live-only diagnoses, then decide which live entries should be preserved in the canonical seed catalogue.

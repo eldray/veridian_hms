@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CUTOVER_INDEPENDENT_PREVIEW_PHASES, CUTOVER_PHASE_ORDER } from '../src/migration/hospitalbooks/cutoverPhases';
+import { CUTOVER_INDEPENDENT_PREVIEW_PHASES, CUTOVER_PHASE_ORDER, CUTOVER_READ_ONLY_DIAGNOSTICS } from '../src/migration/hospitalbooks/cutoverPhases';
 import { extractLegacyUsernames } from '../src/migration/hospitalbooks/legacyRow';
 import { LEGACY_MANUAL_USER_ROLES } from '../src/migration/hospitalbooks/legacyUserRoleMap';
 
@@ -16,6 +16,10 @@ function declaredPhaseKeys(source: string): string[] {
 }
 
 describe('HospitalBooks cutover phase registry', () => {
+  it('registers catalogue reconciliation as a diagnostic, never as an apply/rollback phase', () => {
+    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile']);
+    expect(CUTOVER_PHASE_ORDER).not.toContain('legacy:diagnosis-catalogue-reconcile' as never);
+  });
   it('starts with user accounts and preserves the explicitly reviewed role assignments', () => {
     expect(CUTOVER_PHASE_ORDER[0]).toBe('users');
     expect(LEGACY_MANUAL_USER_ROLES['emmanuel.appiah']).toBe('admin');
