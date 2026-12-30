@@ -67,3 +67,17 @@ The decision register covers all 105 source rows classified as `not_found_in_ver
 The checked-in seed catalogue currently contains 611 rows. The source audit recorded 747 live target diagnoses at audit time, a difference of 136. The review report exposes this mismatch and does not treat the seed file as a complete copy of the live database. Reconcile the live database additions before changing the seed catalogue.
 
 No proposed row is approved for catalogue insertion or historical mapping. In particular, do not add vague, ambiguous, procedure, status, fetal-outcome or external-cause labels as disease diagnoses. Only after the clinical review is approved should catalogue additions and the diagnosis migration preview be updated.
+
+
+### First review-pass counts (2026-12-30 audit)
+
+The checked-in decision register assigns a disposition to all 105 missing source IDs:
+
+- 56 source rows are candidate diagnoses/injuries.
+- 10 source rows are not disease diagnoses (procedures/services, fetal outcome, status or external cause).
+- 39 source rows need clinical clarification before a diagnosis/code can safely be approved.
+- 53 distinct proposed ICD-10 codes are listed; all 53 exist in the bundled WHO reference. This verifies code presence, not whether every code is appropriate for its source row.
+- Six proposed codes overlap the checked-in seed catalogue (E54, K26.9, Z30.0, K25.9, V89.2 and H52.7). Eight source rows carry one of these code overlaps because some IDs are duplicates/variants.
+- The live database presence of those six codes is **unknown** from the audit's missing-row classification. The audit-time live count (747) and checked-in seed count (611) differ, so do not treat a seed overlap as a live target match.
+
+The 56 candidate rows are not 56 new catalogue insertions. Duplicate IDs, existing seed codes, service/status codes, and unresolved clinical qualifiers must be reconciled first.
