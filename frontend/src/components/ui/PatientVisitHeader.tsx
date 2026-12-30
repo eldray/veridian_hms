@@ -32,19 +32,19 @@ const Field = ({ label, value, mono, tone = 'default' }: HeaderField) => {
 
   if (tone === 'pill') {
     return (
-      <div className="flex flex-col gap-1 min-w-0">
-        <span className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)] leading-none">
+      <div className="flex flex-col gap-1.5 min-w-0">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-tertiary)] leading-tight">
           {label}
         </span>
         <span
           className={cn(
-            'inline-flex items-center self-start rounded px-2 py-0.5 whitespace-nowrap',
-            'text-[10px] font-semibold uppercase tracking-wide leading-tight',
+            'inline-flex items-center self-start rounded px-2.5 py-1 whitespace-nowrap',
+            'text-xs font-semibold uppercase tracking-wide leading-tight',
             'bg-[var(--bg-subtle,rgba(148,163,184,0.12))] text-[var(--text-secondary)]',
             'border border-[var(--border-color)]',
           )}
         >
-          {value ?? '—'}
+          {typeof value === 'string' && (label.toLowerCase().includes('payment') || label.toLowerCase() === 'location') ? value.toUpperCase() : value ?? '—'}
         </span>
       </div>
     );
@@ -57,8 +57,8 @@ const Field = ({ label, value, mono, tone = 'default' }: HeaderField) => {
       : 'text-[var(--text-primary)]';
 
   return (
-    <div className="flex flex-col gap-1 min-w-0">
-      <span className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)] leading-none">
+    <div className="flex flex-col gap-1.5 min-w-0">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-tertiary)] leading-tight">
         {label}
       </span>
       <span
@@ -66,12 +66,12 @@ const Field = ({ label, value, mono, tone = 'default' }: HeaderField) => {
           'max-w-[11rem] leading-tight truncate tabular-nums',
           tone === 'money' || tone === 'moneyZero'
             ? cn('text-[13px] font-bold', moneyColor)
-            : 'text-[12.5px] font-semibold text-[var(--text-primary)]',
+            : 'text-sm font-semibold text-[var(--text-primary)]',
           mono && 'font-mono text-[12px] tracking-tight',
         )}
         title={typeof value === 'string' ? value : undefined}
       >
-        {value ?? '—'}
+        {typeof value === 'string' && (label.toLowerCase().includes('payment') || label.toLowerCase() === 'location') ? value.toUpperCase() : value ?? '—'}
       </span>
     </div>
   );
@@ -175,7 +175,7 @@ export function PatientVisitHeader({
       />
 
       {/* One flowing row: it stays on a single line while there is room and wraps cleanly when there is not. */}
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 px-3 py-2.5 sm:px-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
         <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:max-w-[14rem]">
           <PatientAvatar
             imageUrl={patient?.imageUrl}
@@ -187,10 +187,10 @@ export function PatientVisitHeader({
             fallbackIcon={Icon}
           />
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[14px] font-bold leading-tight text-[var(--text-primary)]">
+            <h2 className="truncate text-base font-bold leading-tight tracking-wide text-[var(--text-primary)] uppercase">
               {displayName || 'Unnamed patient'}
             </h2>
-            <span className="mt-1 block truncate text-[10.5px] leading-tight text-[var(--text-secondary)]">
+            <span className="mt-1.5 block truncate text-xs leading-tight text-[var(--text-secondary)]">
               {sexLabel(patient?.gender)} · {yearsOld(patient)}
               {ward && <span className="text-[var(--text-tertiary)]"> · {ward}</span>}
             </span>
