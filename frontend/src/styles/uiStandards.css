@@ -33,7 +33,7 @@ textarea {
   font: inherit;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]),
 select,
 textarea {
   min-height: 2.5rem;
