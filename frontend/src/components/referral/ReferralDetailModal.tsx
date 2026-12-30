@@ -53,7 +53,7 @@ function Field({ label, value, mono = false }: { label: string; value: any; mono
   return (
     <div className="min-w-0">
       <dt className="text-[11px] font-medium text-[var(--text-tertiary)]">{label}</dt>
-      <dd className={`mt-0.5 text-[13px] font-semibold text-[var(--text-primary)] break-words ${mono ? 'font-mono' : ''}`}>{String(value)}</dd>
+      <dd className={`mt-0.5 text-[13px] font-semibold text-[var(--text-primary)] break-words ${mono ? 'font-mono' : ''}`}>{label.toLowerCase() === 'address' && typeof value === 'string' ? value.toUpperCase() : String(value)}</dd>
     </div>
   );
 }
