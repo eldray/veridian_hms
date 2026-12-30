@@ -108,6 +108,23 @@ export function buildDiagnosisCatalogueReconciliation(args: {
     }
   }
 
+  const seedByName = groupBy(args.seed, row => diagnosisNameKey(row.name));
+  const liveByName = groupBy(args.live, row => diagnosisNameKey(row.name));
+  const seedNames = new Set([...seedByName.keys()].filter(Boolean));
+  const liveNames = new Set([...liveByName.keys()].filter(Boolean));
+  const liveOnlyNames = [...liveNames].filter(name => !seedNames.has(name)).sort();
+  const seedOnlyNames = [...seedNames].filter(name => !liveNames.has(name)).sort();
+  const sharedNameDifferentCodes = [...seedNames]
+    .filter(name => liveByName.has(name))
+    .flatMap(normalizedName => {
+      const seedRows = seedByName.get(normalizedName) ?? [];
+      const liveRows = liveByName.get(normalizedName) ?? [];
+      const seedNameCodes = [...new Set(seedRows.map(row => diagnosisCodeKey(row.icdCode)))].sort();
+      const liveNameCodes = [...new Set(liveRows.map(row => diagnosisCodeKey(row.icdCode)))].sort();
+      if (seedNameCodes.length === liveNameCodes.length && seedNameCodes.every((code, index) => code === liveNameCodes[index])) return [];
+      return [{ normalizedName, seedCodes: seedNameCodes, liveCodes: liveNameCodes, seedRows, liveRows }];
+    });
+
   const seedUniqueCodes = seedCodes.size;
   const liveUniqueCodes = liveCodes.size;
   return {
@@ -116,7 +133,7 @@ export function buildDiagnosisCatalogueReconciliation(args: {
     source: {
       seedFile: 'backend/src/data/diagnoses.json',
       liveTable: 'public."Diagnosis"',
-      comparisonKey: 'trimmed uppercase ICD-10 code; names compared separately after conservative Unicode/case/punctuation normalization',
+      comparisonKey: 'conservative normalized diagnosis name first; ICD-10 codes compared separately to expose same-name code disagreements',
     },
     summary: {
       seedRows: args.seed.length,
@@ -133,10 +150,21 @@ export function buildDiagnosisCatalogueReconciliation(args: {
       liveDuplicateNormalizedNameDifferentCodeGroups: duplicateNameDifferentCodeGroups(args.live).length,
       seedDuplicateNormalizedNameDifferentCodeGroups: duplicateNameDifferentCodeGroups(args.seed).length,
       sharedCodeFieldDifferenceRows: sharedCodeFieldDifferences.length,
+      liveOnlyNameGroupCount: liveOnlyNames.length,
+      liveOnlyNameRowCount: liveOnlyNames.reduce((sum, name) => sum + (liveByName.get(name)?.length ?? 0), 0),
+      seedOnlyNameGroupCount: seedOnlyNames.length,
+      seedOnlyNameRowCount: seedOnlyNames.reduce((sum, name) => sum + (seedByName.get(name)?.length ?? 0), 0),
+      sharedNormalizedNameGroupCount: [...seedNames].filter(name => liveNames.has(name)).length,
+      sameNameDifferentCodeGroupCount: sharedNameDifferentCodes.length,
     },
     liveOnly: liveOnlyCodes.flatMap(icdCode => (liveByCode.get(icdCode) ?? []).map(row => ({ ...row, icdCode }))),
     seedOnly: seedOnlyCodes.flatMap(icdCode => (seedByCode.get(icdCode) ?? []).map(row => ({ ...row, icdCode }))),
     sameCodeDifferentNames,
+    nameReconciliation: {
+      liveOnly: liveOnlyNames.map(normalizedName => ({ normalizedName, rows: liveByName.get(normalizedName) ?? [] })),
+      seedOnly: seedOnlyNames.map(normalizedName => ({ normalizedName, rows: seedByName.get(normalizedName) ?? [] })),
+      sameNameDifferentCodes: sharedNameDifferentCodes,
+    },
     sharedCodeFieldDifferences,
     duplicateCodes: {
       live: duplicateCodeGroups(args.live),
