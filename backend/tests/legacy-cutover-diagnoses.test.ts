@@ -134,4 +134,24 @@ describe('legacy diagnosis planning', () => {
     expect(resolveLegacyDiagnosisMatch('PYELONEPHRITIS', expanded)?.target.icdCode).toBe('N12');
   });
 
+  it('maps generic enteritis, gingivitis, minor laceration and pregnancy pneumonia to WHO categories', () => {
+    const expanded = [
+      ...catalogue,
+      { id: 'dx-enteritis', name: 'Enteritis, unspecified origin', icdCode: 'A09.9' },
+      { id: 'dx-gingivitis', name: 'Chronic gingivitis', icdCode: 'K05.1' },
+      { id: 'dx-laceration', name: 'Open wound of unspecified body region', icdCode: 'T14.1' },
+      { id: 'dx-stress', name: 'Stress, not elsewhere classified', icdCode: 'Z73.3' },
+      { id: 'dx-preg-pneumonia', name: 'Respiratory diseases complicating pregnancy, childbirth and the puerperium', icdCode: 'O99.5' },
+      { id: 'dx-pyoderma', name: 'Pyoderma', icdCode: 'L08.0' },
+      { id: 'dx-local-skin-infection', name: 'Local infection of skin and subcutaneous tissue, unspecified', icdCode: 'L08.9' },
+    ];
+    expect(resolveLegacyDiagnosisMatch('ENTERITIS', expanded)?.target.icdCode).toBe('A09.9');
+    expect(resolveLegacyDiagnosisMatch('GINGINVITIS', expanded)?.target.icdCode).toBe('K05.1');
+    expect(resolveLegacyDiagnosisMatch('MINOR LACERATION', expanded)?.target.icdCode).toBe('T14.1');
+    expect(resolveLegacyDiagnosisMatch('STRESS', expanded)?.target.icdCode).toBe('Z73.3');
+    expect(resolveLegacyDiagnosisMatch('PNEUMONIA IN PREGNANCY', expanded)?.target.icdCode).toBe('O99.5');
+    expect(resolveLegacyDiagnosisMatch('SKIN SEPSIS', expanded)?.target.icdCode).toBe('L08.0');
+    expect(resolveLegacyDiagnosisMatch('SEPTIC WOUND ON RIGHT TOE', expanded)?.target.icdCode).toBe('L08.9');
+  });
+
 });
