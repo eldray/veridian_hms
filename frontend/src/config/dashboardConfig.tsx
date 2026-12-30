@@ -557,6 +557,7 @@ export const ROLE_DASHBOARDS: Record<string, RoleDashboard> = {
       { type: 'diagnoses-attendance' },
     ],
     sidebarPanel: { type: 'recent' },
+    trends: true,
     quickActions: ['attendance', 'admissions', 'pharmacy', 'lab', 'scans'],
   },
 
@@ -571,6 +572,7 @@ export const ROLE_DASHBOARDS: Record<string, RoleDashboard> = {
       { type: 'payment-mode' },
     ],
     sidebarPanel: { type: 'recent' },
+    trends: true,
     quickActions: ['attendance', 'admissions', 'newPatient', 'nursing'],
   },
 
@@ -584,6 +586,7 @@ export const ROLE_DASHBOARDS: Record<string, RoleDashboard> = {
       { type: 'ward-occupancy' },
     ],
     sidebarPanel: { type: 'recent' },
+    trends: true,
     quickActions: ['attendance', 'admissions', 'newPatient', 'antenatal'],
   },
 
@@ -596,6 +599,7 @@ export const ROLE_DASHBOARDS: Record<string, RoleDashboard> = {
       { type: 'payment-mode' },
     ],
     sidebarPanel: { type: 'recent' },
+    trends: true,
     quickActions: ['lab', 'attendance'],
   },
 
@@ -607,6 +611,7 @@ export const ROLE_DASHBOARDS: Record<string, RoleDashboard> = {
       { type: 'payment-mode' },
     ],
     sidebarPanel: { type: 'recent' },
+    trends: true,
     quickActions: ['scans', 'attendance'],
   },
 
@@ -619,6 +624,7 @@ export const ROLE_DASHBOARDS: Record<string, RoleDashboard> = {
       { type: 'payment-mode' },
     ],
     sidebarPanel: { type: 'recent' },
+    trends: true,
     quickActions: ['pharmacy', 'requisitions'],
   },
 

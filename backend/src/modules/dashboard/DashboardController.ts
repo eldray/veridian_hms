@@ -4,6 +4,7 @@ import { BaseController } from '../../shared/base/BaseController';
 import { DashboardService } from './DashboardService';
 import { AuthRequest } from '../../middleware/authMiddleware';
 import { getDashboardTrends } from './DashboardTrends';
+import { trendViewsForRole } from './trendViews';
 
 export class DashboardController extends BaseController {
   private service: DashboardService;
@@ -53,13 +54,13 @@ export class DashboardController extends BaseController {
 
   /**
    * GET /dashboard/trends?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
-   * Daily visit counts for the charts (last 14 days by default, at most 92). Collections are included only for admin and accounts.
+   * Daily visit counts for the charts (last 14 days by default, at most 92). Each role receives only the series it may see (see trendViews.ts).
    */
   getDashboardTrends = this.asyncHandler(async (req: AuthRequest, res: Response) => {
     const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
-    const role = String(req.user?.role || '').toLowerCase();
-    const includeFinance = role === 'admin' || role === 'super_admin' || role === 'accounts';
-    const trends = await getDashboardTrends(this.prisma, { startDate, endDate, includeFinance });
+    const views = trendViewsForRole(req.user?.role);
+    if (!views.length) return this.ok(res, null, 'No trends for this role');
+    const trends = await getDashboardTrends(this.prisma, { startDate, endDate, views });
     return this.ok(res, trends, 'Dashboard trends retrieved successfully');
   });
 }

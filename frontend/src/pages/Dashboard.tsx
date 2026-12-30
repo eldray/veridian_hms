@@ -802,7 +802,7 @@ export default function Dashboard() {
               )}
             </div>
 
-            {config.trends && <DashboardTrends canSeeFinance={['admin', 'super_admin', 'accounts'].includes(String(role).toLowerCase())} />}
+            {config.trends && <DashboardTrends />}
 
             {/* Give each panel enough height to show useful content before its body scrolls. */}
             {config.primaryPanels.length > 0 && (
