@@ -83,4 +83,32 @@ describe('legacy diagnosis planning', () => {
     const again = planDiagnoses({ ...base, alreadyMappedRows: new Map(rows.map(r => [String(r.ID), 'x'])) });
     expect(again.summary.create).toBe(0);
   });
+  it('maps reviewed HospitalBooks labels to canonical Veridian diagnoses and ignores legacy codes', () => {
+    const expanded = [
+      ...catalogue,
+      { id: 'dx-scorpion', name: 'Scorpion sting', icdCode: 'T63.2' },
+      { id: 'dx-tonsillitis', name: 'Acute tonsillitis, unspecified', icdCode: 'J03.9' },
+      { id: 'dx-allergic-conjunctivitis', name: 'Acute atopic conjunctivitis', icdCode: 'H10.1' },
+      { id: 'dx-spontaneous-abortion', name: 'Spontaneous abortion without complication', icdCode: 'O03.9' },
+      { id: 'dx-shock', name: 'Shock, unspecified', icdCode: 'R57.9' },
+    ];
+    expect(resolveLegacyDiagnosisMatch('SCORPION STING', expanded)?.target.icdCode).toBe('T63.2');
+    expect(resolveLegacyDiagnosisMatch('TONSILITIS', expanded)?.target.icdCode).toBe('J03.9');
+    expect(resolveLegacyDiagnosisMatch('ALLERGIC CONJUNCTIVITIS', expanded)?.target.icdCode).toBe('H10.1');
+    expect(resolveLegacyDiagnosisMatch('SPONTANEOUS ABORTION', expanded)?.target.icdCode).toBe('O03.9');
+    expect(resolveLegacyDiagnosisMatch('SHOCK > 12 YEARS', expanded)?.target.icdCode).toBe('R57.9');
+  });
+
+  it('does not guess a diabetes subtype or treat service/procedure labels as diagnoses', () => {
+    const expanded = [
+      ...catalogue,
+      { id: 'dx-type1', name: 'Type 1 diabetes mellitus without complications', icdCode: 'E10.9' },
+      { id: 'dx-type2', name: 'Type 2 diabetes mellitus without complications', icdCode: 'E11.9' },
+      { id: 'dx-unspecified', name: 'Unspecified diabetes mellitus', icdCode: 'E14.9' },
+    ];
+    expect(resolveLegacyDiagnosisMatch('DIABETES', expanded)).toBeNull();
+    expect(resolveLegacyDiagnosisMatch('MVA/EOU', expanded)).toBeNull();
+    expect(resolveLegacyDiagnosisMatch('ANTENATAL CARE', expanded)).toBeNull();
+  });
+
 });
