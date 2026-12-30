@@ -16,23 +16,29 @@ The full JSON report is written to `backend/tmp/legacy-diagnosis-catalogue-audit
 
 ## Reading the report
 
-Each HospitalBooks `Diagnosis_List` entry is retained, including unused entries. The report includes its original ID, name, untrusted source ICD code, active value, number of attendance-diagnosis uses, and number of attendances where it appears as the primary diagnosis.
+Every HospitalBooks `Diagnosis_List` row is retained, including unused entries. Each entry includes the original ID, name, untrusted source code, code-format status, attendance-diagnosis usage, primary-attendance usage, and candidate Veridian records.
 
 Classification rules:
 
-- `exact_name_match`: one Veridian diagnosis has the same name after conservative case/spacing/punctuation normalization.
-- `ambiguous_duplicate_name_in_veridian`: more than one Veridian diagnosis has that normalized name.
-- `legacy_code_matches_only_unverified`: no exact name match, but a Veridian ICD code equals the HospitalBooks code. This is evidence only, **not an approved match**, because HospitalBooks codes are not trusted.
-- `not_found_in_veridian`: neither an exact normalized name nor a same-code candidate was found.
+- `exact_name_match`: exactly one Veridian diagnosis has the same name after conservative case/spacing/punctuation normalization. This is a catalogue-name match, not clinical approval.
+- `ambiguous_duplicate_name_in_veridian`: more than one Veridian diagnosis has that normalized name; resolve the target duplicate before mapping.
+- `plausible_icd10_code_match_only_unverified`: no exact name match, but a code with basic ICD-10 syntax matches a Veridian code. This remains unverified evidence only; syntax does not prove that the code is valid or clinically equivalent.
+- `not_found_in_veridian`: no exact name or plausible same-code candidate exists; the legacy code has plausible syntax.
+- `invalid_or_missing_legacy_code`: no exact name match and the legacy code is blank, a placeholder (for example `ICD`, `-`, `.`, `<U>`), or malformed.
 
-Veridian candidate details include the Veridian diagnosis ID, name, ICD-10 code, active state and curated state. Duplicate HospitalBooks name groups are reported separately.
+The audit flags exact-name records whose plausible legacy code differs from the Veridian code. The Veridian code remains the trusted value; a disagreement requires review and is never resolved by copying the HospitalBooks code.
+
+Duplicate HospitalBooks name groups retain all source IDs, original and normalized code values, per-record use counts, aggregate use counts, and whether the group contains used records. These groups are review evidence, not instructions to delete source rows or merge clinical concepts.
+
+The `unknownPlaceholder` summary isolates records named `<UNKNOWN>` (or equivalent) and their primary-attendance references. These references are not clinical diagnoses and must not be migrated as diagnosis links.
 
 ## Clinical review and next steps
 
-1. Review all entries, prioritizing diagnoses used frequently and diagnoses marked `not_found_in_veridian`.
-2. Confirm clinical equivalence before approving any alias. Similar wording is not enough.
-3. Verify each proposed new diagnosis and ICD-10 code against an authoritative ICD-10 reference and the applicable Ghana NHIA/GDRG requirements.
-4. Add only reviewed diagnoses to Veridian's own catalogue through its controlled catalogue process.
-5. Re-run the diagnosis migration preview after catalogue additions. Only then should attendance diagnosis links be migrated.
+1. Review used diagnoses first, then unused catalogue entries.
+2. Resolve duplicate names and target duplicate Veridian diagnoses.
+3. Confirm clinical equivalence before approving any alias. Similar wording or a plausible matching code is not enough.
+4. Verify every proposed new diagnosis and ICD-10 code against an authoritative ICD-10 reference and applicable Ghana NHIA/GDRG requirements.
+5. Add only reviewed diagnoses to Veridian's own catalogue through its controlled catalogue process.
+6. Re-run the diagnosis migration preview after catalogue additions. Only then should attendance diagnosis links be migrated.
 
-The audit intentionally does not automatically assign a code, infer synonyms, or add diagnoses. It is safe to run repeatedly and does not alter operational records.
+The audit intentionally does not assign codes, infer synonyms, add diagnoses, or migrate attendance diagnoses. It is safe to run repeatedly and does not alter operational records.
