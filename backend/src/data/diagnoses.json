@@ -6735,7 +6735,7 @@
     "icdCode": "A04.9",
     "description": "Bacterial intestinal infection, unspecified",
     "isChronic": false,
-    "morbidityGroup": "infectious_diseases",
+    "morbidityGroup": "diarrhoea_diseases",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6755,7 +6755,7 @@
     "icdCode": "B17.9",
     "description": "Acute viral hepatitis, unspecified",
     "isChronic": false,
-    "morbidityGroup": "infectious_diseases",
+    "morbidityGroup": "viral_hepatitis",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6765,7 +6765,7 @@
     "icdCode": "B89",
     "description": "Unspecified parasitic disease",
     "isChronic": false,
-    "morbidityGroup": "infectious_diseases",
+    "morbidityGroup": "infection",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6795,7 +6795,7 @@
     "icdCode": "D57.1",
     "description": "Sickle-cell anaemia without crisis",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "sickle_cell_disease",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6865,7 +6865,7 @@
     "icdCode": "H70.0",
     "description": "Acute mastoiditis",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "other_acute_ear_infection",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6875,7 +6875,7 @@
     "icdCode": "J40",
     "description": "Bronchitis, not specified as acute or chronic",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "respiratory",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6885,7 +6885,7 @@
     "icdCode": "J47",
     "description": "Bronchiectasis",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "respiratory",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6895,7 +6895,7 @@
     "icdCode": "J69.0",
     "description": "Pneumonitis due to food and vomit",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "respiratory",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6905,7 +6905,7 @@
     "icdCode": "J05.1",
     "description": "Acute epiglottitis",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "respiratory",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6915,7 +6915,7 @@
     "icdCode": "K00.1",
     "description": "Supernumerary teeth",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "other_oral_conditions",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6925,7 +6925,7 @@
     "icdCode": "K00.6",
     "description": "Disturbances in tooth eruption",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "other_oral_conditions",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6935,7 +6935,7 @@
     "icdCode": "K01.0",
     "description": "Embedded teeth",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "other_oral_conditions",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6945,7 +6945,7 @@
     "icdCode": "K03.1",
     "description": "Abrasion of teeth",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "other_oral_conditions",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6955,7 +6955,7 @@
     "icdCode": "K07.3",
     "description": "Anomalies of tooth position",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "other_oral_conditions",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6965,7 +6965,7 @@
     "icdCode": "K29.7",
     "description": "Gastritis, unspecified",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "gastrointestinal",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6975,7 +6975,7 @@
     "icdCode": "K61.0",
     "description": "Anal abscess",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "gastrointestinal",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -6985,7 +6985,7 @@
     "icdCode": "K73.9",
     "description": "Chronic hepatitis, unspecified",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "liver_diseases",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7055,7 +7055,7 @@
     "icdCode": "L98.4",
     "description": "Chronic ulcer of skin, not elsewhere classified",
     "isChronic": false,
-    "morbidityGroup": "skin_diseases",
+    "morbidityGroup": "ulcer",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7065,7 +7065,7 @@
     "icdCode": "M13.9",
     "description": "Arthritis, unspecified",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "musculoskeletal",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7075,7 +7075,7 @@
     "icdCode": "M47.8",
     "description": "Other spondylosis",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "musculoskeletal",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7085,7 +7085,7 @@
     "icdCode": "M86.1",
     "description": "Other acute osteomyelitis",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "musculoskeletal",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7095,7 +7095,7 @@
     "icdCode": "N45.9",
     "description": "Orchitis, epididymitis and epididymo-orchitis without abscess",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "other_diseases_male_reproductive_system",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7105,7 +7105,7 @@
     "icdCode": "N82.0",
     "description": "Vesicovaginal fistula",
     "isChronic": false,
-    "morbidityGroup": "gynaecological_conditions",
+    "morbidityGroup": "other_diseases_female_reproductive_system",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7115,7 +7115,7 @@
     "icdCode": "N97.0",
     "description": "Female infertility associated with anovulation",
     "isChronic": false,
-    "morbidityGroup": "gynaecological_conditions",
+    "morbidityGroup": "other_diseases_female_reproductive_system",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7155,7 +7155,7 @@
     "icdCode": "R04.0",
     "description": "Epistaxis",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "symptoms",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7165,7 +7165,7 @@
     "icdCode": "R33",
     "description": "Retention of urine",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "urinary",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7175,7 +7175,7 @@
     "icdCode": "R56.8",
     "description": "Other and unspecified convulsions",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "symptoms",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7185,7 +7185,7 @@
     "icdCode": "R57.9",
     "description": "Shock, unspecified",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "symptoms",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7195,7 +7195,7 @@
     "icdCode": "R57.1",
     "description": "Hypovolaemic shock",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "symptoms",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7205,7 +7205,7 @@
     "icdCode": "S01.1",
     "description": "Open wound of eyelid and periocular area",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "injury",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7215,7 +7215,7 @@
     "icdCode": "S01.8",
     "description": "Open wound of other parts of head",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "injury",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7225,7 +7225,7 @@
     "icdCode": "T14.0",
     "description": "Superficial injury of unspecified body region",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "injury",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7235,7 +7235,7 @@
     "icdCode": "T30.0",
     "description": "Burn of unspecified body region, unspecified degree",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "burns",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7255,7 +7255,7 @@
     "icdCode": "I51.9",
     "description": "Heart disease, unspecified",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "cardiac_diseases",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7265,7 +7265,7 @@
     "icdCode": "R63.0",
     "description": "Anorexia",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "symptoms",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7275,7 +7275,7 @@
     "icdCode": "N12",
     "description": "Tubulo-interstitial nephritis, not specified as acute or chronic",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "kidney_related_diseases",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7285,7 +7285,7 @@
     "icdCode": "A09.9",
     "description": "Gastroenteritis and colitis of unspecified origin",
     "isChronic": false,
-    "morbidityGroup": "infectious_diseases",
+    "morbidityGroup": "diarrhoea_diseases",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7295,7 +7295,7 @@
     "icdCode": "K05.1",
     "description": "Chronic gingivitis",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "periodontal_diseases",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7305,7 +7305,7 @@
     "icdCode": "T14.1",
     "description": "Open wound of unspecified body region",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "injury",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7315,7 +7315,7 @@
     "icdCode": "Z73.3",
     "description": "Stress, not elsewhere classified",
     "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "symptoms",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
@@ -7345,7 +7345,7 @@
     "icdCode": "K05.3",
     "description": "Chronic periodontitis",
     "isChronic": true,
-    "morbidityGroup": "all_other_diseases",
+    "morbidityGroup": "periodontal_diseases",
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
