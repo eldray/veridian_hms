@@ -46,7 +46,8 @@ export function buildLegacyDiagnosisCatalogueReview(args: {
       whoDescription: who.get(code) ?? null,
       whoCodeVerified: who.has(code),
       seedMatches: seedByCode.get(code) ?? [],
-      alreadyInSeedCatalogue: seedByCode.has(code),\n      runtimeCataloguePresence: 'unknown' as const,
+      alreadyInSeedCatalogue: seedByCode.has(code),
+      runtimeCataloguePresence: 'unknown' as const,
     }));
     const unverifiedCodes = codeChecks.filter(item => !item.whoCodeVerified);
     const decisionStatus = !decision
