@@ -102,7 +102,7 @@ No rollback is needed because no writes occur. Do not use the report to automati
 
 The read-only live reconciliation found 136 rows in the live database that were not represented in the canonical seed catalogue. The rows are not all new diseases: they include existing diagnoses with spelling/name variants, code errors, procedures, service encounters, observation/detention entries and ambiguous clinical labels.
 
-The canonical seed has been expanded only with additional diagnosis concepts whose WHO ICD-10 code and description are present in the bundled WHO reference. Existing Veridian concepts are reused through the explicit name-first alias map in `src/migration/hospitalbooks/diagnosisMapper.ts`. Legacy ICD-10 values are not used as the mapping key.
+The canonical seed has been expanded only with additional diagnosis concepts whose WHO ICD-10 code and description are present in the bundled WHO reference. Labels that do not establish a specific diagnosis or subtype (including generic preterm labour without delivery status, broad jaw osteitis/osteomyelitis, and generic genitourinary infection) are deliberately left for review. Existing Veridian concepts are reused through the explicit name-first alias map in `src/migration/hospitalbooks/diagnosisMapper.ts`. Legacy ICD-10 values are not used as the mapping key.
 
 Examples of corrections:
 - Scorpion sting maps to `T63.2`; legacy `W52` is a crowd/stampede crushing injury code.
