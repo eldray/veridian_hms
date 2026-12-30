@@ -99,9 +99,18 @@ export default function Patients() {
     return 'neutral' as const;
   };
   // Most recent attendance = source for Last Visit / Type / Status
+  const getPatientAttendances = (p: any): any[] => {
+    // Prisma exposes the relation as "Attendance"; older API consumers use "attendances".
+    // Accept both shapes so historical visits remain visible across API versions.
+    const visits = p?.attendances ?? p?.Attendance;
+    return Array.isArray(visits) ? visits : [];
+  };
   const getLastAttendance = (p: any) => {
-    if (!p?.attendances?.length) return null;
-    return [...p.attendances].sort((a: any, b: any) => new Date(b.dateTime || b.createdAt).getTime() - new Date(a.dateTime || a.createdAt).getTime())[0];
+    const visits = getPatientAttendances(p);
+    if (!visits.length) return null;
+    return [...visits].sort((a: any, b: any) =>
+      new Date(b.dateTime || b.createdAt || 0).getTime() - new Date(a.dateTime || a.createdAt || 0).getTime()
+    )[0];
   };
   const getBalance = (p: any) => {
     // The server totals every visit; the attendances sent with the list are only the latest few.
@@ -111,7 +120,7 @@ export default function Patients() {
   };
   const getVisitStatus = (p: any): { label: string; tone: 'green' | 'yellow' | 'cyan' | 'neutral' | 'red' } => {
     const today = new Date().toISOString().split('T')[0];
-    const hasToday = p?.attendances?.some((a: any) => new Date(a.dateTime).toISOString().split('T')[0] === today);
+    const hasToday = getPatientAttendances(p).some((a: any) => new Date(a.dateTime).toISOString().split('T')[0] === today);
     if (hasToday) return { label: 'Today', tone: 'green' };
     const last = getLastAttendance(p);
     if (!last) return { label: 'No Visit', tone: 'neutral' };
@@ -199,7 +208,7 @@ export default function Patients() {
   const stats = {
     totalPatients: pagination?.total ?? patients.length,
     filteredCount: sortedPatients.length,
-    withAttendances: patients.filter(p => (p.attendances?.length ?? 0) > 0).length,
+    withAttendances: patients.filter(p => getPatientAttendances(p).length > 0).length,
     withBalance: patients.filter(p => getBalance(p) > 0).length,
   };
 
