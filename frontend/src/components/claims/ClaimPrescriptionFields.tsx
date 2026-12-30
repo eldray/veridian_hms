@@ -72,18 +72,19 @@ export function parsePrescriptionDetails(text?: string | null): PrescriptionDeta
 
 function dosageSuggestions(strength?: string): string[] {
   const value = strength?.trim() || '';
-  if (/\b(syrup|suspension|oral liquid)\b/i.test(value) ||
-      /\b\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml\b/i.test(value)) {
+  if (!value) return [];
+  if (/\\b(syrup|suspension|oral liquid)\\b/i.test(value) ||
+      /\\b\\d+(?:\\.\\d+)?\\s*(?:mcg|μg|ug|mg|g|iu|units?)\\s*(?:\\/|per)\\s*\\d+(?:\\.\\d+)?\\s*ml\\b/i.test(value)) {
     return ['2.5 mL', '5 mL', '7.5 mL', '10 mL', '12.5 mL', '15 mL'];
   }
-  const plusCompound = value.match(/(\d+(?:\.\d+)?)\s*(?:mg)?\s*\+\s*(\d+(?:\.\d+)?)\s*(?:mg)?/i);
+  const plusCompound = value.match(/(\\d+(?:\\.\\d+)?)\\s*(?:mg)?\\s*\\+\\s*(\\d+(?:\\.\\d+)?)\\s*(?:mg)?/i);
   if (plusCompound) return [1, 2, 3, 4].map(multiplier => `${Number(plusCompound[1]) * multiplier}/${Number(plusCompound[2]) * multiplier} mg`);
-  const compound = value.match(/(\d+(?:\.\d+)?)\s*(?:mg)?\s*\/\s*(\d+(?:\.\d+)?)\s*(?:mg)?\s*(mcg|μg|ug|mg|g)?/i);
+  const compound = value.match(/(\\d+(?:\\.\\d+)?)\\s*(?:mg)?\\s*\\/\\s*(\\d+(?:\\.\\d+)?)\\s*(?:mg)?\\s*(mcg|μg|ug|mg|g)?/i);
   if (compound) {
     const unit = (compound[3] || 'mg').toLowerCase() === 'μg' ? 'mcg' : (compound[3] || 'mg').toLowerCase();
     return [1, 2, 3, 4].map(multiplier => `${Number(compound[1]) * multiplier}/${Number(compound[2]) * multiplier} ${unit}`);
   }
-  const match = value.match(/(\d+(?:\.\d+)?)\s*(mcg|μg|ug|mg|g|iu|units?)/i);
+  const match = value.match(/(\\d+(?:\\.\\d+)?)\\s*(mcg|μg|ug|mg|g|iu|units?)/i);
   if (!match) return [];
   const unit = match[2].toLowerCase() === 'μg' ? 'mcg' : match[2].toLowerCase();
   const amounts = unit === 'mg' ? [250, 500, 1000, 1500] : [0.5, 1, 1.5, 2, 2.5, 3].map(multiplier => Number(match[1]) * multiplier);
