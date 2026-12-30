@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyDiagnosisMatch, diagnosisNameKey, normalizePlausibleIcd10Code } from './diagnosisCatalogueAuditHelpers';
+import { buildDiagnosisClinicalReviewRegister, classifyDiagnosisMatch, diagnosisNameKey, normalizePlausibleIcd10Code } from './diagnosisCatalogueAuditHelpers';
 
 describe('diagnosis catalogue audit helpers', () => {
   it('normalizes formatting without introducing clinical synonym matching', () => {
@@ -36,5 +36,50 @@ describe('diagnosis catalogue audit helpers', () => {
   it('keeps a valid-code diagnosis with no candidate in the missing category', () => {
     expect(classifyDiagnosisMatch({ nameMatchCount: 0, validCodeMatchCount: 0, hasValidLegacyCode: true }))
       .toBe('not_found_in_veridian');
+  });
+});
+
+describe('diagnosis clinical review register', () => {
+  const candidate = { id: 'target-1', name: 'Malaria, unspecified', icdCode: 'B54', isActive: true, isCurated: true };
+  const base = {
+    legacyDiagnosisId: '376',
+    legacyName: 'MALARIA',
+    legacyIcdCode: 'B54',
+    normalizedLegacyIcdCode: 'B54',
+    attendanceDiagnosisUsageCount: 12,
+    primaryAttendanceUsageCount: 0,
+    usedInAttendance: true,
+    isUnknownPlaceholder: false,
+    classification: 'plausible_icd10_code_match_only_unverified',
+    exactNameCandidates: [],
+    plausibleCodeCandidatesUnverified: [candidate],
+    nameMatchCodeDisagreements: [],
+  };
+
+  it('keeps all non-placeholder rows pending and prioritizes used diagnoses', () => {
+    const register = buildDiagnosisClinicalReviewRegister([
+      { ...base, legacyDiagnosisId: '376' },
+      { ...base, legacyDiagnosisId: '377', usedInAttendance: false, attendanceDiagnosisUsageCount: 0 },
+      { ...base, legacyDiagnosisId: '1', legacyName: '<UNKNOWN>', isUnknownPlaceholder: true },
+    ]);
+    expect(register.totalRows).toBe(2);
+    expect(register.usedRows).toBe(1);
+    expect(register.unusedRows).toBe(1);
+    expect(register.excludedUnknownPlaceholderRows).toBe(1);
+    expect(register.rows[0].legacyDiagnosisId).toBe('376');
+    expect(register.rows.every(row => row.reviewStatus === 'pending_clinical_review')).toBe(true);
+    expect(register.rows.every(row => row.reviewerDecision === null)).toBe(true);
+  });
+
+  it('flags code disagreements and uncurated candidates without approving mappings', () => {
+    const register = buildDiagnosisClinicalReviewRegister([{
+      ...base,
+      classification: 'exact_name_match',
+      exactNameCandidates: [{ ...candidate, isCurated: false }],
+      nameMatchCodeDisagreements: [{ id: 'target-1', name: 'Malaria, unspecified', legacyCode: 'B54', veridianCode: 'B50.9' }],
+    }]);
+    expect(register.rows[0].reviewReason).toBe('code_disagreement');
+    expect(register.rows[0].reviewStatus).toBe('pending_clinical_review');
+    expect(register.rows[0].proposedVeridianDiagnosisId).toBeNull();
   });
 });

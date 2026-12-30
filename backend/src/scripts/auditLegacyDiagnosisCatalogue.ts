@@ -4,7 +4,7 @@ import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { ArchiveReader } from '../migration/hospitalbooks/archiveLoader';
 import { field, text } from '../migration/hospitalbooks/legacyRow';
-import { classifyDiagnosisMatch, diagnosisNameKey, normalizePlausibleIcd10Code } from './diagnosisCatalogueAuditHelpers';
+import { buildDiagnosisClinicalReviewRegister, classifyDiagnosisMatch, diagnosisNameKey, normalizePlausibleIcd10Code } from './diagnosisCatalogueAuditHelpers';
 
 const prisma = new PrismaClient();
 const argValue = (name: string) => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
@@ -130,13 +130,13 @@ async function main() {
     },
     note: 'READ ONLY. Veridian is the trusted diagnosis catalogue. HospitalBooks codes are unverified evidence only, even when their format is plausible. This report does not approve mappings, validate ICD-10 codes, create diagnoses, or migrate attendance diagnoses.',
   };
-  const report = { generatedAt: new Date().toISOString(), summary, entries, duplicateLegacyNameGroups };
+  const clinicalReviewRegister = buildDiagnosisClinicalReviewRegister(entries);\n  const report = { generatedAt: new Date().toISOString(), summary, entries, duplicateLegacyNameGroups, clinicalReviewRegister };
   const outDir = path.resolve(process.cwd(), 'tmp');
   await mkdir(outDir, { recursive: true });
   const outFile = path.join(outDir, `legacy-diagnosis-catalogue-audit-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
   await writeFile(outFile, JSON.stringify(report, null, 2), 'utf8');
   console.log('HospitalBooks diagnosis catalogue audit (READ ONLY)');
-  console.log(JSON.stringify(summary, null, 2));
+  console.log(JSON.stringify({ ...summary, clinicalReviewRegister: { totalRows: clinicalReviewRegister.totalRows, usedRows: clinicalReviewRegister.usedRows, unusedRows: clinicalReviewRegister.unusedRows, pendingRows: clinicalReviewRegister.pendingRows, excludedUnknownPlaceholderRows: clinicalReviewRegister.excludedUnknownPlaceholderRows } }, null, 2));
   console.log(`Full report: ${path.relative(process.cwd(), outFile)}`);
   console.log('No database records were changed.');
 }
