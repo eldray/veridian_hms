@@ -7239,5 +7239,35 @@
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
+  },
+  {
+    "name": "Retinopathy, unspecified",
+    "icdCode": "H35.9",
+    "description": "Retinal disorder, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Heart disease, unspecified",
+    "icdCode": "I51.9",
+    "description": "Heart disease, unspecified",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Anorexia",
+    "icdCode": "R63.0",
+    "description": "Anorexia",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
   }
 ]
