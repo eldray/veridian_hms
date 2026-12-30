@@ -92,10 +92,11 @@ function dosageSuggestions(strength?: string): string[] {
 
 const inputClass = 'w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:ring-1 focus:ring-[var(--icon-green-text)]';
 
-export function PrescriptionFields({ value, onChange, strength }: {
+export function PrescriptionFields({ value, onChange, strength, showInstructions = true }: {
   value: PrescriptionDetails;
   onChange: (next: PrescriptionDetails) => void;
   strength?: string;
+  showInstructions?: boolean;
 }) {
   const [durationSearch, setDurationSearch] = useState(value.duration || '');
   const [showDurations, setShowDurations] = useState(false);
@@ -142,10 +143,10 @@ export function PrescriptionFields({ value, onChange, strength }: {
             {durations.length === 0 && <div className="px-3 py-2 text-xs text-[var(--text-tertiary)]">Custom duration will be used</div>}
           </div>}
         </div>
-        <div>
+        {showInstructions && <div>
           <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Instructions</label>
           <input className={inputClass} value={value.instructions} onChange={e => set({ instructions: e.target.value })} placeholder="Special instructions for the patient" />
-        </div>
+        </div>}
       </div>
     </div>
   );

@@ -660,25 +660,18 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
   onClose: () => void;
   onAdd: (m: MedicineItem) => void;
   editing?: MedicineItem | null;
-  /** All active prescriptions for this attendance, including zero-quantity items awaiting NHIS mapping review. */
+  /** Active prescriptions for this attendance, including items awaiting NHIS mapping review. */
   options: NhisMedicineQuote[];
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [pickedItem, setPickedItem] = useState<NhisMedicineQuote | null>(null);
-  const [quantity, setQuantity] = useState(0);
-  const [claimCode, setClaimCode] = useState('');
-  const [claimDescription, setClaimDescription] = useState('');
   const [serviceDate, setServiceDate] = useState(new Date().toISOString().split('T')[0]);
   const [prescription, setPrescription] = useState<PrescriptionDetails>({ ...EMPTY_PRESCRIPTION });
 
-  // Reset / pre-fill each time the dialog opens
   useEffect(() => {
     if (!isOpen) return;
     setSearchTerm('');
     setPickedItem(null);
-    setQuantity(editing?.quantity ?? 0);
-    setClaimCode(editing?.code ?? '');
-    setClaimDescription(editing?.description ?? '');
     setServiceDate(editing?.date || new Date().toISOString().split('T')[0]);
     const parsed = parsePrescriptionDetails(editing?.prescription);
     setPrescription(editing ? {
@@ -687,55 +680,64 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
       dosage: editing.dosage || parsed.dosage || '',
       frequency: editing.frequency || parsed.frequency || '',
       duration: editing.duration || parsed.duration || '',
-      route: editing.route || parsed.route || 'oral',
-      instructions: editing.instructions || parsed.instructions || '',
     } : { ...EMPTY_PRESCRIPTION });
   }, [isOpen, editing]);
 
-  // Current selection: what the user picked, else the row being edited
   const selectedItem = pickedItem ?? (editing
-    ? (options.find(o => (editing.medicationId && o.medicationId === editing.medicationId) || (editing.stockItemId && o.stockItemId === editing.stockItemId) || (o.code && o.code === editing.code)) ?? null)
+    ? (options.find(o =>
+        (editing.medicationId && o.medicationId === editing.medicationId) ||
+        (editing.stockItemId && o.stockItemId === editing.stockItemId) ||
+        (o.code && o.code === editing.code)
+      ) ?? {
+        stockItemId: editing.stockItemId || '',
+        medicationId: editing.medicationId,
+        serviceCatalogId: editing.serviceCatalogId,
+        code: editing.code,
+        description: editing.description,
+        quantity: editing.dispensedQuantity ?? editing.quantity,
+        dispensedQuantity: editing.dispensedQuantity ?? editing.quantity,
+        date: editing.date,
+        prescription: editing.prescription,
+        dosage: editing.dosage,
+        frequency: editing.frequency,
+        duration: editing.duration,
+        unitPrice: editing.unitPrice ?? 0,
+        lineTotal: editing.lineTotal ?? 0,
+      } as NhisMedicineQuote)
     : null);
-  const setSelectedItem = setPickedItem;
-
-  // Claim quantity is entered by the claims officer; a zero/missing dispensed
-  // quantity must not lock the claim editor to a maximum of zero.
-  const unitPrice = selectedItem?.unitPrice ?? (editing?.unitPrice ?? (editing?.lineTotal != null && Number(editing?.quantity) > 0 ? Number(editing.lineTotal) / Number(editing.quantity) : 0));
-  const selectedStrength = (selectedItem as any)?.strength || selectedItem?.description?.match(/\b\d+(?:\.\d+)?\s*(?:mcg|μg|ug|mg|g|iu|units?)(?:\s*(?:\/|per)\s*\d+(?:\.\d+)?\s*ml)?/i)?.[0];
 
   const filtered = options.filter(item =>
     item.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (item.code || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const quantityIsValid = Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 0 && Number(quantity) <= 10000;
+  const selectedStrength = selectedItem?.strength || selectedItem?.description || '';
 
   const handleAdd = () => {
-    if (!selectedItem || !quantityIsValid || !claimCode.trim() || !claimDescription.trim()) return;
+    if (!selectedItem) return;
+    const claimedQuantity = Number(editing?.quantity ?? selectedItem.dispensedQuantity ?? selectedItem.quantity ?? 0);
+    const unitPrice = selectedItem.unitPrice ?? editing?.unitPrice ?? 0;
     const prescriptionText = formatNhisPrescription(prescription.dosage, prescription.frequency, prescription.duration);
-    const claimed = Number(quantity);
     onAdd({
       id: editing?.id,
-      code: claimCode.trim(),
-      description: claimDescription.trim(),
-      quantity: claimed,
+      code: selectedItem.code || editing?.code || '',
+      description: selectedItem.description || editing?.description || '',
+      quantity: claimedQuantity,
       dispensedQuantity: selectedItem.dispensedQuantity ?? selectedItem.quantity ?? editing?.dispensedQuantity ?? 0,
       reviewReason: selectedItem.reviewReason,
       date: serviceDate,
-      // keep the original prescription text when no dose details were entered
       prescription: prescriptionText,
-      ...prescription,
+      dosage: prescription.dosage,
+      frequency: prescription.frequency,
+      duration: prescription.duration,
       stockItemId: selectedItem.stockItemId,
       medicationId: selectedItem.medicationId,
       serviceCatalogId: selectedItem.serviceCatalogId ?? editing?.serviceCatalogId,
       unitPrice,
-      lineTotal: Math.round(unitPrice * claimed * 100) / 100,
+      lineTotal: Math.round(unitPrice * claimedQuantity * 100) / 100,
     });
-    setSelectedItem(null);
+    setPickedItem(null);
     setSearchTerm('');
-    setQuantity(0);
-    setClaimCode('');
-    setClaimDescription('');
     setPrescription({ ...EMPTY_PRESCRIPTION });
     onClose();
   };
@@ -744,93 +746,92 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null, options = []
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
-      <div className="bg-[var(--bg-card)] rounded-xl max-w-5xl w-full max-h-[calc(100dvh-1.5rem)] flex flex-col min-h-0 border border-[var(--border-color)]">
-        <div className="p-5 border-b border-[var(--border-color)] flex items-center justify-between shrink-0">
-          <h3 className="text-xl font-bold text-[var(--text-primary)]">{editing ? 'Edit Medicine' : 'Add Medicine'}</h3>
-          <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg">
+      <div className="bg-[var(--bg-card)] rounded-xl max-w-xl w-full max-h-[calc(100dvh-1.5rem)] flex flex-col min-h-0 border border-[var(--border-color)]">
+        <div className="p-4 border-b border-[var(--border-color)] flex items-center justify-between shrink-0">
+          <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Medicine' : 'Add Medicine'}</h3>
+          <button type="button" onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg" aria-label="Close medicine editor">
             <XCircle className="w-5 h-5 text-[var(--text-secondary)]" />
           </button>
         </div>
-        <div className="p-4 space-y-4">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-tertiary)]" />
-            <input
-              type="text"
-              placeholder="Search medicine by name or drug code..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
-            />
-          </div>
-          <div className="max-h-56 sm:max-h-56 sm:max-h-72 overflow-y-auto space-y-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
-            <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
-            {searchTerm.trim() && filtered.length === 0 && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">No prescribed medicine matches this search.</p>}
-            {searchTerm.trim() ? capPickerRows(filtered).map(item => (
-              <button type="button" key={item.medicationId || item.stockItemId} onClick={() => {
-                setSelectedItem(item);
-                setQuantity(item.quantity);
-                setClaimCode(item.code);
-                setClaimDescription(item.description);
-                setSearchTerm(item.description);
-                const parsed = parsePrescriptionDetails((item as any).prescriptionText || '');
-                setPrescription({
-                  ...EMPTY_PRESCRIPTION,
-                  dosage: (item as any).dosage || parsed.dosage || '',
-                  frequency: (item as any).frequency || parsed.frequency || '',
-                  duration: (item as any).duration || parsed.duration || '',
-                  route: (item as any).route || parsed.route || 'oral',
-                  instructions: (item as any).instructions || parsed.instructions || '',
-                });
-              }}
-                className={`w-full rounded-md px-4 py-3 text-left transition-colors ${selectedItem?.medicationId === item.medicationId ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-primary)] hover:bg-[var(--bg-card)]'}`}>
-                <span className="block whitespace-normal break-words text-base font-semibold leading-snug">{item.description}</span>
-                <span className="block text-sm text-[var(--text-secondary)]">{item.code} · {item.sourceStatus || 'recorded'} · supplied {item.dispensedQuantity ?? item.quantity} · NHIS price {moneyCell(item.unitPrice)}</span>
-              </button>
-            )) : null}
-            {!searchTerm.trim() && <p className="px-2 py-2 text-xs text-[var(--text-secondary)]">Type a medicine name or NHIS code, then select the prescribed medicine.</p>}
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-4">
-            <div><p className="text-xs font-medium text-[var(--text-secondary)]">NHIS unit price</p><p className="mt-1 text-lg font-semibold text-[var(--text-primary)]">{unitPrice > 0 ? moneyCell(unitPrice) : 'Price not returned'}</p></div>
-            <div><p className="text-xs font-medium text-[var(--text-secondary)]">Estimated medicine amount</p><p className="mt-1 text-lg font-semibold text-[var(--icon-green-text)]">{unitPrice > 0 ? moneyCell(Math.round(unitPrice * Number(quantity || 0) * 100) / 100) : '—'}</p></div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Claim quantity</label>
-              <input type="number" min="0" max="10000" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? 0 : Number(e.target.value))} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+
+        <div className="p-4 space-y-4 overflow-y-auto min-h-0">
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Search prescribed medicine</label>
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
+              <input
+                type="text"
+                placeholder="Search medicine name or drug code..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
+                autoComplete="off"
+              />
             </div>
-            <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Service Date</label>
-              <input type="date" value={serviceDate} onChange={(e) => setServiceDate(e.target.value)} className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
+            <div className="mt-2 max-h-48 overflow-y-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] p-1">
+              <PickerRowsHint shown={Math.min(filtered.length, MAX_PICKER_ROWS)} total={filtered.length} />
+              {capPickerRows(filtered).map(item => {
+                const active = selectedItem?.medicationId === item.medicationId && selectedItem?.stockItemId === item.stockItemId;
+                return (
+                  <button
+                    type="button"
+                    key={item.medicationId || item.stockItemId || item.code}
+                    onClick={() => {
+                      setPickedItem(item);
+                      const parsed = parsePrescriptionDetails((item as any).prescriptionText || item.prescription || '');
+                      setPrescription({
+                        ...EMPTY_PRESCRIPTION,
+                        dosage: item.dosage || parsed.dosage || '',
+                        frequency: item.frequency || parsed.frequency || '',
+                        duration: item.duration || parsed.duration || '',
+                      });
+                    }}
+                    className={`w-full rounded-md px-3 py-2 text-left transition-colors ${active ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-primary)] hover:bg-[var(--bg-card)]'}`}
+                  >
+                    <span className="block text-sm font-semibold">{item.description}</span>
+                    <span className="block text-xs text-[var(--text-secondary)]">{item.code || 'No drug code'}</span>
+                  </button>
+                );
+              })}
+              {searchTerm.trim() && filtered.length === 0 && <p className="px-3 py-3 text-xs text-[var(--text-secondary)]">No prescribed medicine matches this search.</p>}
+              {!searchTerm.trim() && filtered.length === 0 && <p className="px-3 py-3 text-xs text-[var(--text-secondary)]">No prescribed medicines are available for this attendance.</p>}
             </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">NHIS medicine description</label>
-              <input type="text" value={claimDescription} onChange={(e) => setClaimDescription(e.target.value)} placeholder="NHIS generic description" className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">NHIS drug code</label>
-              <input type="text" value={claimCode} onChange={(e) => setClaimCode(e.target.value.toUpperCase())} placeholder="NHIS code" className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
-            </div>
-          </div>
-          <PrescriptionFields value={prescription} onChange={setPrescription} strength={selectedStrength} />
-          <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
-            <p className="text-xs text-[var(--text-secondary)]">CLAIM-it prescription text</p>
-            <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
-              {formatNhisPrescription(prescription.dosage, prescription.frequency, prescription.duration) || 'Enter dosage, frequency and duration'}
-            </p>
           </div>
 
-          {!quantityIsValid && (
-            <p className="text-xs text-red-500">Enter a whole-number claim quantity from 0 to 10,000.</p>
+          {selectedItem && (
+            <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
+              <p className="text-xs text-[var(--text-secondary)]">Selected medicine</p>
+              <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)]">{selectedItem.description}</p>
+            </div>
           )}
+
+          <PrescriptionFields
+            value={prescription}
+            onChange={setPrescription}
+            strength={selectedStrength}
+            showInstructions={false}
+          />
+
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Prescription date</label>
+            <input
+              type="date"
+              value={serviceDate}
+              onChange={e => setServiceDate(e.target.value)}
+              className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm"
+            />
+          </div>
         </div>
-        <div className="p-4 border-t border-[var(--border-color)] flex gap-2">
-          <button onClick={handleAdd} disabled={!selectedItem || !quantityIsValid || !claimCode.trim() || !claimDescription.trim()} className="flex-1 px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg hover:bg-[var(--icon-green-text)] hover:text-white disabled:opacity-50 text-sm font-medium">
+
+        <div className="p-4 border-t border-[var(--border-color)] flex justify-end gap-2 shrink-0">
+          <button type="button" onClick={onClose} className="px-4 py-2 border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm">Cancel</button>
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={!selectedItem || !prescription.dosage.trim() || !prescription.frequency || !prescription.duration || !serviceDate}
+            className="px-4 py-2 bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] rounded-lg hover:bg-[var(--icon-green-text)] hover:text-white disabled:opacity-50 text-sm font-medium"
+          >
             {editing ? 'Save Changes' : 'Add Medicine'}
-          </button>
-          <button onClick={onClose} className="flex-1 px-4 py-2 border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm">
-            Cancel
           </button>
         </div>
       </div>
