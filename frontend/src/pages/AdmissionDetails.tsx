@@ -496,7 +496,7 @@ export default function AdmissionDetails() {
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-base font-bold text-[var(--text-primary)] truncate">Discharge Patient</h3>
-                      <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5 truncate">{patientName}</p>
+                      <p className="hms-display-uppercase text-xs text-[var(--text-tertiary)] mt-0.5 truncate">{patientName}</p>
                     </div>
                   </div>
                   <button onClick={() => setShowDischargeModal(false)}
