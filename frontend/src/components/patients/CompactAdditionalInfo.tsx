@@ -28,21 +28,21 @@ const InfoCard: React.FC<{
 
   return (
     <section className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
-      <header className="flex items-center gap-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-3">
+      <header className="flex items-center gap-3 border-b border-[var(--border-color)] bg-[var(--bg-main)] px-5 py-4">
         <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${styles[tone]}`}>
           <Icon className="h-3.5 w-3.5" />
         </span>
-        <h3 className="text-xs font-semibold text-[var(--text-primary)]">{title}</h3>
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
       </header>
-      <div className="space-y-3 p-4">{children}</div>
+      <div className="space-y-4 p-5">{children}</div>
     </section>
   );
 };
 
 const Detail: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) => (
   <div className="min-w-0">
-    <p className="text-[10px] font-medium uppercase tracking-wide text-[var(--text-tertiary)]">{label}</p>
-    <p className="mt-0.5 break-words text-xs font-medium text-[var(--text-primary)]">{value || 'Not provided'}</p>
+    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">{label}</p>
+    <p className="mt-1 break-words text-sm font-semibold text-[var(--text-primary)]">{value || 'Not provided'}</p>
   </div>
 );
 
@@ -52,9 +52,9 @@ const HistoryItem: React.FC<{
   note?: string;
 }> = ({ title, subtitle, note }) => (
   <li className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2.5">
-    <p className="text-xs font-semibold text-[var(--text-primary)]">{title}</p>
-    {subtitle && <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{subtitle}</p>}
-    {note && <p className="mt-1.5 whitespace-pre-wrap text-[11px] text-[var(--text-tertiary)]">{note}</p>}
+    <p className="text-sm font-semibold text-[var(--text-primary)]">{title}</p>
+    {subtitle && <p className="mt-1.5 text-xs text-[var(--text-secondary)]">{subtitle}</p>}
+    {note && <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-[var(--text-tertiary)]">{note}</p>}
   </li>
 );
 
