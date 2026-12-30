@@ -37,6 +37,7 @@ const APPROVED_CLINICAL_ALIAS_TARGET_CODES: Record<string, string> = {
   severemalaria: 'B50.8',
   complicatedmalaria: 'B50.8',
   severecomplicatedmalaria: 'B50.8',
+  cerebralmalaria: 'B50.0',
 };
 
 type ExistingDiagnosis = { id: string; name: string; icdCode: string };
