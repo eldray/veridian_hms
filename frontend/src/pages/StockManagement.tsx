@@ -236,7 +236,7 @@ export default function StockManagement() {
   const gridRows = rows;
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-5 p-4 sm:p-6">
       <PageHeader title="Stock Management" subtitle="Track inventory and manage stock levels" icon={Warehouse} accent="blue" onBack={goBack}
         actions={<>
           <LinkButton to="/dashboard/invoices" icon={FileText}>Invoices</LinkButton>
