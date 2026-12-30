@@ -104,7 +104,7 @@ export const PatientSelection: React.FC<PatientSelectionProps> = ({
                     >
                       <div className="flex items-center gap-3">
                         <PatientAvatar patient={patient} size="sm" />
-                        <div className="font-semibold">{patient.fullName}</div>
+                        <div className="font-semibold uppercase tracking-wide">{patient.fullName}</div>
                       </div>
                       <div className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
                         {patient.gender} • {patient.contact} • {patient.folderNumber}
@@ -129,7 +129,7 @@ export const PatientSelection: React.FC<PatientSelectionProps> = ({
               borderColor: 'var(--border-color)',
             }}
           >
-            <div className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
+            <div className="font-bold text-sm uppercase tracking-wide" style={{ color: 'var(--text-primary)' }}>
               {selectedPatient.fullName}
             </div>
             <div className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
@@ -137,7 +137,7 @@ export const PatientSelection: React.FC<PatientSelectionProps> = ({
             </div>
             <div className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
               Payment Mode:{' '}
-              <span className="font-semibold capitalize" style={{ color: 'var(--text-primary)' }}>
+              <span className="font-semibold uppercase" style={{ color: 'var(--text-primary)' }}>
                 {selectedPatient.paymentMode || 'cash'}
               </span>
             </div>
