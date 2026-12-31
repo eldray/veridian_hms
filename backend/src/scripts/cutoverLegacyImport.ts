@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
+import { initCounterService } from '../services/CounterService';
 import { ArchiveReader } from '../migration/hospitalbooks/archiveLoader';
 import { buildLookups } from '../migration/hospitalbooks/patientMapper';
 import { planPatients } from '../migration/hospitalbooks/patientPlanner';
@@ -50,6 +51,7 @@ async function runPatients(reader: ArchiveReader, runKey: string, apply: boolean
     select: { sourceKey: true, targetId: true },
   });
   const existing = await prisma.patient.findMany({ select: { folderNumber: true } });
+  const counters = await initCounterService(prisma);
 
   const legacyUsers = await loadLegacyUserMap(apply);
   const systemUserId = await ensureSystemUser(apply);
@@ -61,6 +63,7 @@ async function runPatients(reader: ArchiveReader, runKey: string, apply: boolean
     legacyUsers, systemUserId,
     now: new Date(),
     newId: () => randomUUID(),
+    nextFolderNumber: () => counters.nextPatientNumber(),
   });
 
   console.log('Patients phase plan');
@@ -308,6 +311,7 @@ async function runAttendances(reader: ArchiveReader, runKey: string, apply: bool
   if (!patientMapRows.length) throw new Error('No imported patients found. Run --phase=patients first.');
   const systemUserId = await ensureSystemUser(apply);
   const legacyUsers = await loadLegacyUserMap(apply);
+  const counters = await initCounterService(prisma);
 
   const plan = planAttendances({
     attendances,
@@ -317,6 +321,7 @@ async function runAttendances(reader: ArchiveReader, runKey: string, apply: bool
     systemUserId, legacyUsers,
     now: new Date(),
     newId: () => randomUUID(),
+    nextAttendanceNumber: () => counters.nextAttendanceNumber(),
     paymentModeOverrides: parsePaymentModeOverrides(),
     closeStaleOpenAfterDays: parseStaleDays(),
   });
@@ -419,13 +424,13 @@ async function runAdmissions(_reader: ArchiveReader, runKey: string, apply: bool
   const attendanceMap = new Map([...attendanceRows].filter((entry): entry is [string, string] => entry[1] !== null));
   if (!attendanceMap.size) throw new Error('No imported attendances found. Run --phase=attendances first.');
   const rows = await prisma.attendance.findMany({
-    where: { encounterCategory: 'ipd', attendanceNumber: { startsWith: 'HB-' } },
-    select: { id: true, dateTime: true, finalizedAt: true, createdAt: true, status: true, attendanceType: true, clinicalNotes: true },
+    where: { encounterCategory: 'ipd', id: { in: [...(await mapRows('Attendance')).values()] } },
+    select: { id: true, attendanceNumber: true, dateTime: true, finalizedAt: true, createdAt: true, status: true, attendanceType: true, clinicalNotes: true },
   });
   const visits: ImportedInpatientVisit[] = rows.map(r => {
     const legacy = ((r.clinicalNotes as any)?.legacy ?? {}) as Record<string, any>;
     return {
-      id: r.id, legacyAttendanceId: String(legacy.attendanceId ?? ''), dateTime: r.dateTime, finalizedAt: r.finalizedAt, createdAt: r.createdAt,
+      id: r.id, legacyAttendanceId: String(legacy.attendanceId ?? ''), attendanceNumber: r.attendanceNumber, dateTime: r.dateTime, finalizedAt: r.finalizedAt, createdAt: r.createdAt,
       status: r.status, attendanceType: r.attendanceType, legacyWardId: legacy.wardId ?? null, legacyBedId: legacy.bedId ?? null, legacyOutcome: legacy.outcome ?? null,
     };
   }).filter(v => v.legacyAttendanceId);
@@ -489,7 +494,7 @@ async function runDiagnoses(reader: ArchiveReader, runKey: string, apply: boolea
     const id = String((a as any).Attendance_ID ?? ''); const dx = (a as any).Diagnosis_ID;
     if (id && dx !== null && dx !== undefined && String(dx) !== '0') primaryByAttendance.set(id, String(dx));
   }
-  const attendanceDates = new Map<string, Date>((await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, dateTime: true } })).map(a => [a.id, a.dateTime]));
+  const attendanceDates = new Map<string, Date>((await prisma.attendance.findMany({ where: { id: { in: [...(await mapRows('Attendance')).values()] } }, select: { id: true, dateTime: true } })).map(a => [a.id, a.dateTime]));
   const systemUserId = await ensureSystemUser(apply);
   const legacyUsers = await loadLegacyUserMap(apply);
   const plan = planDiagnoses({
@@ -542,7 +547,7 @@ async function runVitals(reader: ArchiveReader, runKey: string, apply: boolean) 
   if (apply && unapprovedLookupIds.length) {
     throw new Error(`Vitals apply blocked: unreviewed HospitalBooks Vital_ID(s) ${unapprovedLookupIds.join(', ')}. Run the dry-run phase, inspect the complete decode table, approve/map each ID, then retry.`);
   }
-  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, attendanceNumber: true, patientId: true, dateTime: true } });
+  const attendances = await prisma.attendance.findMany({ where: { id: { in: [...(await mapRows('Attendance')).values()] } }, select: { id: true, attendanceNumber: true, patientId: true, dateTime: true } });
   const patients = await prisma.patient.findMany({
     where: { id: { in: attendances.map(a => a.patientId).filter((id): id is string => !!id) } },
     select: { id: true, folderNumber: true },
@@ -745,7 +750,7 @@ async function runServices(reader: ArchiveReader, runKey: string, apply: boolean
       fields: fields.filter(f => f.fieldName).map(f => ({ fieldName: f.fieldName!, fieldType: f.fieldType ?? 'text', options: f.options })),
     });
   }
-  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, dateTime: true } });
+  const attendances = await prisma.attendance.findMany({ where: { id: { in: [...(await mapRows('Attendance')).values()] } }, select: { id: true, dateTime: true } });
   const attendanceDates = new Map<string, Date>(attendances.filter(a => a.dateTime !== null).map(a => [a.id, a.dateTime as Date] as const));
   const glucoseTemplates = await prisma.labTestTemplate.findMany({ where: { investigationCode: { in: ['INVE46D', 'INVE46F'] } }, select: { id: true } });
   const glucoseTemplateIds = new Set(glucoseTemplates.map(t => t.id));
@@ -785,8 +790,8 @@ async function runNotes(reader: ArchiveReader, runKey: string, apply: boolean) {
     reader.load('attendance_nurse_notes'), reader.load('attendance_symptoms_notes', { optional: true }), reader.load('attendance_diagnosis_notes', { optional: true }),
     reader.load('MedicalNotesTable', { optional: true }), reader.load('MedicalNotesCategoryTable', { optional: true }),
   ]);
-  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, patientId: true, dateTime: true } });
-  const admissions = await prisma.admission.findMany({ where: { admissionNumber: { startsWith: 'HB-ADM-' } }, select: { id: true, attendanceId: true } });
+  const attendances = await prisma.attendance.findMany({ where: { id: { in: [...(await mapRows('Attendance')).values()] } }, select: { id: true, patientId: true, dateTime: true } });
+  const admissions = await prisma.admission.findMany({ where: { id: { in: [...(await mapRows('Admissions')).values()] } }, select: { id: true, attendanceId: true } });
   const alreadyMapped = new Map<string, string>();
   for (const table of ['attendance_nurse_notes', 'attendance_symptoms_notes', 'attendance_diagnosis_notes', 'MedicalNotesTable']) {
     for (const [key, id] of await mapRows(table)) alreadyMapped.set(`${table}|${key}`, id);
@@ -853,7 +858,7 @@ async function runPrescriptions(reader: ArchiveReader, runKey: string, apply: bo
   const requests = await reader.load('attendance_product_requests');
   const lookupTables: Record<string, any[]> = {};
   for (const name of ['Products', 'Product_Types', 'Product_Packages', 'Packages', 'DosageTable', 'FrequencyTable', 'ROATable', 'ProductFormTable']) lookupTables[name] = await reader.load(name, { optional: true });
-  const attendances = await prisma.attendance.findMany({ where: { attendanceNumber: { startsWith: 'HB-' } }, select: { id: true, dateTime: true } });
+  const attendances = await prisma.attendance.findMany({ where: { id: { in: [...(await mapRows('Attendance')).values()] } }, select: { id: true, dateTime: true } });
   const stockByName = new Map<string, string | null>();
   for (const item of await prisma.stockItem.findMany({ select: { id: true, name: true } })) {
     const key = normalizeName(item.name);
