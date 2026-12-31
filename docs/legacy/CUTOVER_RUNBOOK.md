@@ -105,6 +105,13 @@ npm run legacy:service-coverage -- --run-key=hospitalbooks-recopy-2026-12-17
 
 Each report must include the selected archive run key and its archived/expected table counts. Do not begin the general historical `lab-results` cutover phase until `Attendance_Service`, `attendance_service_results`, service templates and options reconcile within this single snapshot, and every proposed component conversion has an explicit reviewed rule. These commands are read-only and do not change mappings or operational HMS records.
 
+
+
+### Confirmed HospitalBooks service decisions (2026-12-31)
+- Source service 1427, `INVE58D` / Post Transfusion Haemoglobin, maps to `INVE60D` Haemoglobin Estimation (HB). It must not map to `INVE58D` Haemoglobin A2 & F Estimation or `INVE59D` Haemoglobin Electrophoresis. Preserve archived result values unchanged.
+- Source service 1541, `HSCAN009` / Cystectomy (Ovarian Cyst), maps to procedure `PROC-OBGY01A` Gynaecological Laparotomy. Its diagnosis is **Ovarian cyst**; do not create an “Ovarian cystectomy” diagnosis.
+- Source service 5667 / DEXO / Urine Protein 2V remains unresolved pending confirmation of what “2V” represents and comparison with the archived result template. Do not guess a target.
+
 ## Services phase (lab tests and results)
 
 `--phase=services` turns every legacy service line (`Attendance_Service`) whose service is **mapped** to a Veridian lab test into a lab test on the imported visit. Lines for services that are not mapped, or that map to a non-lab item, are left for later phases and counted as `notLabServiceLines`. Run it after attendances and glucose-labs.
