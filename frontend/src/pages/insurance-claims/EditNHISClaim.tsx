@@ -1934,10 +1934,10 @@ export default function EditNHISClaim() {
                       {visibleSpecialties.map(code => (
                         <label key={code} className={`inline-flex items-center gap-2 rounded border px-2 py-1 text-xs cursor-pointer transition-colors ${
                           specialties.includes(code)
-                            ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] border-[var(--icon-green-text)]'
+                            ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)] border-[var(--icon-cyan-text)]'
                             : 'border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]'
                         }`}>
-                          <input type="radio" name="nhis-specialty" checked={specialties.includes(code)} onChange={() => toggleSpecialty(code)} disabled={locked} className="accent-[var(--icon-green-text)]" />
+                          <input type="radio" name="nhis-specialty" checked={specialties.includes(code)} onChange={() => toggleSpecialty(code)} disabled={locked} className="accent-[var(--icon-cyan-text)]" />
                           <span className="font-semibold">{code}</span>
                         </label>
                       ))}
