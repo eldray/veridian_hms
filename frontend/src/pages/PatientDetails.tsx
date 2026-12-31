@@ -45,6 +45,13 @@ const formatCurrency = (amount: unknown): string => {
   return `₵${num.toFixed(2)}`;
 };
 
+const formatGender = (value: unknown, fallback = 'N/A'): string => {
+  const gender = String(value ?? '').trim();
+  if (!gender) return fallback;
+  const normalized = gender.toLowerCase();
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+};
+
 // ============ STATUS BADGE ============
 const LOCAL_STATUS_TONES: Record<string, Accent> = {
   prescribed: 'purple',
@@ -434,7 +441,7 @@ export default function PatientDetails() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-2xl font-bold leading-tight tracking-wide text-[var(--text-primary)] uppercase">{getPatientFullName(patient)}</h2>
-              <Badge tone={patient.gender?.toLowerCase() === 'male' ? 'cyan' : patient.gender?.toLowerCase() === 'female' ? 'purple' : 'neutral'} size="sm">{patient.gender || 'Unknown'}</Badge>
+              <Badge tone={patient.gender?.toLowerCase() === 'male' ? 'cyan' : patient.gender?.toLowerCase() === 'female' ? 'purple' : 'neutral'} size="sm">{formatGender(patient.gender, 'Unknown')}</Badge>
               <Badge tone="green" size="sm">{String(patient.paymentMode || 'Cash').toUpperCase()}</Badge>
               {hasAbnormalVitals && (<Badge tone="red" size="sm" dot>Abnormal vitals</Badge>)}
               {enhancedStats.outstanding > 0 && (<Badge tone="yellow" size="sm">Outstanding {formatCurrency(enhancedStats.outstanding)}</Badge>)}
@@ -455,7 +462,7 @@ export default function PatientDetails() {
           </div>
           <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Gender</dt>
-            <dd className="mt-0.5 truncate text-sm font-semibold capitalize text-[var(--text-primary)]">{patient.gender || 'Unknown'}</dd>
+            <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]">{patient.gender || 'Unknown'}</dd>
             <dd className="truncate text-[11px] text-[var(--text-tertiary)]">Record #{patient.id?.slice(-8)}</dd>
           </div>
           <div className="px-4 py-3">
@@ -513,7 +520,7 @@ export default function PatientDetails() {
                 <h3 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wide mb-3 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-[var(--icon-cyan-text)]" /> Patient Info</h3>
                 <InfoRow label="Full Name" value={getPatientFullName(patient).toUpperCase()} />
                 <InfoRow label="Folder #" value={getPatientFolderNumber(patient) || 'N/A'} />
-                <InfoRow label="Gender" value={patient.gender || 'N/A'} />
+                <InfoRow label="Gender" value={formatGender(patient.gender)} />
                 <InfoRow label="DOB" value={formatDate(patient.dateOfBirth)} />
                 <InfoRow label="Age" value={patient.ageDisplay || `${patient.age || 'N/A'} yrs`} />
                 <InfoRow label="Contact" value={patient.contact || 'N/A'} />
