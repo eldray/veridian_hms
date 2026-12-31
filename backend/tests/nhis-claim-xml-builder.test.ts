@@ -117,12 +117,37 @@ describe('NHIS claim XML itemization safeguards', () => {
     expect(xml).toContain('<gdrgCode>INVE125</gdrgCode>');
   });
 
-  it('rejects investigations on outpatient claims', () => {
-    const claim = exportableClaim({
-      items: [...exportableClaim().items, { itemCategory: 'investigation', code: 'INVE30E',
-        serviceDate: new Date('2026-10-01T11:00:00Z'), gdrgTariff: { gdrgCode: 'INVE30E' } }],
-    });
-    expect(() => builder.buildSingleClaimXml(claim, hospital)).toThrow(/outpatient and inpatient claims must not specify investigations/);
+  it('exports investigation lines on outpatient and inpatient claims', () => {
+    const investigation = {
+      itemCategory: 'investigation', code: 'INVE30E', description: 'Ultrasound', quantity: 1,
+      clinician: 'LIC-001', serviceDate: new Date('2026-10-01T11:00:00Z'),
+      gdrgTariff: { gdrgCode: 'INVE30E' },
+    };
+    const outpatientXml = builder.buildSingleClaimXml(exportableClaim({
+      items: [...exportableClaim().items, investigation],
+    }), hospital);
+    expect(outpatientXml).toContain('<typeOfService>OPD</typeOfService>');
+    expect(outpatientXml).toContain('<gdrgCode>INVE30E</gdrgCode>');
+
+    const inpatientXml = builder.buildSingleClaimXml(exportableClaim({
+      typeOfService: 'IPD',
+      mdcCode: 'ASUR',
+      principalGDRG: 'ASUR01A',
+      Attendance: {
+        ...exportableClaim().Attendance,
+        Admission: {
+          admissionDate: new Date('2026-10-01T08:00:00Z'),
+          dischargeDate: new Date('2026-10-03T08:00:00Z'),
+        },
+      },
+      items: [
+        { itemCategory: 'gdrg', code: 'ASUR01A', description: 'Surgical admission', quantity: 1, clinician: 'LIC-001', gdrgTariff: { gdrgCode: 'ASUR01A' } },
+        { itemCategory: 'diagnosis', code: 'K35.8', description: 'Acute appendicitis', quantity: 1, gdrgTariff: { gdrgCode: 'ASUR01A' } },
+        investigation,
+      ],
+    }), hospital);
+    expect(inpatientXml).toContain('<typeOfService>IPD</typeOfService>');
+    expect(inpatientXml).toContain('<gdrgCode>INVE30E</gdrgCode>');
   });
 
   it('blocks export when the NHIS number is invalid', () => {

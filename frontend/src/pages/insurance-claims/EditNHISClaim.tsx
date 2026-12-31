@@ -1625,7 +1625,6 @@ export default function EditNHISClaim() {
       }
       if (!principalGDRG) errs.push('Principal GDRG is required');
       if (principalGDRGAgeInvalid) errs.push(`Principal G-DRG ${principalGDRG} is not eligible for this patient’s age (${encounterAgeYears} years) on the service date. Select an age-appropriate tariff.`);
-      if (investigations.length) errs.push('NHIA rules do not allow investigation lines on OPD/IPD claims; use Diagnostic for standalone investigations');
     }
     if (primaryServiceType === 'OPD' && !serviceFlags.diagnostic && !visitDates.some(d => d)) errs.push('At least one visit date is required');
     if (primaryServiceType === 'IPD' && !serviceFlags.diagnostic) {
@@ -1933,9 +1932,11 @@ export default function EditNHISClaim() {
                   <>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-2 gap-y-3 text-[14px]">
                       {visibleSpecialties.map(code => (
-                        <label key={code} className="inline-flex items-center gap-2 rounded border border-[var(--border-color)] px-2 py-1 text-xs cursor-pointer">
-                          <input type="radio" name="nhis-specialty" checked={specialties.includes(code)} onChange={() => toggleSpecialty(code)} disabled={locked} />
-                          <span>{code}</span>
+                        <label key={code} className={`inline-flex items-center gap-2 rounded border px-2 py-1 text-xs cursor-pointer transition-colors ${specialties.includes(code)
+                          ? 'border-slate-900 bg-slate-100 text-slate-950 dark:border-slate-200 dark:bg-slate-800 dark:text-white'
+                          : 'border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]'}`}>
+                          <input type="radio" name="nhis-specialty" checked={specialties.includes(code)} onChange={() => toggleSpecialty(code)} disabled={locked} className="accent-slate-900 dark:accent-slate-100" />
+                          <span className="font-semibold">{code}</span>
                         </label>
                       ))}
                     </div>
@@ -2029,12 +2030,12 @@ export default function EditNHISClaim() {
           count={investigations.length}
           open={tablesOpen}
           emptyText={investigations.length === 0 ? 'No investigations added...' : undefined}
-          action={canEditClaim ? (serviceFlags.diagnostic ? (
+          action={canEditClaim ? (
             <span className="flex gap-2 normal-case">
               <button type="button" onClick={() => setActiveModal('lab')} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 flex items-center gap-1"><Plus className="w-3 h-3" /> Lab</button>
               <button type="button" onClick={() => setActiveModal('scan')} className="text-xs border border-white/60 rounded px-2 py-0.5 hover:bg-[var(--bg-card)]/10 flex items-center gap-1"><Plus className="w-3 h-3" /> Scan</button>
             </span>
-          ) : <Hint>OPD/IPD investigations are bundled into the G-DRG and cannot be submitted as separate investigation lines.</Hint>) : undefined}
+          ) : undefined}
         >
           <table className="w-full text-sm">
             <thead><tr><TH>#</TH><TH>GDRG</TH><TH>Description</TH><TH>Date</TH><TH className="text-right">Amount</TH>{canEditClaim && <TH className="text-center">&nbsp;</TH>}</tr></thead>

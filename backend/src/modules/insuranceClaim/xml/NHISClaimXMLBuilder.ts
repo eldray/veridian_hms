@@ -318,7 +318,6 @@ export class NHISClaimXMLBuilder {
       if (medicines.length) fail('a diagnostic claim must not specify a medicine');
     } else {
       if (!diagnoses.length) fail('at least one diagnosis line is required');
-      if (['OPD', 'IPD'].includes(typeOfService) && investigations.length) fail('outpatient and inpatient claims must not specify investigations');
     }
     if ((mdc === 'INVE' || mdc === 'MEDI') && procedures.length) fail('NHIA rule 270: claims attended under INVE or MEDI must not specify procedures');
     diagnoses.forEach((item, index) => {
