@@ -162,7 +162,7 @@ export default function StockTransactions() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5 lg:space-y-6 p-3 sm:p-4 lg:p-6">
+    <div className="space-y-4 sm:space-y-5 lg:space-y-5 p-3 sm:p-4 lg:p-5">
       <PageHeader title="Stock Transactions" subtitle="Track all stock movements and inventory changes" icon={FileText} accent="blue" onBack={goBack}
         actions={(
           <>
@@ -241,7 +241,7 @@ export default function StockTransactions() {
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-4">
+      <div className="flex flex-col sm:flex-row gap-3">
         <SearchInput value={searchTerm} onChange={(v) => { setSearchTerm(v); setCurrentPage(1); }} placeholder="Search by item name, reference, or notes..." />
         <div className="flex items-center gap-2">
           <span className="text-sm text-[var(--text-secondary)]">Show:</span>

@@ -87,13 +87,13 @@ export default function Inventory() {
   ];
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-3 sm:p-4 lg:p-6">
+    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-5">
       <PageHeader title="Inventory Dashboard" subtitle="Manage medications, track inventory, and monitor stock levels" icon={Package} accent="blue"
         actions={<>
           <Button variant="secondary" icon={RefreshCw} loading={isRefreshing} onClick={() => loadStockItems()}>Refresh</Button>
           {canManageStock && (<LinkButton to="/dashboard/stock" variant="soft" accent="cyan" icon={Warehouse}>Manage Stock</LinkButton>)}
         </>} />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {quickActions.map(({ to, label, desc, icon: Icon, bg, fg }) => (
           <Link key={to} to={to} className="bg-[var(--bg-card)] rounded-xl p-4 shadow-sm border border-[var(--border-color)] hover:shadow-md transition-all group">
             <div className="flex items-center gap-3 mb-2">
@@ -104,7 +104,7 @@ export default function Inventory() {
           </Link>
         ))}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <StatCard label="Total Items" value={stats.total} icon={Package} />
         <StatCard label="Medications" value={stats.medications} icon={Boxes} accent="green" />
         <StatCard label="Low Stock" value={stats.lowStock} icon={AlertTriangle} accent="red" />
@@ -142,7 +142,7 @@ export default function Inventory() {
         </div>
       )}
       <div className={TABLE_SHELL}>
-        <div className="px-5 py-4 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
+        <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2"><Package className="w-4 h-4 text-[var(--icon-cyan-text)]" />Current Stock Inventory</h2>
             <SearchInput className="w-full sm:w-64 sm:max-w-full" value={searchQuery} onChange={(v) => { setSearchQuery(v); setCurrentPage(1); }} placeholder="Search by name, category, code, supplier, or batch..." />
@@ -181,8 +181,8 @@ export default function Inventory() {
       </div>
       <Pagination page={safePage} totalPages={totalPages} itemsPerPage={itemsPerPage} totalItems={filteredItems.length} noun="items" onChange={handlePageChange} />
       {!isLoading && filteredItems.length > 0 && (
-        <div className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)]">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+        <div className="bg-[var(--bg-card)] rounded-xl p-3 sm:p-4 border border-[var(--border-color)]">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
             <div><p className="text-xs text-[var(--text-secondary)]">Average Stock Value</p><p className="text-lg font-bold text-[var(--text-primary)]">₵{(stats.totalValue / (stats.total || 1)).toFixed(2)}</p></div>
             <div><p className="text-xs text-[var(--text-secondary)]">Stock Turnover Rate</p><p className="text-lg font-bold text-[var(--text-primary)]">{stats.total > 0 ? (stats.lowStock / stats.total * 100).toFixed(1) : 0}%</p></div>
             <div><p className="text-xs text-[var(--text-secondary)]">Health Score</p><p className="text-lg font-bold text-[var(--icon-green-text)]">{stats.total > 0 ? Math.max(0, 100 - (stats.lowStock / stats.total * 50)).toFixed(0) : 100}%</p></div>

@@ -98,7 +98,7 @@ export default function SupplierManagement() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5 lg:space-y-6 p-3 sm:p-4 lg:p-6">
+    <div className="space-y-4 sm:space-y-5 lg:space-y-5 p-3 sm:p-4 lg:p-5">
       <PageHeader
         title="Suppliers"
         subtitle="Manage supplier contacts and keep track of purchase history"
@@ -113,7 +113,7 @@ export default function SupplierManagement() {
         )}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <StatCard label="Total Suppliers" icon={Building2} accent="purple" value={suppliers.length} />
         <StatCard label="Active Suppliers" icon={Building2} accent="green" value={activeCount} />
         <StatCard label="Purchase Invoices" icon={Building2} accent="cyan" value={totalInvoices} />
@@ -174,11 +174,11 @@ export default function SupplierManagement() {
       {showForm && (
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
           <form onSubmit={save} onClick={event => event.stopPropagation()} className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-2xl">
-            <div className="px-5 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-[var(--border-color)] flex items-center justify-between">
               <div><h2 className="font-bold text-[var(--text-primary)]">{editing ? 'Edit Supplier' : 'Add Supplier'}</h2><p className="text-xs text-[var(--text-secondary)] mt-1">Only the supplier name is required. Other details are optional.</p></div>
               <Button type="button" variant="ghost" icon={X} onClick={() => setShowForm(false)} />
             </div>
-            <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="sm:col-span-2 text-xs font-medium text-[var(--text-secondary)]">Supplier Name *
                 <input required autoFocus value={form.name} onChange={e => setForm(v => ({ ...v, name: e.target.value }))} className={cn(INPUT, 'mt-1 w-full')} placeholder="Company or supplier name" />
               </label>
@@ -199,7 +199,7 @@ export default function SupplierManagement() {
               </label>
               {editing && <label className="sm:col-span-2 flex items-center gap-2 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={form.isActive} onChange={e => setForm(v => ({ ...v, isActive: e.target.checked }))} /> Active supplier</label>}
             </div>
-            <div className="px-5 py-4 border-t border-[var(--border-color)] flex justify-end gap-2">
+            <div className="px-4 py-3 border-t border-[var(--border-color)] flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setShowForm(false)}>Cancel</Button>
               <Button type="submit" loading={saving} disabled={saving || !form.name.trim()}>{editing ? 'Save Changes' : 'Save Supplier'}</Button>
             </div>

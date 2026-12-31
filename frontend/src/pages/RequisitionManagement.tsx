@@ -444,7 +444,7 @@ export default function RequisitionsPage() {
   // Render
   // ─────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-6">
       {/* Header */}
       <PageHeader
         title="Requisitions"
@@ -892,8 +892,8 @@ export default function RequisitionsPage() {
                 )}
               </div>
 
-              <div className="flex-1 overflow-y-auto px-4 sm:px-5 md:px-6 py-4 space-y-4 min-h-0">
-                <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl p-4 shadow-sm">
+              <div className="flex-1 overflow-y-auto px-3 sm:px-4 md:px-5 py-3 sm:py-4 space-y-3 min-h-0">
+                <section className="grid grid-cols-1 lg:grid-cols-2 gap-3 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl p-3 sm:p-4 shadow-sm">
                   <div className="min-w-0">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)] mb-2">Requesting from</label>
                     <div className="flex items-center gap-3">
