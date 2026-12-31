@@ -54,7 +54,8 @@ async function main() {
     bedMappings: bedMaps.length, targetBedsFound: beds.length,
     inpatientWithoutAdmission: 0, admissionAttendanceMismatch: 0, missingWardMapping: 0,
     missingTargetWard: 0, wardLinkMismatch: 0, missingBedMapping: 0, missingTargetBed: 0,
-    bedLinkMismatch: 0, bedWardMismatch: 0, dischargedWithBed: 0, openWithoutWard: 0, openWithoutBed: 0,
+    bedLinkMismatch: 0, bedWardMismatch: 0, dischargedWithBed: 0, openWithoutWard: 0,
+    openWithoutBed: 0, openWithoutLegacyBedAssignment: 0, attendanceNumbersWithHbPrefix: 0,
   };
   const details: Array<Record<string, unknown>> = [];
   const perLegacyWard: Record<string, number> = {};
@@ -83,8 +84,31 @@ async function main() {
     }
     if (admission?.dischargeDate && attendance.bedId) { totals.dischargedWithBed++; issues.push('discharged_attendance_still_has_bed'); }
     if (!admission?.dischargeDate && !attendance.wardId) { totals.openWithoutWard++; issues.push('open_stay_without_ward'); }
-    if (!admission?.dischargeDate && !attendance.bedId) { totals.openWithoutBed++; issues.push('open_stay_without_bed'); }
-    if (issues.length) details.push({ legacyAttendanceId, attendanceNumber: attendance.attendanceNumber, targetAttendanceId: attendance.id, legacyWardId, legacyBedId, targetWardId: attendance.wardId, expectedWardId: expectedWard ?? null, targetBedId: attendance.bedId, expectedBedId: expectedBed ?? null, issues });
+    if (!admission?.dischargeDate && !attendance.bedId) {
+      if (legacyBedId === '0') totals.openWithoutLegacyBedAssignment++;
+      else { totals.openWithoutBed++; issues.push('open_stay_without_bed'); }
+    }
+    if (/^HB-/i.test(attendance.attendanceNumber)) {
+      totals.attendanceNumbersWithHbPrefix++;
+      issues.push('target_attendance_number_has_hb_prefix');
+    }
+    if (issues.length) details.push({
+      legacyAttendanceId,
+      attendanceNumber: attendance.attendanceNumber,
+      targetAttendanceId: attendance.id,
+      targetAdmissionId: admission?.id ?? null,
+      targetAdmissionNumber: admission?.admissionNumber ?? null,
+      admissionDischargeDate: admission?.dischargeDate?.toISOString() ?? null,
+      legacyWardId,
+      legacyBedId,
+      targetWardId: attendance.wardId,
+      expectedWardId: expectedWard ?? null,
+      targetBedId: attendance.bedId,
+      targetBedNumber: attendance.bedId ? bedById.get(attendance.bedId)?.bedNumber ?? null : null,
+      expectedBedId: expectedBed ?? null,
+      expectedBedNumber: expectedBed ? bedById.get(expectedBed)?.bedNumber ?? null : null,
+      issues,
+    });
   }
   const report = {
     runKey, generatedAt: new Date().toISOString(), readOnly: true,
