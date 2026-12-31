@@ -76,6 +76,7 @@ const APPROVED_CLINICAL_ALIAS_TARGET_CODES: Record<string, string> = {
   eyelidabcess: 'H00.0',
   eyelidlaceration: 'S01.1',
   furunculosis: 'L02.9',
+  foodpoisoning: 'A05.9',
   gallstones: 'K80.2',
   gastritis: 'K29.7',
   ginginvitis: 'K05.1',

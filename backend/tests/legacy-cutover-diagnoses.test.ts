@@ -155,6 +155,12 @@ describe('legacy diagnosis planning', () => {
     expect(resolveLegacyDiagnosisMatch('SEPTIC WOUND ON RIGHT TOE', expanded)?.target.icdCode).toBe('L08.9');
   });
 
+
+  it('maps unspecified legacy food poisoning to the WHO bacterial foodborne intoxication category', () => {
+    const expanded = [...catalogue, { id: 'dx-foodborne', name: 'Foodborne bacterial intoxication, unspecified', icdCode: 'A05.9' }];
+    expect(resolveLegacyDiagnosisMatch('FOOD POISONING', expanded)?.target.icdCode).toBe('A05.9');
+  });
+
   it('maps periodontitis NOS to the WHO periodontitis category, not generic periodontal disease', () => {
     const expanded = [...catalogue, { id: 'dx-periodontitis', name: 'Chronic periodontitis', icdCode: 'K05.3' }];
     expect(resolveLegacyDiagnosisMatch('PERIODONTITIS', expanded)?.target.icdCode).toBe('K05.3');
