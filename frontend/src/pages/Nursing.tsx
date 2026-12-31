@@ -520,7 +520,7 @@ export default function Nursing() {
   }
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 p-4 sm:p-5">
       <PageHeader
         title="Nursing Station"
         subtitle="Inpatient board grouped by care setting"
