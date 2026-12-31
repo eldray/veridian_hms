@@ -124,6 +124,7 @@ export function mapAttendance(
     systemUserId: string;
     legacyUsers?: Map<string, string>;
     now: Date;
+    nextAttendanceNumber: () => string;
     paymentModeOverrides?: Record<string, PaymentModeValue>;
     /** Off by default. When set, a visit still open in the legacy data after this many days is imported as closed and flagged. */
     closeStaleOpenAfterDays?: number | null;
@@ -197,7 +198,7 @@ export function mapAttendance(
 
   return {
     data: {
-      attendanceNumber: `HB-${id}`,
+      attendanceNumber: context.nextAttendanceNumber(),
       patientId: context.patientTargetId,
       attendanceType,
       dateTime,
