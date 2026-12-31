@@ -2036,7 +2036,7 @@ export default function EditNHISClaim() {
           ) : <Hint>OPD/IPD investigations are bundled into the G-DRG and cannot be submitted as separate investigation lines.</Hint>) : undefined}
         >
           <table className="w-full text-sm">
-            <thead><tr><TH>#</TH><TH>GDRG</TH><TH>Description</TH><TH>Date</TH><TH className="text-right">Amount</TH>{canEditClaim && <TH className="text-center">&nbsp;</TH>}</tr></thead>
+            <thead><tr><TH>#</TH><TH>Investigation code</TH><TH>Description</TH><TH>Date</TH><TH className="text-right">Amount</TH>{canEditClaim && <TH className="text-center">&nbsp;</TH>}</tr></thead>
             <tbody>
               {investigations.map((inv, idx) => (
                 <tr key={idx} className="border-t border-[var(--border-color)]">
