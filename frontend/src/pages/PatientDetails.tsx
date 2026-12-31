@@ -560,7 +560,7 @@ export default function PatientDetails() {
                   <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]"><Users className="h-4 w-4 text-[var(--icon-cyan-text)]" /> Basic information</h3>
                   <InfoRow label="Full Name" value={getPatientFullName(patient).toUpperCase()} />
                   <InfoRow label="Folder Number" value={getPatientFolderNumber(patient) || 'N/A'} />
-                  <InfoRow label="Gender" value={patient.gender || 'N/A'} />
+                  <InfoRow label="Gender" value={formatGender(patient.gender)} />
                   <InfoRow label="Date of Birth" value={formatDate(patient.dateOfBirth)} />
                   <InfoRow label="Age" value={patient.ageDisplay || `${patient.age || 'N/A'} years`} />
                 </div>
