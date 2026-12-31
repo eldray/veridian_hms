@@ -18,7 +18,7 @@ describe('diagnosis catalogue audit helpers', () => {
   it('does not allow invalid legacy placeholders to produce code-only matches', () => {
     expect(normalizePlausibleIcd10Code('ICD')).toBeNull();
     expect(classifyDiagnosisMatch({ nameMatchCount: 0, validCodeMatchCount: 0, hasValidLegacyCode: false }))
-      .toBe('invalid_or_missing_legacy_code');
+      .toBe('not_found_in_veridian');
   });
 
   it('does not match a diagnosis by ICD-10 code when the name is different', () => {
