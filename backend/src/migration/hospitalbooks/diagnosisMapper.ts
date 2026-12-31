@@ -184,7 +184,7 @@ export function planDiagnoses(input: {
   /**
    * Owner-approved fallback: a used legacy diagnosis with no name match (even after approved aliases) is added to the
    * catalogue as an INACTIVE, non-curated entry so no visit loses its diagnosis. Legacy ICD codes are untrusted, so the
-   * entry gets a placeholder code (HB-DX-<id>). Legacy diagnoses with the same name share one entry.
+   * entry gets a clearly non-ICD placeholder code (UNVERIFIED-<id>). Legacy diagnoses with the same name share one entry.
    */
   createInactiveForUnmatched?: boolean;
 }): DiagnosisPlan {
@@ -233,7 +233,7 @@ export function planDiagnoses(input: {
         catalog.push({ sourceKey: key, action: 'matched_existing', targetId: shared.id, data: null, issues, code: shared.code, name });
         continue;
       }
-      const id = input.newId(); const code = `HB-DX-${key}`;
+      const id = input.newId(); const code = `UNVERIFIED-${key}`;
       inactiveByName.set(nameKey, { id, code }); catalogTarget.set(key, { id, code });
       issues.push('created_inactive_legacy_diagnosis'); count('created_inactive_legacy_diagnosis');
       catalog.push({ sourceKey: key, action: 'create', targetId: id, issues, code, name,

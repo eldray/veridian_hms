@@ -50,6 +50,8 @@ export function planPatients(input: {
   newId: () => string;
   legacyUsers?: Map<string, string>;
   systemUserId?: string;
+  /** Veridian-native patient number generator; never reuse HospitalBooks Folder_No. */
+  nextFolderNumber: () => string;
 }): PatientPlan {
   const cardsByPatient = groupBy(input.cards, 'Patient_ID');
   const otherByPatient = groupBy(input.otherInfo, 'Patient_ID');
@@ -77,6 +79,7 @@ export function planPatients(input: {
       otherInfo: otherByPatient.get(sourceKey)?.[0] ?? null,
       lookups: input.lookups,
       now: input.now,
+      folderNumber: input.nextFolderNumber(),
       legacyUsers: input.legacyUsers,
       systemUserId: input.systemUserId,
     });

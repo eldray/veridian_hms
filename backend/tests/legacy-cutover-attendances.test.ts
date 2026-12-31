@@ -20,7 +20,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   Create_Dt: '2025-03-10T08:31:00.000Z', Create_by: 'records1', verify_code: '12345', amt_total: '150.00', amt_patient: '20.00', amt_accreditor: '130.00',
   Remarks: 'fever', patient_sign: { $binaryHex: 'AA' }, ...over,
 });
-const ctx = (over: Record<string, unknown> = {}) => ({ patientTargetId: 'pat-1', lookups, systemUserId: 'sys', now: NOW, ...over });
+const ctx = (over: Record<string, unknown> = {}) => ({ patientTargetId: 'pat-1', lookups, systemUserId: 'sys', now: NOW, nextAttendanceNumber: () => '10001', ...over });
 
 describe('legacy attendance classification', () => {
   it('decodes payment modes (module 1 cash, 2 NHIS) and respects overrides', () => {
@@ -44,7 +44,7 @@ describe('legacy attendance mapping', () => {
     const { data, issues } = mapAttendance(row(), ctx());
     expect(issues).toEqual([]);
     expect(data).toMatchObject({
-      attendanceNumber: 'HB-9001', patientId: 'pat-1', paymentMode: 'nhis', nhisCCC: '12345', status: 'completed',
+      attendanceNumber: '10001', patientId: 'pat-1', paymentMode: 'nhis', nhisCCC: '12345', status: 'completed',
       encounterCategory: 'opd', visitCategory: 'general', createdById: 'sys', finalizedById: 'sys', medicalNotes: 'fever',
     });
     expect(data!.dateTime.toISOString()).toBe('2025-03-10T08:30:00.000Z');
@@ -103,7 +103,7 @@ describe('legacy attendance mapping', () => {
 });
 
 describe('legacy attendance plan', () => {
-  const base = { lookups, systemUserId: 'sys', now: NOW, newId: (() => { let n = 0; return () => `att-${++n}`; })() };
+  const base = { lookups, systemUserId: 'sys', now: NOW, newId: (() => { let n = 0; return () => `att-${++n}`; })(), nextAttendanceNumber: (() => { let n = 10000; return () => String(++n); })() };
   it('creates, skips already imported, errors on unknown patient and counts the decode table', () => {
     const plan = planAttendances({
       ...base,

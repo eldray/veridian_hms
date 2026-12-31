@@ -1,5 +1,5 @@
 export type ImportedInpatientVisit = {
-  id: string; legacyAttendanceId: string; dateTime: Date; finalizedAt: Date | null; createdAt: Date;
+  id: string; legacyAttendanceId: string; attendanceNumber: string; dateTime: Date; finalizedAt: Date | null; createdAt: Date;
   status: string; attendanceType: string;
   legacyWardId: string | null; legacyBedId: string | null; legacyOutcome: string | null;
 };
@@ -51,7 +51,7 @@ export function planAdmissions(input: {
     const dischargeDate = open ? null : v.finalizedAt && v.finalizedAt.getTime() >= v.dateTime.getTime() ? v.finalizedAt : v.dateTime;
     items.push({
       sourceKey: v.legacyAttendanceId, action: 'create', targetId: input.newId(), attendanceId: v.id, issues, wardId, bedId,
-      admission: { attendanceId: v.id, admissionNumber: `HB-ADM-${v.legacyAttendanceId}`, admissionType, admissionSource: 'opd', dischargeStatus, admissionDate: v.dateTime, dischargeDate, createdAt: v.createdAt },
+      admission: { attendanceId: v.id, admissionNumber: v.attendanceNumber, admissionType, admissionSource: 'opd', dischargeStatus, admissionDate: v.dateTime, dischargeDate, createdAt: v.createdAt },
     });
   }
   const created = items.filter(i => i.action === 'create');

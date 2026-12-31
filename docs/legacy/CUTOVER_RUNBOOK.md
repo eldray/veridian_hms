@@ -105,6 +105,13 @@ npm run legacy:service-coverage -- --run-key=hospitalbooks-recopy-2026-12-17
 
 Each report must include the selected archive run key and its archived/expected table counts. Do not begin the general historical `lab-results` cutover phase until `Attendance_Service`, `attendance_service_results`, service templates and options reconcile within this single snapshot, and every proposed component conversion has an explicit reviewed rule. These commands are read-only and do not change mappings or operational HMS records.
 
+
+
+### Confirmed HospitalBooks service decisions (2026-12-31)
+- Source service 1427, `INVE58D` / Post Transfusion Haemoglobin, maps to `INVE60D` Haemoglobin Estimation (HB). It must not map to `INVE58D` Haemoglobin A2 & F Estimation or `INVE59D` Haemoglobin Electrophoresis. Preserve archived result values unchanged.
+- Source service 1541, `HSCAN009` / Cystectomy (Ovarian Cyst), maps to procedure `PROC-OBGY01A` Gynaecological Laparotomy. Its diagnosis is **Ovarian cyst**; do not create an “Ovarian cystectomy” diagnosis.
+- Source service 5667 / DEXO / Urine Protein 2V maps to `INVE116` Urine Protein and Sugar (Dipstick), as administrator-confirmed on 2026-12-31. Keep it distinct from the 24-hour urine protein test (`INVE02D`, source service 1329). Preserve archived result values unchanged; do not reinterpret dipstick values as 24-hour protein excretion.
+
 ## Services phase (lab tests and results)
 
 `--phase=services` turns every legacy service line (`Attendance_Service`) whose service is **mapped** to a Veridian lab test into a lab test on the imported visit. Lines for services that are not mapped, or that map to a non-lab item, are left for later phases and counted as `notLabServiceLines`. Run it after attendances and glucose-labs.
@@ -130,7 +137,7 @@ everything else is held for review. To catch spelling mistakes and small wording
 4. Re-run the diagnoses phase (dry run first). Approved pairs now match by name; nothing is matched fuzzily without approval.
 5. Whatever is still unmatched (and used on records) is held for review. To keep every visit's diagnosis, add
    `--create-unmatched-diagnoses` to the diagnoses phase (also accepted by `legacy:cutover-all`). Each distinct unmatched name becomes
-   ONE inactive, non-curated Veridian diagnosis with a placeholder code `HB-DX-<id>` (legacy ICD codes are not trusted). Inactive
+   ONE inactive, non-curated Veridian diagnosis with a non-ICD placeholder code `UNVERIFIED-<id>` (legacy ICD codes are not trusted). Inactive
    entries do not appear in the doctors' search. The "Unknown" placeholder is never created. Do this only after the approval round.
 
 ## Staff passwords
