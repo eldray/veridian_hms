@@ -86,8 +86,8 @@ export const UserMessageModal: React.FC<UserMessageModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative bg-[var(--bg-card)] rounded-2xl shadow-xl max-w-lg w-full border border-[var(--border-color)]">
+      <div className="flex min-h-full items-start sm:items-center justify-center p-3 sm:p-4">
+        <div className="relative bg-[var(--bg-card)] rounded-2xl shadow-xl max-w-lg w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]">
           {/* Header */}
           <div className="px-5 py-3 border-b border-[var(--border-color)] flex items-center justify-between">
             <div className="flex items-center gap-3">
