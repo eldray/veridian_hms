@@ -309,7 +309,7 @@ export default function LeaveManagement() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-6">
       <PageHeader
         title="Leave Management"
         subtitle="Review, approve, and track staff leave requests"
@@ -439,7 +439,7 @@ export default function LeaveManagement() {
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-[var(--icon-cyan-bg)] flex items-center justify-center shrink-0"><UserIcon className="w-5 h-5 text-[var(--icon-cyan-text)]" /></div>
                         <div className="min-w-0">
-                          <h3 className="font-semibold text-[var(--text-primary)] text-sm truncate">{leave.user?.fullName || '—'}</h3>
+                          <h3 className="font-semibold text-[var(--text-primary)] text-sm truncate hms-display-uppercase">{leave.user?.fullName || '—'}</h3>
                           <p className="text-xs text-[var(--text-secondary)] truncate">@{leave.user?.username ?? '—'}{leave.user?.role && ` · ${leave.user.role.replace(/_/g, ' ')}`}</p>
                         </div>
                       </div>

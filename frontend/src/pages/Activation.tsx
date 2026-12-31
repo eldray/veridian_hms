@@ -27,8 +27,8 @@ export default function Activation() {
   const problem = status && status.state !== 'unlicensed' ? status.message : '';
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)] p-4">
-      <div className="w-full max-w-lg bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl p-6 sm:p-8 shadow-sm">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)] p-3 sm:p-4 lg:p-6">
+      <div className="w-full max-w-lg bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm">
         <div className="flex justify-center mb-4"><VeridianLogo variant="full" size={120} /></div>
         <h1 className="text-xl font-bold text-[var(--text-primary)] text-center">Activate Veridian</h1>
         <p className="text-sm text-[var(--text-secondary)] text-center mt-1 mb-5">
