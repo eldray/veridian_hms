@@ -66,7 +66,7 @@ export default function Settings() {
 
   if (!isAdmin) {
     return (
-      <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+      <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-5 lg:p-5">
         <PageHeader title="Settings" subtitle="System configuration" icon={SettingsIcon} accent="cyan" backTo="/dashboard" />
         <div className="bg-[var(--bg-card)] rounded-xl p-5 text-center border border-[var(--border-color)]">
           <SettingsIcon className="w-9 h-9 text-[var(--text-tertiary)] mx-auto mb-2" />
@@ -78,7 +78,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader
         title="System Settings"
         subtitle="Manage hospital configuration and settings"

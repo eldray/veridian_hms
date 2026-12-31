@@ -459,7 +459,7 @@ export default function ShiftManagement() {
   );
 
   return (
-    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-6">
+    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-5">
       <PageHeader title="Shift Management" subtitle="Schedule and manage staff shifts"
         meta={<>{total} total loaded • {filteredShifts.length} in current view</>}
         icon={Calendar} accent="cyan" backTo="/dashboard"

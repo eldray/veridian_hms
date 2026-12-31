@@ -444,7 +444,7 @@ export default function FamilyPlanningEntryPage() {
 
   if (resolving && !existingService) {
     return (
-      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
+      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
         <PageHeader title="Family Planning" subtitle="Loading the record" icon={ShieldCheck} accent="purple" backTo="/dashboard/family-planning" />
         <Card>
           <div className="flex items-center justify-center gap-3 py-10 text-sm text-[var(--text-secondary)]">
@@ -480,7 +480,7 @@ export default function FamilyPlanningEntryPage() {
   const serviceForThisVisit = !isEditing && attendanceId ? history.find((h: any) => h.attendanceId === attendanceId) : null;
 
   return (
-    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader
         title="Family Planning"
         subtitle={isEditing ? 'Edit service record' : 'Record a family planning service'}
