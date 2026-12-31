@@ -66,12 +66,12 @@ function isAutoCashCard(card: LegacyRow): boolean {
 
 export function mapPatient(
   row: LegacyRow,
-  context: { cards: LegacyRow[]; otherInfo: LegacyRow | null; lookups: LegacyLookups; now: Date; legacyUsers?: Map<string, string>; systemUserId?: string },
+  context: { cards: LegacyRow[]; otherInfo: LegacyRow | null; lookups: LegacyLookups; now: Date; folderNumber?: string; legacyUsers?: Map<string, string>; systemUserId?: string },
 ): PatientMapResult {
   const issues: string[] = [];
   const { cards, otherInfo, lookups, now } = context;
 
-  const folderNumber = text(field(row, 'Folder_No'));
+  const folderNumber = context.folderNumber ?? text(field(row, 'Folder_No'));
   if (!folderNumber) return { data: null, issues: ['missing_folder_number'] };
 
   const first = text(field(row, 'First_Name'));
