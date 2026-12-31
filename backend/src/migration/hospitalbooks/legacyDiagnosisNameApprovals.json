@@ -12,6 +12,10 @@
     {
       "legacyName": "MUSCULOSKELETAL PAIN",
       "veridianName": "Myalgia (Muscle pain)"
+    },
+    {
+      "legacyName": "R/O CYESIS",
+      "veridianName": "Pregnancy, not (yet) confirmed"
     }
   ]
 }

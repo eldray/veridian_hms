@@ -181,6 +181,12 @@ export function planDiagnoses(input: {
   alreadyMappedCatalog: Map<string, string>; alreadyMappedRows: Map<string, string>;
   attendanceMap: Map<string, string>; attendanceDates: Map<string, Date>;
   systemUserId: string; legacyUsers?: Map<string, string>; now: Date; newId: () => string;
+  /**
+   * Owner-approved fallback: a used legacy diagnosis with no name match (even after approved aliases) is added to the
+   * catalogue as an INACTIVE, non-curated entry so no visit loses its diagnosis. Legacy ICD codes are untrusted, so the
+   * entry gets a placeholder code (HB-DX-<id>). Legacy diagnoses with the same name share one entry.
+   */
+  createInactiveForUnmatched?: boolean;
 }): DiagnosisPlan {
   const issueCounts: Record<string, number> = {};
   const count = (i: string) => { issueCounts[i] = (issueCounts[i] || 0) + 1; };
@@ -189,6 +195,7 @@ export function planDiagnoses(input: {
   const catalog: CatalogItem[] = [];
   let exactNameMatched = 0;
   let clinicalAliasMatched = 0;
+  const inactiveByName = new Map<string, { id: string; code: string }>();
 
   for (const row of input.diagnosisList) {
     const key = text(field(row, 'Diagnosis_ID'));
@@ -216,6 +223,23 @@ export function planDiagnoses(input: {
 
     // Never match by the HospitalBooks ICD code alone and never create an unverified
     // diagnosis using that potentially incorrect code. Hold the source entry for catalogue review.
+    const nameKey = diagnosisNameKey(name);
+    const isPlaceholder = nameKey === 'unknown';
+    if (input.createInactiveForUnmatched && !isPlaceholder) {
+      const shared = inactiveByName.get(nameKey);
+      if (shared) {
+        catalogTarget.set(key, shared);
+        issues.push('shares_inactive_legacy_diagnosis_with_same_name'); count('shares_inactive_legacy_diagnosis_with_same_name');
+        catalog.push({ sourceKey: key, action: 'matched_existing', targetId: shared.id, data: null, issues, code: shared.code, name });
+        continue;
+      }
+      const id = input.newId(); const code = `HB-DX-${key}`;
+      inactiveByName.set(nameKey, { id, code }); catalogTarget.set(key, { id, code });
+      issues.push('created_inactive_legacy_diagnosis'); count('created_inactive_legacy_diagnosis');
+      catalog.push({ sourceKey: key, action: 'create', targetId: id, issues, code, name,
+        data: { name, icdCode: code, isActive: false, isCurated: false, morbidityGroup: 'all_other_diseases', description: 'Imported from HospitalBooks; no matching Veridian diagnosis. ICD code not verified.' } });
+      continue;
+    }
     issues.push('diagnosis_requires_name_or_approved_alias_mapping');
     count('diagnosis_requires_name_or_approved_alias_mapping');
     catalog.push({ sourceKey: key, action: 'needs_review', targetId: '', data: null, issues, code: rawCode, name });
@@ -254,7 +278,7 @@ export function planDiagnoses(input: {
     catalog, rows,
     summary: {
       legacyDiagnosisRows: input.attendanceDiagnoses.length, catalogUsed: catalog.length,
-      catalogCreate: 0, catalogMatched: catalog.filter(c => c.action === 'matched_existing').length,
+      catalogCreate: catalog.filter(c => c.action === 'create').length, catalogMatched: catalog.filter(c => c.action === 'matched_existing').length,
       catalogNeedsReview: catalog.filter(c => c.action === 'needs_review').length,
       exactNameMatched, clinicalAliasMatched,
       create, alreadyImported: rows.filter(r => r.action === 'already_imported').length, skipped: rows.filter(r => r.action === 'create' && !r.data).length, issueCounts,
