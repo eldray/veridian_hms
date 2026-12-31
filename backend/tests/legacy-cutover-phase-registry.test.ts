@@ -17,7 +17,7 @@ function declaredPhaseKeys(source: string): string[] {
 
 describe('HospitalBooks cutover phase registry', () => {
   it('registers catalogue reconciliation as a diagnostic, never as an apply/rollback phase', () => {
-    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile', 'legacy:admission-ward-bed-audit', 'legacy:vitals-grouping-audit']);
+    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile', 'legacy:admission-ward-bed-audit', 'legacy:vitals-grouping-audit', 'legacy:cutover-integrity-audit']);
     const audit = readScript('../src/scripts/auditLegacyAdmissionWardBedReconciliation.ts');
     expect(audit).toContain('async function byIdBatches');
     expect(audit).toContain('readOnly: true');
