@@ -770,7 +770,7 @@ export default function DispensePatient() {
   const handleBack = () => returnTo ? navigate(returnTo) : defaultHandleBack();
 
   if (isLoading) return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader title="Dispense Medications" icon={Pill} accent="green" onBack={handleBack} />
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
@@ -784,7 +784,7 @@ export default function DispensePatient() {
   // Direct entry starts without a patient until one is picked in the selector; only a
   // patient named in the route that failed to load is an error.
   if (!patient && id) return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader title="Dispense Medications" icon={Pill} accent="green" onBack={handleBack} />
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-10">
@@ -800,7 +800,7 @@ export default function DispensePatient() {
   const patientName = patient ? getPatientName(patient) : '';
 
   return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
 
       {/* ── HEADER ──────────────────────────────────────────────────────── */}
       <PageHeader
@@ -958,7 +958,7 @@ export default function DispensePatient() {
       {selectedAttendanceId && attendance && (
         <>
           {/* ── STATS STRIP ───────────────────────────────────────────── */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
             <StatCard label="To dispense" value={pendingDispenseCount} icon={Pill} accent="purple" />
             <StatCard label="Dispensed" value={dispensedHistory.length} icon={CheckCircle} accent="green" />
             <StatCard label="Total prescribed" value={prescribedMeds.length} icon={FileText} accent="cyan" />
@@ -969,7 +969,7 @@ export default function DispensePatient() {
               ═══════════════════════════════════════════════════════════ */}
           <div className="mb-3 flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-1">
             <button type="button" onClick={() => setMedicationSectionTab('medications')}
-              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${medicationSectionTab === 'medications' ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
+              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${medicationSectionTab === 'medications' ? 'bg-[var(--icon-cyan-bg)] text-[var(--icon-cyan-text)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-main)]'}`}>
               Prescribed Medications <span className="ml-1 inline-block opacity-75">({prescriptions.length})</span>
             </button>
             {!isCounterTicket ? (

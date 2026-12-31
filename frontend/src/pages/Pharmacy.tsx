@@ -172,7 +172,7 @@ export default function Pharmacy() {
 
   if (isLoading || worklistLoading) {
     return (
-      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-4 sm:gap-5 lg:gap-5 overflow-x-hidden p-3 sm:p-4 lg:p-5">
+      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-3 sm:gap-4 lg:gap-4 overflow-x-hidden p-3 sm:p-4 lg:p-4">
         {queueHeader}
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl py-8 text-center">
           <div className="w-12 h-12 border-4 border-[var(--icon-green-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -183,7 +183,7 @@ export default function Pharmacy() {
   }
 
   return (
-    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-4 sm:gap-5 lg:gap-5 overflow-x-hidden p-3 sm:p-4 lg:p-5">
+    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-3 sm:gap-4 lg:gap-4 overflow-x-hidden p-3 sm:p-4 lg:p-4">
       {queueHeader}
 
       {worklistError && (
@@ -193,14 +193,14 @@ export default function Pharmacy() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-4">
         {[
           { label: 'Patients', value: stats.patients, Icon: Users, color: 'text-[var(--icon-cyan-text)]' },
           { label: 'Open Prescriptions', value: stats.openItems, Icon: Pill, color: 'text-[var(--icon-purple-text)]' },
           { label: 'Dispensed', value: stats.dispensedItems, Icon: CheckCircle, color: 'text-[var(--icon-green-text)]' },
           { label: 'Urgent / Critical', value: stats.urgent, Icon: AlertTriangle, color: 'text-[var(--icon-red-text)]' },
         ].map(({ label, value, Icon, color }) => (
-          <div key={label} className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-2 sm:px-3">
+          <div key={label} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2.5">
             <Icon className={`h-4 w-4 shrink-0 ${color}`} />
             <span className="min-w-0">
               <span className="block text-lg font-bold leading-none tabular-nums text-[var(--text-primary)]">{value}</span>
