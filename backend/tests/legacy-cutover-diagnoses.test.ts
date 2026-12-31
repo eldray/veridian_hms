@@ -121,7 +121,7 @@ describe('legacy diagnosis planning', () => {
   it('maps additional verified legacy labels to the WHO-coded Veridian targets', () => {
     const expanded = [
       ...catalogue,
-      { id: 'dx-eyelid-abscess', name: 'Hordeolum and other deep inflammation of eyelid', icdCode: 'H00.0' },
+      { id: 'dx-eyelid-abscess', name: 'Hordeolum (Stye)', icdCode: 'H00.0' },
       { id: 'dx-retinopathy', name: 'Retinopathy, unspecified', icdCode: 'H35.9' },
       { id: 'dx-heart-disease', name: 'Heart disease, unspecified', icdCode: 'I51.9' },
       { id: 'dx-anorexia', name: 'Anorexia', icdCode: 'R63.0' },

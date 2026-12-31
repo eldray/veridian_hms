@@ -1,3 +1,4 @@
+import approvedNameFile from './legacyDiagnosisNameApprovals.json';
 import { LegacyRow, dateOf, field, isImplausibleDate, text } from './legacyRow';
 import { resolveLegacyActorId } from './legacyActor';
 
@@ -145,6 +146,13 @@ const APPROVED_CLINICAL_ALIAS_TARGET_NAMES: Record<string, string> = {
   vvf: "Vesicovaginal fistula",
 };
 
+/** Owner-approved spelling/wording corrections from legacyDiagnosisNameApprovals.json (by name, never by ICD code). */
+const OWNER_APPROVED_NAME_TARGETS: Record<string, string> = Object.fromEntries(
+  ((approvedNameFile as { approvals?: Array<{ legacyName: string; veridianName: string }> }).approvals ?? [])
+    .filter(entry => entry.legacyName && entry.veridianName)
+    .map(entry => [diagnosisNameKey(entry.legacyName), entry.veridianName] as const),
+);
+
 type ExistingDiagnosis = { id: string; name: string; icdCode: string };
 type DiagnosisMatch = { target: ExistingDiagnosis; method: 'exact_name' | 'approved_clinical_alias' };
 
@@ -158,7 +166,7 @@ export function resolveLegacyDiagnosisMatch(
   if (exact.length === 1) return { target: exact[0], method: 'exact_name' };
   if (exact.length > 1) return null;
 
-  const aliasName = APPROVED_CLINICAL_ALIAS_TARGET_NAMES[key];
+  const aliasName = APPROVED_CLINICAL_ALIAS_TARGET_NAMES[key] ?? OWNER_APPROVED_NAME_TARGETS[key];
   if (!aliasName) return null;
   const targetNameKey = diagnosisNameKey(aliasName);
   const aliases = existingDiagnoses.filter(d => diagnosisNameKey(d.name) === targetNameKey);

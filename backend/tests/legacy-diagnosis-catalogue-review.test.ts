@@ -20,7 +20,7 @@ describe('legacy diagnosis catalogue review register', () => {
     expect(new Set(ids).size).toBe(105);
   });
 
-  it('uses WHO code descriptions and detects codes already in the seed catalogue', () => {
+  it('uses WHO code descriptions and never treats a code already in the seed as a name match', () => {
     const report = buildLegacyDiagnosisCatalogueReview({
       audit,
       seedCatalogue: [
@@ -32,8 +32,9 @@ describe('legacy diagnosis catalogue review register', () => {
     expect(appendicitis.proposedIcd10Codes[0].whoDescription).toBe('Acute appendicitis with localized peritonitis');
     expect(appendicitis.decisionStatus).toBe('candidate_add_after_clinical_approval');
     const scurvy = report.rows.find(row => row.legacyDiagnosisId === '298')!;
-    expect(scurvy.decisionStatus).toBe('seed_code_present_runtime_reconciliation_required');
-    expect(scurvy.proposedIcd10Codes[0].alreadyInSeedCatalogue).toBe(true);
+    // Name-first policy: the same ICD code in the seed does not make the diagnosis a match.
+    expect(scurvy.decisionStatus).toBe('candidate_add_after_clinical_approval');
+    expect(scurvy.proposedIcd10Codes[0].usedForNameMatching).toBe(false);
   });
 
   it('keeps service and ambiguous rows out of disease-catalogue insertion', () => {
