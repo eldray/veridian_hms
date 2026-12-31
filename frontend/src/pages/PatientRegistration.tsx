@@ -772,7 +772,7 @@ export default function PatientRegistration() {
 
 return (
   <>
-  <div className="space-y-4 p-4 sm:p-6">
+  <div className="space-y-4 p-4 sm:p-5">
 
     {/* ── Header ──────────────────────────────────────────────────────── */}
     <PageHeader
@@ -880,7 +880,7 @@ return (
       </div>
 
       {/* Tab content */}
-      <div className="min-w-0 p-3 sm:p-5" style={{ minHeight: 320 }}>
+      <div className="min-w-0 p-3 sm:p-4" style={{ minHeight: 320 }}>
         {activeTab === 'basic' && (
           <BasicInfoForm
             formData={formData}
@@ -934,7 +934,7 @@ return (
       </div>
 
       {/* ── Action bar ──────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--bg-main)]">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 border-t border-[var(--border-color)] bg-[var(--bg-main)]">
         {/* Basic tab actions */}
         {activeTab === 'basic' && (
           <>

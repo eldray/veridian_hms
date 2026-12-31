@@ -229,7 +229,7 @@ export default function Patients() {
   );
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 p-4 sm:p-5">
       {header}
 
       {/* Date + Quick filters */}
@@ -286,7 +286,7 @@ export default function Patients() {
           {paginatedPatients.map(patient => {
             const id = getPatientId(patient); const last = getLastAttendance(patient); const st = getVisitStatus(patient); const bal = getBalance(patient);
             return (
-              <div key={id} className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)]">
+              <div key={id} className="bg-[var(--bg-card)] rounded-xl p-3 sm:p-3.5 border border-[var(--border-color)]">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <PatientAvatar patient={patient} />
@@ -369,7 +369,7 @@ export default function Patients() {
           {paginatedPatients.map(patient => {
             const id = getPatientId(patient); const last = getLastAttendance(patient); const st = getVisitStatus(patient); const bal = getBalance(patient);
             return (
-              <div key={id} className="bg-[var(--bg-card)] rounded-xl p-4 shadow-sm border border-[var(--border-color)] hover:shadow-md transition-all group">
+              <div key={id} className="bg-[var(--bg-card)] rounded-xl p-3 sm:p-3.5 border border-[var(--border-color)] hover:shadow-sm transition-all group">
                 <div className="flex items-start justify-between mb-3"><div className="flex items-center gap-3 min-w-0"><PatientAvatar patient={patient} /><div className="min-w-0"><h3 className="font-semibold text-[var(--text-primary)] text-sm truncate">{getPatientFullName(patient).toUpperCase()}</h3><p className="text-xs text-[var(--text-secondary)] font-mono">#{patient.folderNumber || id.slice(0, 8)}</p></div></div><Badge tone={st.tone} size="sm">{st.label}</Badge></div>
                 <dl className="grid grid-cols-2 gap-2 text-xs">
                   <div className="bg-[var(--bg-main)] rounded-lg p-2"><dt className="text-[var(--text-tertiary)]">Age / Sex</dt><dd className="font-semibold text-[var(--text-primary)]">{getAgeLabel(patient)} • {getSexLabel(patient)}</dd></div>

@@ -677,7 +677,7 @@ export default function Admissions() {
   }
 
   return (
-    <div className="space-y-5 p-4 sm:p-6" style={{ background: 'var(--bg-main)', minHeight: '100vh' }}>
+    <div className="space-y-4 p-4 sm:p-5" style={{ background: 'var(--bg-main)', minHeight: '100vh' }}>
 
       <PageHeader
         title="Patient Admissions"
