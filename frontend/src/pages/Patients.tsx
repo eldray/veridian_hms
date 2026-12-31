@@ -229,7 +229,7 @@ export default function Patients() {
   );
 
   return (
-    <div className="space-y-4 sm:space-y-5 p-4 sm:p-5">
+    <div className="space-y-4 p-3 sm:p-4">
       {header}
 
       {/* Date + Quick filters */}
@@ -365,7 +365,7 @@ export default function Patients() {
 
       {/* ============ DESKTOP CARDS ( lg+ + Cards mode ) ============ */}
       {sortedPatients.length > 0 && viewMode === 'cards' && (
-        <div className="hidden md:grid grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="hidden md:grid grid-cols-2 xl:grid-cols-3 gap-3">
           {paginatedPatients.map(patient => {
             const id = getPatientId(patient); const last = getLastAttendance(patient); const st = getVisitStatus(patient); const bal = getBalance(patient);
             return (

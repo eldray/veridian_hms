@@ -69,7 +69,7 @@ function Card({ icon: Icon, title, hint, aside, children }: {
         </div>
         {aside}
       </header>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="p-3 sm:p-4">{children}</div>
     </section>
   );
 }
@@ -363,7 +363,7 @@ export default function NewReferral() {
 
   if (!canCreateAnyReferral(user?.role)) {
     return (
-      <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-6">
+      <div className="space-y-4 p-3 sm:p-4">
         <PageHeader title="New Referral" subtitle="Record a referral to, or from, another facility" icon={Send} accent="cyan" onBack={() => navigate('/dashboard/referrals')} />
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-8 text-center">
           <p className="text-sm font-semibold text-[var(--text-primary)]">Your role can read referrals but not create them</p>
@@ -385,7 +385,7 @@ export default function NewReferral() {
         meta={<>Reference {previewRefNo}</>}
       />
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* ── Main column ─────────────────────────────────────────────── */}
         <div className="min-w-0 space-y-4 sm:space-y-5">
           <Card icon={ArrowUpRight} title="Direction" hint="Outgoing sends a patient away with Part I. Incoming records a patient received, with the Part II report.">

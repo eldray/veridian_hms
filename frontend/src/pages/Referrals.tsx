@@ -284,7 +284,7 @@ export default function Referrals() {
   );
 
   return (
-    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-4 p-3 sm:p-4">
       <PageHeader title="Patient Referrals" subtitle="Manage outgoing and incoming referrals"
         icon={Send} accent="cyan"
         meta={<>{referrals.length} referrals loaded</>}
@@ -415,7 +415,7 @@ export default function Referrals() {
         </>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {paginatedReferrals.map(ref => (
               <div key={ref.id} className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] hover:border-[var(--icon-cyan-text)]/40 hover:shadow-lg transition-all overflow-hidden flex flex-col">
                 <div className="p-4 pb-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">

@@ -265,7 +265,7 @@ export default function Theatre() {
 
   if (isLoading || worklistLoading) {
     return (
-      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-4 sm:gap-5 lg:gap-6 overflow-x-hidden p-3 sm:p-4 lg:p-6 lg:h-full lg:overflow-hidden">
+      <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-3 sm:gap-4 overflow-x-hidden p-3 sm:p-4 lg:h-full lg:overflow-hidden">
         {queueHeader}
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl py-6 text-center">
           <div className="w-8 h-8 border-4 border-[var(--icon-purple-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -276,7 +276,7 @@ export default function Theatre() {
   }
 
   return (
-    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-4 sm:gap-5 lg:gap-6 overflow-x-hidden p-3 sm:p-4 lg:p-6">
+    <div className="w-full min-w-0 max-w-full min-h-0 flex flex-col gap-3 sm:gap-4 overflow-x-hidden p-3 sm:p-4">
       {queueHeader}
 
       {worklistError && (
@@ -286,7 +286,7 @@ export default function Theatre() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <StatCard label="Patients" value={stats.patients} icon={Users} accent="cyan" />
         <StatCard label="Open Procedures" value={stats.openProcedures} icon={Scissors} accent="purple" />
         <StatCard label="In Progress" value={stats.inProgress} icon={Activity} accent="yellow" />
