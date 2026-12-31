@@ -11,9 +11,9 @@ const diagnosisRows: Array<{ icdCode: string; name: string; morbidityGroup: stri
 );
 
 const selectedFemaleHealthCode = (code: string) =>
-  /^O\\d{2}(?:\\.\\d+)?$/.test(code) ||
-  /^Z3\\d(?:\\.\\d+)?$/.test(code) ||
-  /^(?:D25|D26|D27|D28|N70|N71|N73|N74|N75|N76|N77|N80|N81|N82|N83|N84|N85|N87|N88|N89|N90|N91|N92|N93|N94|N95|N97|N98|N99)(?:\\.\\d+)?$/.test(code);
+  /^O\d{2}(?:\.\d+)?$/.test(code) ||
+  /^Z3\d(?:\.\d+)?$/.test(code) ||
+  /^(?:D25|D26|D27|D28|N70|N71|N73|N74|N75|N76|N77|N80|N81|N82|N83|N84|N85|N87|N88|N89|N90|N91|N92|N93|N94|N95|N97|N98|N99)(?:\.\d+)?$/.test(code);
 
 describe('obstetric, antenatal, postnatal and gynaecological diagnosis catalogue', () => {
   const whoCodes = new Set(whoRows.map(([code]) => code));
