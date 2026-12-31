@@ -26,6 +26,11 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(audit).not.toContain('prisma.attendance.update');
     expect(audit).not.toContain('prisma.ward.create');
     expect(audit).not.toContain('prisma.bed.create');
+    expect(audit).toContain("if (legacyBedId === '0') totals.openWithoutLegacyBedAssignment++");
+    expect(audit).toContain("totals.openWithoutBed++; issues.push('open_stay_without_bed')");
+    expect(audit).toContain("totals.attendanceNumbersWithHbPrefix++");
+    expect(audit).toContain('targetAdmissionNumber: admission?.admissionNumber ?? null');
+    expect(audit).toContain('expectedBedNumber: expectedBed ? bedById.get(expectedBed)?.bedNumber ?? null : null');
     expect(CUTOVER_PHASE_ORDER).not.toContain('legacy:diagnosis-catalogue-reconcile' as never);
   });
   it('starts with user accounts and preserves the explicitly reviewed role assignments', () => {
