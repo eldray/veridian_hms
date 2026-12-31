@@ -433,28 +433,47 @@ export default function PatientDetails() {
         )}
       />
 
-      {/* ============ PATIENT HERO CARD — REDESIGNED ============ */}
-      <div className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
-        <div className="h-1 bg-[var(--icon-cyan-text)]/70" />
-        <div className="flex flex-wrap items-center gap-4 px-4 pt-4 sm:px-5 sm:pt-5">
-          <PatientAvatar patient={patient} size="lg" className="rounded-xl" />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-2xl font-bold leading-tight tracking-wide text-[var(--text-primary)] uppercase">{getPatientFullName(patient)}</h2>
-              <Badge tone={patient.gender?.toLowerCase() === 'male' ? 'cyan' : patient.gender?.toLowerCase() === 'female' ? 'purple' : 'neutral'} size="sm">{formatGender(patient.gender, 'Unknown')}</Badge>
-              <Badge tone="green" size="sm">{String(patient.paymentMode || 'Cash').toUpperCase()}</Badge>
-              {hasAbnormalVitals && (<Badge tone="red" size="sm" dot>Abnormal vitals</Badge>)}
-              {enhancedStats.outstanding > 0 && (<Badge tone="yellow" size="sm">Outstanding {formatCurrency(enhancedStats.outstanding)}</Badge>)}
+      {/* ============ PATIENT IDENTITY HEADER ============ */}
+      <section className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm">
+        <div className="h-1.5 bg-gradient-to-r from-[var(--icon-cyan-text)] via-[var(--icon-cyan-text)]/60 to-transparent" />
+        <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+            <div className="shrink-0 rounded-2xl bg-[var(--bg-main)] p-1 ring-1 ring-[var(--border-color)]">
+              <PatientAvatar patient={patient} size="lg" className="h-20 w-20 rounded-xl sm:h-24 sm:w-24" />
             </div>
-            <p className="mt-1 break-words text-sm font-medium tracking-wide text-[var(--text-secondary)] uppercase">{patient.address || 'No address on file'}</p>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="min-w-0 break-words text-xl font-bold leading-tight tracking-tight text-[var(--text-primary)] sm:text-2xl uppercase">{getPatientFullName(patient)}</h2>
+                {hasAbnormalVitals && (<Badge tone="red" size="sm" dot>Abnormal vitals</Badge>)}
+                {enhancedStats.outstanding > 0 && (<Badge tone="yellow" size="sm">Outstanding {formatCurrency(enhancedStats.outstanding)}</Badge>)}
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-full border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)]">
+                  {formatGender(patient.gender, 'Unknown')}
+                </span>
+                <span className="inline-flex items-center rounded-full border border-[var(--icon-green-text)]/25 bg-[var(--icon-green-bg)] px-3 py-1 text-xs font-semibold tracking-wide text-[var(--icon-green-text)]">
+                  {String(patient.paymentMode || 'Cash').toUpperCase()}
+                </span>
+              </div>
+              <p className="mt-3 flex min-w-0 items-start gap-1.5 text-sm font-medium text-[var(--text-secondary)]">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-tertiary)]" />
+                <span className="break-words uppercase">{patient.address || 'No address on file'}</span>
+              </p>
+            </div>
           </div>
-          <div className="shrink-0 text-right pl-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Folder #</p>
-            <p className="text-lg font-bold leading-tight text-[var(--text-primary)]">{getPatientFolderNumber(patient) || '—'}</p>
-            <p className="text-[11px] text-[var(--text-tertiary)]">Reg. {formatDate(patient.createdAt)}</p>
+
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)]/70 px-4 py-3 sm:justify-start sm:gap-8 lg:min-w-[210px] lg:flex-col lg:items-end lg:gap-1 lg:text-right">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Folder number</p>
+              <p className="mt-0.5 text-2xl font-bold leading-none tracking-wide text-[var(--text-primary)] sm:text-3xl">{getPatientFolderNumber(patient) || '—'}</p>
+            </div>
+            <div className="shrink-0 text-right lg:mt-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Registered</p>
+              <p className="mt-0.5 text-xs font-semibold text-[var(--text-secondary)]">{formatDate(patient.createdAt)}</p>
+            </div>
           </div>
         </div>
-        <dl className="mt-4 grid grid-cols-2 divide-y divide-[var(--border-color)] border-t border-[var(--border-color)] bg-[var(--bg-main)]/40 sm:grid-cols-3 sm:divide-y-0 lg:grid-cols-6 lg:divide-x">
+      <dl className="mt-4 grid grid-cols-2 divide-y divide-[var(--border-color)] border-t border-[var(--border-color)] bg-[var(--bg-main)]/40 sm:grid-cols-3 sm:divide-y-0 lg:grid-cols-6 lg:divide-x">
           <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Age</dt>
             <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]">{patient.ageDisplay || `${patient.age || 'N/A'} yrs`}</dd>
@@ -462,7 +481,7 @@ export default function PatientDetails() {
           </div>
           <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Gender</dt>
-            <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]">{patient.gender || 'Unknown'}</dd>
+            <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]">{formatGender(patient.gender, 'Unknown')}</dd>
             <dd className="truncate text-[11px] text-[var(--text-tertiary)]">Record #{patient.id?.slice(-8)}</dd>
           </div>
           <div className="px-4 py-3">
