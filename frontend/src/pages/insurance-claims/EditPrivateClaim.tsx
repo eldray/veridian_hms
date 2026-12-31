@@ -80,6 +80,7 @@ function buildServicesFromBill(bill: any): ServiceItem[] {
         description: li.description || li.serviceCatalog?.name || 'Service',
         date: li.createdAt ? new Date(li.createdAt).toISOString().split('T')[0] : '',
         serviceCatalogId: li.serviceCatalogId || undefined,
+        code: li.serviceCatalog?.nhisServiceCode || li.serviceCatalog?.investigationCode || li.serviceCatalog?.code || '',
         quantity,
         unitPrice,
         total: toNum(li.lineTotal) || quantity * unitPrice,
@@ -261,6 +262,7 @@ function AddServiceModal({ isOpen, onClose, onAdd, itemCategory = 'service' }: a
       description: selectedService.name,
       date: serviceDate,
       serviceCatalogId: selectedService.id,
+      code: selectedService.nhisServiceCode || selectedService.investigationCode || selectedService.code || '',
       quantity,
       unitPrice,
       total: quantity * unitPrice,
@@ -668,6 +670,7 @@ export default function EditPrivateClaim() {
         description: s.description,
         date: s.serviceDate ? String(s.serviceDate).split('T')[0] : '',
         serviceCatalogId: s.serviceCatalogId,
+        code: s.code || s.serviceCatalog?.nhisServiceCode || s.serviceCatalog?.investigationCode || s.serviceCatalog?.code || '',
         quantity: s.quantity,
         unitPrice: toNum(premierProvider ? (s.grossUnitPrice ?? s.unitPrice) : s.unitPrice),
         total: toNum(premierProvider ? (s.grossLineTotal ?? s.lineTotal) : s.lineTotal),
@@ -858,10 +861,10 @@ export default function EditPrivateClaim() {
     return (
       <ListSection title={title} count={rows.length} open={tablesOpen} emptyText={category === 'service' ? 'No consultations or services added...' : category === 'procedure' ? 'No procedures added...' : 'No laboratory or imaging entries added...'} action={addBtn(addLabel, category)}>
         <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm">
-          <thead><tr><TH>#</TH><TH>Description</TH><TH>Date</TH><TH className="text-center">Qty</TH><TH className="text-right">Unit price</TH><TH className="text-right">Total</TH>{canEditClaim && <TH className="text-center">Actions</TH>}</tr></thead>
+          <thead><tr><TH>#</TH>{category === 'investigation' && <TH>Lab code</TH>}<TH>Description</TH><TH>Date</TH><TH className="text-center">Qty</TH><TH className="text-right">Unit price</TH><TH className="text-right">Total</TH>{canEditClaim && <TH className="text-center">Actions</TH>}</tr></thead>
           <tbody>{rows.map((item, idx) => (
             <tr key={item.id || item.billLineItemId || idx} className="border-t border-[var(--border-color)]">
-              <td className="px-3 py-3 text-[var(--text-tertiary)]">{idx + 1}.</td><td className="px-3 py-3 text-[var(--text-secondary)]">{item.description}</td><td className="px-3 py-3 text-[var(--text-secondary)]">{fmtDate(item.date)}</td><td className="px-3 py-3 text-center text-[var(--text-secondary)]">{item.quantity}</td><td className="px-3 py-3 text-right text-[var(--text-secondary)]">{money(item.unitPrice)}</td><td className="px-3 py-3 text-right text-[var(--text-primary)] font-medium">{money(item.quantity * item.unitPrice)}</td>
+              <td className="px-3 py-3 text-[var(--text-tertiary)]">{idx + 1}.</td>{category === 'investigation' && <td className="px-3 py-3 text-[var(--text-secondary)] font-mono text-xs">{item.code || '—'}</td>}<td className="px-3 py-3 text-[var(--text-secondary)]">{item.description}</td><td className="px-3 py-3 text-[var(--text-secondary)]">{fmtDate(item.date)}</td><td className="px-3 py-3 text-center text-[var(--text-secondary)]">{item.quantity}</td><td className="px-3 py-3 text-right text-[var(--text-secondary)]">{money(item.unitPrice)}</td><td className="px-3 py-3 text-right text-[var(--text-primary)] font-medium">{money(item.quantity * item.unitPrice)}</td>
               {canEditClaim && <td className="px-3 py-3 text-center whitespace-nowrap"><button type="button" onClick={() => setEditingService(item)} className="text-[var(--icon-cyan-text)] hover:opacity-80 mr-2"><Edit className="w-4 h-4" /></button><button type="button" onClick={() => removeService(services.indexOf(item))} className="text-[var(--icon-red-text)] hover:opacity-80"><TrashIcon className="w-4 h-4" /></button></td>}
             </tr>
           ))}</tbody>
