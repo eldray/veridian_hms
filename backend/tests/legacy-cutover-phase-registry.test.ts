@@ -17,7 +17,15 @@ function declaredPhaseKeys(source: string): string[] {
 
 describe('HospitalBooks cutover phase registry', () => {
   it('registers catalogue reconciliation as a diagnostic, never as an apply/rollback phase', () => {
-    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile']);
+    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile', 'legacy:admission-ward-bed-audit']);
+    const audit = readScript('../src/scripts/auditLegacyAdmissionWardBedReconciliation.ts');
+    expect(audit).toContain('async function byIdBatches');
+    expect(audit).toContain('readOnly: true');
+    expect(audit).toContain('admission-ward-bed-reconciliation-');
+    expect(audit).not.toContain('prisma.$transaction');
+    expect(audit).not.toContain('prisma.attendance.update');
+    expect(audit).not.toContain('prisma.ward.create');
+    expect(audit).not.toContain('prisma.bed.create');
     expect(CUTOVER_PHASE_ORDER).not.toContain('legacy:diagnosis-catalogue-reconcile' as never);
   });
   it('starts with user accounts and preserves the explicitly reviewed role assignments', () => {
