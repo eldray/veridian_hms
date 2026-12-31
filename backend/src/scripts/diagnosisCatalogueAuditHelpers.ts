@@ -17,8 +17,6 @@ export function classifyDiagnosisMatch(args: {
 }): string {
   if (args.nameMatchCount === 1) return 'exact_name_match';
   if (args.nameMatchCount > 1) return 'ambiguous_duplicate_name_in_veridian';
-  if (args.validCodeMatchCount > 0) return 'plausible_icd10_code_match_only_unverified';
-  if (!args.hasValidLegacyCode) return 'invalid_or_missing_legacy_code';
   return 'not_found_in_veridian';
 }
 
@@ -43,14 +41,9 @@ type DiagnosisAuditEntry = {
  */
 export function buildDiagnosisClinicalReviewRegister(entries: DiagnosisAuditEntry[]) {
   const rows = entries.filter(entry => !entry.isUnknownPlaceholder).map(entry => {
-    const candidates = entry.classification === 'exact_name_match'
-      || entry.classification === 'ambiguous_duplicate_name_in_veridian'
-      ? entry.exactNameCandidates
-      : entry.plausibleCodeCandidatesUnverified;
+    const candidates = entry.exactNameCandidates;
     const hasUncuratedTarget = candidates.some(candidate => !candidate.isCurated);
-    const reviewReason = entry.nameMatchCodeDisagreements.length > 0
-      ? 'code_disagreement'
-      : entry.classification === 'ambiguous_duplicate_name_in_veridian'
+    const reviewReason = entry.classification === 'ambiguous_duplicate_name_in_veridian'
         ? 'ambiguous_target'
         : hasUncuratedTarget
           ? 'uncurated_target'
@@ -91,6 +84,6 @@ export function buildDiagnosisClinicalReviewRegister(entries: DiagnosisAuditEntr
     pendingRows: rows.length,
     excludedUnknownPlaceholderRows: entries.filter(entry => entry.isUnknownPlaceholder).length,
     rows,
-    note: 'No row is approved for mapping. Candidate matches are evidence only; clinical equivalence and ICD-10 correctness require human verification. Do not import attendance diagnoses from this register.',
+    note: 'No row is approved for mapping. Only exact normalized diagnosis-name matches are candidates; code-only matches are never used. Clinical aliases require explicit owner-reviewed name mappings. Do not import attendance diagnoses from this register.',
   };
 }
