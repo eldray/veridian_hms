@@ -16,6 +16,7 @@ import { runDailyWardChargeJob } from './cron/wardChargeCron';
 import { runOpdAttendanceAutoCloseJob } from './cron/opdAttendanceClosureCron';
 import { initCounterService } from './services/CounterService';
 import prisma from './core/database/prisma.client';
+import { NotificationService } from './modules/notification/NotificationService';
 import { toHttpError } from './utils/httpError';
 import { startupGate, trackSeedProgress } from './middleware/startupGate';
 import { parseListenConfig, startListeners } from './utils/listen';
@@ -296,6 +297,18 @@ const startServer = async () => {
     runOpdAttendanceAutoCloseJob(prisma).catch((err) => console.error('OPD auto-closure startup catch-up failed:', err));
   }, 60_000).unref();
 
+  // Daily 07:00 (Ghana) staff notifications: low-stock alert and tomorrow's appointment reminders.
+  // Reminders are idempotent (Appointment.reminderSent), so they also catch up shortly after startup.
+  const runNotificationJobs = async (includeLowStock: boolean) => {
+    const notifications = new NotificationService(prisma);
+    try { await notifications.sendAppointmentReminders(); } catch (err) { console.error('Appointment reminder job failed:', err); }
+    if (includeLowStock) {
+      try { await notifications.sendLowStockAlerts(); } catch (err) { console.error('Low stock alert job failed:', err); }
+    }
+  };
+  const notificationTask = cron.schedule('0 7 * * *', () => { void runNotificationJobs(true); }, { timezone: 'Africa/Accra' });
+  console.log('✅ Low stock alerts and appointment reminders scheduled daily at 7:00 AM Africa/Accra');
+  setTimeout(() => { void runNotificationJobs(false); }, 90_000).unref();
 
   // Automatic backups. A nightly backup is taken at 01:00 (Ghana time), and any backup not yet in
   // the cloud is encrypted and uploaded every 15 minutes, so it goes up as soon as the internet is
@@ -336,6 +349,7 @@ const startServer = async () => {
     console.log(`\n${signal} received: shutting down the API...`);
     wardChargeTask.stop();
     opdAttendanceCloseTask.stop();
+    notificationTask.stop();
     backupTasks.forEach((t) => t.stop());
     const forceExit = setTimeout(() => {
       console.error('Shutdown timed out after 10 seconds; exiting forcefully.');
