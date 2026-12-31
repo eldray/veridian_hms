@@ -111,7 +111,7 @@ const AdminMessageModal: React.FC<{
       <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-[var(--bg-card)] rounded-xl w-full max-w-lg border border-[var(--border-color)] overflow-hidden flex flex-col"
         style={{ maxHeight: '85vh', boxShadow: 'var(--shadow-md)' }}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex-shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-[var(--icon-purple-bg)] flex items-center justify-center">
               <MessageSquare className="w-4 h-4 text-[var(--icon-purple-text)]" />
@@ -123,7 +123,7 @@ const AdminMessageModal: React.FC<{
           </div>
           <Button variant="ghost" size="sm" iconOnly icon={X} aria-label="Close broadcast message" onClick={onClose} />
         </div>
-        <div className="flex-1 overflow-y-auto p-5 space-y-4" style={{ scrollbarWidth: 'thin' }}>
+        <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ scrollbarWidth: 'thin' }}>
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-2">Recipient</p>
             <div className="flex gap-1 p-1 rounded-lg bg-[var(--bg-main)] border border-[var(--border-color)]">
@@ -207,7 +207,7 @@ const AdminMessageModal: React.FC<{
             <textarea value={message} onChange={e => setMessage(e.target.value)} rows={4} placeholder="Write your message here…" className={cn(INPUT, 'w-full text-xs resize-none')} />
           </Field>
         </div>
-        <div className="flex gap-3 px-5 py-4 border-t border-[var(--border-color)] bg-[var(--bg-main)] flex-shrink-0">
+        <div className="flex gap-3 px-4 py-3 border-t border-[var(--border-color)] bg-[var(--bg-main)] flex-shrink-0">
           <Button variant="secondary" size="sm" className="flex-1" onClick={onClose}>Cancel</Button>
           <Button variant="primary" size="sm" className="flex-1" icon={Send} loading={isSending} disabled={isDisabled} onClick={handleSubmit}>Send Message</Button>
         </div>
@@ -230,7 +230,7 @@ const NotificationDetailModal: React.FC<{
       <div className="fixed inset-0 bg-black/40 backdrop-blur-md" onClick={onClose} />
       <div className="relative bg-[var(--bg-card)] rounded-xl w-full max-w-md border border-[var(--border-color)] overflow-hidden" style={{ boxShadow: 'var(--shadow-md)' }}>
         <div className="h-1.5 w-full" style={{ background: tc.color }} />
-        <div className="p-5">
+        <div className="p-4">
           <div className="flex items-start justify-between mb-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: tc.bg, color: tc.color }}>{tc.icon}</div>
@@ -368,7 +368,7 @@ export default function Notifications() {
   const activeFilterCount = [typeFilter, priorityFilter].filter(x => x !== 'all').length;
 
   return (
-    <div className="w-full px-3 sm:px-4 lg:px-6 space-y-4 sm:space-y-5 pb-8 sm:pb-10">
+    <div className="w-full px-3 sm:px-4 lg:px-5 space-y-4 sm:space-y-5 pb-6 sm:pb-8">
       
       {/* 1. CLEANER HEADER */}
       <PageHeader 

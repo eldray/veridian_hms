@@ -309,7 +309,7 @@ export default function LeaveManagement() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-6">
+    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-5">
       <PageHeader
         title="Leave Management"
         subtitle="Review, approve, and track staff leave requests"
@@ -331,7 +331,7 @@ export default function LeaveManagement() {
           { label: 'Rejected (recent)', value: leaves.filter((l) => l.status === 'rejected').length, color: 'text-[var(--icon-red-text)]', bg: 'bg-[var(--icon-red-bg)]', icon: Ban },
           { label: 'Total Loaded', value: total, color: 'text-[var(--icon-cyan-text)]', bg: 'bg-[var(--icon-cyan-bg)]', icon: FileText },
         ].map((s) => (
-          <div key={s.label} className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)] flex items-center justify-between">
+          <div key={s.label} className="bg-[var(--bg-card)] rounded-xl p-3 border border-[var(--border-color)] flex items-center justify-between">
             <div><p className="text-xs text-[var(--text-secondary)]">{s.label}</p><p className="text-2xl font-bold text-[var(--text-primary)] mt-1">{s.value}</p></div>
             <div className={`w-10 h-10 rounded-xl ${s.bg} flex items-center justify-center`}><s.icon className={`w-5 h-5 ${s.color}`} /></div>
           </div>
@@ -430,11 +430,11 @@ export default function LeaveManagement() {
               </table>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {paginatedLeaves.map((leave) => {
                 const cfg = leaveTypeConfig(leave.leaveType);
                 return (
-                  <div key={leave.id} className="bg-[var(--bg-card)] rounded-xl p-4 border border-[var(--border-color)] hover:shadow-md transition-all">
+                  <div key={leave.id} className="bg-[var(--bg-card)] rounded-xl p-3 border border-[var(--border-color)] hover:shadow-md transition-all">
                     <div className="flex items-start justify-between gap-2 mb-3">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-[var(--icon-cyan-bg)] flex items-center justify-center shrink-0"><UserIcon className="w-5 h-5 text-[var(--icon-cyan-text)]" /></div>

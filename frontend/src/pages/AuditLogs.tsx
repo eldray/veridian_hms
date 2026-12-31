@@ -156,7 +156,7 @@ const LogDrawer: React.FC<{ log: AuditLogEntry; onClose: () => void }> = ({ log,
       onClick={(e) => e.stopPropagation()}
     >
       {/* Header */}
-      <div className="sticky top-0 bg-[var(--bg-card)] border-b border-[var(--border-color)] px-5 py-4 flex items-start justify-between gap-4 z-10">
+      <div className="sticky top-0 bg-[var(--bg-card)] border-b border-[var(--border-color)] px-4 py-3 flex items-start justify-between gap-3 z-10">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span
@@ -187,7 +187,7 @@ const LogDrawer: React.FC<{ log: AuditLogEntry; onClose: () => void }> = ({ log,
       </div>
 
       {/* Body */}
-      <div className="p-5 space-y-4">
+      <div className="p-4 space-y-3">
         {/* Actor card */}
         <div className="bg-[var(--bg-main)] rounded-lg p-3 border border-[var(--border-color)]">
           <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] mb-2">
@@ -367,7 +367,7 @@ export default function AuditLogs() {
     'px-3 py-2 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-sm focus:ring-2 focus:ring-[var(--icon-cyan-text)] focus:border-[var(--icon-cyan-text)]';
 
   return (
-    <div className="space-y-4 sm:space-y-5 lg:space-y-6 p-3 sm:p-4 lg:p-6">
+    <div className="space-y-4 sm:space-y-5 lg:space-y-5 p-3 sm:p-4 lg:p-5">
       {/* Header — shared PageHeader, same as Patients / Attendance */}
       <PageHeader title="Audit Logs" subtitle="Immutable trail of system activity"
         meta={`${totalItems.toLocaleString()} entr${totalItems === 1 ? 'y' : 'ies'} · Page ${safePage} of ${totalPages}`}

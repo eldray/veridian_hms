@@ -46,7 +46,7 @@ const ModalShell: React.FC<{
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
     <div className={`relative bg-[var(--bg-card)] rounded-xl w-full ${maxW} border border-[var(--border-color)] overflow-hidden flex flex-col`}
       style={{ maxHeight: '90vh', boxShadow: 'var(--shadow-md)' }}>
-      <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex-shrink-0">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex-shrink-0">
         <div className="flex items-center gap-3">
           <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${iconBg}`}>{icon}</div>
           <div>
@@ -58,9 +58,9 @@ const ModalShell: React.FC<{
           <X className="w-4 h-4" />
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto p-5" style={{ scrollbarWidth: 'thin' }}>{children}</div>
+      <div className="flex-1 overflow-y-auto p-4" style={{ scrollbarWidth: 'thin' }}>{children}</div>
       {footer && (
-        <div className="flex-shrink-0 px-5 py-4 border-t border-[var(--border-color)] bg-[var(--bg-main)]">{footer}</div>
+        <div className="flex-shrink-0 px-4 py-3 border-t border-[var(--border-color)] bg-[var(--bg-main)]">{footer}</div>
       )}
     </div>
   </div>
@@ -297,7 +297,7 @@ export default function Departments() {
   const isAdmin = hasRole(['admin', 'super_admin']);
 
   return (
-    <div className="space-y-4 sm:space-y-5 lg:space-y-6 p-3 sm:p-4 lg:p-6">
+    <div className="space-y-4 sm:space-y-5 lg:space-y-5 p-3 sm:p-4 lg:p-5">
 
       {/* ── HEADER — shared PageHeader, same as Patients / Attendance ── */}
       <PageHeader title="Departments" subtitle="Manage departments, heads and staff"
@@ -327,7 +327,7 @@ export default function Departments() {
       {/* ── CONTENT ─────────────────────────────────────────────────────── */}
       {/* Keep already-loaded rows visible during a refresh; skeletons only stand in for an empty first paint. */}
       {isLoading && filtered.length === 0 ? (
-        <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-2'}>
+        <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3' : 'space-y-2'}>
           {[1, 2, 3, 4, 5].map(i => <SkeletonCard key={i} />)}
         </div>
       ) : filtered.length === 0 ? (
@@ -351,7 +351,7 @@ export default function Departments() {
       ) : viewMode === 'grid' ? (
 
         /* ── GRID VIEW ────────────────────────────────────────────────── */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map(dept => {
             const Icon = getDeptIcon(dept.icon || 'building');
             return (
