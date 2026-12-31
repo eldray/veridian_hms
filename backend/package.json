@@ -103,7 +103,8 @@
     "legacy:diagnosis-name-suggestions": "tsx src/scripts/suggestLegacyDiagnosisNames.ts",
     "legacy:diagnosis-name-approve": "tsx src/scripts/approveLegacyDiagnosisNames.ts",
     "legacy:diagnosis-catalogue-reconcile": "tsx src/scripts/reconcileDiagnosisCatalogue.ts",
-    "legacy:admission-ward-bed-audit": "tsx src/scripts/auditLegacyAdmissionWardBedReconciliation.ts"
+    "legacy:admission-ward-bed-audit": "tsx src/scripts/auditLegacyAdmissionWardBedReconciliation.ts",
+    "legacy:vitals-grouping-audit": "tsx src/scripts/auditLegacyVitalsObservationGrouping.ts"
   },
   "keywords": [
     "hospital",

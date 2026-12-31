@@ -17,7 +17,7 @@ function declaredPhaseKeys(source: string): string[] {
 
 describe('HospitalBooks cutover phase registry', () => {
   it('registers catalogue reconciliation as a diagnostic, never as an apply/rollback phase', () => {
-    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile', 'legacy:admission-ward-bed-audit']);
+    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile', 'legacy:admission-ward-bed-audit', 'legacy:vitals-grouping-audit']);
     const audit = readScript('../src/scripts/auditLegacyAdmissionWardBedReconciliation.ts');
     expect(audit).toContain('async function byIdBatches');
     expect(audit).toContain('readOnly: true');
@@ -110,6 +110,19 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(dispensingRepair).toContain('unexpectedStatus');
     expect(directionsRepair).toContain('eligibleForCorrection');
     expect(directionsRepair).toContain('alreadyCorrect');
+  });
+
+  it('keeps vitals observation grouping as a read-only diagnostic, not an import or rollback phase', () => {
+    const audit = readScript('../src/scripts/auditLegacyVitalsObservationGrouping.ts');
+    expect(audit).toContain('Same legacy attendance_id and exact value_date timestamp');
+    expect(audit).toContain('normalizedEpisodeRows: episodes.length');
+    expect(audit).toContain('groupsWithMultipleDateIds');
+    expect(audit).toContain('readOnly: true');
+    expect(audit).not.toContain('prisma.$transaction');
+    expect(audit).not.toContain('prisma.vitals.create');
+    expect(audit).not.toContain('prisma.vitals.update');
+    expect(audit).not.toContain('prisma.vitals.delete');
+    expect(audit).not.toContain('prisma.legacyEntityMap.create');
   });
 
 });

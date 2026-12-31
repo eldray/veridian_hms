@@ -31,4 +31,5 @@ export const CUTOVER_INDEPENDENT_PREVIEW_PHASES = ['users', 'patients', 'wards']
 export const CUTOVER_READ_ONLY_DIAGNOSTICS = [
   'legacy:diagnosis-catalogue-reconcile',
   'legacy:admission-ward-bed-audit',
+  'legacy:vitals-grouping-audit',
 ] as const;
