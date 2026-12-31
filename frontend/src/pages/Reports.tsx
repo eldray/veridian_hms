@@ -356,6 +356,8 @@ export default function Reports() {
     return list.filter(item => (seen.has(item.key) ? false : (seen.add(item.key), true)));
   }, [allowedForRole]);
   const currentReports = useMemo(() => reportsForCategory(activeCategory), [reportsForCategory, activeCategory]);
+  // A category tab is shown only when the signed-in role has at least one report in it.
+  const visibleCategories = useMemo(() => CATEGORIES.filter(category => reportsForCategory(category.id).length > 0), [reportsForCategory]);
 
   // FIX #50 — only auto-switch on mount, or when the user has not made a deliberate
   // category choice and the current one is empty for their role. Once they click,
@@ -1294,8 +1296,9 @@ export default function Reports() {
           <button onClick={() => window.print()} disabled={isLoading_ || !getActiveReport()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-main)] text-xs font-medium disabled:opacity-50"><Printer className="w-3.5 h-3.5" /> Print</button>
           <button onClick={loadReportNow} disabled={isLoading_} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-all text-xs font-medium disabled:opacity-50"><RefreshCw className={`w-3.5 h-3.5 ${isLoading_ ? 'animate-spin' : ''}`} /> Refresh</button>
         </>) : undefined} />
+      {visibleCategories.length === 0 && (<p className="text-xs text-[var(--text-tertiary)] px-1">No reports are available for your role.</p>)}
       <div role="tablist" aria-label="Report categories" className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] p-1 flex gap-1 overflow-x-auto">
-        {CATEGORIES.map(({ id, label, icon: Icon }) => (
+        {visibleCategories.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             role="tab"
