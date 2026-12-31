@@ -23,6 +23,7 @@ export function planAttendances(input: {
   legacyUsers?: Map<string, string>;
   now: Date;
   newId: () => string;
+  nextAttendanceNumber: () => string;
   paymentModeOverrides?: Record<string, PaymentModeValue>;
   closeStaleOpenAfterDays?: number | null;
 }): AttendancePlan {
@@ -51,6 +52,7 @@ export function planAttendances(input: {
       systemUserId: input.systemUserId,
       legacyUsers: input.legacyUsers,
       now: input.now,
+      nextAttendanceNumber: input.nextAttendanceNumber,
       paymentModeOverrides: input.paymentModeOverrides,
       closeStaleOpenAfterDays: input.closeStaleOpenAfterDays,
     });
