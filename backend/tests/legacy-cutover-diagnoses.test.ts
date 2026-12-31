@@ -223,7 +223,7 @@ describe('inactive entries for unmatched used diagnoses (opt-in)', () => {
     const plan = planDiagnoses({ ...unmatchedBase, createInactiveForUnmatched: true });
     const created = plan.catalog.filter(c => c.action === 'create');
     expect(created).toHaveLength(1);
-    expect(created[0].data).toMatchObject({ isActive: false, isCurated: false, icdCode: 'HB-DX-21' });
+    expect(created[0].data).toMatchObject({ isActive: false, isCurated: false, icdCode: 'UNVERIFIED-21' });
     expect(plan.catalog.find(c => c.sourceKey === '22')?.targetId).toBe(created[0].targetId);
     expect(plan.catalog.find(c => c.sourceKey === '23')?.action).toBe('needs_review');
     expect(plan.rows.filter(r => r.data).map(r => r.data!.diagnosisId)).toEqual([created[0].targetId, created[0].targetId]);
