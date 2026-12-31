@@ -39,6 +39,7 @@ async function main() {
   const byLegacy = new Map(file.approvals.map(a => [key(a.legacyName), a] as const));
   let added = 0; let changed = 0;
   for (const r of rows) {
+    if (r.tier === 'duplicate_in_veridian') continue; // ambiguous in Veridian itself; never approvable by name
     const mark = (r.approve ?? '').trim();
     const viaTier = tier !== null && r.tier === tier && !/differs on/.test(r.suggestion1Warning ?? '');
     if (!(/^y(es)?$/i.test(mark) || viaTier || [r.suggestion2, r.suggestion3].includes(mark) && mark)) continue;

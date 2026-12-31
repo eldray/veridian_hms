@@ -35,12 +35,29 @@ async function main() {
   for (const row of attendances) { const id = text(field(row, 'Diagnosis_ID')); if (id && id !== '0') usage.set(id, (usage.get(id) ?? 0) + 1); }
 
   const targetIcd = new Map(targets.map(t => [t.id, t.icdCode] as const));
+  const alreadyMapped = new Set((await prisma.legacyEntityMap.findMany({ where: { sourceSystem: 'hospitalbooks', sourceTable: 'Diagnosis_List' }, select: { sourceKey: true } })).map(m => m.sourceKey));
+  const targetsByKey = new Map<string, typeof targets>();
+  for (const t of targets) targetsByKey.set(diagnosisNameKey(t.name), [...(targetsByKey.get(diagnosisNameKey(t.name)) ?? []), t]);
+  let skippedAlreadyMapped = 0;
   const rows: Array<Record<string, unknown>> = [];
   const tierCounts: Record<string, number> = { spelling: 0, likely: 0, possible: 0, none: 0 };
   for (const row of list) {
     const id = text(field(row, 'Diagnosis_ID')); const name = text(field(row, 'Name')) ?? '';
     if (!id || !name || diagnosisNameKey(name) === 'unknown' || name.toUpperCase() === '<UNKNOWN>') continue;
     if (resolveLegacyDiagnosisMatch(name, targets.map(t => ({ id: t.id, name: t.name, icdCode: t.icdCode })))) continue;
+    if (alreadyMapped.has(id)) { skippedAlreadyMapped++; continue; }
+    const duplicates = targetsByKey.get(diagnosisNameKey(name)) ?? [];
+    if (duplicates.length > 1) {
+      // Veridian itself holds the same name more than once, so a name match is ambiguous. Needs a catalogue clean-up, not a spelling fix.
+      tierCounts.duplicate_in_veridian = (tierCounts.duplicate_in_veridian ?? 0) + 1;
+      rows.push({
+        legacyDiagnosisId: id, legacyName: name, legacyIcdCode_infoOnly: text(field(row, 'Code')), usedOnRecords: usage.get(id) ?? 0,
+        tier: 'duplicate_in_veridian', suggestion1: duplicates[0].name, suggestion1Score: 1, suggestion1Icd_infoOnly: '',
+        suggestion1Warning: `Veridian has ${duplicates.length} diagnoses with this exact name (ICD ${duplicates.map(d => d.icdCode).join(' / ')}). Merge the duplicates in the catalogue first.`,
+        suggestion2: '', suggestion3: '', approve: '',
+      });
+      continue;
+    }
     const { candidates } = suggestDiagnosisMatches(name, targets);
     const best = candidates[0];
     tierCounts[best?.tier ?? 'none']++;
@@ -60,8 +77,8 @@ async function main() {
   await writeFile(csvPath, [headers.join(','), ...rows.map(r => headers.map(h => csvCell(r[h])).join(','))].join('\n'), 'utf8');
   await writeFile(path.join(outDir, `legacy-diagnosis-name-suggestions-${stamp}.json`), JSON.stringify({ runKey, tierCounts, rows }, null, 2), 'utf8');
   console.log('Legacy diagnosis name suggestions (READ ONLY)');
-  console.log(JSON.stringify({ unmatchedLegacyDiagnoses: rows.length, tierCounts, usedOnRecords: rows.filter(r => Number(r.usedOnRecords) > 0).length, csv: path.relative(process.cwd(), csvPath) }, null, 2));
-  console.log('Tiers: spelling = same words with typos (safe to bulk-approve after a skim); likely = close wording; possible = needs a doctor; none = no candidate.');
+  console.log(JSON.stringify({ unmatchedLegacyDiagnoses: rows.length, skippedAlreadyImported: skippedAlreadyMapped, tierCounts, usedOnRecords: rows.filter(r => Number(r.usedOnRecords) > 0).length, csv: path.relative(process.cwd(), csvPath) }, null, 2));
+  console.log('Tiers: spelling = same words with typos (safe to bulk-approve after a skim); likely = close wording; possible = needs a doctor; none = no candidate; duplicate_in_veridian = Veridian has the same name twice (clean up the catalogue first).');
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => prisma.$disconnect());
