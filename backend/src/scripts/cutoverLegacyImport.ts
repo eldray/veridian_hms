@@ -497,6 +497,7 @@ async function runDiagnoses(reader: ArchiveReader, runKey: string, apply: boolea
     existingDiagnoses: await prisma.diagnosis.findMany({ select: { id: true, name: true, icdCode: true } }),
     alreadyMappedCatalog: await mapRows('Diagnosis_List'), alreadyMappedRows: await mapRows('Attendance_Diagnosis'),
     attendanceMap, attendanceDates, systemUserId, legacyUsers, now: new Date(), newId: () => randomUUID(),
+    createInactiveForUnmatched: process.argv.includes('--create-unmatched-diagnoses'),
   });
   console.log('Diagnoses phase plan');
   console.log(JSON.stringify(plan.summary, null, 2));

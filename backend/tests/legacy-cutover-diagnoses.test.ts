@@ -198,3 +198,34 @@ describe('legacy diagnosis planning', () => {
   });
 
 });
+
+describe('inactive entries for unmatched used diagnoses (opt-in)', () => {
+  const unmatchedBase = {
+    ...base,
+    diagnosisList: [
+      { Diagnosis_ID: 21, Code: 'ZZZ', Name: 'Rare thing', Active: true },
+      { Diagnosis_ID: 22, Code: 'YYY', Name: 'RARE  THING', Active: true },
+      { Diagnosis_ID: 23, Code: '', Name: '<UNKNOWN>', Active: true },
+    ],
+    attendanceDiagnoses: [
+      { ID: 90, Attendance_ID: 100, Diagnosis_ID: 21, Diagnosis_Dt: '2025-02-01T00:00:00Z', Create_Dt: '2025-02-01T09:00:00Z' },
+      { ID: 91, Attendance_ID: 100, Diagnosis_ID: 22, Diagnosis_Dt: '2025-02-01T00:00:00Z', Create_Dt: '2025-02-01T09:00:00Z' },
+      { ID: 92, Attendance_ID: 100, Diagnosis_ID: 23, Diagnosis_Dt: '2025-02-01T00:00:00Z', Create_Dt: '2025-02-01T09:00:00Z' },
+    ],
+    primaryByAttendance: new Map<string, string>(),
+  };
+  it('holds unmatched diagnoses for review by default', () => {
+    const plan = planDiagnoses(unmatchedBase);
+    expect(plan.summary.catalogCreate).toBe(0);
+    expect(plan.summary.catalogNeedsReview).toBe(3);
+  });
+  it('adds one inactive, untrusted-ICD entry per distinct name and never for the Unknown placeholder', () => {
+    const plan = planDiagnoses({ ...unmatchedBase, createInactiveForUnmatched: true });
+    const created = plan.catalog.filter(c => c.action === 'create');
+    expect(created).toHaveLength(1);
+    expect(created[0].data).toMatchObject({ isActive: false, isCurated: false, icdCode: 'HB-DX-21' });
+    expect(plan.catalog.find(c => c.sourceKey === '22')?.targetId).toBe(created[0].targetId);
+    expect(plan.catalog.find(c => c.sourceKey === '23')?.action).toBe('needs_review');
+    expect(plan.rows.filter(r => r.data).map(r => r.data!.diagnosisId)).toEqual([created[0].targetId, created[0].targetId]);
+  });
+});

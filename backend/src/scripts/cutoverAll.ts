@@ -163,6 +163,7 @@ async function main() {
       const defaultPassword = argValue('default-password');
       if (defaultPassword) args.push(`--default-password=${defaultPassword}`);
     }
+    if (phase === 'diagnoses' && flag('create-unmatched-diagnoses')) args.push('--create-unmatched-diagnoses');
     if (phase === 'attendances') {
       if (stale) args.push(`--close-stale-open-days=${stale}`);
       if (modeMap) args.push(`--payment-mode-map=${modeMap}`);
