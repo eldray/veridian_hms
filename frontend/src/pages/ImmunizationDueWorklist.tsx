@@ -47,7 +47,7 @@ export default function ImmunizationDueWorklist() {
   const upcoming = filtered.filter(record => new Date(record.nextDoseDue) >= today);
 
   return (
-    <div className="space-y-5 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 p-4 sm:p-5">
       <PageHeader title="Upcoming & Missed Doses" subtitle="Follow up patients whose next vaccine dose is due or overdue" icon={CalendarClock} accent="cyan" backTo="/dashboard/immunization"
         actions={<Button icon={RefreshCw} variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button>} />
       <ImmunizationSectionTabs />

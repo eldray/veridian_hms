@@ -29,6 +29,9 @@ interface ThemeState {
 function applyTheme(scheme: ColorScheme, mode: ThemeMode) {
   const vars = mode === 'light' ? scheme.light : scheme.dark;
   const root = document.documentElement;
+  // Keep native controls (date/time pickers, selects, scrollbars and form widgets)
+  // in the same colour scheme as the active HMS theme.
+  root.style.colorScheme = mode;
 
   // Apply each variable
   (Object.entries(vars) as [string, string][]).forEach(([key, value]) => {
