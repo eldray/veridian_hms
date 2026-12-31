@@ -1029,7 +1029,6 @@ export const MAPPINGS: DiagnosisGDRGMapping[] = [
   { icdCode: 'L08.0', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: WHO ICD-10 diagnosis is verified, but diagnosis-specific NHIA Annex C inpatient grouping is not confirmed; general OPD fallback only.', status: 'provisional' },
   { icdCode: 'K05.3', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: WHO ICD-10 diagnosis is verified, but diagnosis-specific NHIA Annex C inpatient grouping is not confirmed; general OPD fallback only.', status: 'provisional' },
 
-  { icdCode: 'O60', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: WHO ICD-10 preterm labour and delivery category verified; diagnosis-specific NHIA Annex C inpatient grouping is not confirmed; general OPD fallback only.', status: 'provisional' },
   { icdCode: 'F45.8', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: WHO ICD-10 pseudocyesis code verified; diagnosis-specific NHIA Annex C inpatient grouping is not confirmed; general OPD fallback only.', status: 'provisional' },
   { icdCode: 'L73.9', gdrgCodes: ['OPDC06A', 'OPDC06C'], isPrimaryGdrg: 'OPDC06A', notes: 'Provisional: WHO ICD-10 follicular disorder code verified; diagnosis-specific NHIA Annex C inpatient grouping is not confirmed; general OPD fallback only.', status: 'provisional' },
 ];
