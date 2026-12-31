@@ -1,8 +1,8 @@
 // Visit and collection trends as charts: daily visits (stacked), daily collections, and mix donuts.
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Banknote, CalendarClock, TrendingUp, Users } from 'lucide-react';
+import { Activity, Banknote, CalendarClock, FlaskConical, Pill, ScanLine, TrendingUp, Users } from 'lucide-react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { getDashboardTrends, type DashboardTrendsResponse } from '../../api';
+import { getDashboardTrends, type DashboardTrendsResponse, type DashboardTrendView } from '../../api';
 
 const RANGES = [7, 14, 30, 90] as const;
 const money = (n: number) => `GHS ${n.toLocaleString('en-GB', { maximumFractionDigits: 0 })}`;
@@ -68,7 +68,7 @@ function Donut({ data, label }: { data: Array<{ name: string; value: number }>; 
   );
 }
 
-export function DashboardTrends({ canSeeFinance }: { canSeeFinance: boolean }) {
+export function DashboardTrends() {
   const [days, setDays] = useState<(typeof RANGES)[number]>(14);
   const [data, setData] = useState<DashboardTrendsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,10 +88,34 @@ export function DashboardTrends({ canSeeFinance }: { canSeeFinance: boolean }) {
   }, [days]);
 
   const series = useMemo(() => (data?.days ?? []).map(d => ({ ...d, label: shortDate(d.date) })), [data]);
-  const hasVisits = (data?.totals.attendances ?? 0) > 0;
+  const views = data?.views ?? [];
+  const has = (v: DashboardTrendView) => views.includes(v);
+  const t = data?.totals;
+  const hasVisits = (t?.attendances ?? 0) > 0;
   const mode = (data?.byPaymentMode ?? []).map(m => ({ name: LABELS[m.mode] ?? m.mode, value: m.count })).filter(m => m.value > 0);
   const methods = (data?.collectionsByMethod ?? []).map(m => ({ name: LABELS[m.method] ?? m.method, value: m.amount })).filter(m => m.value > 0);
-  const showCollections = canSeeFinance && data?.totals.collections !== null && data?.totals.collections !== undefined;
+  const showVisits = has('visits'); const showCollections = has('collections');
+  const showLab = has('lab'); const showScans = has('scans'); const showDispensing = has('dispensing');
+
+  // A role with no permitted charts sees no Trends section at all.
+  if (!loading && !failed && !views.length) return null;
+
+  const grouped = (title: string, subtitle: string, a: keyof DashboardTrendsResponse['days'][number], b: keyof DashboardTrendsResponse['days'][number], total: number | null | undefined, aName: string, bName: string) => (
+    <ChartCard title={title} subtitle={subtitle} empty={loading ? 'Loading…' : (total ?? 0) > 0 ? null : 'Nothing in this period'}>
+      <div style={{ width: '100%', height: 190 }} role="img" aria-label={title}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={series} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
+            <CartesianGrid vertical={false} stroke="var(--border-color)" />
+            <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={24} />
+            <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
+            <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--bg-main)' }} />
+            <Bar dataKey={a as string} name={aName} fill="var(--icon-cyan-text)" radius={[4, 4, 0, 0]} maxBarSize={14} />
+            <Bar dataKey={b as string} name={bName} fill="var(--icon-green-text)" radius={[4, 4, 0, 0]} maxBarSize={14} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </ChartCard>
+  );
 
   return (
     <section className="flex flex-col gap-3" aria-label="Trends">
@@ -115,32 +139,36 @@ export function DashboardTrends({ canSeeFinance }: { canSeeFinance: boolean }) {
         <p className="text-xs rounded-xl border p-3" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--border-color)', background: 'var(--bg-card)' }}>Trends could not be loaded. Pick a period again to retry.</p>
       ) : (
         <>
-          <div className={`grid grid-cols-2 gap-3 ${showCollections ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-            <Tile icon={Users} label={`Visits, last ${days} days`} value={loading ? '…' : (data?.totals.attendances ?? 0).toLocaleString()} color="var(--icon-cyan-text)" />
-            <Tile icon={Activity} label="Average per day" value={loading ? '…' : String(data?.totals.averagePerDay ?? 0)} color="var(--icon-green-text)" />
-            <Tile icon={CalendarClock} label="Busiest day" value={loading || !data?.totals.busiestDay ? '—' : `${data.totals.busiestDay.total} visits`} hint={data?.totals.busiestDay ? shortDate(data.totals.busiestDay.date) : undefined} color="var(--icon-orange-text)" />
-            {showCollections && <Tile icon={Banknote} label={`Collections, last ${days} days`} value={loading ? '…' : money(data?.totals.collections ?? 0)} color="var(--icon-purple-text)" />}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {showVisits && <Tile icon={Users} label={`Visits, last ${days} days`} value={loading ? '…' : (t?.attendances ?? 0).toLocaleString()} color="var(--icon-cyan-text)" />}
+            {showVisits && <Tile icon={Activity} label="Average per day" value={loading ? '…' : String(t?.averagePerDay ?? 0)} color="var(--icon-green-text)" />}
+            {showVisits && <Tile icon={CalendarClock} label="Busiest day" value={loading || !t?.busiestDay ? '—' : `${t.busiestDay.total} visits`} hint={t?.busiestDay ? shortDate(t.busiestDay.date) : undefined} color="var(--icon-orange-text)" />}
+            {showCollections && <Tile icon={Banknote} label={`Collections, last ${days} days`} value={loading ? '…' : money(t?.collections ?? 0)} color="var(--icon-purple-text)" />}
+            {showLab && <Tile icon={FlaskConical} label="Lab tests requested" value={loading ? '…' : (t?.labRequested ?? 0).toLocaleString()} hint={loading ? undefined : `${(t?.labCompleted ?? 0).toLocaleString()} completed`} color="var(--icon-purple-text)" />}
+            {showScans && <Tile icon={ScanLine} label="Scans requested" value={loading ? '…' : (t?.scansRequested ?? 0).toLocaleString()} hint={loading ? undefined : `${(t?.scansCompleted ?? 0).toLocaleString()} completed`} color="var(--icon-cyan-text)" />}
+            {showDispensing && <Tile icon={Pill} label="Medicines dispensed" value={loading ? '…' : (t?.dispensed ?? 0).toLocaleString()} color="var(--icon-yellow-text)" />}
           </div>
 
-          <div className={`grid grid-cols-1 gap-3 ${showCollections ? 'xl:grid-cols-2' : ''}`}>
-            <ChartCard title="Visits per day" subtitle="General, maternal and emergency" empty={loading ? 'Loading…' : hasVisits ? null : 'No visits in this period'}>
-              <div style={{ width: '100%', height: 190 }} role="img" aria-label="Visits per day, stacked by visit type">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={series} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
-                    <CartesianGrid vertical={false} stroke="var(--border-color)" />
-                    <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={24} />
-                    <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
-                    <Tooltip contentStyle={tooltipStyle} />
-                    <Area type="monotone" dataKey="general" name="General" stackId="v" stroke="var(--icon-cyan-text)" fill="var(--icon-cyan-text)" fillOpacity={0.35} />
-                    <Area type="monotone" dataKey="maternal" name="Maternal" stackId="v" stroke="var(--icon-purple-text)" fill="var(--icon-purple-text)" fillOpacity={0.35} />
-                    <Area type="monotone" dataKey="emergency" name="Emergency" stackId="v" stroke="var(--icon-red-text)" fill="var(--icon-red-text)" fillOpacity={0.35} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </ChartCard>
-
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+            {showVisits && (
+              <ChartCard title="Visits per day" subtitle="General, maternal and emergency" empty={loading ? 'Loading…' : hasVisits ? null : 'No visits in this period'}>
+                <div style={{ width: '100%', height: 190 }} role="img" aria-label="Visits per day, stacked by visit type">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={series} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
+                      <CartesianGrid vertical={false} stroke="var(--border-color)" />
+                      <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={24} />
+                      <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Area type="monotone" dataKey="general" name="General" stackId="v" stroke="var(--icon-cyan-text)" fill="var(--icon-cyan-text)" fillOpacity={0.35} />
+                      <Area type="monotone" dataKey="maternal" name="Maternal" stackId="v" stroke="var(--icon-purple-text)" fill="var(--icon-purple-text)" fillOpacity={0.35} />
+                      <Area type="monotone" dataKey="emergency" name="Emergency" stackId="v" stroke="var(--icon-red-text)" fill="var(--icon-red-text)" fillOpacity={0.35} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </ChartCard>
+            )}
             {showCollections && (
-              <ChartCard title="Collections per day" subtitle="Payments received, voided payments excluded" empty={loading ? 'Loading…' : (data?.totals.collections ?? 0) > 0 ? null : 'No collections in this period'}>
+              <ChartCard title="Collections per day" subtitle="Payments received, voided payments excluded" empty={loading ? 'Loading…' : (t?.collections ?? 0) > 0 ? null : 'No collections in this period'}>
                 <div style={{ width: '100%', height: 190 }} role="img" aria-label="Collections per day">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={series} margin={{ top: 4, right: 8, bottom: 0, left: -8 }}>
@@ -154,18 +182,39 @@ export function DashboardTrends({ canSeeFinance }: { canSeeFinance: boolean }) {
                 </div>
               </ChartCard>
             )}
-          </div>
-
-          <div className={`grid grid-cols-1 gap-3 ${showCollections ? 'lg:grid-cols-2' : ''}`}>
-            <ChartCard title="Visits by payment mode" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : mode.length ? null : 'No visits in this period'}>
-              <Donut data={mode} label="Visits by payment mode" />
-            </ChartCard>
-            {showCollections && (
-              <ChartCard title="Collections by method" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : methods.length ? null : 'No collections in this period'}>
-                <Donut data={methods} label="Collections by payment method" />
+            {showLab && grouped('Lab tests per day', 'Requested and completed', 'labRequested', 'labCompleted', t?.labRequested, 'Requested', 'Completed')}
+            {showScans && grouped('Scans per day', 'Requested and completed', 'scansRequested', 'scansCompleted', t?.scansRequested, 'Requested', 'Completed')}
+            {showDispensing && (
+              <ChartCard title="Medicines dispensed per day" subtitle="Items handed out, cancelled excluded" empty={loading ? 'Loading…' : (t?.dispensed ?? 0) > 0 ? null : 'Nothing dispensed in this period'}>
+                <div style={{ width: '100%', height: 190 }} role="img" aria-label="Medicines dispensed per day">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={series} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
+                      <CartesianGrid vertical={false} stroke="var(--border-color)" />
+                      <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={24} />
+                      <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
+                      <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--bg-main)' }} />
+                      <Bar dataKey="dispensed" name="Dispensed" fill="var(--icon-yellow-text)" radius={[4, 4, 0, 0]} maxBarSize={22} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </ChartCard>
             )}
           </div>
+
+          {(showVisits || showCollections) && (
+            <div className={`grid grid-cols-1 gap-3 ${showVisits && showCollections ? 'lg:grid-cols-2' : ''}`}>
+              {showVisits && (
+                <ChartCard title="Visits by payment mode" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : mode.length ? null : 'No visits in this period'}>
+                  <Donut data={mode} label="Visits by payment mode" />
+                </ChartCard>
+              )}
+              {showCollections && (
+                <ChartCard title="Collections by method" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : methods.length ? null : 'No collections in this period'}>
+                  <Donut data={methods} label="Collections by payment method" />
+                </ChartCard>
+              )}
+            </div>
+          )}
         </>
       )}
     </section>
