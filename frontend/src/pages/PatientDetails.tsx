@@ -436,31 +436,39 @@ export default function PatientDetails() {
       {/* ============ PATIENT IDENTITY HEADER ============ */}
       <section className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm">
         <div className="h-1.5 bg-gradient-to-r from-[var(--icon-cyan-text)] via-[var(--icon-cyan-text)]/60 to-transparent" />
-        <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-          <div className="flex min-w-0 items-center gap-4 sm:gap-5">
-            <div className="shrink-0 rounded-2xl bg-[var(--bg-main)] p-1 ring-1 ring-[var(--border-color)]">
-              <PatientAvatar patient={patient} size="lg" className="h-20 w-20 rounded-xl sm:h-24 sm:w-24" />
+        <div className="grid gap-3 px-3 py-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <div className="flex min-w-0 items-center justify-center gap-3 sm:gap-4">
+            <div className="shrink-0 rounded-xl bg-[var(--bg-main)] p-1 ring-1 ring-[var(--border-color)]">
+              <PatientAvatar patient={patient} size="lg" className="h-20 w-20 rounded-lg sm:h-24 sm:w-24" />
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-1 flex-col items-center text-center">
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
                 <h2 className="min-w-0 break-words text-xl font-bold leading-tight tracking-tight text-[var(--text-primary)] sm:text-2xl uppercase">{getPatientFullName(patient)}</h2>
                 {hasAbnormalVitals && (<Badge tone="red" size="sm" dot>Abnormal vitals</Badge>)}
                 {enhancedStats.outstanding > 0 && (<Badge tone="yellow" size="sm">Outstanding {formatCurrency(enhancedStats.outstanding)}</Badge>)}
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-full border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)]">
-                  {formatGender(patient.gender, 'Unknown')}
-                </span>
-                <span className="inline-flex items-center rounded-full border border-[var(--icon-green-text)]/25 bg-[var(--icon-green-bg)] px-3 py-1 text-xs font-semibold tracking-wide text-[var(--icon-green-text)]">
-                  {String(patient.paymentMode || 'Cash').toUpperCase()}
+              <div className="mt-1.5 flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-semibold">
+                <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-main)] px-2 py-0.5 text-[var(--text-primary)]">{formatGender(patient.gender, 'Unknown')}</span>
+                <span className="rounded-full border border-[var(--icon-green-text)]/25 bg-[var(--icon-green-bg)] px-2 py-0.5 tracking-wide text-[var(--icon-green-text)]">{String(patient.paymentMode || 'Cash').toUpperCase()}</span>
+                <span className="inline-flex min-w-0 items-center gap-1 text-[var(--text-secondary)]">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--text-tertiary)]" />
+                  <span className="break-words uppercase">{patient.address || 'No address on file'}</span>
                 </span>
               </div>
-              <p className="mt-3 flex min-w-0 items-start gap-1.5 text-sm font-medium text-[var(--text-secondary)]">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-tertiary)]" />
-                <span className="break-words uppercase">{patient.address || 'No address on file'}</span>
-              </p>
             </div>
           </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-main)]/70 px-3 py-2 sm:justify-start sm:gap-6 lg:min-w-[190px] lg:flex-col lg:items-end lg:gap-1 lg:text-right">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Folder number</p>
+              <p className="mt-0.5 text-2xl font-bold leading-none tracking-wide text-[var(--text-primary)] sm:text-3xl">{getPatientFolderNumber(patient) || '—'}</p>
+            </div>
+            <div className="shrink-0 text-right lg:mt-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Registered</p>
+              <p className="mt-0.5 text-xs font-semibold text-[var(--text-secondary)]">{formatDate(patient.createdAt)}</p>
+            </div>
+          </div>
+        </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)]/70 px-4 py-3 sm:justify-start sm:gap-8 lg:min-w-[210px] lg:flex-col lg:items-end lg:gap-1 lg:text-right">
             <div className="min-w-0">
