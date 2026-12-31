@@ -410,7 +410,7 @@ export default function UserManagement() {
   const selectCls = "px-3 py-2.5 text-[var(--text-primary)] bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-sm";
 
   return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader
         title={<>HR &amp; User Management</>}
         subtitle="Users, payroll, documents, shifts and leave"

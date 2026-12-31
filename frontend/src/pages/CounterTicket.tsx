@@ -351,7 +351,7 @@ export default function CounterTicket() {
   };
 
   return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader
         title={ticket ? `${identity.label} · ticket #${ticket.attendanceNumber}` : 'Counter ticket'}
         subtitle="Sell, order, hand over and bill — the ticket is a visit of its own"

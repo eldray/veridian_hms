@@ -412,7 +412,7 @@ ${invoice.notes ? `<div class="notes"><span class="label">Notes</span>${escape(i
   const activeStockItems = stockItems.filter(item => item.isActive);
 
   return (
-    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader title="Purchase Invoices" subtitle="Manage supplier purchases and stock updates" icon={FileText} accent="yellow" onBack={goBack}
         actions={(
           <>
