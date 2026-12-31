@@ -784,5 +784,27 @@
     "targetCategory": "pharmacy",
     "targetType": "miscellaneous",
     "mappingNotes": "FACILITY-DIRECTED MAPPING: Map medication top-ups to the separate Medication Top-up facility service. Do not treat this as a medicine or stock item."
+  },
+  {
+    "sourceServiceId": 1427,
+    "sourceCode": "INVE58D",
+    "sourceDescription": "POST TRANSFUSION HAEMOGLOBIN",
+    "targetServiceCatalogId": "cmxchp6lg07b5u87k1pel2iqv",
+    "targetCode": "INVE60D",
+    "targetName": "Haemoglobin Estimation (HB)",
+    "targetCategory": "diagnostics",
+    "targetType": "lab_test",
+    "mappingNotes": "Administrator-confirmed mapping (2026-12-31): Post Transfusion Haemoglobin maps to the existing Haemoglobin Estimation (HB) investigation, not Haemoglobin Electrophoresis or Haemoglobin A2 & F Estimation. Preserve the archived service identity and historical result values unchanged."
+  },
+  {
+    "sourceServiceId": 1541,
+    "sourceCode": "HSCAN009",
+    "sourceDescription": "CYSTECTOMY (OVARIAN CYST)",
+    "targetServiceCatalogId": "cmxchpbll086xu87ktaul2mpx",
+    "targetCode": "PROC-OBGY01A",
+    "targetName": "Gynaecological Laparotomy",
+    "targetCategory": "ipd",
+    "targetType": "procedure",
+    "mappingNotes": "Administrator-confirmed mapping (2026-12-31): the diagnosis is Ovarian cyst and the performed procedure is Gynaecological laparotomy (OBGY01A). Keep diagnosis and procedure separate; do not create or use 'Ovarian cystectomy' as a diagnosis."
   }
 ]
