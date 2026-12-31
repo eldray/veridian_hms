@@ -199,14 +199,22 @@ export function DashboardTrends() {
                 </div>
               </ChartCard>
             )}
-            {showVisits && (
-              <ChartCard title="Visits by payment mode" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : mode.length ? null : 'No visits in this period'}>
-                <Donut data={mode} label="Visits by payment mode" />
-              </ChartCard>
-            )}
-            {showCollections && (
-              <ChartCard title="Collections by method" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : methods.length ? null : 'No collections in this period'}>
-                <Donut data={methods} label="Collections by payment method" format={money} />
+            {(showVisits || showCollections) && (
+              <ChartCard title="Payment mix" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : (showVisits && mode.length) || (showCollections && methods.length) ? null : 'Nothing in this period'}>
+                <div className={`grid grid-cols-1 gap-4 ${showVisits && showCollections ? 'sm:grid-cols-2' : ''}`}>
+                  {showVisits && (
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold mb-2" style={{ color: 'var(--text-secondary)' }}>Visits by payment mode</p>
+                      {mode.length ? <Donut data={mode} label="Visits by payment mode" /> : <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>No visits in this period</p>}
+                    </div>
+                  )}
+                  {showCollections && (
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold mb-2" style={{ color: 'var(--text-secondary)' }}>Collections by method</p>
+                      {methods.length ? <Donut data={methods} label="Collections by payment method" format={money} /> : <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>No collections in this period</p>}
+                    </div>
+                  )}
+                </div>
               </ChartCard>
             )}
           </div>
