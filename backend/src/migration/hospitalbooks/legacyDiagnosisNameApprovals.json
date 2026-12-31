@@ -1,4 +1,17 @@
 {
   "note": "Owner-approved legacy diagnosis names -> Veridian diagnosis names (spelling mistakes and wording differences). Matching is by NAME only; ICD codes are never used. Generate suggestions with `npm run legacy:diagnosis-name-suggestions`, approve with `npm run legacy:diagnosis-name-approve`.",
-  "approvals": []
+  "approvals": [
+    {
+      "legacyName": "EARLY CYESIS",
+      "veridianName": "Supervision of normal pregnancy, unspecified"
+    },
+    {
+      "legacyName": "MALARIA SEVERE",
+      "veridianName": "Other severe and complicated malaria due to Plasmodium falciparum"
+    },
+    {
+      "legacyName": "MUSCULOSKELETAL PAIN",
+      "veridianName": "Myalgia (Muscle pain)"
+    }
+  ]
 }
