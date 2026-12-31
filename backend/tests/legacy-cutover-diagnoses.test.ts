@@ -59,6 +59,12 @@ describe('legacy diagnosis planning', () => {
     expect(resolveLegacyDiagnosisMatch('Malaria duplicate code', catalogue)).toBeNull();
   });
 
+  it('resolves approved aliases by canonical diagnosis name even when ICD codes differ', () => {
+    const canonicalByName = [{ id: 'dx-malaria-name', name: 'Malaria, unspecified', icdCode: 'LOCAL-CODE' }];
+    expect(resolveLegacyDiagnosisMatch('normal malaria', canonicalByName)?.target.id).toBe('dx-malaria-name');
+    expect(resolveLegacyDiagnosisMatch('normal malaria', [{ id: 'dx-code-only', name: 'Different diagnosis', icdCode: 'B54' }])).toBeNull();
+  });
+
   it('does not resolve an exact name when Veridian contains duplicate target names', () => {
     const duplicates = [...catalogue, { id: 'dx-duplicate', name: 'Hypertension', icdCode: 'I10.0' }];
     expect(resolveLegacyDiagnosisMatch('Hypertension', duplicates)).toBeNull();
