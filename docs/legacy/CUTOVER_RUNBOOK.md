@@ -110,7 +110,7 @@ Each report must include the selected archive run key and its archived/expected 
 ### Confirmed HospitalBooks service decisions (2026-12-31)
 - Source service 1427, `INVE58D` / Post Transfusion Haemoglobin, maps to `INVE60D` Haemoglobin Estimation (HB). It must not map to `INVE58D` Haemoglobin A2 & F Estimation or `INVE59D` Haemoglobin Electrophoresis. Preserve archived result values unchanged.
 - Source service 1541, `HSCAN009` / Cystectomy (Ovarian Cyst), maps to procedure `PROC-OBGY01A` Gynaecological Laparotomy. Its diagnosis is **Ovarian cyst**; do not create an “Ovarian cystectomy” diagnosis.
-- Source service 5667 / DEXO / Urine Protein 2V remains unresolved pending confirmation of what “2V” represents and comparison with the archived result template. Do not guess a target.
+- Source service 5667 / DEXO / Urine Protein 2V maps to `INVE116` Urine Protein and Sugar (Dipstick), as administrator-confirmed on 2026-12-31. Keep it distinct from the 24-hour urine protein test (`INVE02D`, source service 1329). Preserve archived result values unchanged; do not reinterpret dipstick values as 24-hour protein excretion.
 
 ## Services phase (lab tests and results)
 
