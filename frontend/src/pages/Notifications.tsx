@@ -20,6 +20,7 @@ import {
   Filter, Clock, ChevronRight, Crown, Syringe, Loader, User, BellOff,
   CheckCheck, Zap, MoreHorizontal, Check, Activity
 } from 'lucide-react';
+import { getNotificationDestination, openNotificationDestination } from '../utils/notificationDestination';
 
 type NotificationType = 'info' | 'success' | 'warning' | 'error' | 'appointment' | 'billing' | 'clinical' | 'system';
 type NotificationPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -74,41 +75,6 @@ const relativeDate = (dateString: string) => {
   if (days === 1) return 'Yesterday';
   if (days < 7)   return `${days}d ago`;
   return formatDisplayDate(date);
-};
-
-const getNotificationDestination = (notification: any): string | null => {
-  const actionUrl = String(notification?.actionUrl || '').trim();
-  if (actionUrl) {
-    if (/^https?:\/\//i.test(actionUrl)) return actionUrl;
-    if (actionUrl.startsWith('/dashboard')) return actionUrl;
-    return actionUrl.startsWith('/') ? `/dashboard${actionUrl}` : `/dashboard/${actionUrl}`;
-  }
-  const actionType = String(notification?.actionType || '').toLowerCase().replace(/[- ]/g, '_');
-  const actionId = notification?.actionId ? encodeURIComponent(String(notification.actionId)) : '';
-  switch (actionType) {
-    case 'admission':
-    case 'admission_billing':
-      return actionId ? `/dashboard/admissions/${actionId}` : '/dashboard/admissions';
-    case 'lab_result':
-      return actionId ? `/dashboard/laboratory/${actionId}` : '/dashboard/laboratory';
-    case 'discharge':
-    case 'referral':
-      return actionId ? `/dashboard/attendance/${actionId}` : '/dashboard/attendance';
-    case 'low_stock':
-      return '/dashboard/stock';
-  }
-  if (String(notification?.type || '').toLowerCase() === 'appointment') {
-    return '/dashboard/appointments';
-  }
-  return null;
-};
-
-const openNotificationDestination = (destination: string, navigate: ReturnType<typeof useNavigate>) => {
-  if (/^https?:\/\//i.test(destination)) {
-    window.location.assign(destination);
-    return;
-  }
-  navigate(destination);
 };
 
 // ── Admin Message Modal ───────────────────────────────────────────────────────

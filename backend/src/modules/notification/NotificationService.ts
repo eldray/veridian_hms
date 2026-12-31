@@ -170,6 +170,12 @@ export class NotificationService extends BaseService {
     });
     if (!labTest) return;
 
+    // A corrected result must not notify everyone a second time.
+    const alreadyNotified = await this.prisma.notification.findFirst({
+      where: { actionType: 'lab_result', actionId: labTestId }, select: { id: true },
+    });
+    if (alreadyNotified) return;
+
     const p = labTest.Attendance?.Patient;
     const patientFullName = p ? `${p.surname} ${p.otherNames}`.trim() : 'Unknown Patient';
     const testName = labTest.ServiceCatalog?.name || 'Lab Test';
@@ -211,12 +217,10 @@ export class NotificationService extends BaseService {
       const dept = appt.department?.name || 'General';
 
       if (appt.clinicianId) {
-        notificationsData.push({ userId: appt.clinicianId, title: 'Appointment Reminder', message: `Appointment with ${pName} tomorrow at ${timeStr} (${dept})`, type: 'appointment', priority: 'medium', actionId: appt.id });
+        notificationsData.push({ userId: appt.clinicianId, title: 'Appointment Reminder', message: `Appointment with ${pName} tomorrow at ${timeStr} (${dept})`, type: 'appointment', priority: 'medium', actionType: 'appointment', actionId: appt.id });
       }
 
-      if (appt.patientId) {
-        notificationsData.push({ userId: appt.patientId, title: 'Appointment Reminder', message: `Reminder: Appointment tomorrow at ${timeStr} with ${appt.clinician?.fullName || 'doctor'}`, type: 'appointment', priority: 'medium', actionId: appt.id });
-      }
+      // Patients are not system users (Notification.userId references User), so only staff are notified.
     }
 
     if (notificationsData.length > 0) {
