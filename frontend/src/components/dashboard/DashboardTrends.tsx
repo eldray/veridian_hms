@@ -38,7 +38,7 @@ function ChartCard({ title, subtitle, children, empty }: { title: string; subtit
   );
 }
 
-function Donut({ data, label }: { data: Array<{ name: string; value: number }>; label: string }) {
+function Donut({ data, label, format }: { data: Array<{ name: string; value: number }>; label: string; format?: (n: number) => string }) {
   const total = data.reduce((s, d) => s + d.value, 0);
   return (
     <div className="flex items-center gap-3" role="img" aria-label={label}>
@@ -52,7 +52,7 @@ function Donut({ data, label }: { data: Array<{ name: string; value: number }>; 
           </PieChart>
         </ResponsiveContainer>
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{total.toLocaleString()}</span>
+          <span className="text-xs font-bold text-center px-2" style={{ color: 'var(--text-primary)' }}>{format ? format(total) : total.toLocaleString()}</span>
         </div>
       </div>
       <ul className="space-y-1.5 min-w-0 text-xs">
@@ -149,7 +149,7 @@ export function DashboardTrends() {
             {showDispensing && <Tile icon={Pill} label="Medicines dispensed" value={loading ? '…' : (t?.dispensed ?? 0).toLocaleString()} color="var(--icon-yellow-text)" />}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2">
             {showVisits && (
               <ChartCard title="Visits per day" subtitle="General, maternal and emergency" empty={loading ? 'Loading…' : hasVisits ? null : 'No visits in this period'}>
                 <div style={{ width: '100%', height: 190 }} role="img" aria-label="Visits per day, stacked by visit type">
@@ -199,22 +199,17 @@ export function DashboardTrends() {
                 </div>
               </ChartCard>
             )}
+            {showVisits && (
+              <ChartCard title="Visits by payment mode" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : mode.length ? null : 'No visits in this period'}>
+                <Donut data={mode} label="Visits by payment mode" />
+              </ChartCard>
+            )}
+            {showCollections && (
+              <ChartCard title="Collections by method" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : methods.length ? null : 'No collections in this period'}>
+                <Donut data={methods} label="Collections by payment method" format={money} />
+              </ChartCard>
+            )}
           </div>
-
-          {(showVisits || showCollections) && (
-            <div className={`grid grid-cols-1 gap-3 ${showVisits && showCollections ? 'lg:grid-cols-2' : ''}`}>
-              {showVisits && (
-                <ChartCard title="Visits by payment mode" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : mode.length ? null : 'No visits in this period'}>
-                  <Donut data={mode} label="Visits by payment mode" />
-                </ChartCard>
-              )}
-              {showCollections && (
-                <ChartCard title="Collections by method" subtitle={`Last ${days} days`} empty={loading ? 'Loading…' : methods.length ? null : 'No collections in this period'}>
-                  <Donut data={methods} label="Collections by payment method" />
-                </ChartCard>
-              )}
-            </div>
-          )}
         </>
       )}
     </section>
