@@ -1064,7 +1064,7 @@ export default function TheatreProcedure() {
   const setCR = (patch: any) => setClinicalRecord((p: any) => ({ ...p, ...patch }));
 
   return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
       {/* ── PAGE HEADER ─────────────────────────────────────────── */}
       <PageHeader
         title="Theatre Management"
@@ -1972,7 +1972,7 @@ className="shrink-0 whitespace-nowrap rounded-full border border-[var(--icon-yel
                 </button>
               </div>
 
-              <div className="p-5 space-y-4">
+              <div className="p-4 space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                     Procedure <span className="text-[var(--icon-red-text)]">*</span>

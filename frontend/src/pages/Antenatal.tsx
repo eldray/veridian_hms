@@ -252,7 +252,7 @@ const BedWardSelectionModalAntenatal: React.FC<{
           </button>
         </div>
 
-        <div className="p-5 space-y-5 max-h-[70vh] overflow-y-auto">
+        <div className="p-4 space-y-4 max-h-[70vh] overflow-y-auto">
           <div className="flex items-start gap-3 p-3 rounded-lg bg-[var(--icon-cyan-bg)] border border-[var(--border-color)]">
             <AlertCircle className="w-4 h-4 text-[var(--icon-cyan-text)] flex-shrink-0 mt-0.5" />
             <div>
@@ -1304,7 +1304,7 @@ useEffect(() => {
 
               {/* ── CLINICAL TAB ── */}
               {activeTab === 'clinical' && (
-                <div className="p-4 space-y-4">
+                <div className="p-3 space-y-3">
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {diagnosisCard}
 
@@ -1527,7 +1527,7 @@ useEffect(() => {
 
               {/* ── ANC TAB ── */}
               {activeTab === 'anc' && (
-                <div className="p-4 space-y-4">
+                <div className="p-3 space-y-3">
                   {hasActiveBooking && (
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
                       {[
@@ -1657,7 +1657,7 @@ useEffect(() => {
 
               {/* ── DELIVERY TAB ── */}
               {activeTab === 'delivery' && (
-                <div className="p-4 space-y-4">
+                <div className="p-3 space-y-3">
                   {deliveryForCurrentVisit && !postnatalForCurrentVisit && (
                     <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-[var(--icon-cyan-text)] bg-[var(--icon-cyan-bg)] flex-wrap">
                       <div className="flex items-center gap-2">
@@ -1709,7 +1709,7 @@ useEffect(() => {
 
               {/* ── POSTNATAL TAB ── */}
               {activeTab === 'postnatal' && (
-                <div className="p-4 space-y-4">
+                <div className="p-3 space-y-3">
                   <SectionCard icon={<Heart className="w-4 h-4 text-[var(--icon-cyan-text)]" />} title="Postnatal Examinations"
                     count={postnatalRecords.filter((p: any) => p.attendanceId === selectedAttendanceId).length}
                     action={<AddBtn onClick={() => { setEditingPostnatal(null); setShowPostnatalModal(true); }} label="Add" />}

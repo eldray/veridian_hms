@@ -283,7 +283,7 @@ const MultiParameterResultForm: React.FC<{
           </div>
 
           {/* Body */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-6" style={{ scrollbarWidth: 'thin' }}>
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-5" style={{ scrollbarWidth: 'thin' }}>
             <div className="overflow-x-auto rounded-xl border border-[var(--border-color)]">
               <table className="w-full text-sm">
                 <thead className={TH_ROW}>
@@ -724,7 +724,7 @@ export default function LabResultEntry() {
   const totalTests = labTests.length;
 
   if (isLoading) return (
-    <div className="space-y-4 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
+    <div className="space-y-3 p-3 sm:space-y-3 sm:p-4 lg:space-y-4 lg:p-5">
       <PageHeader
         title="Laboratory Results"
         icon={Microscope}
@@ -739,7 +739,7 @@ export default function LabResultEntry() {
   );
 
   if (!patient && (id || (location.state as any)?.patient)) return (
-    <div className="space-y-4 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
+    <div className="space-y-3 p-3 sm:space-y-3 sm:p-4 lg:space-y-4 lg:p-5">
       <PageHeader
         title="Laboratory Results"
         icon={Microscope}
@@ -756,7 +756,7 @@ export default function LabResultEntry() {
   );
 
   return (
-    <div className="space-y-4 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
+    <div className="space-y-3 p-3 sm:space-y-3 sm:p-4 lg:space-y-4 lg:p-5">
 
       {/* ── HEADER ── */}
       <PageHeader
@@ -1237,7 +1237,7 @@ export default function LabResultEntry() {
                 </div>
               </div>
 
-              <div className="p-5 space-y-4">
+              <div className="p-4 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                   <Field label="Result" required>
                     <input type="text" value={result} onChange={e => setResult(e.target.value)}
