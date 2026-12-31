@@ -1271,8 +1271,8 @@ export default function Reports() {
   const isConsultingRoomRegister = reportType === 'consulting-room-register';
 
   return (
-    <div className="min-w-0 max-w-full space-y-6 p-4 sm:p-6">
-      <div className={isConsultingRoomRegister ? "min-w-0 space-y-4" : "space-y-6"}>
+    <div className="min-w-0 max-w-full space-y-4 p-3 sm:p-4">
+      <div className={isConsultingRoomRegister ? "min-w-0 space-y-3" : "space-y-4"}>
       <PageHeader title="Reports & Analytics" subtitle="GHS-compliant reporting" icon={BarChart3} accent="cyan" onBack={goBack}
         // FIX #58 — Refresh is hidden for shell reports on purpose: GenericReportPage owns its own Reload.
         actions={!shellReport ? (<>

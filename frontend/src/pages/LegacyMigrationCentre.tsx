@@ -178,10 +178,10 @@ export default function LegacyMigrationCentre() {
   }, [run?.runKey, run?.sourceDatabase, run?.status]);
 
   return (
-    <div className="space-y-4 p-3 sm:p-4">
+    <div className="space-y-3 p-3 sm:p-4">
       <PageHeader title="Legacy Migration Centre" subtitle="Connect to a HospitalBooks source, inspect it, and archive its historical records." icon={Database} accent="cyan" backTo="/dashboard" />
 
-      <div className="rounded-xl border p-3 sm:p-4" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
+      <div className="rounded-xl border p-3" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
         <div className="flex items-center gap-2 mb-3">
           <Server className="w-4 h-4" style={{ color: 'var(--icon-cyan-text)' }} />
           <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Source facility connection</h2>
@@ -225,7 +225,7 @@ export default function LegacyMigrationCentre() {
       </div>
 
       {preview && (
-        <div className="rounded-xl border p-3 sm:p-4 space-y-3" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
+        <div className="rounded-xl border p-3 space-y-3" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--icon-green-text)' }} />
             <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Source preview</h2>
@@ -263,7 +263,7 @@ export default function LegacyMigrationCentre() {
       )}
 
       {run && (
-        <div className="rounded-xl border p-3 sm:p-4 space-y-2" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
+        <div className="rounded-xl border p-3 space-y-2" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
           <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Archive progress</h2>
           <div className="flex items-center justify-between text-xs"><span style={{ color: 'var(--text-secondary)' }}>Status: {run.status}</span><span style={{ color: 'var(--text-secondary)' }}>{run.completedTables}/{run.totalTables} tables</span></div>
           <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--bg-main)' }}><div className="h-full rounded-full" style={{ width: `${run.totalTables ? run.completedTables / run.totalTables * 100 : 0}%`, background: 'var(--icon-cyan-text)' }} /></div>

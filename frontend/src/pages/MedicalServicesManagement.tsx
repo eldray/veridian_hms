@@ -576,7 +576,7 @@ export default function MedicalServicesManagement({ initialTab = 'diagnoses' }: 
   const selectedMorbidityLabel = morbidityFilter === 'all' ? 'All Morbidities' : getMorbidityGroupLabel(morbidityFilter);
 
   return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-4 p-3 sm:p-4 lg:p-4">
       {/* Header with Stats */}
       <div className="grid grid-cols-4 gap-3">
         {visibleTabs.map((tab) => {
@@ -691,12 +691,12 @@ export default function MedicalServicesManagement({ initialTab = 'diagnoses' }: 
       {/* Data Table */}
       <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center">
+          <div className="p-6 text-center">
             <div className="w-8 h-8 border-4 border-[var(--icon-cyan-text)] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
             <p className="text-[var(--text-secondary)] text-sm">Loading {activeTab}...</p>
           </div>
         ) : filteredData.length === 0 ? (
-          <div className="p-8 text-center">
+          <div className="p-6 text-center">
             <FileText className="w-12 h-12 text-[var(--text-tertiary)] mx-auto mb-3" />
             <h3 className="text-base font-semibold text-[var(--text-secondary)] mb-2">
               No {activeTab} found
@@ -862,7 +862,7 @@ export default function MedicalServicesManagement({ initialTab = 'diagnoses' }: 
       {/* Delete Confirmation Modal */}
       {deleteConfirm && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-[var(--bg-card)] rounded-xl p-6 max-w-md w-full border border-[var(--border-color)]">
+          <div className="bg-[var(--bg-card)] rounded-xl p-4 max-w-md w-full border border-[var(--border-color)]">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 bg-[var(--icon-red-bg)] rounded-lg flex items-center justify-center">
                 <AlertCircle className="w-5 h-5 text-[var(--icon-red-text)]" />

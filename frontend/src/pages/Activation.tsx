@@ -27,8 +27,8 @@ export default function Activation() {
   const problem = status && status.state !== 'unlicensed' ? status.message : '';
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)] p-3 sm:p-4 lg:p-6">
-      <div className="w-full max-w-lg bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)] p-3 sm:p-4">
+      <div className="w-full max-w-lg bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl p-4 sm:p-5 lg:p-6 shadow-sm">
         <div className="flex justify-center mb-4"><VeridianLogo variant="full" size={120} /></div>
         <h1 className="text-xl font-bold text-[var(--text-primary)] text-center">Activate Veridian</h1>
         <p className="text-sm text-[var(--text-secondary)] text-center mt-1 mb-5">
@@ -37,7 +37,7 @@ export default function Activation() {
         {problem && (
           <div role="alert" className="mb-4 rounded-lg border border-[var(--icon-red-text)] bg-[var(--icon-red-bg)] px-3 py-2 text-sm text-[var(--icon-red-text)]">{problem}</div>
         )}
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-3">
           <label className="block text-sm font-semibold text-[var(--text-primary)]" htmlFor="license-key">Licence key</label>
           <textarea
             id="license-key" value={key} onChange={e => setKey(e.target.value)} rows={5} spellCheck={false} autoFocus
