@@ -290,7 +290,7 @@ export default function CreateEditModal({ type, item, onSave, onClose, metadata 
 
   const renderDiagnosisForm = () => (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div>
           <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Diagnosis Name *</label>
           <input type="text" required value={formData.name || ''} onChange={(e) => handleChange('name', e.target.value)}
@@ -647,8 +647,8 @@ export default function CreateEditModal({ type, item, onSave, onClose, metadata 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/45 backdrop-blur-md flex items-center justify-center p-4 z-50" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bg-[var(--bg-card)] rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[var(--border-color)]">
+    <div className="fixed inset-0 bg-black/45 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="bg-[var(--bg-card)] rounded-xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain border border-[var(--border-color)]">
         <div className="flex items-center justify-between p-6 border-b border-[var(--border-color)] sticky top-0 bg-[var(--bg-card)]">
           <h2 className="text-lg font-semibold text-[var(--text-primary)]">{getTitle()}</h2>
           <button onClick={onClose} className="p-2 hover:bg-[var(--bg-main)] rounded-lg transition-colors">

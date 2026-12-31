@@ -15,9 +15,9 @@ export const AbscondmentModal: React.FC<AbscondmentModalProps> = ({
 }) => {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4"
+    <div className="fixed inset-0 z-[110] flex items-start sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto overscroll-contain"
       role="dialog" aria-modal="true" aria-labelledby="abscondment-title">
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border shadow-2xl"
+      <div className="w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border shadow-2xl"
         style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
         <div className="flex items-start justify-between border-b p-5" style={{ borderColor: 'var(--border-color)' }}>
           <div className="flex items-start gap-3">

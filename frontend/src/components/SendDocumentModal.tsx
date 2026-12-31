@@ -147,8 +147,8 @@ export default function SendDocumentModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-[var(--bg-card)] text-[var(--text-primary)] rounded-2xl w-full max-w-md shadow-xl">
+    <div className="fixed inset-0 bg-black/40 flex items-start sm:items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] text-[var(--text-primary)] rounded-2xl w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain shadow-xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-color)]">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 bg-[var(--icon-green-bg)] rounded-lg flex items-center justify-center">
