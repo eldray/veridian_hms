@@ -32,6 +32,16 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(audit).toContain('targetAdmissionNumber: admission?.admissionNumber ?? null');
     expect(audit).toContain('expectedBedNumber: expectedBed ? bedById.get(expectedBed)?.bedNumber ?? null : null');
     expect(CUTOVER_PHASE_ORDER).not.toContain('legacy:diagnosis-catalogue-reconcile' as never);
+    const integrity = readScript('../src/scripts/auditLegacyCutoverIntegrity.ts');
+    expect(integrity).toContain('readOnly: true');
+    expect(integrity).toContain('targetRowsFound');
+    expect(integrity).toContain('unsupportedTargetModels');
+    expect(integrity).toContain('archiveStatus');
+    expect(integrity).not.toContain('prisma.$transaction');
+    expect(integrity).not.toContain('.create(');
+    expect(integrity).not.toContain('.update(');
+    expect(integrity).not.toContain('.delete(');
+    expect(CUTOVER_PHASE_ORDER).not.toContain('legacy:cutover-integrity-audit' as never);
   });
   it('starts with user accounts and preserves the explicitly reviewed role assignments', () => {
     expect(CUTOVER_PHASE_ORDER[0]).toBe('users');
