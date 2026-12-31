@@ -706,7 +706,10 @@ async function runGlucoseLabs(reader: ArchiveReader, runKey: string, apply: bool
   const [dates, signs, templates, attendances] = await Promise.all([
     reader.load('attendance_vital_dates'), reader.load('attendance_vital_signs'),
     prisma.labTestTemplate.findMany({ where: { investigationCode: { in: ['INVE46D', 'INVE46F'] } }, select: { id: true, investigationCode: true } }),
-    prisma.attendance.findMany({ where: { id: { in: [...attendanceMap.values()] } }, select: { id: true, dateTime: true } }),
+    findManyByIdBatches(
+      [...attendanceMap.values()],
+      batch => prisma.attendance.findMany({ where: { id: { in: batch } }, select: { id: true, dateTime: true } }),
+    ),
   ]);
   const templateMap = new Map<string, { id: string }>(templates.map(t => [t.investigationCode, { id: t.id }] as const));
   const serviceRows = templates.length ? await prisma.serviceCatalog.findMany({ where: { labTestTemplateId: { in: templates.map(t => t.id) } }, select: { id: true, labTestTemplateId: true } }) : [];
