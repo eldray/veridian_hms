@@ -527,7 +527,7 @@ const handlePrintStatement = async (billId: string) => {
   // Loading skeleton
   if (isLoading && !refreshing && bills.length === 0 && waivers.length === 0) {
     return (
-      <div className="space-y-4 sm:space-y-6 p-3 sm:p-4 lg:p-6">
+      <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-5">
         {pageHeader}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           {[1, 2, 3, 4, 5].map(i => (
