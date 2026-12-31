@@ -7379,7 +7379,7 @@
     "tariffCode": "DIAG-L739",
     "isChronic": false,
     "morbidityGroup": "all_other_diseases",
-    "isActive": false,
+    "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
   }
