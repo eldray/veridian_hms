@@ -499,7 +499,6 @@ export default function PatientDetails() {
             <dd className="truncate text-[11px] text-[var(--text-tertiary)]">{enhancedStats.totalVisits} visit{enhancedStats.totalVisits === 1 ? '' : 's'} on file</dd>
           </div>
         </dl>
-      </section>
 
       {/* ============ STATS BAR ============ */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
