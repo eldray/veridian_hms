@@ -14,8 +14,10 @@ type Audit = {
   total: bigint;
   eligible: bigint;
   repaired: bigint;
-  wrongStatus: bigint;
-  missingDispenseDate: bigint;
+  expectedPrescribed: bigint;
+  expectedDispenseDateCleared: bigint;
+  unexpectedStatus: bigint;
+  unexpectedDispenseDate: bigint;
   hasDispensedQuantity: bigint;
   hasDispensedBy: bigint;
   hasDispensingStarted: bigint;
@@ -58,8 +60,10 @@ async function audit(db: Prisma.TransactionClient | PrismaClient): Promise<Audit
           AND "dispensedBatchNumber" IS NULL AND "dispensedExpiryDate" IS NULL
           AND "dispensedUnitCost" IS NULL AND "dispensedUnitPrice" IS NULL
       )::bigint AS repaired,
-      COUNT(*) FILTER (WHERE status <> 'dispensed')::bigint AS "wrongStatus",
-      COUNT(*) FILTER (WHERE "dispensedAt" IS NULL)::bigint AS "missingDispenseDate",
+      COUNT(*) FILTER (WHERE status = 'prescribed')::bigint AS "expectedPrescribed",
+      COUNT(*) FILTER (WHERE status = 'prescribed' AND "dispensedAt" IS NULL)::bigint AS "expectedDispenseDateCleared",
+      COUNT(*) FILTER (WHERE status <> 'prescribed')::bigint AS "unexpectedStatus",
+      COUNT(*) FILTER (WHERE "dispensedAt" IS NOT NULL)::bigint AS "unexpectedDispenseDate",
       COUNT(*) FILTER (WHERE "dispensedQuantity" IS NOT NULL)::bigint AS "hasDispensedQuantity",
       COUNT(*) FILTER (WHERE "dispensedById" IS NOT NULL)::bigint AS "hasDispensedBy",
       COUNT(*) FILTER (WHERE "dispensingStartedAt" IS NOT NULL OR "dispensingStartedById" IS NOT NULL)::bigint AS "hasDispensingStarted",
