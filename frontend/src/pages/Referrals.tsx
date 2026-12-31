@@ -284,7 +284,7 @@ export default function Referrals() {
   );
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader title="Patient Referrals" subtitle="Manage outgoing and incoming referrals"
         icon={Send} accent="cyan"
         meta={<>{referrals.length} referrals loaded</>}
