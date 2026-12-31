@@ -36,7 +36,9 @@ export async function getDashboardTrends(prisma: PrismaClient, opts: { startDate
     FROM "Attendance"
     WHERE "dateTime" >= ${start} AND "dateTime" < ${endExclusive}
     GROUP BY 1, 2`);
-  const modeRows: Array<{ paymentMode: string | null; _count: { _all: number } }> = !has('visits') ? [] : await prisma.attendance.groupBy({ by: ['paymentMode'], where: { dateTime: { gte: start, lt: endExclusive } }, _count: { _all: true } });
+  const loadModeRows = async (): Promise<Array<{ paymentMode: string | null; _count: { _all: number } }>> =>
+    (await prisma.attendance.groupBy({ by: ['paymentMode'], where: { dateTime: { gte: start, lt: endExclusive } }, _count: { _all: true } })) as Array<{ paymentMode: string | null; _count: { _all: number } }>;
+  const modeRows = has('visits') ? await loadModeRows() : [];
 
   let collectionRows: Array<{ day: Date; amount: Prisma.Decimal | null }> = [];
   let methodRows: Array<{ paymentMethod: string; _sum: { amount: Prisma.Decimal | null } }> = [];
