@@ -363,7 +363,7 @@ export default function NewReferral() {
 
   if (!canCreateAnyReferral(user?.role)) {
     return (
-      <div className="space-y-4 p-4 sm:p-6">
+      <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-6">
         <PageHeader title="New Referral" subtitle="Record a referral to, or from, another facility" icon={Send} accent="cyan" onBack={() => navigate('/dashboard/referrals')} />
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-8 text-center">
           <p className="text-sm font-semibold text-[var(--text-primary)]">Your role can read referrals but not create them</p>
@@ -375,7 +375,7 @@ export default function NewReferral() {
   }
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:space-y-6 lg:p-6">
       <PageHeader
         title="New Referral"
         subtitle="Record a referral to, or from, another facility"

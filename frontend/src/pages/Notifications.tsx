@@ -402,7 +402,7 @@ export default function Notifications() {
   const activeFilterCount = [typeFilter, priorityFilter].filter(x => x !== 'all').length;
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 space-y-4 pb-10">
+    <div className="w-full px-3 sm:px-4 lg:px-6 space-y-4 sm:space-y-5 pb-8 sm:pb-10">
       
       {/* 1. CLEANER HEADER */}
       <PageHeader 

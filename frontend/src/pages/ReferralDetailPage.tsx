@@ -43,7 +43,7 @@ export default function ReferralDetailPage() {
   };
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 p-3 sm:p-4 lg:p-6">
       <PageHeader
         title="Referral details"
         subtitle={referral?.referralNumber ? `Referral ${referral.referralNumber}` : 'Review the referral record'}
