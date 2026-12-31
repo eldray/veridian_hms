@@ -5,6 +5,7 @@ import { getCounterService } from '../../services/CounterService';
 import { cached } from '../../utils/ttlCache';
 import { ValidationError, NotFoundError, ConflictError } from '../../utils/errors';
 import { releaseBedForAttendance } from '../bed/bedOccupancy';
+import { NotificationService } from '../notification/NotificationService';
 
 import { 
   CreateEncounterDTO, UpdateEncounterDTO, AddDiagnosisDTO, AddVitalsDTO, 
@@ -83,7 +84,8 @@ export class EncounterService extends BaseService {
     // ✅ PRODUCTION FIX: Wrap entire complex creation flow in a transaction
     if (data.bedId && !data.wardId) throw new ValidationError('A ward is required when assigning a bed');
 
-    return await this.prisma.$transaction(async (tx) => {
+    let newAdmissionId: string | undefined;
+    const createdEncounter = await this.prisma.$transaction(async (tx) => {
       let nhisCCC = data.nhisCCC;
       if (data.paymentMode === 'nhis') {
         // Lock the patient row so membership edits cannot race this eligibility check.
@@ -203,7 +205,7 @@ export class EncounterService extends BaseService {
 
       // 3. Admission Logic
       if (shouldCreateAdmission && encounterCategory === 'ipd') {
-        await tx.admission.create({
+        const createdAdmission = await tx.admission.create({
           data: {
             attendanceId: encounter.id,
             admissionNumber: counterService.nextAdmissionNumber(),
@@ -211,11 +213,17 @@ export class EncounterService extends BaseService {
             admissionSource: (data.admissionSource as any) || 'opd'
           }
         });
+        newAdmissionId = createdAdmission.id;
       }
 
       this.logInfo('Encounter created successfully', { encounterId: encounter.id, category: encounterCategory });
       return encounter;
     });
+    if (newAdmissionId) {
+      const admissionId = newAdmissionId;
+      await this.notifySafely('admission', () => new NotificationService(this.prisma).sendAdmissionNotifications(admissionId));
+    }
+    return createdEncounter;
   }
 
   // ============================================
@@ -269,7 +277,8 @@ export class EncounterService extends BaseService {
   async createFormalAdmission(data: CreateAdmissionDTO, userId: string) {
     if (!data.attendanceId) throw new ValidationError('An attendance/encounter is required to create an admission');
 
-    return this.prisma.$transaction(async (tx) => {
+    let notifyAdmissionId: string | undefined;
+    const admission = await this.prisma.$transaction(async (tx) => {
       const encounter = await tx.attendance.findUnique({
         where: { id: data.attendanceId },
         include: { Admission: true, Bed: { include: { Ward: true } } },
@@ -390,7 +399,7 @@ export class EncounterService extends BaseService {
         });
       }
 
-      return tx.admission.create({
+      const created = await tx.admission.create({
         data: {
           attendanceId: data.attendanceId,
           admissionNumber: getCounterService().nextAdmissionNumber(),
@@ -402,7 +411,14 @@ export class EncounterService extends BaseService {
         },
         include: { attendance: { include: { Patient: true, Bed: true, Ward: true } } },
       });
+      notifyAdmissionId = created.id;
+      return created;
     });
+    if (notifyAdmissionId) {
+      const admissionId = notifyAdmissionId;
+      await this.notifySafely('admission', () => new NotificationService(this.prisma).sendAdmissionNotifications(admissionId));
+    }
+    return admission;
   }
 
   async dischargeFromEncounter(encounterId: string, dischargeData: any, userId: string) {
@@ -594,7 +610,8 @@ export class EncounterService extends BaseService {
           type: 'clinical',
           priority: data.urgency === 'stat' ? 'urgent' : data.urgency === 'urgent' ? 'high' : 'medium',
           actionType: 'referral',
-          actionId: referral.id,
+          // The destination page is the encounter, not the referral record.
+          actionId: encounterId,
         },
       });
 
@@ -930,7 +947,16 @@ export class EncounterService extends BaseService {
   async removeMedication(id: string, medId: string, userId: string, options: any = {}) { return this.repository.removeMedication(id, medId, userId, options); }
   
   async addLabTest(id: string, data: AddLabTestDTO, userId: string) { return this.repository.addLabTest(id, data, userId); }
-  async updateLabTestStatus(labId: string, status: string, results: any, userId: string) { return this.repository.updateLabTestStatus(labId, status, results, userId); }
+  async updateLabTestStatus(labId: string, status: string, results: any, userId: string) {
+    const updated = await this.repository.updateLabTestStatus(labId, status, results, userId);
+    if (status === 'completed') await this.notifySafely('lab result', () => new NotificationService(this.prisma).sendLabResultNotifications(labId));
+    return updated;
+  }
+
+  /** Notifications are best-effort: they must never fail the clinical action that triggered them. */
+  private async notifySafely(label: string, send: () => Promise<unknown>) {
+    try { await send(); } catch (error) { this.logError(`Could not send ${label} notification`, error as Error); }
+  }
   async removeLabTest(id: string, labId: string, userId: string) { return this.repository.removeLabTest(id, labId, userId); }
   
   async addScan(id: string, data: AddScanDTO, userId: string) { return this.repository.addScan(id, data, userId); }

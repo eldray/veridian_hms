@@ -11,6 +11,7 @@ import { ConfirmationModal } from '../components/ConfirmationModal';
 import { QuickAccessFab } from '../components/QuickAccessFab';
 import VeridianLogo from '../components/VeridianLogo';
 import { navGroupsFor } from '../config/access';
+import { getNotificationDestination, openNotificationDestination } from '../utils/notificationDestination';
 import { useLicenseStore } from '../store/licenseStore';
 import {
   LogOut, Menu, X, User, ChevronDown, Settings, Bell, Heart,
@@ -328,11 +329,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                             onClick={async () => {
                               if (!notification.isRead) await markAsRead(notification.id);
                               setNotificationDropdownOpen(false);
-                              const url = notification.actionUrl;
-                              if (!url) { navigate('/dashboard/notifications'); return; }
-                              if (url.startsWith('/')) navigate(url);
-                              else if (url.startsWith('http')) window.open(url, '_blank');
-                              else navigate(`/dashboard/${url}`);
+                              const destination = getNotificationDestination(notification);
+                              if (!destination) { navigate('/dashboard/notifications'); return; }
+                              openNotificationDestination(destination, navigate);
                             }}
                           >
                             <div className="flex items-center gap-1.5 mb-0.5">
