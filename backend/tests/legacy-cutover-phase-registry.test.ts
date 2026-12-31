@@ -45,6 +45,16 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(importer).toContain('targetId: item.targetId');
   });
 
+  it('batches large imported attendance ID lookups below PostgreSQL bind-variable limits', () => {
+    const importer = readScript('../src/scripts/cutoverLegacyImport.ts');
+    expect(importer).toContain('const BATCH = 500;');
+    expect(importer).toContain('async function findManyByIdBatches<T>');
+    expect(importer).toContain('const uniqueIds = [...new Set(ids)]');
+    expect(importer).toContain('for (let i = 0; i < uniqueIds.length; i += BATCH)');
+    expect(importer).not.toContain("id: { in: [...(await mapRows('Attendance')).values()] }");
+    expect(importer.match(/findManyByIdBatches\(/g)?.length).toBeGreaterThanOrEqual(7);
+  });
+
   it('keeps every import handler and rollback handler aligned with the canonical phase order', () => {
     const importScript = readScript('../src/scripts/cutoverLegacyImport.ts');
     const rollbackScript = readScript('../src/scripts/rollbackLegacyImport.ts');
