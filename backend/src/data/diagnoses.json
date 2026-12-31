@@ -14620,5 +14620,27 @@
     "isActive": true,
     "requiresAuthorization": false,
     "isNHISCovered": true
+  },
+  {
+    "name": "Pseudocyesis",
+    "icdCode": "F45.8",
+    "description": "False belief of pregnancy associated with objective signs and reported symptoms.",
+    "tariffCode": "DIAG-F458",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
+  },
+  {
+    "name": "Folliculitis, unspecified",
+    "icdCode": "L73.9",
+    "description": "Unspecified inflammatory disorder of hair follicles.",
+    "tariffCode": "DIAG-L739",
+    "isChronic": false,
+    "morbidityGroup": "all_other_diseases",
+    "isActive": true,
+    "requiresAuthorization": false,
+    "isNHISCovered": true
   }
 ]
