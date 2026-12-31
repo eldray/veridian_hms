@@ -145,8 +145,8 @@ export default function PayslipPresetModal({ userId, userName, month, year, exis
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl max-h- flex flex-col border border-[var(--border-color)]">
+    <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
+      <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-hidden flex flex-col border border-[var(--border-color)]">
         <div className="bg-[var(--bg-main)] px-5 py-3 border-b border-[var(--border-color)] flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-[var(--text-primary)]">
@@ -167,17 +167,17 @@ export default function PayslipPresetModal({ userId, userName, month, year, exis
             <p className="text-sm text-[var(--text-tertiary)] text-center py-8">Loading existing values…</p>
           ) : (
             <>
-              <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
                 <div className="p-3 bg-[var(--bg-main)] rounded-lg">
-                  <p className="text- text-[var(--text-secondary)]">Gross Earnings</p>
+                  <p className="text-xs text-[var(--text-secondary)]">Gross Earnings</p>
                   <p className="font-bold text-[var(--text-primary)]">{formatCedis(totals.earnings)}</p>
                 </div>
                 <div className="p-3 bg-[var(--bg-main)] rounded-lg">
-                  <p className="text- text-[var(--text-secondary)]">Deductions</p>
+                  <p className="text-xs text-[var(--text-secondary)]">Deductions</p>
                   <p className="font-bold text-[var(--icon-red-text)]">{formatCedis(totals.deductions)}</p>
                 </div>
                 <div className="p-3 bg-[var(--bg-main)] rounded-lg">
-                  <p className="text- text-[var(--text-secondary)]">Net Pay</p>
+                  <p className="text-xs text-[var(--text-secondary)]">Net Pay</p>
                   <p className="font-bold text-[var(--icon-green-text)]">{formatCedis(totals.net)}</p>
                 </div>
               </div>
