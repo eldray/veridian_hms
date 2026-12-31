@@ -1,6 +1,6 @@
-import { formatDate, formatDateTime } from '../utils/dateFormat';
-import { evaluateVitals } from '../utils/vitalFlags';
 import { VitalsSummaryCard } from '../components/vitals/VitalsSummaryCard';
+import { VitalsTrendGraph } from '../components/vitals/VitalsTrendGraph';
+import { VitalsHistory } from '../components/vitals/VitalsHistory';
 import { getLatestVitalsRecord } from '../utils/latestVitals';
 // src/pages/NursingPatientWorkspace.tsx
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -20,6 +20,7 @@ import { MarGrid } from '../components/nursing/MarGrid';
 import { openMarPrint } from '../components/nursing/MarPrintModal';
 import { NursingNotesPanel } from '../components/nursing/NursingNotesPanel';
 import { promptDialog } from '../context/PromptDialog';
+import { confirmDialog } from '../context/ConfirmDialog';
 import { getPatientName, getPatientFolderNumber } from '../utils/patient';
 import { getWardName, getBedNumber } from '../utils/wardDisplay';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
@@ -86,13 +87,15 @@ export default function NursingPatientWorkspace() {
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [marView, setMarView] = useState<'list' | 'grid'>('list');
   const [showVitalsModal, setShowVitalsModal] = useState(false);
+  const [editingVitals, setEditingVitals] = useState<any>(null);
+  const [isSubmittingVitals, setIsSubmittingVitals] = useState(false);
   const [vitalsList, setVitalsList] = useState<any[]>([]);
   const [latestVitals, setLatestVitals] = useState<any>(null);
   const [administeringId, setAdministeringId] = useState<string | null>(null);
   const [busyDoseId, setBusyDoseId] = useState<string | null>(null);
   const [activeAdmission, setActiveAdmission] = useState<any | null>(null);
 
-  const { currentAttendance, getAttendance, getVitalsByAttendance, addVitals } = useAttendanceStore();
+  const { currentAttendance, getAttendance, getVitalsByAttendance, addVitals, updateVitals, deleteVitals, canRecordVitals } = useAttendanceStore();
   const { currentPatient, fetchPatient } = usePatientStore();
   const { getAdmissionsByPatientId } = useAdmissionStore();
 
@@ -149,6 +152,7 @@ export default function NursingPatientWorkspace() {
     return patientId && currentPatient?.id === patientId ? currentPatient : null;
   }, [selectedAtt, findPatient, currentPatient]);
   const isAntenatal = selectedAtt?.attendanceType === 'antenatal';
+  const canRecordVisitVitals = selectedAtt ? canRecordVitals(selectedAtt) : false;
 
   // The visit payload normally carries the patient; when it does not, fetch that one
   // record instead of the whole register.
@@ -311,21 +315,62 @@ export default function NursingPatientWorkspace() {
     }
   };
 
-  // ── Vitals ────────────────────────────────────
+  // ── Vitals: keep nursing station behaviour aligned with the main Vital Signs page ──
+  const reloadVitals = async () => {
+    if (!attendanceId) return;
+    const updated = await getVitalsByAttendance(attendanceId);
+    const sorted = [...(updated || [])].sort(
+      (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
+    );
+    setVitalsList(sorted);
+    setLatestVitals(getLatestVitalsRecord(sorted));
+  };
+
   const handleSubmitVitals = async (data: any) => {
     if (!attendanceId) return;
+    if (!canRecordVisitVitals) {
+      toastError('Cannot record vitals', 'This attendance status does not allow vitals changes.');
+      return;
+    }
+    setIsSubmittingVitals(true);
     try {
-      await addVitals(attendanceId, { ...data, recordedAt: new Date().toISOString(), recordedById: user?.id });
-      success('Vitals saved', 'Recorded successfully');
-      const updated = await getVitalsByAttendance(attendanceId);
-      const sorted = [...(updated || [])].sort(
-        (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
-      );
-      setVitalsList(sorted);
-      setLatestVitals(getLatestVitalsRecord(sorted));
+      if (editingVitals?.id) {
+        await updateVitals(attendanceId, editingVitals.id, data);
+        success('Vitals updated', 'The reading has been updated successfully.');
+      } else {
+        await addVitals(attendanceId, { ...data, recordedAt: new Date().toISOString(), recordedById: user?.id });
+        success('Vitals saved', 'Recorded successfully.');
+      }
+      await reloadVitals();
       setShowVitalsModal(false);
+      setEditingVitals(null);
     } catch (err: any) {
-      toastError('Save failed', err.message);
+      toastError('Save failed', err?.response?.data?.message || err.message || 'Could not save vitals.');
+    } finally {
+      setIsSubmittingVitals(false);
+    }
+  };
+
+  const handleEditVitals = (record: any) => {
+    if (!canRecordVisitVitals) return;
+    setEditingVitals(record);
+    setShowVitalsModal(true);
+  };
+
+  const handleDeleteVitals = async (record: any) => {
+    if (!attendanceId || !record?.id || !canRecordVisitVitals) return;
+    const confirmed = await confirmDialog({
+      title: 'Delete vitals',
+      message: 'Are you sure you want to delete this vitals record?',
+      confirmText: 'Delete',
+    });
+    if (!confirmed) return;
+    try {
+      await deleteVitals(attendanceId, record.id);
+      success('Vitals deleted', 'The reading has been removed.');
+      await reloadVitals();
+    } catch (err: any) {
+      toastError('Delete failed', err?.response?.data?.message || err.message || 'Could not delete vitals.');
     }
   };
 
@@ -724,56 +769,54 @@ export default function NursingPatientWorkspace() {
             <div className="space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">Vitals History</h3>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">Vitals</h3>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    {vitalsList.length} recording{vitalsList.length !== 1 ? 's' : ''}
+                    {vitalsList.length} recording{vitalsList.length !== 1 ? 's' : ''} for this attendance
                   </p>
                 </div>
-                <Button variant="primary" size="sm" icon={Plus} onClick={() => setShowVitalsModal(true)}>Record Vitals</Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={Plus}
+                  disabled={!canRecordVisitVitals}
+                  onClick={() => { setEditingVitals(null); setShowVitalsModal(true); }}
+                >
+                  Record Vitals
+                </Button>
               </div>
 
-              {vitalsList.length === 0 ? (
-                <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--bg-main)] py-6 text-xs text-[var(--text-secondary)]">
-                  <Activity className="w-4 h-4 text-[var(--text-tertiary)]" /> No vitals recorded
-                </div>
-              ) : (
-                <div className="overflow-x-auto rounded-xl border border-[var(--border-color)]">
-                  <table className="w-full text-xs">
-                    <thead className="bg-[var(--bg-main)]">
-                      <tr className="border-b border-[var(--border-color)]">
-                        {['Date', 'BP', 'Temp', 'Pulse', 'RR', 'SpO₂', 'Weight', 'By'].map((h) => (
-                          <th key={h} className="px-3 py-2 text-left text-[10px] font-semibold text-[var(--text-secondary)] uppercase whitespace-nowrap">
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border-color)]">
-                      {[...vitalsList].reverse().map((v, i) => {
-                        const { flags } = evaluateVitals(v);
-                        const cell = (level?: 'warning' | 'critical') =>
-                          `px-3 py-2 font-mono ${
-                            level === 'critical' ? 'bg-[var(--icon-red-bg)] font-bold text-[var(--icon-red-text)]'
-                              : level === 'warning' ? 'bg-[var(--icon-yellow-bg)] font-bold text-[var(--icon-yellow-text)]'
-                              : 'text-[var(--text-primary)]'
-                          }`;
-                        return (
-                          <tr key={v.id || i} className="hover:bg-[var(--bg-main)]">
-                            <td className="px-3 py-2 text-[var(--text-secondary)] whitespace-nowrap">{formatDateTime(v.recordedAt)}</td>
-                            <td className={cell(flags.bp)}>{v.bloodPressure || '—'}</td>
-                            <td className={cell(flags.temp)}>{v.temperature != null ? `${v.temperature}°C` : '—'}</td>
-                            <td className={cell(flags.pulse)}>{v.pulse != null ? v.pulse : '—'}</td>
-                            <td className={cell()}>{v.respiration || '—'}</td>
-                            <td className={cell(flags.spo2)}>{v.spo2 != null ? `${v.spo2}%` : '—'}</td>
-                            <td className={cell()}>{v.weight != null ? `${v.weight}kg` : '—'}</td>
-                            <td className="px-3 py-2 text-[var(--text-tertiary)]">{v.User?.fullName || v.recordedBy?.fullName || '—'}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <VitalsSummaryCard vitals={latestVitals} loading={false} />
+
+              <Card
+                title="Trend"
+                description={vitalsList.length > 1 ? `${vitalsList.length} readings for this visit` : 'A trend appears after at least two readings'}
+                icon={TrendingUp}
+                accent="cyan"
+              >
+                {vitalsList.length > 1 ? (
+                  <div className="h-[280px] sm:h-[340px]">
+                    <VitalsTrendGraph vitals={vitalsList} isAntenatal={isAntenatal} />
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center gap-2 rounded-lg bg-[var(--bg-main)] px-4 py-10 text-center text-xs text-[var(--text-secondary)]">
+                    <TrendingUp className="h-4 w-4 text-[var(--text-tertiary)]" />
+                    {vitalsList.length === 0 ? 'No readings available to chart yet.' : 'Record another reading to see the trend.'}
+                  </div>
+                )}
+              </Card>
+
+              <Card
+                title="History"
+                description="Review, edit or remove recorded readings"
+                icon={Activity}
+                accent="cyan"
+              >
+                <VitalsHistory
+                  vitals={vitalsList}
+                  onEdit={canRecordVisitVitals ? handleEditVitals : undefined}
+                  onDelete={canRecordVisitVitals ? handleDeleteVitals : undefined}
+                />
+              </Card>
             </div>
           )}
         </div>
@@ -782,10 +825,22 @@ export default function NursingPatientWorkspace() {
       {/* ── Modals ── */}
       <VitalsFormModal
         isOpen={showVitalsModal}
-        onClose={() => setShowVitalsModal(false)}
+        onClose={() => { setShowVitalsModal(false); setEditingVitals(null); }}
         onSubmit={handleSubmitVitals}
         previous={latestVitals}
-        isLoading={false}
+        initialData={editingVitals ? {
+          bloodPressure: editingVitals.bloodPressure || '',
+          temperature: editingVitals.temperature,
+          pulse: editingVitals.pulse,
+          respiration: editingVitals.respiration,
+          spo2: editingVitals.spo2,
+          weight: editingVitals.weight,
+          height: editingVitals.height,
+          muac: editingVitals.muac,
+          notes: editingVitals.notes || '',
+        } : undefined}
+        isEditing={!!editingVitals}
+        isLoading={isSubmittingVitals}
         isAntenatal={isAntenatal}
         attendanceId={attendanceId || null}
         attendanceType={selectedAtt?.attendanceType}
