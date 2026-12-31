@@ -199,7 +199,7 @@ export default function FamilyPlanning() {
   }
 
   return (
-    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader
         title="Family Planning"
         subtitle="Waiting list, service register and monthly returns in one flow"
