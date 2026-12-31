@@ -25,7 +25,7 @@ import { confirmDialog } from '../context/ConfirmDialog';
 import { getPatientName, getPatientFolderNumber } from '../utils/patient';
 import { getWardName, getBedNumber } from '../utils/wardDisplay';
 import { PatientVisitHeader } from '../components/ui/PatientVisitHeader';
-import { Button, PageHeader } from '../components/ui';
+import { Button, Card, PageHeader } from '../components/ui';
 import type { MarDose } from '../api/nursing';
 import {
   ChevronLeft, Pill, Hospital, Bed,
