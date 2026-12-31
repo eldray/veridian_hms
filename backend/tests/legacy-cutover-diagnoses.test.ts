@@ -160,4 +160,32 @@ describe('legacy diagnosis planning', () => {
     expect(resolveLegacyDiagnosisMatch('PERIODONTITIS', expanded)?.target.icdCode).toBe('K05.3');
   });
 
+
+  it('maps newly reviewed preterm labour, pseudocyesis and folliculitis labels to verified catalogue diagnoses', () => {
+    const expanded = [
+      ...catalogue,
+      { id: 'dx-preterm-labour', name: 'Preterm labour and delivery, unspecified', icdCode: 'O60' },
+      { id: 'dx-pseudocyesis', name: 'Pseudocyesis', icdCode: 'F45.8' },
+      { id: 'dx-folliculitis', name: 'Folliculitis, unspecified', icdCode: 'L73.9' },
+    ];
+    expect(resolveLegacyDiagnosisMatch('PRETERM LABOR.', expanded)?.target.icdCode).toBe('O60');
+    expect(resolveLegacyDiagnosisMatch('Pseudocyesis', expanded)?.target.icdCode).toBe('F45.8');
+    expect(resolveLegacyDiagnosisMatch('FOLLICULITIS', expanded)?.target.icdCode).toBe('L73.9');
+  });
+
+  it('keeps ambiguous live-only labels unresolved rather than guessing from legacy codes', () => {
+    const expanded = [
+      ...catalogue,
+      { id: 'dx-preterm-labour', name: 'Preterm labour and delivery, unspecified', icdCode: 'O60' },
+      { id: 'dx-pseudocyesis', name: 'Pseudocyesis', icdCode: 'F45.8' },
+      { id: 'dx-folliculitis', name: 'Folliculitis, unspecified', icdCode: 'L73.9' },
+    ];
+    for (const name of [
+      'DIABETES', 'DIABETIC FOOT ULCER (L)', 'HYPOGLYCAEMIC COMA',
+      'DRUG COMA', 'DRUG RESISTANT MALARIA', 'ACUTE EYE INFECTION',
+      'TRAUMATIC CONJUCTIVITIES', 'TUMOR OF SALIVERY GLANDS',
+      'VARIOUS COMPLICATION IN PREGNANCY', 'FOOD POISONING',
+    ]) expect(resolveLegacyDiagnosisMatch(name, expanded)).toBeNull();
+  });
+
 });
