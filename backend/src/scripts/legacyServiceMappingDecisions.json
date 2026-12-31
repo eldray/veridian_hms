@@ -806,5 +806,16 @@
     "targetCategory": "ipd",
     "targetType": "procedure",
     "mappingNotes": "Administrator-confirmed mapping (2026-12-31): the diagnosis is Ovarian cyst and the performed procedure is Gynaecological laparotomy (OBGY01A). Keep diagnosis and procedure separate; do not create or use 'Ovarian cystectomy' as a diagnosis."
+  },
+  {
+    "sourceServiceId": 5667,
+    "sourceCode": "DEXO",
+    "sourceDescription": "URINE PROTEIN 2V",
+    "targetServiceCatalogId": "cmxchp85r07k5u87k5x2wa1jq",
+    "targetCode": "INVE116",
+    "targetName": "Urine Protein and Sugar (Dipstick)",
+    "targetCategory": "diagnostics",
+    "targetType": "lab_test",
+    "mappingNotes": "Administrator-confirmed mapping (2026-12-31): DEXO / Urine Protein 2V is treated as the Urine Protein and Sugar (Dipstick) investigation (INVE116). Keep distinct from the separately catalogued 24-hour urine protein test (INVE02D). Preserve all archived result values unchanged; do not reinterpret them as 24-hour protein excretion."
   }
 ]
