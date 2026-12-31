@@ -134,7 +134,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             boxShadow: 'var(--shadow-md)',
           }}
         >
-          <div className="p-5 sm:p-7">
+          <div className="p-4 sm:p-5">
             <div className="flex items-center justify-between mb-4">
               <div
                 className="w-12 h-12 rounded-full flex items-center justify-center"
@@ -164,13 +164,13 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             </h3>
             <p
               id="confirmation-modal-message"
-              className="text-sm mb-6 whitespace-pre-line"
+              className="text-sm mb-4 whitespace-pre-line"
               style={{ color: 'var(--text-secondary)' }}
             >
               {message}
             </p>
 
-            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+            <div className="flex flex-col-reverse sm:flex-row gap-2">
               <button
                 ref={cancelButtonRef}
                 onClick={onClose}

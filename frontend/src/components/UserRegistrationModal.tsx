@@ -92,7 +92,7 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
   return (
     <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto overscroll-contain">
       <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain">
-        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[var(--border-color)]">
+        <div className="flex items-center justify-between p-4 border-b border-[var(--border-color)]">
           <div>
             <h2 className="text-lg font-bold text-[var(--text-primary)]">Register New User</h2>
             <p className="text-[var(--text-secondary)] text-sm">Add a new staff member to the system</p>
@@ -105,8 +105,8 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-5 sm:space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Username *</label>
               <input
@@ -193,7 +193,7 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">
                 <Mail className="w-4 h-4 inline mr-2" />
@@ -268,7 +268,7 @@ export default function UserRegistrationModal({ onClose, onSuccess }: UserRegist
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Password *</label>
               <div className="relative">

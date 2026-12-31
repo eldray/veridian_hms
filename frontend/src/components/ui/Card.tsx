@@ -23,7 +23,7 @@ export function Card({ title, description, icon: Icon, accent = 'cyan', actions,
   return (
     <div className={cn('bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl overflow-hidden shadow-sm', className)}>
       {hasHeader && (
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]">
           <div className="flex items-center gap-2.5 min-w-0">
             {Icon && (
               <div
@@ -41,7 +41,7 @@ export function Card({ title, description, icon: Icon, accent = 'cyan', actions,
           {actions && <div className="flex items-center gap-2 flex-shrink-0">{actions}</div>}
         </div>
       )}
-      <div className={cn(padded ? 'p-5' : undefined, contentClassName)}>{children}</div>
+      <div className={cn(padded ? 'p-4' : undefined, contentClassName)}>{children}</div>
     </div>
   );
 }
@@ -65,7 +65,7 @@ export function StatCard({ label, value, size = 'count', icon: Icon, accent, hin
     <div
       onClick={onClick}
       className={cn(
-        'bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl p-5',
+        'bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl p-4',
         onClick && 'cursor-pointer hover:shadow-md transition-shadow',
         className,
       )}

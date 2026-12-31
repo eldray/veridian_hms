@@ -56,8 +56,8 @@ export function PageHeader({
   };
 
   return (
-    <div className={cn('space-y-5', className)}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className={cn('space-y-4', className)}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           {(backTo || onBack) && (
             <Button variant="ghost" size="sm" iconOnly icon={ArrowLeft} onClick={handleBack} aria-label="Go back" />
