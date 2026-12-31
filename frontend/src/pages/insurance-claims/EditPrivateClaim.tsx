@@ -66,7 +66,23 @@ const billOf = (claim: any): any => claim?.bill ?? claim?.Bill ?? {};
 
 const toNum = (v: any): number => (v === null || v === undefined ? 0 : parseFloat(v.toString()) || 0);
 
-function buildServicesFromBill(bill: any): ServiceItem[] {
+function investigationCodeFor(item: any, attendance: any): string {
+  const labs = attendance?.LabTest ?? attendance?.labTest ?? [];
+  const scans = attendance?.Scan ?? attendance?.scan ?? [];
+  const linked = [...labs, ...scans].find((row: any) =>
+    (item?.serviceCatalogId && row.serviceCatalogId === item.serviceCatalogId) ||
+    (item?.description && String(row.ServiceCatalog?.name || row.serviceCatalog?.name || row.name || '').trim().toLowerCase() === String(item.description).trim().toLowerCase())
+  );
+  return String(
+    linked?.LabTestTemplate?.investigationCode || linked?.labTestTemplate?.investigationCode ||
+    linked?.ScanTemplate?.investigationCode || linked?.scanTemplate?.investigationCode ||
+    item?.serviceCatalog?.nhisServiceCode || item?.serviceCatalog?.investigationCode || item?.serviceCatalog?.code ||
+    item?.ServiceCatalog?.nhisServiceCode || item?.ServiceCatalog?.investigationCode || item?.ServiceCatalog?.code ||
+    item?.code || ''
+  ).trim();
+}
+
+function buildServicesFromBill(bill: any, attendance: any): ServiceItem[] {
   const lineItems = bill?.billLineItem ?? bill?.BillLineItem ?? [];
   return lineItems
     .filter((li: any) => !li.isVoided && li.serviceType !== 'medication' && li.serviceType !== 'diagnosis')
@@ -80,7 +96,7 @@ function buildServicesFromBill(bill: any): ServiceItem[] {
         description: li.description || li.serviceCatalog?.name || 'Service',
         date: li.createdAt ? new Date(li.createdAt).toISOString().split('T')[0] : '',
         serviceCatalogId: li.serviceCatalogId || undefined,
-        code: li.serviceCatalog?.nhisServiceCode || li.serviceCatalog?.investigationCode || li.serviceCatalog?.code || '',
+        code: investigationCodeFor({ serviceCatalogId: li.serviceCatalogId, serviceCatalog: li.serviceCatalog, description: li.description }, attendance),
         quantity,
         unitPrice,
         total: toNum(li.lineTotal) || quantity * unitPrice,
@@ -670,7 +686,7 @@ export default function EditPrivateClaim() {
         description: s.description,
         date: s.serviceDate ? String(s.serviceDate).split('T')[0] : '',
         serviceCatalogId: s.serviceCatalogId,
-        code: s.code || s.serviceCatalog?.nhisServiceCode || s.serviceCatalog?.investigationCode || s.serviceCatalog?.code || '',
+        code: investigationCodeFor(s, attendance),
         quantity: s.quantity,
         unitPrice: toNum(premierProvider ? (s.grossUnitPrice ?? s.unitPrice) : s.unitPrice),
         total: toNum(premierProvider ? (s.grossLineTotal ?? s.lineTotal) : s.lineTotal),
@@ -678,7 +694,7 @@ export default function EditPrivateClaim() {
     } else if (meta.services?.length) {
       setServices(meta.services.map((item: any) => ({ ...item, itemCategory: item.itemCategory || 'service' })));
     } else {
-      setServices(buildServicesFromBill(billOf(currentClaim)));
+      setServices(buildServicesFromBill(billOf(currentClaim), attendance));
     }
 
     if (medServer.length) {
