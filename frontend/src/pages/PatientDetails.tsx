@@ -447,12 +447,12 @@ export default function PatientDetails() {
                 {hasAbnormalVitals && (<Badge tone="red" size="sm" dot>Abnormal vitals</Badge>)}
                 {enhancedStats.outstanding > 0 && (<Badge tone="yellow" size="sm">Outstanding {formatCurrency(enhancedStats.outstanding)}</Badge>)}
               </div>
-              <div className="mt-1.5 flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-semibold">
-                <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-main)] px-2 py-0.5 text-[var(--text-primary)]">{formatGender(patient.gender, 'Unknown')}</span>
-                <span className="rounded-full border border-[var(--icon-green-text)]/25 bg-[var(--icon-green-bg)] px-2 py-0.5 tracking-wide text-[var(--icon-green-text)]">{String(patient.paymentMode || 'Cash').toUpperCase()}</span>
-                <span className="inline-flex min-w-0 items-center gap-1 text-[var(--text-secondary)]">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--text-tertiary)]" />
-                  <span className="break-words uppercase">{patient.address || 'No address on file'}</span>
+              <div className="mt-1 flex w-full min-w-0 flex-nowrap items-center justify-center gap-1.5 overflow-hidden text-xs font-semibold leading-tight">
+                <span className="shrink-0 rounded-full border border-[var(--border-color)] bg-[var(--bg-main)] px-1.5 py-0.5 text-[var(--text-primary)]">{formatGender(patient.gender, 'Unknown')}</span>
+                <span className="shrink-0 rounded-full border border-[var(--icon-green-text)]/25 bg-[var(--icon-green-bg)] px-1.5 py-0.5 tracking-wide text-[var(--icon-green-text)]">{String(patient.paymentMode || 'Cash').toUpperCase()}</span>
+                <span className="inline-flex min-w-0 items-center gap-1 overflow-hidden text-[var(--text-secondary)]">
+                  <MapPin className="h-3 w-3 shrink-0 text-[var(--text-tertiary)]" />
+                  <span className="truncate uppercase">{patient.address || 'No address on file'}</span>
                 </span>
               </div>
             </div>
