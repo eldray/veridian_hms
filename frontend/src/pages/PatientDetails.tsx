@@ -470,17 +470,6 @@ export default function PatientDetails() {
           </div>
         </div>
 
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)]/70 px-4 py-3 sm:justify-start sm:gap-8 lg:min-w-[210px] lg:flex-col lg:items-end lg:gap-1 lg:text-right">
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Folder number</p>
-              <p className="mt-0.5 text-2xl font-bold leading-none tracking-wide text-[var(--text-primary)] sm:text-3xl">{getPatientFolderNumber(patient) || '—'}</p>
-            </div>
-            <div className="shrink-0 text-right lg:mt-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Registered</p>
-              <p className="mt-0.5 text-xs font-semibold text-[var(--text-secondary)]">{formatDate(patient.createdAt)}</p>
-            </div>
-          </div>
-        </div>
       <dl className="mt-4 grid grid-cols-2 divide-y divide-[var(--border-color)] border-t border-[var(--border-color)] bg-[var(--bg-main)]/40 sm:grid-cols-3 sm:divide-y-0 lg:grid-cols-6 lg:divide-x">
           <div className="px-4 py-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Age</dt>
