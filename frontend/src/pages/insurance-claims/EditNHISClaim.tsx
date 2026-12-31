@@ -1817,9 +1817,10 @@ export default function EditNHISClaim() {
     ? ATTENDANCE_OPTIONS
     : [...ATTENDANCE_OPTIONS, { code: typeOfAttendance, label: `Other (${typeOfAttendance})` }];
   const toggleSpecialty = (code: string) => setSpecialties([code]);
-  const visibleSpecialties = effectiveServiceType === 'OPD'
-    ? ['OPDC']
-    : SPECIALTIES.filter(code => code !== 'INVE' && code !== 'OPDC');
+  // Keep the complete NHIS specialty list visible while editing so a claims officer
+  // can correct the selected code. Submission validation still enforces NHIA rules
+  // (OPD = OPDC only; IPD = clinical specialty; DIA = INVE).
+  const visibleSpecialties = SPECIALTIES;
   const locked = !canEditClaim;
 
   return (
@@ -1930,7 +1931,7 @@ export default function EditNHISClaim() {
                   <Hint>INVE is assigned automatically to Diagnostic (DIA) claims. It is not selectable for OPD/IPD claims.</Hint>
                 ) : (
                   <>
-                    <div className="grid grid-cols-3 gap-x-2 gap-y-3 text-[14px]">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-2 gap-y-3 text-[14px]">
                       {visibleSpecialties.map(code => (
                         <label key={code} className="inline-flex items-center gap-2 rounded border border-[var(--border-color)] px-2 py-1 text-xs cursor-pointer">
                           <input type="radio" name="nhis-specialty" checked={specialties.includes(code)} onChange={() => toggleSpecialty(code)} disabled={locked} />
@@ -1940,8 +1941,8 @@ export default function EditNHISClaim() {
                     </div>
                     <Hint>
                       {primaryServiceType === 'OPD'
-                        ? `NHIA requires exactly one specialty. OPD claims use ${OPD_SCHEME_SPECIALTY}.`
-                        : 'NHIA requires exactly one clinical specialty for an inpatient claim.'}
+                        ? `All NHIS codes are available for correction. A valid OPD claim must still use ${OPD_SCHEME_SPECIALTY} only.`
+                        : 'Select the clinical specialty that attended the patient. OPDC is not valid for an inpatient claim.'}
                     </Hint>
                   </>
                 )}
