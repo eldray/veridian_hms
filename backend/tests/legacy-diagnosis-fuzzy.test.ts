@@ -85,3 +85,20 @@ describe('safety: opposite or different conditions are never typos', () => {
     expect(suggestDiagnosisMatches('HAEMORRHOIDS', [{ id: 'h', name: 'Hemorrhoids, unspecified' }]).best?.tier).toBe('spelling');
   });
 });
+
+describe('owner-approved diagnosis names', () => {
+  const live = [
+    { id: 'm', name: 'Myalgia (Muscle pain)', icdCode: 'M79.1' },
+    { id: 's', name: 'Other severe and complicated malaria due to Plasmodium falciparum', icdCode: 'B50.8' },
+    { id: 'p', name: 'Supervision of normal pregnancy, unspecified', icdCode: 'Z34.9' },
+    { id: 'u', name: 'Malaria, unspecified', icdCode: 'B54' },
+  ];
+  it('maps the owner-approved names regardless of legacy ICD or case', () => {
+    expect(resolveLegacyDiagnosisMatch('MUSCULOSKELETAL PAIN', live)?.target.id).toBe('m');
+    expect(resolveLegacyDiagnosisMatch('Malaria Severe', live)?.target.id).toBe('s');
+    expect(resolveLegacyDiagnosisMatch('EARLY CYESIS', live)?.target.id).toBe('p');
+  });
+  it('does not turn severe malaria into plain malaria', () => {
+    expect(resolveLegacyDiagnosisMatch('MALARIA SEVERE', live)?.target.id).not.toBe('u');
+  });
+});
