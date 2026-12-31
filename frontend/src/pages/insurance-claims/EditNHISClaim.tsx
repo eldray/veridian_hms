@@ -1932,10 +1932,12 @@ export default function EditNHISClaim() {
                   <>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-2 gap-y-3 text-[14px]">
                       {visibleSpecialties.map(code => (
-                        <label key={code} className={`inline-flex items-center gap-2 rounded border px-2 py-1 text-xs cursor-pointer transition-colors ${specialties.includes(code)
-                          ? 'border-slate-900 bg-slate-100 text-slate-950 dark:border-slate-200 dark:bg-slate-800 dark:text-white'
-                          : 'border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]'}`}>
-                          <input type="radio" name="nhis-specialty" checked={specialties.includes(code)} onChange={() => toggleSpecialty(code)} disabled={locked} className="accent-slate-900 dark:accent-slate-100" />
+                        <label key={code} className={`inline-flex items-center gap-2 rounded border px-2 py-1 text-xs cursor-pointer transition-colors ${
+                          specialties.includes(code)
+                            ? 'bg-[var(--icon-green-bg)] text-[var(--icon-green-text)] border-[var(--icon-green-text)]'
+                            : 'border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-main)]'
+                        }`}>
+                          <input type="radio" name="nhis-specialty" checked={specialties.includes(code)} onChange={() => toggleSpecialty(code)} disabled={locked} className="accent-[var(--icon-green-text)]" />
                           <span className="font-semibold">{code}</span>
                         </label>
                       ))}
