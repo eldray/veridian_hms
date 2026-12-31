@@ -354,17 +354,22 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
   });
 
 
-  it('covers every diagnosis catalogue code with a G-DRG mapping and has no obsolete mapping keys', () => {
-    const mappedCodes = new Set(diagnosisGdrgMappings.map((mapping) => mapping.icdCode));
-    // R99 (brought in dead) is excluded entirely. Other provisional catalogue diagnoses
-    // receive OPD fallback links, but their unverified inpatient family links are not seeded.
-    const nonClaimDiagnosisCodes = new Set(['R99']);
+  it('keeps explicit diagnosis G-DRG mappings valid without requiring a tariff link for every catalogue diagnosis', () => {
     const catalogueCodes = new Set(diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode));
-    const unmapped = diagnosesCatalogue.map((diagnosis) => diagnosis.icdCode)
-      .filter((code) => !mappedCodes.has(code) && !nonClaimDiagnosisCodes.has(code));
-    const obsolete = diagnosisGdrgMappings.map((mapping) => mapping.icdCode).filter((code) => !catalogueCodes.has(code));
-    expect(unmapped, 'Diagnosis catalogue codes missing G-DRG links').toEqual([]);
+    const obsolete = diagnosisGdrgMappings.map((mapping) => mapping.icdCode)
+      .filter((code) => !catalogueCodes.has(code));
     expect(obsolete, 'Mappings for diagnosis codes absent from catalogue').toEqual([]);
+
+    // A diagnosis catalogue entry is a clinical coding record, not proof of a diagnosis-to-tariff
+    // relationship. Only reviewed mappings belong here; completed procedures are mapped separately.
+    for (const mapping of diagnosisGdrgMappings) {
+      expect(catalogueCodes.has(mapping.icdCode), `Mapped diagnosis ${mapping.icdCode} exists in catalogue`).toBe(true);
+      expect(mapping.gdrgCodes.length).toBeGreaterThan(0);
+      expect(mapping.gdrgCodes).toContain(mapping.isPrimaryGdrg);
+      for (const code of mapping.gdrgCodes) {
+        expect(tariffCodes.has(code), `Diagnosis ${mapping.icdCode} links existing tariff ${code}`).toBe(true);
+      }
+    }
   });
 
   it('marks the reviewed legacy meningitis and septicaemia links as Annex C verified', () => {
@@ -456,22 +461,27 @@ describe('NHIS diagnosis/procedure G-DRG mapping integrity', () => {
     expect(getSeedableDiagnosisGdrgCodes(trait)).toEqual(['OPDC06A', 'OPDC06C']);
   });
 
-  it('seeds general OPD G-DRGs for every diagnosis while keeping provisional inpatient links out', () => {
+  it('does not manufacture diagnosis G-DRG or procedure links for unreviewed catalogue entries', () => {
     const mappingsByCode = new Map(diagnosisGdrgMappings.map((mapping) => [mapping.icdCode, mapping]));
-    // R99 (brought in dead) is intentionally not claimable and must never receive an OPD tariff.
     expect(mappingsByCode.has('R99')).toBe(false);
-    for (const diagnosis of diagnosesCatalogue.filter((item) => item.icdCode !== 'R99')) {
-      const mapping = mappingsByCode.get(diagnosis.icdCode);
-      expect(mapping, `Diagnosis ${diagnosis.icdCode} has a seed mapping`).toBeDefined();
-      const seedable = getSeedableDiagnosisGdrgCodes(mapping!);
-      expect(seedable, `Diagnosis ${diagnosis.icdCode} has adult OPD fallback`).toContain('OPDC06A');
-      expect(seedable, `Diagnosis ${diagnosis.icdCode} has child OPD fallback`).toContain('OPDC06C');
+
+    // These are valid clinical diagnoses/encounter classifications, but no exact diagnosis-to-G-DRG
+    // relationship has been approved from the NHIA tariff manual. Their absence is intentional.
+    for (const icdCode of ['N04.0', 'O28.0', 'O82.1', 'Z30.9', 'Z36.9', 'Z39.2']) {
+      expect(diagnosesCatalogue.some((diagnosis) => diagnosis.icdCode === icdCode),
+        `Diagnosis catalogue contains ${icdCode}`).toBe(true);
+      expect(mappingsByCode.has(icdCode), `${icdCode} has no invented diagnosis G-DRG link`).toBe(false);
+    }
+
+    // Existing reviewed mappings remain seedable and must reference real tariff records.
+    for (const mapping of diagnosisGdrgMappings) {
+      const seedable = getSeedableDiagnosisGdrgCodes(mapping);
       for (const code of seedable) {
-        expect(tariffCodes.has(code), `Diagnosis ${diagnosis.icdCode} links existing tariff ${code}`).toBe(true);
+        expect(tariffCodes.has(code), `Diagnosis ${mapping.icdCode} links existing tariff ${code}`).toBe(true);
       }
-      if (mapping?.status === 'provisional') {
+      if (mapping.status === 'provisional') {
         expect(seedable.every((code) => code.startsWith('OPDC')),
-          `Provisional diagnosis ${diagnosis.icdCode} must not seed unverified inpatient families`).toBe(true);
+          `Provisional diagnosis ${mapping.icdCode} must not seed unverified inpatient families`).toBe(true);
       }
     }
   });
