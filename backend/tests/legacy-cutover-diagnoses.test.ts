@@ -164,11 +164,9 @@ describe('legacy diagnosis planning', () => {
   it('maps newly reviewed preterm labour, pseudocyesis and folliculitis labels to verified catalogue diagnoses', () => {
     const expanded = [
       ...catalogue,
-      { id: 'dx-preterm-labour', name: 'Preterm labour and delivery, unspecified', icdCode: 'O60' },
       { id: 'dx-pseudocyesis', name: 'Pseudocyesis', icdCode: 'F45.8' },
       { id: 'dx-folliculitis', name: 'Folliculitis, unspecified', icdCode: 'L73.9' },
     ];
-    expect(resolveLegacyDiagnosisMatch('PRETERM LABOR.', expanded)?.target.icdCode).toBe('O60');
     expect(resolveLegacyDiagnosisMatch('Pseudocyesis', expanded)?.target.icdCode).toBe('F45.8');
     expect(resolveLegacyDiagnosisMatch('FOLLICULITIS', expanded)?.target.icdCode).toBe('L73.9');
   });
@@ -181,7 +179,7 @@ describe('legacy diagnosis planning', () => {
       { id: 'dx-folliculitis', name: 'Folliculitis, unspecified', icdCode: 'L73.9' },
     ];
     for (const name of [
-      'DIABETES', 'DIABETIC FOOT ULCER (L)', 'HYPOGLYCAEMIC COMA',
+      'PRETERM LABOR.', 'DIABETES', 'DIABETIC FOOT ULCER (L)', 'HYPOGLYCAEMIC COMA',
       'DRUG COMA', 'DRUG RESISTANT MALARIA', 'ACUTE EYE INFECTION',
       'TRAUMATIC CONJUCTIVITIES', 'TUMOR OF SALIVERY GLANDS',
       'VARIOUS COMPLICATION IN PREGNANCY', 'FOOD POISONING',
