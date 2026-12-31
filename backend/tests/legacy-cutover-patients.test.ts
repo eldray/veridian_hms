@@ -80,9 +80,9 @@ describe('legacy patient mapping', () => {
 });
 
 describe('legacy patient plan', () => {
-  const base = { cards: [cashCard], otherInfo: [], lookups, now: NOW, newId: (() => { let n = 0; return () => `id-${++n}`; })() };
+  const base = { cards: [cashCard], otherInfo: [], lookups, now: NOW, newId: (() => { let n = 0; return () => `id-${++n}`; })(), nextFolderNumber: (() => { let n = 10000; return () => String(++n); })() };
 
-  it('creates new patients, skips ones already imported and reports conflicts', () => {
+  it('generates Veridian folder numbers instead of reusing HospitalBooks folder numbers', () => {
     const plan = planPatients({
       ...base,
       patients: [
@@ -93,13 +93,16 @@ describe('legacy patient plan', () => {
         patient({ Patient_ID: 105, Folder_No: '' }),
       ],
       alreadyMapped: new Map([['101', 'existing-1']]),
-      existingFolders: new Set(['F0002']),
+      existingFolders: new Set(['10002']),
+      nextFolderNumber: (() => { let n = 10000; return () => String(++n); })(),
     });
     const byKey = Object.fromEntries(plan.items.map(i => [i.sourceKey, i.action]));
-    expect(byKey).toEqual({ '101': 'already_imported', '102': 'conflict', '103': 'create', '104': 'conflict', '105': 'error' });
-    expect(plan.summary).toMatchObject({ sourceRows: 5, create: 1, alreadyImported: 1, conflicts: 2, errors: 1 });
+    expect(byKey).toEqual({ '101': 'already_imported', '102': 'conflict', '103': 'create', '104': 'create', '105': 'create' });
+    expect(plan.summary).toMatchObject({ sourceRows: 5, create: 3, alreadyImported: 1, conflicts: 1, errors: 0 });
     expect(plan.summary.issueCounts.folder_exists_in_veridian).toBe(1);
-    expect(plan.summary.issueCounts.duplicate_folder_in_source).toBe(1);
+    expect(plan.items.find(i => i.sourceKey === '103')?.data?.folderNumber).toBe('10003');
+    expect(plan.items.find(i => i.sourceKey === '104')?.data?.folderNumber).toBe('10004');
+    expect(plan.items.find(i => i.sourceKey === '105')?.data?.folderNumber).toBe('10005');
   });
 
   it('is repeatable: a second plan after import creates nothing', () => {
