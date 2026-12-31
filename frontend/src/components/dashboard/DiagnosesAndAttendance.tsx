@@ -148,18 +148,18 @@ export function DiagnosesAndAttendance() {
                 </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3" style={{ minHeight: 0 }}>
+            <div className="flex-1 overflow-y-auto p-2.5" style={{ minHeight: 0 }}>
 
                 {/* ── TOP DIAGNOSES ── */}
                 {hasDiagnoses && (
-                    <div className="mb-4">
-                        <div className="flex items-center gap-1.5 mb-3">
+                    <div className="mb-3">
+                        <div className="flex items-center gap-1.5 mb-2">
                             <Heart className="w-3.5 h-3.5" style={{ color: 'var(--icon-red-text)' }} />
                             <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>Top diagnoses</span>
                             <span className="text-[10px] ml-1" style={{ color: 'var(--text-tertiary)' }}>today</span>
                         </div>
 
-                        <div className="space-y-2">
+                        <div className="space-y-1.5">
                             {diagnoses.slice(0, 5).map((d, i) => {
                                 const name = getName(d);
                                 const count = getCount(d);

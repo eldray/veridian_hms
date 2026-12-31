@@ -60,7 +60,7 @@ export const StatCard = ({
 }) => (
   <Link
     to={to}
-    className="rounded-xl p-3 border transition-all hover:shadow-sm"
+    className="rounded-xl p-2.5 border transition-all hover:shadow-sm"
     style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}
   >
     <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -243,7 +243,7 @@ export function WorklistPanel({ kind }: { kind: WorklistKind }) {
                 <Link
                   key={it.id || it.attendanceId}
                   to={`${meta.itemLinkBase}${it.attendanceId || it.id}`}
-                  className="flex flex-col gap-1.5 p-3 rounded-lg border transition-all hover:shadow-sm"
+                  className="flex flex-col gap-1.5 p-2.5 rounded-lg border transition-all hover:shadow-sm"
                   style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)' }}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -318,7 +318,7 @@ export function RecentActivity({ items, loading, hasMore = false, loadingMore = 
               <Link
                 key={att.id}
                 to={`/dashboard/attendance/${att.id}`}
-                className="flex flex-col gap-1.5 p-3 rounded-lg border transition-all hover:shadow-sm"
+                className="flex flex-col gap-1.5 p-2.5 rounded-lg border transition-all hover:shadow-sm"
                 style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)' }}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -405,7 +405,7 @@ export function TopDiagnoses({ items, loading }: { items: any[]; loading: boolea
           {toArray(items).slice(0, 5).map((t, i) => (
             <div
               key={i}
-              className="flex items-center gap-3 px-3 py-2 rounded-lg"
+              className="flex items-center gap-2.5 px-3 py-2 rounded-lg"
               style={{ background: 'var(--bg-main)' }}
             >
               <div
@@ -463,7 +463,7 @@ export function FinanceSummary({ stats, loading }: { stats: DashboardStats; load
             <Link
               key={t.label}
               to={t.to}
-              className="flex items-center justify-between p-3 rounded-lg border transition-all hover:shadow-sm"
+              className="flex items-center justify-between p-2.5 rounded-lg border transition-all hover:shadow-sm"
               style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)' }}
             >
               <div className="flex items-center gap-3">
@@ -508,7 +508,7 @@ export function StockAlerts({ lowStock, loading }: { lowStock: number; loading: 
             <Link
               key={r.label}
               to={r.to}
-              className="flex items-center justify-between p-3 rounded-lg border transition-all hover:shadow-sm"
+              className="flex items-center justify-between p-2.5 rounded-lg border transition-all hover:shadow-sm"
               style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)' }}
             >
               <div className="flex items-center gap-3">

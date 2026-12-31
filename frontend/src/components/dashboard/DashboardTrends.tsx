@@ -17,7 +17,7 @@ const axisTick = { fill: 'var(--text-tertiary)', fontSize: 10 };
 
 function Tile({ icon: Icon, label, value, hint, color }: { icon: any; label: string; value: string; hint?: string; color: string }) {
   return (
-    <div className="rounded-xl border p-3 min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
+    <div className="rounded-xl border p-2.5 min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
       <div className="flex items-center gap-2 mb-1">
         <Icon className="w-4 h-4 flex-shrink-0" style={{ color }} aria-hidden="true" />
         <span className="text-[11px] font-medium truncate" style={{ color: 'var(--text-secondary)' }}>{label}</span>
@@ -30,7 +30,7 @@ function Tile({ icon: Icon, label, value, hint, color }: { icon: any; label: str
 
 function ChartCard({ title, subtitle, children, empty }: { title: string; subtitle: string; children: React.ReactNode; empty?: string | null }) {
   return (
-    <div className="rounded-xl border p-3 min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
+    <div className="rounded-xl border p-2.5 min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)' }}>
       <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{title}</p>
       <p className="text-[10px] mb-2" style={{ color: 'var(--text-tertiary)' }}>{subtitle}</p>
       {empty ? <div className="flex items-center justify-center text-xs h-[190px]" style={{ color: 'var(--text-tertiary)' }}>{empty}</div> : children}
@@ -139,7 +139,7 @@ export function DashboardTrends() {
         <p className="text-xs rounded-xl border p-3" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--border-color)', background: 'var(--bg-card)' }}>Trends could not be loaded. Pick a period again to retry.</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {showVisits && <Tile icon={Users} label={`Visits, last ${days} days`} value={loading ? '…' : (t?.attendances ?? 0).toLocaleString()} color="var(--icon-cyan-text)" />}
             {showVisits && <Tile icon={Activity} label="Average per day" value={loading ? '…' : String(t?.averagePerDay ?? 0)} color="var(--icon-green-text)" />}
             {showVisits && <Tile icon={CalendarClock} label="Busiest day" value={loading || !t?.busiestDay ? '—' : `${t.busiestDay.total} visits`} hint={t?.busiestDay ? shortDate(t.busiestDay.date) : undefined} color="var(--icon-orange-text)" />}
@@ -149,7 +149,7 @@ export function DashboardTrends() {
             {showDispensing && <Tile icon={Pill} label="Medicines dispensed" value={loading ? '…' : (t?.dispensed ?? 0).toLocaleString()} color="var(--icon-yellow-text)" />}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2">
+          <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2">
             {showVisits && (
               <ChartCard title="Visits per day" subtitle="General, maternal and emergency" empty={loading ? 'Loading…' : hasVisits ? null : 'No visits in this period'}>
                 <div style={{ width: '100%', height: 190 }} role="img" aria-label="Visits per day, stacked by visit type">

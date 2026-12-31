@@ -709,7 +709,7 @@ export default function Dashboard() {
           background: 'var(--bg-main)',
           display: 'grid',
         }}
-        className="grid grid-rows-[auto_auto_auto_auto] gap-4 overflow-visible p-3 sm:p-4 lg:min-h-[calc(100dvh-60px)] lg:gap-5 lg:p-5"
+        className="grid grid-rows-[auto_auto_auto_auto] gap-3 overflow-visible p-3 sm:p-4 lg:min-h-[calc(100dvh-60px)] lg:gap-4 lg:p-4"
       >
         {/* ── HEADER ───────────────────────────────────────────── */}
         <PageHeader
@@ -749,8 +749,8 @@ export default function Dashboard() {
 
         {/* ── MAIN ────────────────────────────────────────────── */}
         {/* Main content grows naturally so panel content remains readable. */}
-        <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex min-w-0 flex-col gap-3">
             {/* Stats block */}
             <div className="flex flex-col gap-3">
               {showTabs && (
@@ -807,7 +807,7 @@ export default function Dashboard() {
             {/* Give each panel enough height to show useful content before its body scrolls. */}
             {config.primaryPanels.length > 0 && (
               <div
-                className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2"
+                className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2"
                 style={{ gridAutoRows: '320px' }}
               >
                 {config.primaryPanels.map((spec, idx) => (
