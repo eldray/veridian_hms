@@ -52,7 +52,7 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(importer).toContain('const uniqueIds = [...new Set(ids)]');
     expect(importer).toContain('for (let i = 0; i < uniqueIds.length; i += BATCH)');
     expect(importer).not.toContain("id: { in: [...(await mapRows('Attendance')).values()] }");
-    expect(importer.match(/findManyByIdBatches\\(/g)?.length).toBeGreaterThanOrEqual(7);
+    expect(importer.match(/findManyByIdBatches\(/g)?.length).toBeGreaterThanOrEqual(7);
   });
 
   it('keeps every import handler and rollback handler aligned with the canonical phase order', () => {
