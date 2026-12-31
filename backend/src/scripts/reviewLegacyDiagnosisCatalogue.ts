@@ -16,6 +16,7 @@ type AuditEntry = {
   classification: string;
 };
 type CatalogueRow = { name: string; icdCode: string };
+const diagnosisNameKey = (value: string) => value.normalize('NFKC').trim().toLocaleLowerCase().replace(/[\\s\\p{P}\\p{S}]+/gu, '');
 type Decision = (typeof legacyDiagnosisReviewDecisions)[number];
 
 export function buildLegacyDiagnosisCatalogueReview(args: {
@@ -31,10 +32,10 @@ export function buildLegacyDiagnosisCatalogueReview(args: {
       byId.set(id, decision);
     }
   }
-  const seedByCode = new Map<string, CatalogueRow[]>();
+  const seedByName = new Map<string, CatalogueRow[]>();
   for (const row of args.seedCatalogue) {
-    const code = row.icdCode.trim().toUpperCase();
-    seedByCode.set(code, [...(seedByCode.get(code) ?? []), row]);
+    const name = diagnosisNameKey(row.name);
+    seedByName.set(name, [...(seedByName.get(name) ?? []), row]);
   }
 
   const missing = args.audit.entries.filter(entry => entry.classification === 'not_found_in_veridian');
@@ -45,18 +46,20 @@ export function buildLegacyDiagnosisCatalogueReview(args: {
       code,
       whoDescription: who.get(code) ?? null,
       whoCodeVerified: who.has(code),
-      seedMatches: seedByCode.get(code) ?? [],
-      alreadyInSeedCatalogue: seedByCode.has(code),
+      // Code checks are informational only and never determine a catalogue match.
+      usedForNameMatching: false,
       runtimeCataloguePresence: 'unknown' as const,
     }));
-    const unverifiedCodes = codeChecks.filter(item => !item.whoCodeVerified);
+    const proposedNameMatches = decision?.standardName
+      ? seedByName.get(diagnosisNameKey(decision.standardName)) ?? []
+      : [];
     const decisionStatus = !decision
       ? 'needs_clinical_clarification'
       : decision.classification === 'candidate_diagnosis'
-        ? unverifiedCodes.length
-          ? 'needs_code_verification'
-          : codeChecks.some(item => item.alreadyInSeedCatalogue)
-            ? 'seed_code_present_runtime_reconciliation_required'
+        ? proposedNameMatches.length > 1
+          ? 'ambiguous_duplicate_standard_name_in_seed'
+          : proposedNameMatches.length === 1
+            ? 'standard_name_already_in_seed_runtime_reconciliation_required'
             : 'candidate_add_after_clinical_approval'
         : decision.classification;
     return {
@@ -69,6 +72,7 @@ export function buildLegacyDiagnosisCatalogueReview(args: {
       classification: decision?.classification ?? 'needs_clinical_clarification',
       proposedStandardMedicalName: decision?.standardName ?? null,
       proposedIcd10Codes: codeChecks,
+      existingSeedNameMatches: proposedNameMatches,
       decisionStatus,
       reviewNotes: decision?.notes ?? 'No reviewed decision exists for this source ID; manual clinical review is required.',
       approvedForCatalogueInsert: false,
@@ -90,11 +94,10 @@ export function buildLegacyDiagnosisCatalogueReview(args: {
       candidateDiagnosisRows: rows.filter(row => row.classification === 'candidate_diagnosis').length,
       nonDiagnosisRows: rows.filter(row => row.classification === 'not_diagnosis').length,
       clarificationRows: rows.filter(row => row.classification === 'needs_clinical_clarification').length,
-      candidateCodesNotInWhoCatalogue: rows.flatMap(row => row.proposedIcd10Codes).filter(code => !code.whoCodeVerified).length,
-      uniqueProposedIcd10Codes: new Set(rows.flatMap(row => row.proposedIcd10Codes.map(code => code.code))).size,
-      rowsWithCodeAlreadyInSeed: rows.filter(row => row.proposedIcd10Codes.some(code => code.alreadyInSeedCatalogue)).length,
-      uniqueProposedCodesAlreadyInSeed: [...new Set(rows.flatMap(row => row.proposedIcd10Codes.filter(code => code.alreadyInSeedCatalogue).map(code => code.code)))].length,
-      uniqueProposedCodesAbsentFromSeed: [...new Set(rows.flatMap(row => row.proposedIcd10Codes.filter(code => !code.alreadyInSeedCatalogue).map(code => code.code)))].length,
+      standardNamesAlreadyPresentInSeed: rows.filter(row => row.existingSeedNameMatches.length > 0).length,
+      ambiguousStandardNamesInSeed: rows.filter(row => row.existingSeedNameMatches.length > 1).length,
+      uniqueProposedStandardNames: new Set(rows.map(row => row.proposedStandardMedicalName).filter(Boolean).map(name => diagnosisNameKey(name))).size,
+      whoCodeReferenceChecks: rows.flatMap(row => row.proposedIcd10Codes).filter(code => code.whoCodeVerified).length,
       seedCatalogueRows: seedCount,
       runtimeTargetDiagnosisCountAtAudit: runtimeCount || null,
       runtimeVsSeedDifference: runtimeCount ? countDifference : null,
@@ -107,8 +110,9 @@ export function buildLegacyDiagnosisCatalogueReview(args: {
     rows,
     safety: {
       note: 'This is a review proposal only. It does not modify diagnoses.json, the database, migration mappings, or attendance diagnoses.',
-      codeAuthority: 'WHO ICD-10 reference bundled at backend/src/data/whoIcd10.json. Presence in that list verifies code existence/description only, not clinical suitability for this patient/source label.',
+      codeAuthority: 'WHO ICD-10 reference is displayed as supporting reference only. Code existence never determines diagnosis matching, whether a standard name already exists, or whether a diagnosis should be added.',
       sourceCodesTrusted: false,
+      matchingAuthority: 'Normalized diagnosis names and explicit clinical review decisions; ICD-10 codes are not matching keys.',
       clinicalApprovalRequired: true,
       databaseWritesPerformed: false,
     },
