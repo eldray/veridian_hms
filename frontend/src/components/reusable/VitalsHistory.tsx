@@ -11,7 +11,7 @@ export const VitalsHistory: React.FC<VitalsHistoryProps> = ({ previousVitals }) 
   if (previousVitals.length === 0) return null;
 
   return (
-    <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+    <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 sm:p-4">
       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
         <Activity aria-hidden="true" className="h-4 w-4 text-[var(--icon-cyan-text)]" />
         Previous Vitals History

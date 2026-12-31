@@ -25,7 +25,7 @@ export const PendingTestsSection: React.FC<PendingTestsSectionProps> = ({
   };
 
   return (
-    <div className="bg-[var(--bg-card)] rounded-xl shadow-sm border border-[var(--border-color)] p-6">
+    <div className="bg-[var(--bg-card)] rounded-xl shadow-sm border border-[var(--border-color)] p-3 sm:p-4 lg:p-6">
       <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-2">
         <FileText className="w-5 h-5 text-[var(--icon-blue-text)]" />
         Lab Requests ({pendingTests.length})

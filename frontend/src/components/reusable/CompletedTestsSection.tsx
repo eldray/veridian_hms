@@ -26,7 +26,7 @@ export const CompletedTestsSection: React.FC<CompletedTestsSectionProps> = ({
   if (completedTests.length === 0) return null;
 
   return (
-    <div className="bg-[var(--bg-card)] rounded-xl shadow-sm border border-[var(--border-color)] p-6">
+    <div className="bg-[var(--bg-card)] rounded-xl shadow-sm border border-[var(--border-color)] p-3 sm:p-4 lg:p-6">
       <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-2">
         <CheckCircle className="w-5 h-5 text-[var(--icon-green-text)]" />
         Completed Tests ({completedTests.length})
