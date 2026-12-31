@@ -7351,17 +7351,6 @@
     "isNHISCovered": true
   },
   {
-    "name": "Preterm labour and delivery, unspecified",
-    "icdCode": "O60",
-    "description": "Onset of labour before 37 completed weeks of gestation; delivery details are not specified.",
-    "tariffCode": "DIAG-O60",
-    "isChronic": false,
-    "morbidityGroup": "all_other_diseases",
-    "isActive": true,
-    "requiresAuthorization": false,
-    "isNHISCovered": true
-  },
-  {
     "name": "Pseudocyesis",
     "icdCode": "F45.8",
     "description": "False belief of pregnancy associated with objective signs and reported symptoms.",
