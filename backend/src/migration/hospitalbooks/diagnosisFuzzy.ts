@@ -5,7 +5,7 @@
  * human approval; nothing is matched automatically from it.
  */
 
-const GENERIC_TOKENS = new Set(['unspecified', 'nos', 'nec', 'and', 'of', 'the', 'a', 'an', 'to', 'due', 'in', 'on', 'by', 'for']);
+const GENERIC_TOKENS = new Set(['unspecified', 'nos', 'nec', 'and', 'of', 'the', 'a', 'an', 'to', 'due', 'in', 'on', 'by', 'for', 'review']);
 
 /** Words that change the clinical meaning when they appear on one side only. */
 const QUALIFIER_WORDS = new Set([
@@ -17,14 +17,27 @@ const QUALIFIER_WORDS = new Set([
 
 export type DiagnosisNameTokens = string[];
 
+/** British -> American spellings so "anaemia"/"anemia" and "haemorrhoid"/"hemorrhoid" compare equal. */
+const americanSpelling = (token: string) => token.replace(/ae/g, 'e').replace(/oe/g, 'e');
+
 export function diagnosisTokens(name: string): DiagnosisNameTokens {
   return name
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+    // "R/O malaria" and "?malaria" mean SUSPECTED, which changes the meaning, so keep it as a word.
+    .replace(/\br\s*\/\s*o\b/g, ' suspected ')
+    .replace(/\?+/g, ' suspected ')
     .replace(/[^a-z0-9]+/g, ' ')
     .split(' ')
-    .filter(token => token && !GENERIC_TOKENS.has(token));
+    .filter(token => token && !GENERIC_TOKENS.has(token))
+    .map(americanSpelling);
 }
+
+/** Prefixes and suffixes that turn one condition into a different one (hyper/hypo, -itis/-osis); never a typo. */
+const MEANING_PREFIXES = ['hyper', 'hypo', 'pre', 'post', 'peri', 'intra', 'extra', 'supra', 'infra', 'hemi', 'brady', 'tachy', 'poly', 'oligo', 'micro', 'macro'];
+const MEANING_SUFFIXES = ['itis', 'osis', 'oma', 'emia', 'pathy', 'algia', 'ectomy', 'uria', 'penia', 'plegia', 'rrhea', 'rrhagia', 'cele', 'plasia', 'trophy', 'megaly'];
+const prefixOf = (token: string) => MEANING_PREFIXES.find(prefix => token.startsWith(prefix) && token.length > prefix.length + 2);
+const suffixOf = (token: string) => MEANING_SUFFIXES.find(suffix => token.endsWith(suffix) && token.length > suffix.length + 1);
 
 /** Edit distance where swapping two adjacent letters ("typhiod") counts as one slip. */
 export function levenshtein(a: string, b: string): number {
@@ -54,6 +67,10 @@ const tokenSimilarity = (a: string, b: string): number => {
   if (a === b) return 1;
   if (a.length <= 3 || b.length <= 3) return 0;
   if (/\d/.test(a) || /\d/.test(b)) return 0;
+  const [pa, pb] = [prefixOf(a), prefixOf(b)];
+  if (pa && pb && pa !== pb) return 0;
+  const [sa, sb] = [suffixOf(a), suffixOf(b)];
+  if (sa && sb && sa !== sb) return 0;
   return similarity(a, b);
 };
 
@@ -94,8 +111,11 @@ function compare(legacy: DiagnosisNameTokens, target: DiagnosisNameTokens) {
   const targetUnused = target.filter((_, index) => !used.has(index));
   const legacyUnmatched = legacy.filter(token => !target.some(candidate => tokenSimilarity(token, candidate) >= 0.8));
   for (const token of [...legacyUnmatched, ...targetUnused]) {
-    if (QUALIFIER_WORDS.has(token) || /\d/.test(token)) qualifierConflict.push(token);
+    // Single letters and numbers (B vs A, R vs L, type 1 vs 2) are meaning, never typos.
+    if (QUALIFIER_WORDS.has(token) || token.length <= 2 || /\d/.test(token)) qualifierConflict.push(token);
   }
+  // A legacy word with no counterpart at all (e.g. IUD vs implant) is a different thing, not a spelling slip.
+  for (const token of legacyUnmatched) if (!qualifierConflict.includes(token)) qualifierConflict.push(token);
   return { charSimilarity, tokenScore, allTokensClose, qualifierConflict: [...new Set(qualifierConflict)] };
 }
 
@@ -108,7 +128,11 @@ export function suggestDiagnosisMatches(
   if (!legacy.length) return { candidates: [], best: null };
   const scored = targets.map(target => {
     const parts = compare(legacy, diagnosisTokens(target.name));
-    const score = 0.5 * parts.charSimilarity + 0.5 * parts.tokenScore;
+    let score = 0.5 * parts.charSimilarity + 0.5 * parts.tokenScore;
+    // "R/O malaria" still points at malaria: show it as a possible match (flagged), never as a safe one.
+    const core = legacy.filter(token => !QUALIFIER_WORDS.has(token));
+    const targetTokens = diagnosisTokens(target.name);
+    if (core.length && core.length < legacy.length && core.every(token => targetTokens.some(candidate => tokenSimilarity(token, candidate) >= 0.8))) score = Math.max(score, 0.56);
     return { target, score, ...parts };
   }).sort((a, b) => b.score - a.score);
 

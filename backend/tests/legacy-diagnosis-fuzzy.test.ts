@@ -48,3 +48,40 @@ describe('approval tooling', () => {
     expect(resolveLegacyDiagnosisMatch('Conjuctivitis zzz', [{ id: '1', name: 'Conjunctivitis, unspecified', icdCode: 'H10.9' }])).toBeNull();
   });
 });
+
+describe('safety: opposite or different conditions are never typos', () => {
+  const t = [
+    { id: 'hypo', name: 'Hypoglycaemia, unspecified' },
+    { id: 'hyper', name: 'Hyperglycaemia, unspecified' },
+    { id: 'hypot', name: 'Hypotension, unspecified' },
+    { id: 'endosis', name: 'Endometriosis, unspecified' },
+    { id: 'footl', name: 'Diabetic foot ulcer (L)' },
+    { id: 'vita', name: 'Vitamin A deficiency' },
+    { id: 'implant', name: 'Family planning implant insertion' },
+    { id: 'mal', name: 'Malaria, unspecified' },
+  ];
+  it('hyperglycaemia is not offered as hypoglycaemia', () => {
+    expect(suggestDiagnosisMatches('HYPERGLYCAEMIA', t).best).toMatchObject({ targetId: 'hyper', tier: 'spelling' });
+    expect(suggestDiagnosisMatches('HYPERGLYCAEMIA', t).candidates.find(c => c.targetId === 'hypo')).toBeUndefined();
+  });
+  it('hypertension is not offered as hypotension', () => {
+    expect(suggestDiagnosisMatches('HYPERTENSION', t).candidates.find(c => c.targetId === 'hypot')).toBeUndefined();
+  });
+  it('endometritis is not endometriosis', () => {
+    expect(suggestDiagnosisMatches('ENDOMETRITIS', t).candidates.find(c => c.targetId === 'endosis')).toBeUndefined();
+  });
+  it('left/right, vitamin letters and different methods stay out of the safe tiers', () => {
+    expect(suggestDiagnosisMatches('DIABETIC FOOT ULCER (R)', t).best?.tier ?? 'none').toBe('possible');
+    expect(suggestDiagnosisMatches('VITAMIN B DEFICIENCY', t).best?.tier ?? 'none').toBe('possible');
+    expect(['possible', 'none']).toContain(suggestDiagnosisMatches('FAMILY PLANNING IUD INSERTION', t).best?.tier ?? 'none');
+  });
+  it('rule-out / suspected diagnoses are not treated as confirmed ones', () => {
+    const r = suggestDiagnosisMatches('R/O MALARIA', t).best;
+    expect(r?.tier).toBe('possible');
+    expect(r?.qualifierConflict).toContain('suspected');
+    expect(suggestDiagnosisMatches('?? Malaria', t).best?.tier).toBe('possible');
+  });
+  it('British and American spellings agree', () => {
+    expect(suggestDiagnosisMatches('HAEMORRHOIDS', [{ id: 'h', name: 'Hemorrhoids, unspecified' }]).best?.tier).toBe('spelling');
+  });
+});
