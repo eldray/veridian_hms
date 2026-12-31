@@ -21,9 +21,9 @@ describe('diagnosis catalogue audit helpers', () => {
       .toBe('invalid_or_missing_legacy_code');
   });
 
-  it('keeps plausible code-only candidates explicitly unverified', () => {
+  it('does not match a diagnosis by ICD-10 code when the name is different', () => {
     expect(classifyDiagnosisMatch({ nameMatchCount: 0, validCodeMatchCount: 1, hasValidLegacyCode: true }))
-      .toBe('plausible_icd10_code_match_only_unverified');
+      .toBe('not_found_in_veridian');
   });
 
   it('prioritizes exact name matching and flags duplicate target names', () => {
@@ -71,14 +71,14 @@ describe('diagnosis clinical review register', () => {
     expect(register.rows.every(row => row.reviewerDecision === null)).toBe(true);
   });
 
-  it('flags code disagreements and uncurated candidates without approving mappings', () => {
+  it('keeps code disagreements from changing name-based match decisions and flags uncurated name candidates', () => {
     const register = buildDiagnosisClinicalReviewRegister([{
       ...base,
       classification: 'exact_name_match',
       exactNameCandidates: [{ ...candidate, isCurated: false }],
       nameMatchCodeDisagreements: [{ id: 'target-1', name: 'Malaria, unspecified', legacyCode: 'B54', veridianCode: 'B50.9' }],
     }]);
-    expect(register.rows[0].reviewReason).toBe('code_disagreement');
+    expect(register.rows[0].reviewReason).toBe('uncurated_target');
     expect(register.rows[0].reviewStatus).toBe('pending_clinical_review');
     expect(register.rows[0].proposedVeridianDiagnosisId).toBeNull();
   });
