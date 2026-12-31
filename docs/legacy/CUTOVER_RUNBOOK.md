@@ -130,7 +130,7 @@ everything else is held for review. To catch spelling mistakes and small wording
 4. Re-run the diagnoses phase (dry run first). Approved pairs now match by name; nothing is matched fuzzily without approval.
 5. Whatever is still unmatched (and used on records) is held for review. To keep every visit's diagnosis, add
    `--create-unmatched-diagnoses` to the diagnoses phase (also accepted by `legacy:cutover-all`). Each distinct unmatched name becomes
-   ONE inactive, non-curated Veridian diagnosis with a placeholder code `HB-DX-<id>` (legacy ICD codes are not trusted). Inactive
+   ONE inactive, non-curated Veridian diagnosis with a non-ICD placeholder code `UNVERIFIED-<id>` (legacy ICD codes are not trusted). Inactive
    entries do not appear in the doctors' search. The "Unknown" placeholder is never created. Do this only after the approval round.
 
 ## Staff passwords
