@@ -116,6 +116,19 @@ Each report must include the selected archive run key and its archived/expected 
 - Blood-sugar lines already imported from vitals (glucose-labs) are not duplicated.
 - Rollback: `npm run legacy:cutover-rollback -- --phase=services` (add `--apply`) removes only the lab tests this phase created.
 
+## Diagnosis names (spelling mistakes)
+
+Legacy diagnoses are matched to Veridian by NAME only. ICD codes are never used. Exact names match automatically;
+everything else is held for review. To catch spelling mistakes and small wording differences:
+
+1. `npm run legacy:diagnosis-name-suggestions -- --run-key=<archive run>` (read-only) writes a CSV to `backend/tmp/` with the
+   closest Veridian names. Tiers: `spelling` (same words, typos only), `likely`, `possible`, `none`. Names that differ in a
+   meaning-changing word (acute/chronic, type 1/2, severe, left/right, with/without...) are never `spelling`.
+2. Skim the CSV and put `Y` in `approve` for the rows that are right (or paste suggestion 2/3 text to pick that one).
+3. `npm run legacy:diagnosis-name-approve -- --csv=<that file>` (add `--approve-tier=spelling` to also approve every spelling row)
+   records the pairs in `legacyDiagnosisNameApprovals.json`. Commit that file.
+4. Re-run the diagnoses phase (dry run first). Approved pairs now match by name; nothing is matched fuzzily without approval.
+
 ## Staff passwords
 
 Old system passwords are never read or copied. To let staff in with a temporary password:

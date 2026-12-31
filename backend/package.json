@@ -100,6 +100,8 @@
     "legacy:prescriptions-directions-repair": "tsx src/scripts/repairLegacyPrescriptionDirections.ts",
     "legacy:diagnosis-catalogue-audit": "tsx src/scripts/auditLegacyDiagnosisCatalogue.ts",
     "legacy:diagnosis-catalogue-review": "tsx src/scripts/reviewLegacyDiagnosisCatalogue.ts",
+    "legacy:diagnosis-name-suggestions": "tsx src/scripts/suggestLegacyDiagnosisNames.ts",
+    "legacy:diagnosis-name-approve": "tsx src/scripts/approveLegacyDiagnosisNames.ts",
     "legacy:diagnosis-catalogue-reconcile": "tsx src/scripts/reconcileDiagnosisCatalogue.ts"
   },
   "keywords": [

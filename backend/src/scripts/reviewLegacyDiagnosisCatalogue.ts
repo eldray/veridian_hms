@@ -96,7 +96,7 @@ export function buildLegacyDiagnosisCatalogueReview(args: {
       clarificationRows: rows.filter(row => row.classification === 'needs_clinical_clarification').length,
       standardNamesAlreadyPresentInSeed: rows.filter(row => row.existingSeedNameMatches.length > 0).length,
       ambiguousStandardNamesInSeed: rows.filter(row => row.existingSeedNameMatches.length > 1).length,
-      uniqueProposedStandardNames: new Set(rows.map(row => row.proposedStandardMedicalName).filter(Boolean).map(name => diagnosisNameKey(name))).size,
+      uniqueProposedStandardNames: new Set(rows.map(row => row.proposedStandardMedicalName).filter((name): name is string => Boolean(name)).map(name => diagnosisNameKey(name))).size,
       whoCodeReferenceChecks: rows.flatMap(row => row.proposedIcd10Codes).filter(code => code.whoCodeVerified).length,
       seedCatalogueRows: seedCount,
       runtimeTargetDiagnosisCountAtAudit: runtimeCount || null,
