@@ -466,7 +466,7 @@ export default function EstimateForm() {
 
   return (
     <form onSubmit={save} className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
-      <div className="p-4 md:p-6 pb-0">
+      <div className="px-3 pt-3 sm:px-4 sm:pt-4 lg:px-6 lg:pt-6 pb-0">
         <PageHeader
           title={editing ? 'Edit Estimate' : 'New Estimate'}
           subtitle="Create a draft proforma invoice from priced services."
@@ -481,8 +481,8 @@ export default function EstimateForm() {
       </div>
 
       {/* ── THE PAGE — wide invoice sheet, same shape as EstimateDetails ── */}
-      <div className="px-4 md:px-6 py-6 w-full">
-        <div className="w-full bg-[var(--bg-card)] rounded-lg shadow-xl px-6 md:px-10 lg:px-14 py-10 md:py-12 min-h-[900px] flex flex-col">
+      <div className="px-3 py-4 sm:px-4 sm:py-5 lg:px-6 lg:py-6 w-full">
+        <div className="w-full bg-[var(--bg-card)] rounded-lg border border-[var(--border-color)] shadow-sm px-4 sm:px-6 md:px-10 lg:px-14 py-6 sm:py-8 lg:py-10 min-h-[850px] flex flex-col">
           {/* Letterhead row: title on left, live total on right */}
           <div className="flex justify-between items-start gap-6 pb-6 border-b-[3px] border-[var(--icon-cyan-text)]">
             <div>

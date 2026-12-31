@@ -97,7 +97,7 @@ export default function EstimateDetails() {
   return (
     <div className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
       {/* Toolbar — page controls, NOT part of the invoice */}
-      <div className="p-4 md:p-6 pb-0">
+      <div className="px-3 pt-3 sm:px-4 sm:pt-4 lg:px-6 lg:pt-6 pb-0">
         <PageHeader
           title={<>{est.referenceNumber} <Badge tone={estimateBadgeTone(est.status)} dot size="sm">{humanStatus(est.status)}</Badge></>}
           subtitle={`${est.patient ? getPatientName(est.patient) : 'Walk-in client'} • ${itemCount} items · ${totalQty} qty · GHS ${fmt(est.totalAmount)}`}
@@ -133,8 +133,8 @@ export default function EstimateDetails() {
       </div>
 
       {/* ── THE PAGE — full A4 sheet, mirrors utils/pdfTemplates/proformaInvoicePDF.ts ── */}
-      <div className="px-4 md:px-6 py-6 w-full">
-        <div className="w-full bg-[var(--bg-card)] rounded-lg shadow-xl px-6 md:px-10 lg:px-14 py-12 min-h-[1050px] flex flex-col">
+      <div className="px-3 py-4 sm:px-4 sm:py-5 lg:px-6 lg:py-6 w-full">
+        <div className="w-full bg-[var(--bg-card)] rounded-lg border border-[var(--border-color)] shadow-sm px-4 sm:px-6 md:px-10 lg:px-14 py-6 sm:py-8 lg:py-12 min-h-[900px] flex flex-col">
           {/* Letterhead */}
           <div className="flex justify-between items-start gap-6 pb-6 border-b-[3px] border-[var(--icon-cyan-text)]">
             <div className="flex items-start gap-4 min-w-0">
@@ -161,9 +161,9 @@ export default function EstimateDetails() {
           <div className="flex justify-between gap-6 my-7 text-sm">
             <div>
               <p className="text-[11px] tracking-[2px] text-[var(--text-tertiary)]">BILL TO</p>
-              <p className="text-base font-semibold mt-1.5">{est.patient ? getPatientName(est.patient) : 'Walk-in client'}</p>
+              <p className="text-base font-semibold mt-1.5 hms-display-uppercase">{est.patient ? getPatientName(est.patient) : 'Walk-in client'}</p>
               <p className="text-[var(--text-secondary)] mt-0.5">Folder: {getPatientFolderNumber(est) || '—'}</p>
-              {est.corporateAccount && <p className="text-[var(--text-secondary)] mt-1.5"><span className="font-medium text-[var(--text-primary)]">Corporate:</span> {est.corporateAccount.companyName}</p>}
+              {est.corporateAccount && <p className="text-[var(--text-secondary)] mt-1.5"><span className="font-medium text-[var(--text-primary)]">Corporate:</span> <span className="hms-display-uppercase">{est.corporateAccount.companyName}</span></p>}
             </div>
             <div className="text-right shrink-0">
               <p className="text-[11px] tracking-[2px] text-[var(--text-tertiary)]">DATE ISSUED</p>
