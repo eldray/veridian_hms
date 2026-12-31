@@ -114,7 +114,6 @@ const APPROVED_CLINICAL_ALIAS_TARGET_CODES: Record<string, string> = {
   pneumoniainpregnancy: 'O99.5',
   polycysticovariansyndromepcos: 'E28.2',
   postpartumhypertension: 'O16',
-  pretermlabor: 'O60',
   puerperalsepsis: 'O85',
   pseudocyesis: 'F45.8',
   pyelonephritis: 'N12',
