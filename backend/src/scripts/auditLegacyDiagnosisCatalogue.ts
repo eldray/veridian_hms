@@ -115,9 +115,8 @@ async function main() {
     legacyDiagnosesUnused: entries.filter(e => !e.usedInAttendance && !e.isUnknownPlaceholder).length,
     exactNameMatches: entries.filter(e => e.classification === 'exact_name_match').length,
     ambiguousVeridianNameMatches: entries.filter(e => e.classification === 'ambiguous_duplicate_name_in_veridian').length,
-    plausibleIcd10CodeOnlyUnverifiedMatches: entries.filter(e => e.classification === 'plausible_icd10_code_match_only_unverified').length,
-    invalidOrMissingLegacyCodeWithoutNameMatch: entries.filter(e => e.classification === 'invalid_or_missing_legacy_code').length,
-    missingFromVeridianWithPlausibleCode: entries.filter(e => e.classification === 'not_found_in_veridian').length,
+    missingDiagnosisNamesInVeridian: entries.filter(e => e.classification === 'not_found_in_veridian').length,
+    nameMatchOnlyPolicy: 'ICD-10 codes do not create matches or determine target diagnoses; exact normalized diagnosis names are matched first, and unmatched names require explicit clinical review.',
     nameMatchCodeDisagreementEntries: entries.filter(e => e.nameMatchCodeDisagreements.length > 0).length,
     nameMatchCodeDisagreementCount: entries.reduce((sum, e) => sum + e.nameMatchCodeDisagreements.length, 0),
     targetDiagnosisCount: targetDiagnoses.length,
@@ -128,7 +127,7 @@ async function main() {
       primaryAttendanceUsageCount: unknownPlaceholderEntries.reduce((sum, e) => sum + e.primaryAttendanceUsageCount, 0),
       note: 'Placeholder references are not evidence of a clinically recorded diagnosis and must not be migrated as a diagnosis.',
     },
-    note: 'READ ONLY. Veridian is the trusted diagnosis catalogue. HospitalBooks codes are unverified evidence only, even when their format is plausible. This report does not approve mappings, validate ICD-10 codes, create diagnoses, or migrate attendance diagnoses.',
+    note: 'READ ONLY. Diagnosis names are the matching key. HospitalBooks ICD-10 values are retained as source evidence only and never create or determine a match. This report does not approve mappings, create diagnoses, or migrate attendance diagnoses.',
   };
   const clinicalReviewRegister = buildDiagnosisClinicalReviewRegister(entries);
   const report = { generatedAt: new Date().toISOString(), summary, entries, duplicateLegacyNameGroups, clinicalReviewRegister };
