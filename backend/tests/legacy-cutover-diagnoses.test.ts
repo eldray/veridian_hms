@@ -166,4 +166,29 @@ describe('legacy diagnosis planning', () => {
     expect(resolveLegacyDiagnosisMatch('PERIODONTITIS', expanded)?.target.icdCode).toBe('K05.3');
   });
 
+
+  it('maps reviewed pseudocyesis and folliculitis labels to verified WHO catalogue diagnoses', () => {
+    const expanded = [
+      ...catalogue,
+      { id: 'dx-pseudocyesis', name: 'Pseudocyesis', icdCode: 'F45.8' },
+      { id: 'dx-folliculitis', name: 'Folliculitis, unspecified', icdCode: 'L73.9' },
+    ];
+    expect(resolveLegacyDiagnosisMatch('Pseudocyesis', expanded)?.target.icdCode).toBe('F45.8');
+    expect(resolveLegacyDiagnosisMatch('FOLLICULITIS', expanded)?.target.icdCode).toBe('L73.9');
+  });
+
+  it('keeps clinically ambiguous live-only labels unresolved rather than guessing', () => {
+    const expanded = [
+      ...catalogue,
+      { id: 'dx-pseudocyesis', name: 'Pseudocyesis', icdCode: 'F45.8' },
+      { id: 'dx-folliculitis', name: 'Folliculitis, unspecified', icdCode: 'L73.9' },
+    ];
+    for (const name of [
+      'PRETERM LABOR.', 'DIABETES', 'DIABETIC FOOT ULCER (L)', 'HYPOGLYCAEMIC COMA',
+      'DRUG COMA', 'DRUG RESISTANT MALARIA', 'ACUTE EYE INFECTION',
+      'TRAUMATIC CONJUCTIVITIES', 'TUMOR OF SALIVERY GLANDS',
+      'VARIOUS COMPLICATION IN PREGNANCY', 'FOOD POISONING',
+    ]) expect(resolveLegacyDiagnosisMatch(name, expanded)).toBeNull();
+  });
+
 });
