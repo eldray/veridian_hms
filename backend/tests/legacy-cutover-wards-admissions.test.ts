@@ -48,7 +48,7 @@ describe('legacy ward and bed planning', () => {
 });
 
 const visit = (over: Partial<ImportedInpatientVisit> = {}): ImportedInpatientVisit => ({
-  id: 'att-1', legacyAttendanceId: '900', dateTime: new Date('2025-01-01T08:00:00Z'), finalizedAt: new Date('2025-01-04T10:00:00Z'), createdAt: new Date('2025-01-01T08:05:00Z'),
+  id: 'att-1', legacyAttendanceId: '900', attendanceNumber: '10001', dateTime: new Date('2025-01-01T08:00:00Z'), finalizedAt: new Date('2025-01-04T10:00:00Z'), createdAt: new Date('2025-01-01T08:05:00Z'),
   status: 'discharged', attendanceType: 'general_consultation', legacyWardId: '1', legacyBedId: '10', legacyOutcome: 'Discharged', ...over,
 });
 const maps = { alreadyMapped: new Map<string, string>(), wardMap: new Map([['1', 'ward-1']]), bedMap: new Map([['10', 'bed-10'], ['11', 'bed-11']]), newId };
@@ -56,7 +56,7 @@ const maps = { alreadyMapped: new Map<string, string>(), wardMap: new Map([['1',
 describe('legacy admission planning', () => {
   it('creates a closed admission with discharge details and releases the bed', () => {
     const [item] = planAdmissions({ visits: [visit()], ...maps }).items;
-    expect(item.admission).toMatchObject({ admissionNumber: 'HB-ADM-900', admissionType: 'elective', dischargeStatus: 'home', dischargeDate: new Date('2025-01-04T10:00:00Z') });
+    expect(item.admission).toMatchObject({ admissionNumber: '10001', admissionType: 'elective', dischargeStatus: 'home', dischargeDate: new Date('2025-01-04T10:00:00Z') });
     expect(item).toMatchObject({ wardId: 'ward-1', bedId: null });
   });
   it('keeps ward and bed for an open stay and flags missing or double-booked beds', () => {
