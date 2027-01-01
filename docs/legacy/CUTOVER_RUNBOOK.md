@@ -24,6 +24,17 @@ npm run legacy:vitals-grouping-audit -- --run-key=hospitalbooks-recopy-2026-12-1
 
 The report tests the candidate grouping key of the same legacy attendance and exact `value_date` timestamp, and shows the contributing date IDs, vital IDs, duplicate measurement IDs, `created_on` differences, and how many candidate date IDs are already mapped. It also reports the actual archived row counts for the episode header/detail tables. This is evidence for review only: it does not merge observations or change archive, target Vitals, or crosswalk records. Do not apply a regrouping or remove the already-imported rows until the candidate groups and target-side edits/dependencies have been reconciled.
 
+
+## Read-only cutover crosswalk integrity audit
+
+After all registered import phases have been previewed, run the archive/crosswalk audit against the same target database and completed archive:
+
+```bash
+npm run legacy:cutover-integrity-audit -- --run-key=hospitalbooks-recopy-2026-12-17
+```
+
+This read-only report compares archived row counts with existing legacy crosswalk counts by source table and checks target-row existence for supported target models (users, patients, attendances, admissions, wards, beds, diagnoses, vitals, lab tests, nursing notes and medications). It lists unsupported target models and source tables with mappings but no matching archive table rather than guessing. Unmapped source rows are not automatically errors: some source rows are intentionally excluded or belong to other workflows. Review the table-level coverage, missing target IDs, incomplete archive tables and unsupported models. This is a crosswalk integrity check, not a complete clinical relationship/content audit; billing, stock movement, claims and clinical relationship checks remain separate follow-up work. The command does not create, update, delete or remap any operational records or crosswalks.
+
 ## Historical laboratory results (read-only review before migration)
 
 The current cutover imports FBS/RBS from `attendance_vital_signs` only. It does not yet import general laboratory results. Those are held in `Attendance_Service` and `attendance_service_results`; do not mark service requests as completed lab results unless a linked result row and compatible result template are present.
