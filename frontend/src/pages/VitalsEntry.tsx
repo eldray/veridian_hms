@@ -357,7 +357,7 @@ export default function VitalsEntry() {
   const hasVisit = !!(selectedAttendanceId && selectedAttendance && selectedPatient);
 
   return (
-    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader
         title="Vital Signs"
         subtitle="Record and monitor patient vital signs"

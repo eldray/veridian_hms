@@ -134,7 +134,7 @@ export default function VaccineCatalogue() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5 lg:space-y-6 p-3 sm:p-4 lg:p-6">
+    <div className="space-y-3 sm:space-y-4 lg:space-y-5 p-3 sm:p-4 lg:p-5">
       <PageHeader
         title="Vaccine Catalogue"
         subtitle="Maintain the vaccines, dose schedules and stock links used by immunization services"
@@ -205,7 +205,7 @@ export default function VaccineCatalogue() {
       </Card>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="vaccine-form-title">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="vaccine-form-title">
           <button type="button" className="absolute inset-0 cursor-default" aria-label="Close dialog" onClick={closeForm} />
           <form onSubmit={save} className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-xl">
             <div className="flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-3 sm:px-5">

@@ -64,7 +64,7 @@ export default function TaxSummary() {
   const rate = summary.taxableSales > 0 ? (summary.taxCollected / summary.taxableSales) * 100 : 0;
 
   return (
-    <div className="space-y-4 p-3 sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
       <PageHeader
         title="Tax Summary"
         subtitle="VAT and levies charged on patient bills for a filing period"

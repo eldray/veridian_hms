@@ -383,7 +383,7 @@ export default function ProcessPayment() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-5 bg-[var(--bg-main)] min-h-screen">
+    <div className="max-w-7xl mx-auto p-3 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 bg-[var(--bg-main)] min-h-screen">
       {/* Header */}
       <PageHeader
         title="Process Payment"
@@ -423,9 +423,9 @@ export default function ProcessPayment() {
         paymentId={selectedPayment?.id}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Left Column - Bill Summary & Breakdown */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-4">
           {/* Bill Summary */}
           <Card title="Bill Summary" icon={FileText}>
             {/* Patient & Bill Info */}
@@ -561,7 +561,7 @@ export default function ProcessPayment() {
         {/* Right Column - Payment Form */}
         <div className="lg:col-span-1">
           {canProcessPayment ? (
-          <form onSubmit={handleSubmit} className="bg-[var(--bg-card)] rounded-2xl shadow-sm border border-[var(--border-color)] p-4 sm:p-6 space-y-5 sm:space-y-6 lg:sticky lg:top-6">
+          <form onSubmit={handleSubmit} className="bg-[var(--bg-card)] rounded-2xl shadow-sm border border-[var(--border-color)] p-4 space-y-4 lg:sticky lg:top-6">
             <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
               <DollarSign className="w-5 h-5 text-[var(--icon-cyan-text)]" />
               Payment Details
