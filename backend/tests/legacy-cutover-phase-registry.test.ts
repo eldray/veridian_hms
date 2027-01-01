@@ -17,7 +17,7 @@ function declaredPhaseKeys(source: string): string[] {
 
 describe('HospitalBooks cutover phase registry', () => {
   it('registers catalogue reconciliation as a diagnostic, never as an apply/rollback phase', () => {
-    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile', 'legacy:admission-ward-bed-audit', 'legacy:vitals-grouping-audit', 'legacy:cutover-integrity-audit']);
+    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile', 'legacy:admission-ward-bed-audit', 'legacy:vitals-grouping-audit', 'legacy:cutover-integrity-audit', 'legacy:clinical-relationship-audit']);
     const audit = readScript('../src/scripts/auditLegacyAdmissionWardBedReconciliation.ts');
     expect(audit).toContain('async function byIdBatches');
     expect(audit).toContain('readOnly: true');
@@ -42,6 +42,16 @@ describe('HospitalBooks cutover phase registry', () => {
     expect(integrity).not.toContain('.update(');
     expect(integrity).not.toContain('.delete(');
     expect(CUTOVER_PHASE_ORDER).not.toContain('legacy:cutover-integrity-audit' as never);
+    const relationships = readScript('../src/scripts/auditLegacyClinicalRelationships.ts');
+    expect(relationships).toContain('readOnly: true');
+    expect(relationships).toContain('diagnosisAttendanceNotInImportedAttendanceCrosswalk');
+    expect(relationships).toContain('medicationAttendanceNotInImportedAttendanceCrosswalk');
+    expect(relationships).toContain('nursingNoteAdmissionNotInImportedAdmissionCrosswalk');
+    expect(relationships).not.toContain('prisma.$transaction');
+    expect(relationships).not.toContain('.create(');
+    expect(relationships).not.toContain('.update(');
+    expect(relationships).not.toContain('.delete(');
+    expect(CUTOVER_PHASE_ORDER).not.toContain('legacy:clinical-relationship-audit' as never);
   });
   it('starts with user accounts and preserves the explicitly reviewed role assignments', () => {
     expect(CUTOVER_PHASE_ORDER[0]).toBe('users');

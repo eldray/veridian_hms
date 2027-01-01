@@ -35,6 +35,16 @@ npm run legacy:cutover-integrity-audit -- --run-key=hospitalbooks-recopy-2026-12
 
 This read-only report compares archived row counts with existing legacy crosswalk counts by source table and checks target-row existence for supported target models (users, patients, attendances, admissions, wards, beds, diagnoses, vitals, lab tests, nursing notes and medications). It lists unsupported target models and source tables with mappings but no matching archive table rather than guessing. Unmapped source rows are not automatically errors: some source rows are intentionally excluded or belong to other workflows. Review the table-level coverage, missing target IDs, incomplete archive tables and unsupported models. This is a crosswalk integrity check, not a complete clinical relationship/content audit; billing, stock movement, claims and clinical relationship checks remain separate follow-up work. The command does not create, update, delete or remap any operational records or crosswalks.
 
+## Read-only clinical relationship integrity audit
+
+After the crosswalk integrity audit, run the relationship audit against the same completed archive and Veridian target database:
+
+```bash
+npm run legacy:clinical-relationship-audit -- --run-key=hospitalbooks-recopy-2026-12-17
+```
+
+It checks that mapped attendances, admissions, attendance diagnoses, vitals, lab tests, medications and nursing notes point to parent records represented in the selected migration crosswalk. It also checks that the imported attendance-note alias mappings resolve to existing attendances. A parent not present in this run's crosswalk is reported for review; it may be a pre-existing Veridian parent and is not automatically treated as an orphan. The report is read-only, batches target lookups in groups of 500, and writes JSON to `backend/reports/legacy-cutover/`. It does not repair or remap records. Stock-item, lab-template, billing, claims and stock-movement relationships remain separate audit work.
+
 ## Historical laboratory results (read-only review before migration)
 
 The current cutover imports FBS/RBS from `attendance_vital_signs` only. It does not yet import general laboratory results. Those are held in `Attendance_Service` and `attendance_service_results`; do not mark service requests as completed lab results unless a linked result row and compatible result template are present.
