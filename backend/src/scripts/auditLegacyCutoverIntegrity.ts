@@ -13,6 +13,9 @@ const DELEGATES: Record<string, string> = {
   User: 'user', Patient: 'patient', Attendance: 'attendance', Admission: 'admission',
   Ward: 'ward', Bed: 'bed', Diagnosis: 'diagnosis', Vitals: 'vitals',
   LabTest: 'labTest', NursingNote: 'nursingNote', Medication: 'medication',
+  AttendanceDiagnosis: 'attendanceDiagnosis',
+  // These importer labels are aliases to existing target records, not separate Prisma models.
+  AttendanceNotes: 'attendance', DiagnosisExisting: 'diagnosis', WardExisting: 'ward',
 };
 
 async function main() {
@@ -108,7 +111,7 @@ async function main() {
   };
   const report = {
     runKey, sourceDatabase: database, generatedAt: new Date().toISOString(), readOnly: true,
-    scope: 'Archive table coverage and legacy_entity_map target existence. This is a crosswalk integrity audit, not a complete clinical relationship or data-content audit.',
+    scope: 'Archive table coverage and legacy_entity_map target existence. This is a crosswalk integrity audit; use the separate clinical relationship diagnostic for parent/child integrity.',
     totals, sourceCoverage, targetChecks, unsupportedTargetModels: unsupportedModels,
     mappedTablesMissingFromArchive,
   };
