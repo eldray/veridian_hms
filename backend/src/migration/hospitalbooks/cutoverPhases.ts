@@ -33,4 +33,5 @@ export const CUTOVER_READ_ONLY_DIAGNOSTICS = [
   'legacy:admission-ward-bed-audit',
   'legacy:vitals-grouping-audit',
   'legacy:cutover-integrity-audit',
+  'legacy:clinical-relationship-audit',
 ] as const;
