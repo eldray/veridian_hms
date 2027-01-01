@@ -423,7 +423,7 @@ export default function UserDetail() {
   const payslipForPeriod = payslips.find((r) => Number(r.month) === payrollMonth && Number(r.year) === payrollYear) ?? null;
 
   return (
-    <div className="space-y-4 p-3 sm:p-4 lg:p-6">
+    <div className="space-y-3 p-3 sm:p-4 lg:p-5">
       <PageHeader
         title={p.fullName}
         subtitle={`@${p.username} · ${p.role.replace(/_/g, ' ')}${sp ? ` · ${sp.employeeId}` : ''}`}

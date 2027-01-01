@@ -878,7 +878,7 @@ export default function PatientBillingItems() {
   // ===== Loading =====
   if (isInitialLoad && (isLoading || isResolving)) {
     return (
-      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-6">
+      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-4 lg:p-5">
         {pageHeader}
         <div className="flex items-center gap-3">
           <Loader2 className="w-6 h-6 animate-spin text-[var(--icon-cyan-text)]" />
@@ -908,7 +908,7 @@ export default function PatientBillingItems() {
 
   if (dataLoaded && !isResolving && !isLoading && !patient && actualPatientId && !hasLoadedPatientRecords) {
     return (
-      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
+      <div className="space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
         <div className="bg-[var(--bg-card)] rounded-xl p-8 shadow-sm border border-[var(--border-color)] text-center">
           <AlertCircle className="w-12 h-12 text-[var(--icon-red-text)] mx-auto mb-4" />
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">Patient Not Found</h3>
@@ -925,7 +925,7 @@ export default function PatientBillingItems() {
   }
 
   return (
-    <div className={cn('space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-6', canMakePayment && selectedItems.size > 0 && selectedItemsTotal > 0.01 && 'pb-28')}>
+    <div className={cn('space-y-3 p-3 sm:space-y-4 sm:p-4 lg:space-y-4 lg:p-5', canMakePayment && selectedItems.size > 0 && selectedItemsTotal > 0.01 && 'pb-28')}>
       {pageHeader}
 
       {/* Client and visit: the shared selector, standing alone under the header like every other entry page */}

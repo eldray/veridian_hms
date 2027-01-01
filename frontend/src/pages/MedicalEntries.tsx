@@ -238,7 +238,7 @@ style={{ boxShadow: 'var(--shadow-md)' }}>
 <XCircle className="w-4 h-4" />
 </button>
 </div>
-<div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+<div className="p-4 space-y-3 max-h-[75vh] overflow-y-auto">
 {/* Scan info */}
 <div className="flex items-start gap-3 p-3 rounded-lg bg-[var(--bg-main)] border border-[var(--border-color)]">
 <div className="w-8 h-8 rounded-lg bg-[var(--icon-cyan-bg)] flex items-center justify-center flex-shrink-0">
@@ -422,7 +422,7 @@ style={{ boxShadow: 'var(--shadow-md)' }}>
 <XCircle className="w-4 h-4" />
 </button>
 </div>
-<div className="p-5 space-y-5 max-h-[70vh] overflow-y-auto">
+<div className="p-4 space-y-4 max-h-[70vh] overflow-y-auto">
 {/* Info banner */}
 <div className="flex items-start gap-3 p-3 rounded-lg bg-[var(--icon-cyan-bg)]/10 border border-[var(--icon-cyan-text)]/20">
 <Info className="w-4 h-4 text-[var(--icon-cyan-text)] flex-shrink-0 mt-0.5" />
@@ -1764,7 +1764,7 @@ onAdmissionSourceChange={setSelectedAdmissionSource}
 <XCircle className="w-4 h-4 text-[var(--text-tertiary)]" />
 </button>
 </div>
-<div className="p-5 space-y-4">
+<div className="p-4 space-y-3">
 <div className="rounded-lg border border-[var(--icon-orange-text)] bg-[var(--icon-orange-bg)] px-3 py-3">
 <p className="text-xs font-semibold text-[var(--icon-orange-text)]">24-hour observation period</p>
 <p className="mt-1 text-xs text-[var(--text-secondary)]">A clinical review is required after 24 hours. If the patient still needs inpatient care at 48 hours, convert the detention to a formal IPD admission. Do not automatically discharge the patient.</p>
