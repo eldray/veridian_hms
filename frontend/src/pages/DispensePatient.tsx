@@ -119,7 +119,7 @@ const DispenseModal: React.FC<{
           <Button variant="ghost" iconOnly icon={X} aria-label="Close" onClick={onClose} />
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-4 space-y-3">
           <div className="px-3 py-2.5 rounded-lg bg-[var(--bg-main)] border border-[var(--border-color)]">
             <p className="text-xs font-bold text-[var(--text-primary)]">{medication.name}</p>
             <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">

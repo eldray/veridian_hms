@@ -222,7 +222,7 @@ const ResultDetailModal: React.FC<{
           </button>
         </div>
 
-        <div className="px-5 py-4 space-y-4 overflow-y-auto">
+        <div className="px-4 py-3 space-y-3 overflow-y-auto">
           {kind === 'lab' && (
             rows.length > 0 ? (
               <div className="rounded-lg border border-[var(--border-color)] overflow-hidden">
