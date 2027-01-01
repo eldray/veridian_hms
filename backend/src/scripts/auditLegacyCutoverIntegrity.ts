@@ -39,17 +39,31 @@ async function main() {
   ]);
 
   const archivedByTable = new Map(archiveTables.map(t => [t.sourceTable, t]));
+  // Append in-place. Repeated array spreads here become quadratic for the
+  // large HospitalBooks crosswalk and can make the audit appear frozen.
   const mappingByTable = new Map<string, typeof mappings>();
   const mappingByModel = new Map<string, typeof mappings>();
-  for (const row of mappings) {
-    mappingByTable.set(row.sourceTable, [...(mappingByTable.get(row.sourceTable) ?? []), row]);
-    mappingByModel.set(row.targetModel, [...(mappingByModel.get(row.targetModel) ?? []), row]);
+  for (let index = 0; index < mappings.length; index++) {
+    const row = mappings[index];
+    const tableRows = mappingByTable.get(row.sourceTable);
+    if (tableRows) tableRows.push(row);
+    else mappingByTable.set(row.sourceTable, [row]);
+
+    const modelRows = mappingByModel.get(row.targetModel);
+    if (modelRows) modelRows.push(row);
+    else mappingByModel.set(row.targetModel, [row]);
+
+    if ((index + 1) % 50000 === 0) {
+      console.log(`Indexed ${index + 1}/${mappings.length} legacy mappings...`);
+    }
   }
+  console.log(`Indexed all ${mappings.length} legacy mappings across ${mappingByTable.size} source tables and ${mappingByModel.size} target models.`);
 
   const targetChecks: Array<Record<string, unknown>> = [];
   const unsupportedModels: string[] = [];
   let missingTargetRows = 0;
   for (const [model, rows] of mappingByModel) {
+    console.log(`Checking target model ${model} (${rows.length} mappings)...`);
     const delegateName = DELEGATES[model];
     if (!delegateName) { unsupportedModels.push(model); continue; }
     const delegate = (prisma as any)[delegateName];
@@ -60,10 +74,14 @@ async function main() {
       const batch = ids.slice(i, i + BATCH);
       const existing = await delegate.findMany({ where: { id: { in: batch } }, select: { id: true } });
       for (const item of existing) found.add(item.id);
+      if (i === 0 || i + BATCH >= ids.length || (i / BATCH) % 20 === 0) {
+        console.log(`  ${model}: checked ${Math.min(i + BATCH, ids.length)}/${ids.length} target IDs...`);
+      }
     }
     const missing = ids.filter(id => !found.has(id));
     missingTargetRows += missing.length;
     targetChecks.push({ targetModel: model, mappedRows: rows.length, distinctTargetIds: ids.length, targetRowsFound: found.size, missingTargetCount: missing.length, missingTargetIds: missing.slice(0, 100) });
+    console.log(`Finished ${model}: ${found.size} found, ${missing.length} missing.`);
   }
 
   const sourceCoverage = archiveTables.map(table => {
