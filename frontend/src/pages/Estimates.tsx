@@ -102,7 +102,7 @@ export default function Estimates() {
   const isSearching = Boolean(search.trim());
 
   return (
-    <div className="space-y-4 p-3 text-[var(--text-primary)] sm:space-y-5 sm:p-4 lg:space-y-6 lg:p-6">
+    <div className="space-y-3 p-3 text-[var(--text-primary)] sm:space-y-4 sm:p-4 lg:space-y-5 lg:p-5">
       {/* Header */}
       <PageHeader
         title="Estimates / Proforma Invoices"
