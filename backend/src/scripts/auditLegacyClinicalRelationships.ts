@@ -40,8 +40,10 @@ async function main() {
     if (rows) rows.push(map); else byModel.set(map.targetModel, [map]);
   }
   const ids = (model: string) => [...new Set((byModel.get(model) ?? []).map(row => row.targetId))];
+  const legacyImportUser = await prisma.user.findUnique({ where: { username: 'legacy-import' }, select: { id: true } });
   const mapped = {
-    users: new Set(ids('User')),
+    // The controlled fallback actor is intentionally not a HospitalBooks username crosswalk.
+    users: new Set([...ids('User'), ...(legacyImportUser ? [legacyImportUser.id] : [])]),
     patients: new Set(ids('Patient')),
     attendances: new Set(ids('Attendance')),
     admissions: new Set(ids('Admission')),
