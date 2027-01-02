@@ -45,9 +45,9 @@ async function main() {
   const catalogIds = [...new Set(serviceMappings.flatMap(row => row.targetServiceCatalogId ? [row.targetServiceCatalogId] : []))];
 
   const [labs, medications, services] = await Promise.all([
-    findRowsByIds(prisma.labTest, labIds, { id: true, templateId: true, serviceCatalogId: true }),
-    findRowsByIds(prisma.medication, medicationIds, { id: true, stockItemId: true, serviceCatalogId: true }),
-    findRowsByIds(prisma.serviceCatalog, catalogIds, { id: true, code: true, serviceType: true, diagnosisId: true,
+    findRowsByIds<{ id: string; templateId: string; serviceCatalogId: string | null }>(prisma.labTest, labIds, { id: true, templateId: true, serviceCatalogId: true }),
+    findRowsByIds<{ id: string; stockItemId: string | null; serviceCatalogId: string | null }>(prisma.medication, medicationIds, { id: true, stockItemId: true, serviceCatalogId: true }),
+    findRowsByIds<{ id: string; code: string; serviceType: string; diagnosisId: string | null; labTestTemplateId: string | null; procedureTemplateId: string | null; stockItemId: string | null; wardId: string | null; scanTemplateId: string | null; consultationTypeId: string | null; gdrgTariffId: string | null }>(prisma.serviceCatalog, catalogIds, { id: true, code: true, serviceType: true, diagnosisId: true,
       labTestTemplateId: true, procedureTemplateId: true, stockItemId: true, wardId: true, scanTemplateId: true,
       consultationTypeId: true, gdrgTariffId: true }),
   ]);
