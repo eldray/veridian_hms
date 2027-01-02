@@ -73,7 +73,7 @@ async function main() {
     findByIds(prisma.ward, referenced.wards),
     findByIds(prisma.scanTemplate, referenced.scanTemplates),
     findByIds(prisma.consultationType, referenced.consultationTypes),
-    findByIds(prisma.gdrgTariff, referenced.gdrgTariffs),
+    findByIds(prisma.gDRGTariff, referenced.gdrgTariffs),
   ]);
   const found = {
     labTemplates: new Set(labTemplates.map(row => row.id)), serviceCatalogs: new Set(serviceCatalogs.map(row => row.id)),
