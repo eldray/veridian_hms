@@ -98,6 +98,10 @@ describe('owner-approved diagnosis names', () => {
     expect(resolveLegacyDiagnosisMatch('Malaria Severe', live)?.target.id).toBe('s');
     expect(resolveLegacyDiagnosisMatch('EARLY CYESIS', live)?.target.id).toBe('p');
   });
+  it('maps HYPERTENSION to essential hypertension, never hypotension or ocular hypertension', () => {
+    const t = [...live, { id: 'e', name: 'Essential (primary) hypertension', icdCode: 'I10' }, { id: 'o', name: 'Ocular hypertension', icdCode: 'H40.0' }];
+    expect(resolveLegacyDiagnosisMatch('Hypertension', t)?.target.id).toBe('e');
+  });
   it('does not turn severe malaria into plain malaria', () => {
     expect(resolveLegacyDiagnosisMatch('MALARIA SEVERE', live)?.target.id).not.toBe('u');
   });

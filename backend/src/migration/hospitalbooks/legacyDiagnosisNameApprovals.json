@@ -6,6 +6,10 @@
       "veridianName": "Supervision of normal pregnancy, unspecified"
     },
     {
+      "legacyName": "HYPERTENSION",
+      "veridianName": "Essential (primary) hypertension"
+    },
+    {
       "legacyName": "MALARIA SEVERE",
       "veridianName": "Other severe and complicated malaria due to Plasmodium falciparum"
     },
