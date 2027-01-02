@@ -211,7 +211,7 @@ function AddDiagnosisModalPrivate({ isOpen, onClose, onAdd }: any) {
             <XCircle className="w-5 h-5 text-[var(--text-secondary)]" />
           </button>
         </div>
-        <div className="p-5 space-y-4 overflow-y-auto">
+        <div className="p-4 space-y-3 overflow-y-auto">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-tertiary)]" />
             <input
@@ -300,7 +300,7 @@ function AddServiceModal({ isOpen, onClose, onAdd, itemCategory = 'service' }: a
             <XCircle className="w-5 h-5 text-[var(--text-secondary)]" />
           </button>
         </div>
-        <div className="p-4 space-y-4">
+        <div className="p-4 space-y-3">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-tertiary)]" />
             <input
@@ -426,7 +426,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null }: any) {
           <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Medicine' : 'Add Medicine'}</h3>
           <button type="button" onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg"><XCircle className="w-5 h-5 text-[var(--text-secondary)]" /></button>
         </div>
-        <div className="p-4 space-y-4 overflow-y-auto min-h-0">
+        <div className="p-4 space-y-3 overflow-y-auto min-h-0">
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Search medicine</label>
             <div className="relative">
@@ -495,7 +495,7 @@ function EditServiceModal({ isOpen, onClose, onSave, service }: any) {
           <h3 className="text-lg font-bold text-[var(--text-primary)]">Edit Service</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg"><XCircle className="w-5 h-5 text-[var(--text-secondary)]" /></button>
         </div>
-        <div className="p-4 space-y-4">
+        <div className="p-4 space-y-3">
           <div className="bg-[var(--bg-main)] p-2 rounded-lg">
             <p className="text-sm font-medium">{formData.description}</p>
           </div>

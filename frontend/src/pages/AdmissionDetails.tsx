@@ -244,7 +244,7 @@ export default function AdmissionDetails() {
   const attendanceId = attendance?.id || admission?.attendanceId;
 
   return (
-    <div className="space-y-4 p-4 sm:p-5">
+    <div className="space-y-3 p-3 sm:p-4">
       <PageHeader
         title="Admission Details"
         subtitle="Admission record and inpatient care overview"
@@ -297,13 +297,13 @@ export default function AdmissionDetails() {
       )}
 
       {/* ── BODY GRID ───────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
         {/* ── Main column ── */}
-        <div className="space-y-5 xl:col-span-8">
+        <div className="space-y-4 xl:col-span-8">
 
           <section className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
             <div className="flex items-center gap-2 border-b border-[var(--border-color)] bg-[var(--bg-main)] px-5 py-3"><Calendar className="h-4 w-4 text-[var(--icon-cyan-text)]" /><div><h2 className="text-sm font-bold text-[var(--text-primary)]">Admission overview</h2><p className="text-[10px] text-[var(--text-tertiary)]">Dates, care team, payment and current placement</p></div></div>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-4 p-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
               <div><p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">Admission date</p><p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{formatDate(admission?.admissionDate || attendance?.dateTime)}</p></div>
               <div><p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">Admission type</p><div className="mt-1 flex items-center gap-2 text-sm text-[var(--text-primary)]">{admissionTypeDisplay.icon}{admissionTypeDisplay.label}</div></div>
               <div><p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">Admitting clinician</p><p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--text-primary)]"><Stethoscope className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />{attendance?.createdBy?.fullName || attendance?.User_Attendance_createdByIdToUser?.fullName || '—'}</p></div>
@@ -317,7 +317,7 @@ export default function AdmissionDetails() {
           {/* Clinical Snapshot (Inpatient Care Workspace) */}
           {attendance && admission?.status !== 'cancelled' && (
             <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
-              <div className="px-5 py-3 border-b border-[var(--border-color)] flex items-center gap-2">
+              <div className="px-4 py-2.5 border-b border-[var(--border-color)] flex items-center gap-2">
                 <Activity className="w-4 h-4 text-[var(--icon-cyan-text)]" />
                 <div className="min-w-0 flex-1">
                   <h2 className="text-sm font-bold text-[var(--text-primary)]">Inpatient Clinical Snapshot</h2>
@@ -354,7 +354,7 @@ export default function AdmissionDetails() {
           {attendance?.AttendanceDiagnosis &&
             attendance.AttendanceDiagnosis.filter((d: any) => d.diagnosisType !== 'primary').length > 0 && (
             <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
-              <div className="px-5 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-center gap-2">
+              <div className="px-4 py-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-center gap-2">
                 <ClipboardList className="w-4 h-4 text-[var(--icon-cyan-text)]" />
                 <h2 className="text-sm font-bold text-[var(--text-primary)]">Additional Diagnoses</h2>
               </div>
@@ -383,11 +383,11 @@ export default function AdmissionDetails() {
           {/* Discharge Summary */}
           {admission?.dischargeSummary && (
             <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
-              <div className="px-5 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-center gap-2">
+              <div className="px-4 py-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-center gap-2">
                 <FileSignature className="w-4 h-4 text-[var(--icon-cyan-text)]" />
                 <h2 className="text-sm font-bold text-[var(--text-primary)]">Discharge Summary</h2>
               </div>
-              <div className="p-5">
+              <div className="p-4">
                 <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed">
                   {admission.dischargeSummary}
                 </p>
@@ -398,7 +398,7 @@ export default function AdmissionDetails() {
           {/* Daily Notes */}
           {admission?.dailyNotes && Array.isArray(admission.dailyNotes) && admission.dailyNotes.length > 0 && (
             <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
-              <div className="px-5 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-center gap-2">
+              <div className="px-4 py-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[var(--icon-cyan-text)]" />
                 <h2 className="text-sm font-bold text-[var(--text-primary)]">Daily Notes</h2>
                 <span className="ml-auto text-[10px] font-semibold bg-[var(--bg-card)] border border-[var(--border-color)] px-2 py-0.5 rounded-full text-[var(--text-secondary)]">
@@ -432,7 +432,7 @@ export default function AdmissionDetails() {
         </div>
 
         {/* ── Sidebar column ── */}
-        <div className="space-y-5 xl:col-span-4">
+        <div className="space-y-4 xl:col-span-4">
 
           <section className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
             <div className="flex items-center gap-2 border-b border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-3"><BarChart3 className="h-4 w-4 text-[var(--icon-cyan-text)]" /><h2 className="text-sm font-bold text-[var(--text-primary)]">Stay overview</h2></div>
@@ -448,7 +448,7 @@ export default function AdmissionDetails() {
 
           {/* Clinical Summary + Current Location — compact, merged */}
           <div className="bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden">
-            <div className="px-5 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-center gap-2">
+            <div className="px-4 py-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-[var(--icon-cyan-text)]" />
               <h2 className="text-sm font-bold text-[var(--text-primary)]">Clinical activity</h2>
             </div>

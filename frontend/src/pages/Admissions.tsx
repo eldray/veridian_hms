@@ -677,7 +677,7 @@ export default function Admissions() {
   }
 
   return (
-    <div className="space-y-4 p-4 sm:p-5" style={{ background: 'var(--bg-main)', minHeight: '100vh' }}>
+    <div className="space-y-3 p-3 sm:p-4" style={{ background: 'var(--bg-main)', minHeight: '100vh' }}>
 
       <PageHeader
         title="Patient Admissions"
@@ -708,7 +708,7 @@ export default function Admissions() {
         )}
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard label="Active IPD" value={formalIPDCount} icon={Hospital} accent="green" />
         <StatCard label="Observation" value={detentionCount} icon={Moon} accent="orange" />
         <StatCard label="Day Surgery" value={daySurgeryCount} icon={Sun} accent="purple" />
@@ -1008,7 +1008,7 @@ export default function Admissions() {
       ) : (
         /* ═══════════ Cards view ═══════════ */
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {paginatedAdmissions.map((admission) => {
               const fullName = rowPatientName(admission);
               const wardName = rowWardName(admission);
@@ -1024,7 +1024,7 @@ export default function Admissions() {
                 >
                   {/* Header */}
                   <div
-                    className="p-4 pb-3 border-b"
+                    className="p-3 pb-2 border-b"
                     style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)' }}
                   >
                     <div className="flex items-start justify-between gap-2 mb-3">
@@ -1045,7 +1045,7 @@ export default function Admissions() {
                   </div>
 
                   {/* Body */}
-                  <div className="p-4 space-y-2.5 flex-1 text-xs">
+                  <div className="p-3 space-y-2 flex-1 text-xs">
                     {[
                       { icon: Hash,     label: 'Attendance #',   value: getAttendanceNumber(admission) || '—', mono: true },
                       { icon: Hash,     label: 'Admission #',    value: admission.admissionNumber, mono: true },

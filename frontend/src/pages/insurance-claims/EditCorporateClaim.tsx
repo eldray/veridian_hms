@@ -179,7 +179,7 @@ function AddDiagnosisModalCorporate({ isOpen, onClose, onAdd }: any) {
           <h3 className="text-lg font-bold text-[var(--text-primary)]">Add Diagnosis</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg"><XCircle className="w-5 h-5 text-[var(--text-secondary)]" /></button>
         </div>
-        <div className="p-5 space-y-4 overflow-y-auto">
+        <div className="p-4 space-y-3 overflow-y-auto">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-tertiary)]" />
             <input type="text" placeholder="Search by diagnosis name or ICD-10 code..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
@@ -238,7 +238,7 @@ function AddServiceModal({ isOpen, onClose, onAdd, itemCategory = 'service' }: a
           <h3 className="text-lg font-bold text-[var(--text-primary)]">{itemCategory === 'procedure' ? 'Add Procedure' : itemCategory === 'investigation' ? 'Add Laboratory / Imaging' : 'Add Consultation / Service'}</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg"><XCircle className="w-5 h-5 text-[var(--text-secondary)]" /></button>
         </div>
-        <div className="p-4 space-y-4">
+        <div className="p-4 space-y-3">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-tertiary)]" />
             <input type="text" placeholder="Search service..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-[var(--border-color)] rounded-lg bg-[var(--bg-main)] text-[var(--text-primary)] text-sm" />
@@ -346,7 +346,7 @@ function AddMedicineModal({ isOpen, onClose, onAdd, editing = null }: any) {
           <h3 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Medicine' : 'Add Medicine'}</h3>
           <button type="button" onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg"><XCircle className="w-5 h-5 text-[var(--text-secondary)]" /></button>
         </div>
-        <div className="p-4 space-y-4 overflow-y-auto min-h-0">
+        <div className="p-4 space-y-3 overflow-y-auto min-h-0">
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Search medicine</label>
             <div className="relative">
@@ -415,7 +415,7 @@ function EditLineItemModal({ isOpen, onClose, onSave, item, title }: any) {
           <h3 className="text-lg font-bold text-[var(--text-primary)]">{title}</h3>
           <button onClick={onClose} className="p-1 hover:bg-[var(--bg-main)] rounded-lg"><XCircle className="w-5 h-5 text-[var(--text-secondary)]" /></button>
         </div>
-        <div className="p-4 space-y-4">
+        <div className="p-4 space-y-3">
           <div className="bg-[var(--bg-main)] p-2 rounded-lg">
             <p className="text-sm font-medium">{formData.description}</p>
           </div>

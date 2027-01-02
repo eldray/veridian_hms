@@ -465,7 +465,7 @@ function AddDiagnosisModal({ isOpen, onClose, onAdd, editing = null }: { isOpen:
             <XCircle className="w-5 h-5 text-[var(--text-secondary)]" />
           </button>
         </div>
-        <div className="p-5 space-y-5 overflow-y-auto min-h-0">
+        <div className="p-4 space-y-4 overflow-y-auto min-h-0">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-tertiary)]" />
             <input
@@ -1860,9 +1860,9 @@ export default function EditNHISClaim() {
           {canEditClaim && <p className="mt-2 text-xs text-[var(--text-secondary)]">Changes are saved with the claim and do not alter the patient's permanent registration record.</p>}
         </ClaimCard>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="md:col-span-2 space-y-5">
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <ClaimCard title="Type of Service(s)" className="md:col-span-3">
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                   <CheckItem label="Outpatient" checked={!serviceFlags.diagnostic && primaryServiceType === 'OPD'} onChange={() => handleServiceTypeChange('OPD')} disabled={locked || serviceFlags.diagnostic} />
@@ -1905,7 +1905,7 @@ export default function EditNHISClaim() {
             </ClaimCard>
           </div>
 
-          <div className="space-y-5">
+          <div className="space-y-4">
             <ClaimCard title="Dates Of Service">
               {serviceFlags.diagnostic ? (
                 <UField label="Visit Date" type="date" value={visitDates[0] || ''} onChange={v => updateVisitDate(0, v)} disabled={locked} />

@@ -243,11 +243,11 @@ export default function Attendance() {
   // Cold-start skeleton only — once data has loaded once, background refreshes
   // never blank the page, and a stuck store flag can't trap this screen.
   if (isInitialLoading && !hasLoadedOnce) {
-    return (<div className="space-y-6 p-4 sm:p-6"><PageHeader title="Attendance Management" subtitle="Manage patient visits and clinical records" icon={Calendar} accent="cyan" actions={<Button icon={RefreshCw} loading>Loading...</Button>} /><div className="space-y-4">{[1,2,3,4,5].map(i => (<div key={i} className="bg-[var(--bg-card)] rounded-xl p-4 shadow-sm border border-[var(--border-color)]"><div className="flex items-center gap-4"><div className="w-10 h-10 bg-[var(--bg-main)] rounded-lg animate-pulse" /><div className="flex-1 space-y-2"><div className="h-4 bg-[var(--bg-main)] rounded animate-pulse w-48" /><div className="h-3 bg-[var(--bg-main)] rounded animate-pulse w-32" /></div></div></div>))}</div></div>);
+    return (<div className="space-y-4 p-3 sm:p-4"><PageHeader title="Attendance Management" subtitle="Manage patient visits and clinical records" icon={Calendar} accent="cyan" actions={<Button icon={RefreshCw} loading>Loading...</Button>} /><div className="space-y-4">{[1,2,3,4,5].map(i => (<div key={i} className="bg-[var(--bg-card)] rounded-xl p-4 shadow-sm border border-[var(--border-color)]"><div className="flex items-center gap-4"><div className="w-10 h-10 bg-[var(--bg-main)] rounded-lg animate-pulse" /><div className="flex-1 space-y-2"><div className="h-4 bg-[var(--bg-main)] rounded animate-pulse w-48" /><div className="h-3 bg-[var(--bg-main)] rounded animate-pulse w-32" /></div></div></div>))}</div></div>);
   }
 
   return (
-    <div className="space-y-4 sm:space-y-5 p-4 sm:p-5">
+    <div className="space-y-3 sm:space-y-4 p-3 sm:p-4">
       <PageHeader title="Attendance Management" subtitle="Manage patient visits and clinical records" meta={`${filteredAttendances.length} attendance(s)`} icon={Calendar} accent="cyan" actions={<Button icon={RefreshCw} loading={refreshing} onClick={handleRefresh}>{refreshing ? 'Refreshing...' : 'Refresh'}</Button>} />
 
       {/* Date Filter Bar — now includes View All */}
@@ -303,7 +303,7 @@ export default function Attendance() {
       {filteredAttendances.length === 0 ? (
         <Card padded={false} className="p-8 text-center"><FileText className="w-12 h-12 text-[var(--text-tertiary)] mx-auto mb-4" /><h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">{searchQuery ? 'No Attendances Found' : 'No Attendance Records'}</h3><p className="text-[var(--text-secondary)] text-sm mb-4">{searchQuery ? 'No attendance records match your search criteria.' : `No attendance records found for ${getDateFilterDisplay().toLowerCase()}.`}</p>{searchQuery ? <Button icon={X} onClick={() => setSearchQuery('')}>Clear Search</Button> : dateFilter !== 'today' && <Button variant="soft" accent="cyan" icon={Calendar} onClick={() => setDateFilter('today')}>View Today's Attendances</Button>}</Card>
       ) : viewMode === 'cards' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {paginated.map(attendance => {
             const patient = findPatient(attendance); const attendanceId = attendance.id; const totalBill = attendance.totalBill || 0; const fullName = patient ? getPatientFullName(patient) : 'Unknown Patient'; const walkIn = isCounterTicket(attendance);
             return (
@@ -340,7 +340,7 @@ export default function Attendance() {
       {editModalOpen && selectedAttendance && <NewAttendanceModal patientId={selectedAttendance.patientId} onSuccess={handleEditSuccess} onClose={handleEditClose} isEditMode={true} attendanceData={selectedAttendance} />}
       {/* Shared delete modal for table view (cards keep their inline confirm) */}
       {deleteConfirm && viewMode === 'list' && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"><div className="bg-[var(--bg-card)] rounded-xl p-5 max-w-sm w-full border border-[var(--border-color)]"><h3 className="text-sm font-bold text-[var(--text-primary)] mb-1">Delete Attendance</h3><p className="text-xs text-[var(--text-secondary)] mb-4">This action cannot be undone. All clinical data for this visit will be removed.</p><div className="flex gap-2"><Button variant="danger" className="flex-1" onClick={() => handleDeleteAttendance(deleteConfirm)}>Delete</Button><Button variant="secondary" className="flex-1" onClick={() => setDeleteConfirm(null)}>Cancel</Button></div></div></div>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"><div className="bg-[var(--bg-card)] rounded-xl p-4 max-w-sm w-full border border-[var(--border-color)]"><h3 className="text-sm font-bold text-[var(--text-primary)] mb-1">Delete Attendance</h3><p className="text-xs text-[var(--text-secondary)] mb-4">This action cannot be undone. All clinical data for this visit will be removed.</p><div className="flex gap-2"><Button variant="danger" className="flex-1" onClick={() => handleDeleteAttendance(deleteConfirm)}>Delete</Button><Button variant="secondary" className="flex-1" onClick={() => setDeleteConfirm(null)}>Cancel</Button></div></div></div>
       )}
     </div>
   );

@@ -144,7 +144,7 @@ const MedicationChart: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* Header */}
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold text-[var(--text-primary)]">Medication Administration Record (MAR)</h2>
@@ -222,7 +222,7 @@ const MedicationChart: React.FC = () => {
           <h3 className="text-lg font-bold text-[var(--text-primary)]">📋 Clinical Notes & Care Plan</h3>
         </div>
         
-        <div className="space-y-4">
+        <div className="space-y-3">
           {notes.length === 0 ? (
             <p className="text-[var(--text-secondary)] text-center py-8">No clinical notes yet</p>
           ) : (
@@ -247,7 +247,7 @@ const MedicationChart: React.FC = () => {
           title="Record Medication Administration"
           onClose={() => setShowAdminModal(false)}
         >
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div>
               <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
                 Medication
@@ -301,7 +301,7 @@ const MedicationChart: React.FC = () => {
           title="Add Clinical Note"
           onClose={() => setShowNoteModal(false)}
         >
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div>
               <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
                 Category
