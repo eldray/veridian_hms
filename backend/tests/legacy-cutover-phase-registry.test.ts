@@ -21,7 +21,7 @@ describe('HospitalBooks cutover phase registry', () => {
     const labStock = readScript('../src/scripts/auditLegacyLabStockRelationships.ts');
     expect(labStock).toContain('readOnly: true');
     expect(labStock).toContain('findRowsByIds');
-    expect(labStock).toContain('LabTestTemplate');
+    expect(labStock).toContain('labTestTemplate');
     expect(labStock).toContain('stockItems');
     expect(labStock).not.toContain('prisma.$transaction');
     expect(labStock).not.toContain('.create(');
