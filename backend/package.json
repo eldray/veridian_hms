@@ -106,7 +106,8 @@
     "legacy:admission-ward-bed-audit": "tsx src/scripts/auditLegacyAdmissionWardBedReconciliation.ts",
     "legacy:vitals-grouping-audit": "tsx src/scripts/auditLegacyVitalsObservationGrouping.ts",
     "legacy:cutover-integrity-audit": "tsx src/scripts/auditLegacyCutoverIntegrity.ts",
-    "legacy:clinical-relationship-audit": "tsx src/scripts/auditLegacyClinicalRelationships.ts"
+    "legacy:clinical-relationship-audit": "tsx src/scripts/auditLegacyClinicalRelationships.ts",
+    "legacy:lab-stock-relationship-audit": "tsx src/scripts/auditLegacyLabStockRelationships.ts"
   },
   "keywords": [
     "hospital",
