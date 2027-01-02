@@ -17,7 +17,16 @@ function declaredPhaseKeys(source: string): string[] {
 
 describe('HospitalBooks cutover phase registry', () => {
   it('registers catalogue reconciliation as a diagnostic, never as an apply/rollback phase', () => {
-    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile', 'legacy:admission-ward-bed-audit', 'legacy:vitals-grouping-audit', 'legacy:cutover-integrity-audit', 'legacy:clinical-relationship-audit']);
+    expect(CUTOVER_READ_ONLY_DIAGNOSTICS).toEqual(['legacy:diagnosis-catalogue-reconcile', 'legacy:admission-ward-bed-audit', 'legacy:vitals-grouping-audit', 'legacy:cutover-integrity-audit', 'legacy:clinical-relationship-audit', 'legacy:lab-stock-relationship-audit']);
+    const labStock = readScript('../src/scripts/auditLegacyLabStockRelationships.ts');
+    expect(labStock).toContain('readOnly: true');
+    expect(labStock).toContain('findRowsByIds');
+    expect(labStock).toContain('LabTestTemplate');
+    expect(labStock).toContain('stockItems');
+    expect(labStock).not.toContain('prisma.$transaction');
+    expect(labStock).not.toContain('.create(');
+    expect(labStock).not.toContain('.update(');
+    expect(labStock).not.toContain('.delete(');
     const audit = readScript('../src/scripts/auditLegacyAdmissionWardBedReconciliation.ts');
     expect(audit).toContain('async function byIdBatches');
     expect(audit).toContain('readOnly: true');
