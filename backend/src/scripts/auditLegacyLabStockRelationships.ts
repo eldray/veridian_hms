@@ -8,13 +8,17 @@ const BATCH = 500;
 const runKey = process.argv.find(value => value.startsWith('--run-key='))?.slice('--run-key='.length) ?? null;
 const database = process.env.LEGACY_SQLSERVER_DATABASE;
 
-async function findByIds(delegate: any, ids: string[]): Promise<Array<{ id: string }>> {
+async function findRowsByIds<T>(delegate: any, ids: string[], select: Record<string, boolean>): Promise<T[]> {
   const unique = [...new Set(ids)];
-  const found: Array<{ id: string }> = [];
+  const rows: T[] = [];
   for (let i = 0; i < unique.length; i += BATCH) {
-    found.push(...await delegate.findMany({ where: { id: { in: unique.slice(i, i + BATCH) } }, select: { id: true } }));
+    rows.push(...await delegate.findMany({ where: { id: { in: unique.slice(i, i + BATCH) } }, select }));
   }
-  return found;
+  return rows;
+}
+
+async function findByIds(delegate: any, ids: string[]): Promise<Array<{ id: string }>> {
+  return findRowsByIds(delegate, ids, { id: true });
 }
 
 async function main() {
@@ -41,18 +45,11 @@ async function main() {
   const catalogIds = [...new Set(serviceMappings.flatMap(row => row.targetServiceCatalogId ? [row.targetServiceCatalogId] : []))];
 
   const [labs, medications, services] = await Promise.all([
-    findByIds(prisma.labTest, labIds).then(async () => prisma.labTest.findMany({
-      where: { id: { in: labIds } }, select: { id: true, templateId: true, serviceCatalogId: true },
-    })),
-    prisma.medication.findMany({
-      where: { id: { in: medicationIds } }, select: { id: true, stockItemId: true, serviceCatalogId: true },
-    }),
-    prisma.serviceCatalog.findMany({
-      where: { id: { in: catalogIds } },
-      select: { id: true, code: true, serviceType: true, diagnosisId: true, labTestTemplateId: true,
-        procedureTemplateId: true, stockItemId: true, wardId: true, scanTemplateId: true,
-        consultationTypeId: true, gdrgTariffId: true },
-    }),
+    findRowsByIds(prisma.labTest, labIds, { id: true, templateId: true, serviceCatalogId: true }),
+    findRowsByIds(prisma.medication, medicationIds, { id: true, stockItemId: true, serviceCatalogId: true }),
+    findRowsByIds(prisma.serviceCatalog, catalogIds, { id: true, code: true, serviceType: true, diagnosisId: true,
+      labTestTemplateId: true, procedureTemplateId: true, stockItemId: true, wardId: true, scanTemplateId: true,
+      consultationTypeId: true, gdrgTariffId: true }),
   ]);
 
   const referenced = {
